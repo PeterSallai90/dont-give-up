@@ -513,3 +513,80 @@ describe("restoreChoice (#35)", () => {
     expect(() => r.restoreChoice(atChoice().state)).toThrow();
   });
 });
+
+// Issue #35: restoreAfterPick loads an ink state saved right after a pick.
+describe("restoreAfterPick (#35)", () => {
+  const NL = String.fromCharCode(10);
+  const SRC = [
+    'VAR mg_fire = ""',
+    "VAR x = 0",
+    "-> lodge",
+    "=== lodge ===",
+    "The lodge is cold.",
+    "+ [Light it] -> fire",
+    "+ [Wait] -> END",
+    "=== fire ===",
+    "~ x = x + 1",
+    "She holds the match. # minigame: fire",
+    "-> END",
+  ].join(NL);
+
+  function afterPick(): { runner: StoryRunner; state: string } {
+    const runner = runnerFromInk(SRC);
+    runner.next();
+    runner.choose(0);
+    return { runner, state: runner.snapshot() };
+  }
+
+  it("round trip: a fresh runner continues like the original, with the variable changed once", () => {
+    const a = afterPick();
+    const b = runnerFromInk(SRC);
+    expect(b.restoreAfterPick(a.state)).toEqual({ lines: [], choices: [], ended: false });
+    const straight = a.runner.next();
+    const again = b.next();
+    expect(again.lines).toEqual(straight.lines);
+    expect(again.minigame).toBe("fire");
+    expect(again.checkpoint).toBe(straight.checkpoint);
+    expect(b.getVariable("x")).toBe(1);
+  });
+
+  it("throws on a choice-stop state, and the runner keeps its old state", () => {
+    const stop = runnerFromInk(SRC);
+    stop.next();
+    const choiceState = stop.snapshot();
+    const b = afterPick();
+    const before = b.runner.snapshot();
+    expect(() => b.runner.restoreAfterPick(choiceState)).toThrow();
+    expect(b.runner.snapshot()).toBe(before);
+    expect(b.runner.next().minigame).toBe("fire");
+  });
+
+  it("throws on an ended state, garbage and empty text", () => {
+    const ended = runnerFromInk(SRC);
+    ended.next();
+    ended.choose(1);
+    ended.next();
+    const state = ended.snapshot();
+    const b = afterPick();
+    const before = b.runner.snapshot();
+    expect(() => b.runner.restoreAfterPick(state)).toThrow();
+    expect(() => b.runner.restoreAfterPick("not a story state")).toThrow();
+    expect(() => b.runner.restoreAfterPick("")).toThrow();
+    expect(b.runner.snapshot()).toBe(before);
+  });
+
+  it("throws while a trigger is pending, and the trigger stays pending", () => {
+    const r = runnerFromInk(SRC);
+    r.next();
+    r.choose(0);
+    r.next();
+    expect(() => r.restoreAfterPick(afterPick().state)).toThrow();
+    expect(() => r.next()).toThrow(/pending/);
+  });
+
+  it("throws after a runner failure", () => {
+    const r = runnerFromInk(["-> l", "=== l ===", "Strike. # minigame: nope", "-> END"].join(NL));
+    expect(() => r.next()).toThrow();
+    expect(() => r.restoreAfterPick(afterPick().state)).toThrow();
+  });
+});

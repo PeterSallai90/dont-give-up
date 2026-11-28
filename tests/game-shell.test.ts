@@ -300,9 +300,9 @@ describe("AC 2, 12 (#35): choice save through GameShell", () => {
     const seed = await seeded("en", "normal");
     expect(await storedText(seed.storage)).not.toBeNull();
     const flow = seed.shell.flow;
-    flow?.choose(0);
+    await flow?.choose(0);
     await flow?.next();
-    flow?.choose(0);
+    await flow?.choose(0);
     const end = await flow?.next();
     expect(end?.ended).toBe(true);
     expect(await storedText(seed.storage)).toBeNull();
@@ -342,6 +342,52 @@ describe("AC 2, 12 (#35): choice save through GameShell", () => {
     expect(r.onStart.mock.calls.length).toBe(before + 1);
     expect(await atStart).toBeNull();
     expect(await storedText(r.storage)).toBeNull();
+  });
+
+  it("New game waits for a held post-pick write: the old choose resolves, the slot is empty at the start screen", async () => {
+    const seed = shellRig({ stories: CHOICE_STORIES });
+    await seed.shell.boot();
+    await seed.shell.pick("normal");
+    const old = seed.shell.flow;
+    if (!old) throw new Error("no flow");
+    await old.next();
+    seed.storage.calls.splice(0);
+    seed.storage.holdOn.add("set");
+    let resolved = false;
+    const pick = Promise.resolve(old.choose(0)).then(() => (resolved = true));
+    await tick();
+    expect(seed.storage.calls.filter((c) => c.startsWith("set:"))).toHaveLength(1);
+    let atStart: Promise<string | null> | undefined;
+    seed.onStart.mockImplementation(() => {
+      atStart = seed.storage.inner.get(KEY);
+    });
+    const before = seed.onStart.mock.calls.length;
+    const done = seed.shell.newGame();
+    await tick();
+    await tick();
+    expect(seed.storage.calls.some((c) => c.startsWith("remove:"))).toBe(false);
+    expect(seed.onStart.mock.calls.length).toBe(before);
+    seed.storage.holdOn.delete("set");
+    seed.storage.release();
+    await done;
+    await pick;
+    expect(resolved).toBe(true);
+    const order = seed.storage.calls.filter((c) => !c.startsWith("get:"));
+    expect(order.findIndex((c) => c.startsWith("set:"))).toBeLessThan(
+      order.findIndex((c) => c.startsWith("remove:")),
+    );
+    expect(await atStart).toBeNull();
+    expect(await storedText(seed.storage)).toBeNull();
+  });
+
+  it("a post-pick save resumes through the shell with the continue step", async () => {
+    const seed = await seeded("en", "easy");
+    await seed.shell.flow?.choose(0);
+    const r = shellRig({ storage: seed.storage, stories: CHOICE_STORIES });
+    await r.shell.boot();
+    expect(r.onStart).not.toHaveBeenCalled();
+    const step = (r.onGameReady.mock.calls[0] as unknown[])[1];
+    expect(step).toEqual({ lines: [], choices: [], ended: false });
   });
 
   it("an accept that lands on a choice is saved through the shell and survives a reload", async () => {

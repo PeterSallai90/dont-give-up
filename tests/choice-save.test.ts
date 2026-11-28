@@ -169,7 +169,7 @@ async function fresh(
 async function at(flow: SaveFlow, ...picks: number[]): Promise<StoryStep> {
   let step = await flow.next();
   for (const p of picks) {
-    flow.choose(p);
+    await flow.choose(p);
     step = await flow.next();
   }
   return step;
@@ -214,12 +214,13 @@ describe("AC 1: a choice stop is saved before the choices are shown", () => {
     const { r, flow } = await fresh();
     await flow.next();
     const first = await stored(r);
-    flow.choose(0);
+    await flow.choose(0);
     await flow.next();
     const second = await stored(r);
     expect(second?.ink).not.toBe(first?.ink);
     expect(second?.header.scene).toBe("kitchen");
-    expect(sets(r)).toBe(2);
+    // choice save, post-pick save, next choice save
+    expect(sets(r)).toBe(3);
   });
 });
 
@@ -238,9 +239,9 @@ describe("AC 2: a reload resumes at the same choice, nothing chosen", () => {
       const { r, flow } = await fresh();
       await flow.next();
       const back = await resumed(reboot(r, stories()));
-      flow.choose(pick);
+      await flow.choose(pick);
       const straight = await flow.next();
-      back.flow.choose(pick);
+      await back.flow.choose(pick);
       const again = await back.flow.next();
       expect(texts(again)).toEqual(texts(straight));
       expect(again.choices).toEqual(straight.choices);
@@ -257,7 +258,7 @@ describe("AC 2: a reload resumes at the same choice, nothing chosen", () => {
   });
 });
 
-describe("AC 3: a pick is never stored before the next stop", () => {
+describe("AC 3: closing after the next stop is saved resumes at the next stop", () => {
   it("pick, next stop, reboot: resumes at the next stop, not at the picked choice", async () => {
     const { r, flow } = await fresh();
     await at(flow, 0);
@@ -340,7 +341,7 @@ describe("AC 6: once-only beats do not replay after a resume", () => {
     const first = await flow.next();
     expect(texts(first)).toContain("The cold bites.");
     const back = await resumed(reboot(r, stories()));
-    back.flow.choose(1);
+    await back.flow.choose(1);
     const again = await back.flow.next();
     expect(texts(again)).not.toContain("The cold bites.");
     expect(texts(again)).toContain("Mira lights a candle.");
@@ -383,11 +384,16 @@ describe("AC 7: a broken choice save gives the start screen and is left alone", 
     await startsWith(JSON.stringify(save));
   });
 
-  it("an ink state that can still continue (not a stop)", async () => {
-    const { text } = await saved();
+  it("an ink state that can continue and plays to its next stop loads as a post-pick save (AC 17)", async () => {
+    const { r, text } = await saved();
     const save = JSON.parse(text) as Stored;
     save.ink = new StoryRunner(compileInk(CHOICES_EN)).snapshot();
-    await startsWith(JSON.stringify(save));
+    await r.storage.inner.set(KEY, JSON.stringify(save));
+    const back = await resumed(reboot(r, stories()));
+    expect(back.step).toEqual({ lines: [], choices: [], ended: false });
+    const first = await back.flow.next();
+    expect(texts(first)).toEqual(["The cold bites.", "Mira lights a candle."]);
+    expect(options(first)).toEqual(["Light the stove", "Look around again", "Sleep"]);
   });
 
   it("an ink state past the end of the story (no choice)", async () => {
@@ -403,12 +409,14 @@ describe("AC 7: a broken choice save gives the start screen and is left alone", 
     await startsWith(JSON.stringify(save));
   });
 
-  it("a trigger state (no pending id in the header)", async () => {
-    const { text } = await saved();
+  it("a trigger checkpoint with no pending id loads as a post-pick save: the accepted limit of the ink-state rule", async () => {
+    const { r, text } = await saved();
     const save = JSON.parse(text) as Stored;
     const trig = new StoryRunner(compileInk(MAIN_EN));
     save.ink = trig.next().checkpoint ?? "";
-    await startsWith(JSON.stringify(save));
+    await r.storage.inner.set(KEY, JSON.stringify(save));
+    const back = await resumed(reboot(r, stories(MAIN_EN)));
+    expect(back.step).toEqual({ lines: [], choices: [], ended: false });
   });
 
   it("version 0 and version 2", async () => {
@@ -473,7 +481,7 @@ describe("AC 9: the mode at a choice stop", () => {
   it("setMode started first, then next() without await: the new stop and the new mode are stored", async () => {
     const { r, flow } = await fresh(stories(), "normal");
     await flow.next();
-    flow.choose(0);
+    await flow.choose(0);
     const m = flow.setMode("easy");
     const n = flow.next();
     await Promise.all([m, n]);
@@ -485,7 +493,7 @@ describe("AC 9: the mode at a choice stop", () => {
   it("next() started first, then setMode without await: the new stop and the new mode are stored", async () => {
     const { r, flow } = await fresh(stories(), "normal");
     await flow.next();
-    flow.choose(0);
+    await flow.choose(0);
     const n = flow.next();
     const m = flow.setMode("easy");
     await Promise.all([n, m]);
@@ -498,9 +506,9 @@ describe("AC 9: the mode at a choice stop", () => {
 describe("AC 12: the end of the story deletes the save", () => {
   async function toEnd(flow: SaveFlow): Promise<StoryStep> {
     await flow.next();
-    flow.choose(2);
+    await flow.choose(2);
     await flow.next();
-    flow.choose(1);
+    await flow.choose(1);
     return flow.next();
   }
 
@@ -508,10 +516,10 @@ describe("AC 12: the end of the story deletes the save", () => {
     const { r, flow } = await fresh();
     await flow.next();
     expect(await stored(r)).not.toBeNull();
-    flow.choose(2);
+    await flow.choose(2);
     await flow.next();
     expect(await stored(r)).not.toBeNull();
-    flow.choose(1);
+    await flow.choose(1);
     const end = await flow.next();
     expect(end.ended).toBe(true);
     expect(await stored(r)).toBeNull();
@@ -538,9 +546,9 @@ describe("AC 12: the end of the story deletes the save", () => {
   it("a delete that throws: next() still resolves with the ended step", async () => {
     const { r, flow } = await fresh();
     await flow.next();
-    flow.choose(2);
+    await flow.choose(2);
     await flow.next();
-    flow.choose(1);
+    await flow.choose(1);
     r.storage.failOn.add("remove");
     const end = await flow.next();
     expect(end.ended).toBe(true);
@@ -577,29 +585,5 @@ describe("AC 13: every kind of choice stop is saved", () => {
     expect(step.lines).toEqual([]);
     expect(options(step)).toEqual(["Rest", "Rise"]);
     await savedMatches(r, step);
-  });
-});
-
-describe("AC 14: taking a pick back by closing the app", () => {
-  it("choose without next, reboot: the same choice, and a different option can be picked", async () => {
-    const { r, flow } = await fresh();
-    const step = await flow.next();
-    flow.choose(1);
-    const back = await resumed(reboot(r, stories()));
-    expect(back.step.choices).toEqual(step.choices);
-    back.flow.choose(2);
-    const other = await back.flow.next();
-    expect(options(other)).toEqual(["Rest", "Rise"]);
-  });
-
-  it("saveNow() between choose() and next() writes nothing", async () => {
-    const { r, flow } = await fresh();
-    await flow.next();
-    const before = await r.storage.inner.get(KEY);
-    const count = sets(r);
-    flow.choose(0);
-    await flow.saveNow();
-    expect(sets(r)).toBe(count);
-    expect(await r.storage.inner.get(KEY)).toBe(before);
   });
 });

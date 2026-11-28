@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { SaveFlow } from "../src/game/save-flow";
+import { SaveFlow, type SaveFlowDeps } from "../src/game/save-flow";
 import { SaveStore } from "../src/game/save-store";
 import { BANDS } from "../src/story/bands";
 import type { StoryStep } from "../src/story/runner";
@@ -25,7 +25,10 @@ interface Stop {
   resumedMinigame: string | undefined | null;
 }
 
-async function visit(lang: Lang, trail: Move[]): Promise<{ stop: Stop; key: string }> {
+async function replayTo(
+  lang: Lang,
+  trail: Move[],
+): Promise<{ storage: MemoryStorage; deps: SaveFlowDeps; flow: SaveFlow; step: StoryStep }> {
   const storage = new MemoryStorage();
   const store = new SaveStore({ storage, key: KEY, buildIds: IDS, now: () => new Date(0) });
   const deps = { store, loadStory: () => Promise.resolve(storyJson(lang)) };
@@ -33,12 +36,61 @@ async function visit(lang: Lang, trail: Move[]): Promise<{ stop: Stop; key: stri
   let step = await flow.next();
   for (const m of trail) {
     if ("choose" in m) {
-      flow.choose(m.choose);
+      await flow.choose(m.choose);
       step = await flow.next();
     } else {
       step = await flow.accept(m.band);
     }
   }
+  return { storage, deps, flow, step };
+}
+
+interface PickRecord {
+  trail: Move[];
+  index: number;
+  header: Record<string, unknown> | null;
+  sceneBefore: string | undefined;
+  inkChanged: boolean;
+  resumeStep: StoryStep | null;
+  straight: StoryStep;
+  replayed: StoryStep | null;
+  sameStore: boolean;
+}
+
+/** AC 13, 15, 16: pick option index at the stop of trail; reboot on the post-pick save. */
+async function pickCheck(lang: Lang, trail: Move[], index: number): Promise<PickRecord> {
+  const { storage, deps, flow } = await replayTo(lang, trail);
+  const beforeText = await storage.get(KEY);
+  const sceneBefore = flow.scene;
+  await flow.choose(index);
+  const afterText = await storage.get(KEY);
+  const boot = await SaveFlow.boot(deps);
+  const straight = await flow.next();
+  const straightText = await storage.get(KEY);
+  let replayed: StoryStep | null = null;
+  let sameStore = false;
+  if (boot.kind === "resume") {
+    if (afterText !== null) await storage.set(KEY, afterText);
+    replayed = await boot.flow.next();
+    sameStore = (await storage.get(KEY)) === straightText;
+  }
+  const parse = (t: string | null): { header: Record<string, unknown>; ink: string } | null =>
+    t === null ? null : (JSON.parse(t) as { header: Record<string, unknown>; ink: string });
+  return {
+    trail,
+    index,
+    header: parse(afterText)?.header ?? null,
+    sceneBefore,
+    inkChanged: parse(afterText)?.ink !== parse(beforeText)?.ink,
+    resumeStep: boot.kind === "resume" ? boot.step : null,
+    straight,
+    replayed,
+    sameStore,
+  };
+}
+
+async function visit(lang: Lang, trail: Move[]): Promise<{ stop: Stop; key: string }> {
+  const { storage, deps, step } = await replayTo(lang, trail);
   const raw = await storage.get(KEY);
   const parsed =
     raw === null ? null : (JSON.parse(raw) as { header: Record<string, unknown>; ink: string });
@@ -65,9 +117,12 @@ async function visit(lang: Lang, trail: Move[]): Promise<{ stop: Stop; key: stri
   return { stop, key: kind + ":" + (parsed?.ink ?? trailKey(trail)) };
 }
 
+const picks = {} as Record<Lang, PickRecord[]>;
+
 async function walk(lang: Lang): Promise<Stop[]> {
   const seen = new Set<string>();
   const out: Stop[] = [];
+  picks[lang] = [];
   const queue: Move[][] = [[]];
   while (queue.length > 0) {
     const trail = queue.shift() as Move[];
@@ -77,7 +132,10 @@ async function walk(lang: Lang): Promise<Stop[]> {
     out.push(stop);
     if (stop.kind === "trigger") for (const band of BANDS) queue.push([...trail, { band }]);
     else if (stop.kind === "choice")
-      for (const c of stop.step.choices) queue.push([...trail, { choose: c.index }]);
+      for (const c of stop.step.choices) {
+        queue.push([...trail, { choose: c.index }]);
+        picks[lang].push(await pickCheck(lang, trail, c.index));
+      }
   }
   return out;
 }
@@ -125,6 +183,30 @@ describe("AC 13 and 11: the M1 story", () => {
         const ends = walks[lang].filter((x) => x.kind === "ended");
         expect(ends.length).toBeGreaterThan(0);
         for (const s of ends) expect(s.header, trailKey(s.trail)).toBeNull();
+      });
+
+      it("AC 13 and 15: every pick of every option has a post-pick save (no pending, scene of the stop, new ink state)", () => {
+        expect(picks[lang].length).toBeGreaterThan(0);
+        for (const p of picks[lang]) {
+          const where = trailKey(p.trail) + " pick " + p.index;
+          expect(p.header, where).not.toBeNull();
+          expect("pending" in (p.header as object), where).toBe(false);
+          expect(p.header?.scene, where).toBe(p.sceneBefore);
+          expect(p.inkChanged, where).toBe(true);
+        }
+      });
+
+      it("AC 16: a reboot on the post-pick save resumes with the continue step and equals the straight run", () => {
+        for (const p of picks[lang]) {
+          const where = trailKey(p.trail) + " pick " + p.index;
+          expect(p.resumeStep, where).toEqual({ lines: [], choices: [], ended: false });
+          expect(p.replayed?.lines, where).toEqual(p.straight.lines);
+          expect(p.replayed?.choices, where).toEqual(p.straight.choices);
+          expect(p.replayed?.ended, where).toBe(p.straight.ended);
+          expect(p.replayed?.minigame, where).toBe(p.straight.minigame);
+          expect(p.replayed?.checkpoint, where).toBe(p.straight.checkpoint);
+          expect(p.sameStore, where).toBe(true);
+        }
       });
 
       it("a trigger stop still has its checkpoint save (#16)", () => {
