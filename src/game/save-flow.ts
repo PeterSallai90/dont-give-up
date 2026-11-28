@@ -16,6 +16,9 @@ export class SaveFlow {
   private currentMode: GameMode;
   private currentScene: string | undefined;
   private pendingId: string | undefined;
+  private finished = false;
+  private picked = false;
+  private tail: Promise<unknown> = Promise.resolve();
 
   private constructor(
     private readonly deps: SaveFlowDeps,
@@ -32,16 +35,22 @@ export class SaveFlow {
     try {
       const save = await deps.store.read();
       const pending = save?.header.pending;
-      if (!save || pending === undefined) return { kind: "start" };
+      if (!save) return { kind: "start" };
       const { language, game_mode: mode, scene } = save.header;
       const story = await deps.loadStory(language);
       // Probe on a throwaway runner: a state that loads but cannot continue is no save.
       const probe = new StoryRunner(story);
-      probe.restore(save.ink, pending);
-      probe.completeMinigame("poor");
+      if (pending === undefined) {
+        probe.restoreChoice(save.ink);
+        probe.choose(0);
+      } else {
+        probe.restore(save.ink, pending);
+        probe.completeMinigame("poor");
+      }
       probe.next();
       const runner = new StoryRunner(story);
-      const step = runner.restore(save.ink, pending);
+      const step =
+        pending === undefined ? runner.restoreChoice(save.ink) : runner.restore(save.ink, pending);
       const flow = new SaveFlow(deps, runner, language, mode, scene);
       flow.pendingId = pending;
       return { kind: "resume", flow, step };
@@ -66,49 +75,66 @@ export class SaveFlow {
 
   async setMode(mode: GameMode): Promise<void> {
     this.currentMode = mode;
-    await this.deps.store.setMode(mode);
+    await this.serial(() => this.deps.store.setMode(mode));
   }
 
   async next(): Promise<StoryStep> {
     const step = this.runner.next();
-    await this.afterStep(step, false);
+    this.picked = false;
+    await this.afterStep(step);
     return step;
   }
 
   choose(index: number): void {
     this.runner.choose(index);
+    this.picked = true;
   }
 
   async accept(band: Band): Promise<StoryStep> {
     this.runner.completeMinigame(band);
     this.pendingId = undefined;
     const step = this.runner.next();
-    await this.afterStep(step, true);
+    this.picked = false;
+    await this.afterStep(step);
     return step;
   }
 
-  /** Writes the current ink state at the current stop. */
+  /** Writes the current ink state at the current stop (not between a pick and the next stop). */
   async saveNow(): Promise<void> {
+    if (this.finished || this.picked) return;
     await this.write(this.runner.snapshot());
   }
 
-  private async afterStep(step: StoryStep, clearIfNoTrigger: boolean): Promise<void> {
+  /** Runs store operations one at a time, in call order; a failure does not block the next. */
+  private serial<T>(op: () => Promise<T>): Promise<T> {
+    const run = this.tail.then(op);
+    this.tail = run.catch(() => undefined);
+    return run;
+  }
+
+  private async afterStep(step: StoryStep): Promise<void> {
     this.currentScene = lastScene(step.lines) ?? this.currentScene;
     if (step.minigame !== undefined && step.checkpoint !== undefined) {
       this.pendingId = step.minigame;
       await this.write(step.checkpoint);
-    } else if (clearIfNoTrigger) {
-      await this.deps.store.clear();
+    } else if (step.choices.length > 0) {
+      this.pendingId = undefined;
+      await this.write(this.runner.snapshot());
+    } else if (step.ended) {
+      this.finished = true;
+      await this.serial(() => this.deps.store.clear()).catch(() => undefined);
     }
   }
 
   private write(ink: string): Promise<void> {
-    return this.deps.store.write({
+    if (this.finished) return Promise.resolve();
+    const save = {
       language: this.language,
       game_mode: this.currentMode,
       ...(this.currentScene !== undefined ? { scene: this.currentScene } : {}),
       ...(this.pendingId !== undefined ? { pending: this.pendingId } : {}),
       ink,
-    });
+    };
+    return this.serial(() => this.deps.store.write(save));
   }
 }
