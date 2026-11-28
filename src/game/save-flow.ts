@@ -119,7 +119,7 @@ export class SaveFlow {
   /** Writes the current ink state (at a stop, or right after a pick). */
   async saveNow(): Promise<void> {
     if (this.finished) return;
-    await this.write(this.runner.snapshot());
+    await this.write(this.runner.snapshot(), { keepOnFail: this.pickInFlight !== null });
   }
 
   /** Runs store operations one at a time, in call order; a failure does not block the next. */

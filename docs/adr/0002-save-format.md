@@ -104,18 +104,18 @@ touches `localStorage` directly and runs in Node without a browser.
 
 ### 7. Loading
 
-A stored value is a valid save only if it parses, has every required field with the right type,
-has `version` 1, a supported `language` and the running build's `storyBuildId` for that
-language, and its ink state loads and runs (a probe on a throwaway runner). A trigger checkpoint
-(`pending` set) is probed by restore, write a band, read the next stop. A save with `pending` absent is
-one of two kinds, told apart by the ink state alone (no header field): a choice save (at least one
-current choice and nothing left to continue) is probed by picking the first option and reading the
-next stop; a post-pick save (no current choice and the story can continue) is probed by reading
-the next stop, and a continue that throws counts as corrupted. A state that has neither shape (the
-end, or choices while it can still continue) is no save. The check writes nothing. Anything else is "no save": the
-start screen, silently, with no half-loaded runner. A save with a higher `version` is also "no save", and the game does not overwrite it
-until the player starts a new game. No migration exists for version 1; a version 2 brings its own
-migration rule.
+A stored value is a valid save only if it parses, has every required field with the right type, has
+`version` 1, a supported `language` and the running build's `storyBuildId` for that language, and
+its ink state loads and runs (a probe on a throwaway runner). A trigger checkpoint (`pending` set)
+is probed by restore, write a band, read the next stop. A save with `pending` absent is one of two
+kinds, told apart by the ink state alone (no header field): a choice save (at least one current
+choice and nothing left to continue) is probed by picking the first option and reading the next
+stop; a post-pick save (no current choice and the story can continue) is probed by reading the next
+stop, and a continue that throws counts as corrupted. A state that has neither shape (the end, or
+choices while it can still continue) is no save. The check writes nothing. Anything else is "no
+save": the start screen, silently, with no half-loaded runner. A save with a higher `version` is
+also "no save", and the game does not overwrite it until the player starts a new game. No migration
+exists for version 1; a version 2 brings its own migration rule.
 
 On a valid save the game opens at the saved position in the saved language (a different `?lang=`
 or browser language applies from a new game) with the saved `game_mode` and `scene`. A choice

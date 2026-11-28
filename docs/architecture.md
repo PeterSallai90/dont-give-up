@@ -23,10 +23,10 @@ tests/                    Vitest tests.
 
 - The story is compiled from ink to JSON at build time (`npm run story`, output in
   src/generated/, gitignored).
-- All state the story reads lives in ink variables. Saving the game saves the ink state JSON
-  plus a small game-side header (version, chapter, language, timestamp).
-- The game saves at every trigger, at every choice stop and right after every pick, and deletes the
-  save when the story ends (ADR 0002 section 8). The save logic is src/game/save-flow.ts; it writes only through
+- All state the story reads lives in ink variables. Saving the game saves the ink state JSON plus a
+  small game-side header (version, chapter, language, timestamp). - The game saves at every trigger,
+  at every choice stop and right after every pick, and deletes the save when the story ends (ADR
+  0002 section 8). The save logic is src/game/save-flow.ts; it writes only through
   src/game/save-store.ts.
 - The game reacts to ink tags (`# scene: ...`, `# minigame: ...`); every tag is listed in
   docs/narrative/story-bible.md.
