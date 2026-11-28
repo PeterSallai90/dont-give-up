@@ -319,14 +319,20 @@ describe("AC 8: accepted band", () => {
     expect(step.minigame).toBe("patch");
   });
 
-  it("(b) the next stop is a choice: the old checkpoint is deleted and a reload shows the start screen", async () => {
+  // Changed on purpose by #35 (ADR 0002 section 8): a choice stop is saved, so the old checkpoint is
+  // replaced by a choice save and a reload resumes at the choice instead of showing the start screen.
+  it("(b) the next stop is a choice: the old checkpoint is replaced by a choice save and a reload resumes at the choice", async () => {
     const r1 = rig(stories(MAIN_EN));
     const flow = await SaveFlow.newGame(r1.deps, "en", "normal");
     await flow.next();
     const after = await flow.accept("good");
     expect(after.choices.length).toBe(2);
-    expect(await stored(r1)).toBeNull();
-    expect(await bootKind(reboot(r1, stories(MAIN_EN)))).toBe("start");
+    const save = await stored(r1);
+    expect(save).not.toBeNull();
+    expect(save?.header.pending).toBeUndefined();
+    const { step } = await resumed(reboot(r1, stories(MAIN_EN)));
+    expect(step.choices).toEqual(after.choices);
+    expect(step.minigame).toBeUndefined();
   });
 
   it("(b) the same when the story ends right after the band", async () => {

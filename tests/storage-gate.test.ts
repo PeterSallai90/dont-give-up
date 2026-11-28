@@ -106,3 +106,72 @@ describe("storage gate: after revoke", () => {
     expect(gate.revoked).toBe(true);
   });
 });
+
+describe("storage gate: settled() (#35)", () => {
+  it("resolves at once when nothing is in flight", async () => {
+    const gate = createStorageGate(new MemoryStorage());
+    await expect(gate.settled()).resolves.toBeUndefined();
+  });
+
+  it("waits for the operation in flight", async () => {
+    const base = new SlowStorage();
+    const gate = createStorageGate(base);
+    const op = gate.storage.set("k", "1");
+    let done = false;
+    const settled = gate.settled().then(() => (done = true));
+    await tick();
+    expect(done).toBe(false);
+    base.release();
+    await op;
+    await settled;
+    expect(done).toBe(true);
+  });
+
+  it("waits for everything queued before the call", async () => {
+    const base = new SlowStorage();
+    const gate = createStorageGate(base);
+    const a = gate.storage.set("k", "1");
+    const b = gate.storage.set("k", "2");
+    let done = false;
+    const settled = gate.settled().then(() => (done = true));
+    await tick();
+    base.release();
+    await a;
+    await tick();
+    expect(done).toBe(false);
+    base.release();
+    await b;
+    await settled;
+    expect(done).toBe(true);
+    expect(await base.inner.get("k")).toBe("2");
+  });
+
+  it("after revoke the queued operations are dropped; it resolves when the one in flight ends", async () => {
+    const base = new SlowStorage();
+    const gate = createStorageGate(base);
+    const a = gate.storage.set("k", "1");
+    const b = gate.storage.set("k", "2");
+    await tick();
+    gate.revoke();
+    let done = false;
+    const settled = gate.settled().then(() => (done = true));
+    await tick();
+    expect(done).toBe(false);
+    base.release();
+    await a;
+    await b;
+    await settled;
+    expect(done).toBe(true);
+    expect(base.started).toEqual(["set:k"]);
+    expect(await base.inner.get("k")).toBe("1");
+  });
+
+  it("an operation that throws still settles it, without a rejection", async () => {
+    const base = new MemoryStorage();
+    base.set = () => Promise.reject(new Error("blocked"));
+    const gate = createStorageGate(base);
+    const op = gate.storage.set("k", "1").catch(() => "failed");
+    await expect(gate.settled()).resolves.toBeUndefined();
+    expect(await op).toBe("failed");
+  });
+});
