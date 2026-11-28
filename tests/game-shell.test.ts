@@ -314,6 +314,7 @@ describe("AC 2, 12 (#35): choice save through GameShell", () => {
 
   it("New game waits for a write still in flight: the slot is empty when the start screen shows", async () => {
     const r = await bootedRunning("normal");
+    r.storage.calls.splice(0);
     const old = r.shell.flow;
     if (!old) throw new Error("no flow");
     r.storage.holdOn.add("set");
