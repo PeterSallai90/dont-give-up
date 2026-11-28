@@ -134,10 +134,11 @@ checkpoint with `pending` removed, which then plays on without its minigame).
   starts (`pending` set); at a choice (any stop with at least one option), before the options are
   shown (`pending` absent, #35); and after every pick, before any reaction line is read (the
   post-pick save: the ink state right after the pick, `pending` absent, the scene of that stop;
-  the pick call resolves only after the write settled, #35 AC 15). This holds after an accepted
-  band too. Each write replaces the previous save. Nothing is written inside the reaction lines.
-  A close before the post-pick write settled returns to the same choice; after it the pick is
-  kept and can never be taken back (#35 AC 14).
+  the pick call resolves only after the write settled or the storage bound passed, #35 AC 15 and
+  20). This holds after an accepted band too. Each write replaces the previous save. Nothing is
+  written inside the reaction lines. A close after the post-pick write landed keeps the pick, which
+  can never be taken back; a close before it landed returns to the same choice (#35 AC 14). While
+  a pick is pending, a second pick is ignored, so one pick gives one write (#35 AC 21).
 - When the story ends, the save is deleted and nothing is written after it; a failed delete is
   silent (#35 AC 12).
 - The store operations of one game run one after another: a mode change (which reads and
@@ -147,9 +148,19 @@ checkpoint with `pending` removed, which then plays on without its minigame).
 - The ink state is taken only through the story runner, the only code that talks to inkjs. The
   runner commits any open inkjs patch before `ToJson()`, so a value written through
   `completeMinigame` is never missing from a save.
-- A write is `set`; if `set` fails, the old save is removed, so a failed write leaves no save
-  rather than a stale checkpoint that would replay a finished minigame. Storage errors never reach
-  the player: no message, no prompt, play continues.
+- A write is one `set` of the whole document, never a remove followed by a set, so a kill during
+  a write leaves the old save or the new one in full, never a half state (a storage adapter's
+  `set` must be atomic; `localStorage.setItem` is).
+- If `set` fails, the old save is removed, so a failed write leaves no save rather than a stale
+  checkpoint that would replay a finished minigame. One exception: a failed post-pick write keeps
+  the old save, which is the choice save of that stop, so a reload shows the same choice and never
+  the start screen; the pick is then not kept (#35 AC 14). Storage errors never reach the player:
+  no message, no prompt, play continues.
+- The story never waits on storage longer than a fixed bound (a named constant in the save flow,
+  at most 2 seconds, #35 AC 20). Past it the reaction, the next choice or the ending come without
+  waiting; the stuck operation stays first in the queue and every later save is still queued
+  behind it, each with the same bound. How a late write of a hanging adapter is ordered or timed
+  out is for the Capacitor storage issue; the web storage is synchronous.
 
 ## Alternatives considered
 
