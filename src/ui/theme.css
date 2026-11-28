@@ -94,12 +94,15 @@
 .ui-button,
 .mode-card,
 .mode-toggle__option {
+  --ui-button-border: var(--ui-line-interactive);
+
+  position: relative; /* containing block for the hit layer (::after) */
   box-sizing: border-box;
   min-width: var(--ui-target);
   min-height: var(--ui-target);
   margin: 0 0 var(--ui-lip-size);
   padding: 10px 18px;
-  border: var(--ui-line-interactive) solid var(--ui-accent);
+  border: var(--ui-button-border) solid var(--ui-accent);
   border-radius: var(--ui-radius-small);
   background: var(--ui-bg);
   box-shadow: 0 var(--ui-lip-size) 0 var(--ui-lip);
@@ -119,6 +122,25 @@
 .mode-toggle__option:active {
   transform: translateY(var(--ui-lip-size));
   box-shadow: 0 0 0 var(--ui-lip);
+}
+
+/*
+ * Hit layer. The press moves the button down by the lip, so without this a mouse press on the top
+ * outline (or on the lip) is released outside the moved box and the browser fires no click. The
+ * transparent ::after covers the outline and the lip at rest, and while pressed it also reaches back
+ * up to where the top outline was (plus 2 px for the bounce overshoot), so the area the player sees
+ * as the button stays clickable through the whole press. Invisible; no layout change.
+ */
+:is(.ui-button, .mode-card, .mode-toggle__option)::after {
+  content: "";
+  position: absolute;
+  inset: calc(-1 * var(--ui-button-border)) calc(-1 * var(--ui-button-border))
+    calc(-1 * (var(--ui-button-border) + var(--ui-lip-size)));
+  border-radius: inherit;
+}
+
+:is(.ui-button, .mode-card, .mode-toggle__option):active::after {
+  top: calc(-1 * (var(--ui-button-border) + var(--ui-lip-size) + 2px));
 }
 
 :is(.ui-button, .mode-card, .mode-toggle__option):disabled {
@@ -153,7 +175,6 @@
   font-weight: 700;
   line-height: 1.05;
   color: var(--ui-accent);
-  text-shadow: 0 4px 0 var(--ui-lip);
 }
 
 .start-screen__heading {
@@ -177,8 +198,9 @@
   align-items: center;
   justify-content: flex-start;
   gap: 8px;
+  --ui-button-border: 4px;
+
   padding: 18px 16px;
-  border-width: 4px;
   border-radius: var(--ui-radius);
   background: var(--ui-surface);
 }
@@ -219,6 +241,15 @@
   box-shadow: 0 3px 0 var(--ui-lip);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
+}
+
+/* The lip is part of the visible button, so it is clickable too (position: fixed is in ui.css). */
+.settings-button::after {
+  content: "";
+  position: absolute;
+  inset: calc(-1 * var(--ui-line-interactive)) calc(-1 * var(--ui-line-interactive))
+    calc(-1 * var(--ui-line-interactive) - 3px);
+  border-radius: 50%;
 }
 
 .settings-button svg {
