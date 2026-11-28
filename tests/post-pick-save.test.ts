@@ -156,12 +156,26 @@ async function atMenu(
 }
 
 /** The runs after a pick, compared field by field. */
+// Ink draws a new seed per new game; nothing here reads it (no RANDOM, no shuffle).
+function seedless(inkState: string | undefined): unknown {
+  if (inkState === undefined) return undefined;
+  const o = JSON.parse(inkState) as Record<string, unknown>;
+  delete o.storySeed;
+  return o;
+}
+
+function savedSeedless(text: string | null): unknown {
+  if (text === null) return null;
+  const s = JSON.parse(text) as Stored;
+  return { header: s.header, ink: seedless(s.ink) };
+}
+
 function sameStep(a: StoryStep, b: StoryStep): void {
   expect(b.lines).toEqual(a.lines);
   expect(b.choices).toEqual(a.choices);
   expect(b.ended).toBe(a.ended);
   expect(b.minigame).toBe(a.minigame);
-  expect(b.checkpoint).toBe(a.checkpoint);
+  expect(seedless(b.checkpoint)).toEqual(seedless(a.checkpoint));
 }
 
 const CONTINUE = { lines: [], choices: [], ended: false };
@@ -320,9 +334,10 @@ describe("AC 14: a pick is never lost or taken back, a failed write is never a s
         ": the choice save stays, no remove, a reload shows the same choice",
       async () => {
         const { r, flow, step } = await atMenu();
+        r.storage.calls.splice(0);
         const before = await storedText(r);
         if (how === "throws") {
-          r.storage.inner.set = (): Promise<void> => {
+          r.storage.set = (): Promise<void> => {
             throw new Error("blocked");
           };
         } else {
@@ -338,6 +353,18 @@ describe("AC 14: a pick is never lost or taken back, a failed write is never a s
       },
     );
   }
+
+  it("case 2: saveNow() with a failing set after a pick keeps the stored save and a reboot gives the continue step", async () => {
+    const { r, flow } = await atMenu();
+    await flow.choose(0);
+    const before = await storedText(r);
+    r.storage.failOn.add("set");
+    await flow.saveNow();
+    r.storage.failOn.delete("set");
+    expect(await storedText(r)).toBe(before);
+    const back = await resumed(reboot(r));
+    expect(back.step).toEqual(CONTINUE);
+  });
 
   it("case 2: play goes on after the failed post-pick write", async () => {
     const { r, flow } = await atMenu();
@@ -360,6 +387,7 @@ describe("AC 14: a pick is never lost or taken back, a failed write is never a s
 
   it("case 3: the page is killed while the post-pick write is held and dropped: the same choice, stored value whole", async () => {
     const { r, flow, step } = await atMenu();
+    r.storage.calls.splice(0);
     const before = await storedText(r);
     r.storage.holdOn.add("set");
     void flow.choose(0);
@@ -373,6 +401,7 @@ describe("AC 14: a pick is never lost or taken back, a failed write is never a s
 
   it("case 3: the same write applied: the continue step and the reaction", async () => {
     const { r, flow } = await atMenu();
+    r.storage.calls.splice(0);
     r.storage.holdOn.add("set");
     const p = flow.choose(0);
     await tick();
@@ -433,7 +462,9 @@ describe("AC 16: reload after a post-pick save equals the straight run", () => {
       const straight = await a.flow.next();
       const replayed = await back.flow.next();
       sameStep(straight, replayed);
-      expect(await storedText(b.r), "pick " + pick).toBe(await storedText(a.r));
+      expect(savedSeedless(await storedText(b.r)), "pick " + pick).toEqual(
+        savedSeedless(await storedText(a.r)),
+      );
       b.flow = back.flow;
     }
   }
@@ -718,7 +749,7 @@ describe("AC 21: a second tap does not change the pick", () => {
     r.storage.release();
     await Promise.all([a, b, c]);
     expect(count(r, "set")).toBe(2);
-    expect(await storedText(r)).toBe(straightText);
+    expect(savedSeedless(await storedText(r))).toEqual(savedSeedless(straightText));
     sameStep(straightNext, await flow.next());
   });
 
