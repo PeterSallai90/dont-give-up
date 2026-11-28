@@ -52,6 +52,11 @@ paths, so the orchestrator puts them into the pull request.
 
 ## Rules
 
+- Browser: if you drive a browser, start your own instance with its own temporary
+  `--user-data-dir` and its own `--remote-debugging-port`. Stop only the process you started (by
+  its PID or handle). Never stop browsers by name (`taskkill /IM msedge.exe`,
+  `Stop-Process -Name msedge`, `pkill msedge`) and never close or reuse the owner's running Edge,
+  Edge Canary or other browsers.
 - Never change CLAUDE.md, .claude/ or CI.
 - Mixed issues: see Mixed issues in CLAUDE.md.
 - Finish with a short summary for the orchestrator: assets made, previews (paths), self-check
