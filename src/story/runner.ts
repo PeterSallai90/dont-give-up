@@ -130,6 +130,23 @@ export class StoryRunner {
     return { lines: [], choices, ended: false };
   }
 
+  /** Loads an ink state saved right after a pick; the runner is unchanged if this throws. */
+  restoreAfterPick(state: string): StoryStep {
+    if (this.failure) throw this.failure;
+    if (this.pending !== null) throw new Error(`minigame pending: ${this.pending}`);
+    const snapshot = this.snapshot();
+    try {
+      this.story.state.LoadJson(state);
+      if (!this.story.canContinue || this.story.currentChoices.length !== 0) {
+        throw new Error("not a post-pick state");
+      }
+    } catch (e) {
+      this.story.state.LoadJson(snapshot);
+      throw e;
+    }
+    return { lines: [], choices: [], ended: false };
+  }
+
   getVariable(name: string): unknown {
     return this.story.variablesState.$(name);
   }

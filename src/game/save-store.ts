@@ -47,7 +47,7 @@ export class SaveStore {
   }
 
   /** Never throws. On a storage failure the slot is removed so no stale save survives. */
-  async write(data: SaveWrite): Promise<void> {
+  async write(data: SaveWrite, opts?: { keepOnFail?: boolean }): Promise<void> {
     if (this.blocked) return;
     const header: SaveHeader = {
       version: 1,
@@ -58,13 +58,14 @@ export class SaveStore {
     };
     if (data.scene !== undefined) header.scene = data.scene;
     if (data.pending !== undefined) header.pending = data.pending;
-    await this.put(encodeSave({ header, ink: data.ink }));
+    await this.put(encodeSave({ header, ink: data.ink }), opts?.keepOnFail === true);
   }
 
-  private async put(text: string): Promise<void> {
+  private async put(text: string, keepOnFail = false): Promise<void> {
     try {
       await this.storage.set(this.key, text);
     } catch {
+      if (keepOnFail) return;
       try {
         await this.storage.remove(this.key);
       } catch {

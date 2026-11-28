@@ -10,6 +10,9 @@ export interface SaveFlowDeps {
   loadStory(lang: Language): Promise<string | object>;
 }
 
+/** The longest the flow waits for one store operation before it goes on. */
+export const STORAGE_WAIT_MS = 1000;
+
 export type Boot = { kind: "resume"; flow: SaveFlow; step: StoryStep } | { kind: "start" };
 
 export class SaveFlow {
@@ -17,7 +20,7 @@ export class SaveFlow {
   private currentScene: string | undefined;
   private pendingId: string | undefined;
   private finished = false;
-  private picked = false;
+  private pickInFlight: Promise<void> | null = null;
   private tail: Promise<unknown> = Promise.resolve();
 
   private constructor(
@@ -34,15 +37,16 @@ export class SaveFlow {
   static async boot(deps: SaveFlowDeps): Promise<Boot> {
     try {
       const save = await deps.store.read();
-      const pending = save?.header.pending;
       if (!save) return { kind: "start" };
+      const pending = save.header.pending;
       const { language, game_mode: mode, scene } = save.header;
       const story = await deps.loadStory(language);
       // Probe on a throwaway runner: a state that loads but cannot continue is no save.
       const probe = new StoryRunner(story);
+      let afterPick = false;
       if (pending === undefined) {
-        probe.restoreChoice(save.ink);
-        probe.choose(0);
+        afterPick = restorePendingless(probe, save.ink).afterPick;
+        if (!afterPick) probe.choose(0);
       } else {
         probe.restore(save.ink, pending);
         probe.completeMinigame("poor");
@@ -50,9 +54,12 @@ export class SaveFlow {
       probe.next();
       const runner = new StoryRunner(story);
       const step =
-        pending === undefined ? runner.restoreChoice(save.ink) : runner.restore(save.ink, pending);
+        pending === undefined
+          ? restorePendingless(runner, save.ink).step
+          : runner.restore(save.ink, pending);
       const flow = new SaveFlow(deps, runner, language, mode, scene);
       flow.pendingId = pending;
+      if (afterPick) flow.pickInFlight = Promise.resolve();
       return { kind: "resume", flow, step };
     } catch {
       return { kind: "start" };
@@ -75,41 +82,64 @@ export class SaveFlow {
 
   async setMode(mode: GameMode): Promise<void> {
     this.currentMode = mode;
-    await this.serial(() => this.deps.store.setMode(mode));
+    await this.serial(async () => {
+      await this.deps.store.setMode(mode);
+    });
   }
 
   async next(): Promise<StoryStep> {
-    const step = this.runner.next();
-    this.picked = false;
-    await this.afterStep(step);
-    return step;
+    if (this.pickInFlight) await this.pickInFlight;
+    try {
+      const step = this.runner.next();
+      await this.afterStep(step);
+      return step;
+    } finally {
+      this.pickInFlight = null;
+    }
   }
 
-  choose(index: number): void {
+  /** Picks an option and stores the post-pick save; a second pick before next() is ignored. */
+  choose(index: number): Promise<void> {
+    if (this.pickInFlight) return this.pickInFlight;
     this.runner.choose(index);
-    this.picked = true;
+    this.pendingId = undefined;
+    const ink = this.runner.snapshot();
+    this.pickInFlight = this.write(ink, { keepOnFail: true });
+    return this.pickInFlight;
   }
 
   async accept(band: Band): Promise<StoryStep> {
     this.runner.completeMinigame(band);
     this.pendingId = undefined;
     const step = this.runner.next();
-    this.picked = false;
     await this.afterStep(step);
     return step;
   }
 
-  /** Writes the current ink state at the current stop (not between a pick and the next stop). */
+  /** Writes the current ink state (at a stop, or right after a pick). */
   async saveNow(): Promise<void> {
-    if (this.finished || this.picked) return;
+    if (this.finished) return;
     await this.write(this.runner.snapshot());
   }
 
   /** Runs store operations one at a time, in call order; a failure does not block the next. */
-  private serial<T>(op: () => Promise<T>): Promise<T> {
+  private serial(op: () => Promise<void>): Promise<void> {
     const run = this.tail.then(op);
     this.tail = run.catch(() => undefined);
-    return run;
+    // The caller waits for the operation or the bound, whichever comes first.
+    return new Promise<void>((resolve, reject) => {
+      const timer = setTimeout(resolve, STORAGE_WAIT_MS);
+      run.then(
+        () => {
+          clearTimeout(timer);
+          resolve();
+        },
+        (e: unknown) => {
+          clearTimeout(timer);
+          reject(e);
+        },
+      );
+    });
   }
 
   private async afterStep(step: StoryStep): Promise<void> {
@@ -126,7 +156,7 @@ export class SaveFlow {
     }
   }
 
-  private write(ink: string): Promise<void> {
+  private write(ink: string, opts?: { keepOnFail?: boolean }): Promise<void> {
     if (this.finished) return Promise.resolve();
     const save = {
       language: this.language,
@@ -135,6 +165,18 @@ export class SaveFlow {
       ...(this.pendingId !== undefined ? { pending: this.pendingId } : {}),
       ink,
     };
-    return this.serial(() => this.deps.store.write(save));
+    return this.serial(() => this.deps.store.write(save, opts));
+  }
+}
+
+/** A pending-less state is a choice save or a post-pick save; anything else throws. */
+function restorePendingless(
+  runner: StoryRunner,
+  ink: string,
+): { step: StoryStep; afterPick: boolean } {
+  try {
+    return { step: runner.restoreChoice(ink), afterPick: false };
+  } catch {
+    return { step: runner.restoreAfterPick(ink), afterPick: true };
   }
 }
