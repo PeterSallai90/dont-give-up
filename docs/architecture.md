@@ -25,6 +25,9 @@ tests/                    Vitest tests.
   src/generated/, gitignored).
 - All state the story reads lives in ink variables. Saving the game saves the ink state JSON
   plus a small game-side header (version, chapter, language, timestamp).
+- The game saves at every trigger and every choice stop and deletes the save when the story ends
+  (ADR 0002 section 8). The save logic is src/game/save-flow.ts; it writes only through
+  src/game/save-store.ts.
 - The game reacts to ink tags (`# scene: ...`, `# minigame: ...`); every tag is listed in
   docs/narrative/story-bible.md.
 

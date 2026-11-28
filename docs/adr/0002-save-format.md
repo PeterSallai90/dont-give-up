@@ -1,6 +1,7 @@
 # 0002 Save format, storage key and storage interface
 
 - Status: Accepted (pull request for #16)
+- Amended: sections 7 and 8 for the choice save (pull request for #35)
 
 ## Context
 
@@ -105,20 +106,31 @@ touches `localStorage` directly and runs in Node without a browser.
 
 A stored value is a valid save only if it parses, has every required field with the right type,
 has `version` 1, a supported `language` and the running build's `storyBuildId` for that
-language, and its ink state loads and runs (a probe on a throwaway runner: restore, write a band,
-read the next stop). Anything else is "no save": the start screen, silently, with no half-loaded
-runner. A save with a higher `version` is also "no save", and the game does not overwrite it
+language, and its ink state loads and runs (a probe on a throwaway runner). A trigger checkpoint
+(`pending` set) is probed by restore, write a band, read the next stop. A choice save (`pending`
+absent) is probed by loading the state, requiring at least one current choice and nothing left to
+continue, picking the first option and reading the next stop. Anything else is "no save": the
+start screen, silently, with no half-loaded runner. A save with a higher `version` is also "no save", and the game does not overwrite it
 until the player starts a new game. No migration exists for version 1; a version 2 brings its own
 migration rule.
 
 On a valid save the game opens at the saved position in the saved language (a different `?lang=`
-or browser language applies from a new game) with the saved `game_mode` and `scene`.
+or browser language applies from a new game) with the saved `game_mode` and `scene`. A choice
+save opens at the same options, with no line replayed and nothing chosen (#35).
 
 ### 8. Writing
 
-- Saves are written only at stops: at a trigger, before the minigame view starts (`pending`
-  set); after an accepted band, at the next stop (a trigger checkpoint replaces the old one; a
-  choice stop removes the old checkpoint until #35 writes a choice save there).
+- Saves are written only at stops, and every trigger stop and every choice stop gets one: at a
+  trigger, before the minigame view starts (`pending` set); at a choice (any stop with at least
+  one option), before the options are shown (`pending` absent, #35). This holds after an accepted
+  band too. Each write replaces the previous save. Between a pick and the next stop nothing is
+  written, so closing the app in that window returns to the same choice (#35 AC 14).
+- When the story ends, the save is deleted and nothing is written after it; a failed delete is
+  silent (#35 AC 12).
+- The store operations of one game run one after another: a mode change (which reads and
+  rewrites the stored save) and a save never interleave. A new game waits until the dropped
+  game's operation in flight has settled before it clears the slot, so no late write of the old
+  game survives the clear on asynchronous storage.
 - The ink state is taken only through the story runner, the only code that talks to inkjs. The
   runner commits any open inkjs patch before `ToJson()`, so a value written through
   `completeMinigame` is never missing from a save.
