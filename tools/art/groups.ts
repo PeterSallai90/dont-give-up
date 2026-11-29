@@ -3,7 +3,7 @@
 // files (by file name) and fails on any <image element (embedded raster) or duplicate id.
 import { readFileSync } from "node:fs";
 import { basename } from "node:path";
-import { checkGroups } from "./lib.ts";
+import { checkGroups } from "./lib";
 
 const COMMON = [
   "body",

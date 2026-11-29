@@ -2,7 +2,7 @@
 // Level 9 gzip size per file. Budgets (#20): 60 KB per character, 150 KB per scene.
 import { readFileSync } from "node:fs";
 import { basename } from "node:path";
-import { gzipBytes } from "./lib.ts";
+import { gzipBytes } from "./lib";
 
 const files = process.argv.slice(2);
 if (!files.length) console.log("usage: tsx tools/art/gzip.ts <svg files...>");

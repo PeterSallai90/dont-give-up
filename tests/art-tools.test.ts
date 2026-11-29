@@ -10,7 +10,7 @@ import {
   rgbToHsl,
   silhouetteDifference,
   type Mask,
-} from "../tools/art/lib.ts";
+} from "../tools/art/lib";
 
 const rect = (w: number, h: number, x0: number, y0: number, x1: number, y1: number): Mask => {
   const data = new Uint8Array(w * h);

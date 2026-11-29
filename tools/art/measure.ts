@@ -5,8 +5,8 @@
 // by file name. Pairwise silhouette difference must be at least 25 % of the union.
 import { readFileSync } from "node:fs";
 import { basename } from "node:path";
-import { ArtBrowser, svgDataUri } from "./browser.ts";
-import { heightRatioPercent, maskHeight, silhouetteDifference, type Mask } from "./lib.ts";
+import { ArtBrowser, svgDataUri } from "./browser";
+import { heightRatioPercent, maskHeight, silhouetteDifference, type Mask } from "./lib";
 
 const RANGES: Record<string, [string, number, number]> = {
   lili: ["mira", 78, 88],

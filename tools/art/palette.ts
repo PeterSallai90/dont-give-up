@@ -2,7 +2,7 @@
 // Prints every palette / skin colour with its one darker shade. With files, lists each hex found
 // and flags any that is neither a palette colour nor its shade (and any pure black).
 import { readFileSync } from "node:fs";
-import { PALETTE, darkerShade, extractHexes } from "./lib.ts";
+import { PALETTE, darkerShade, extractHexes } from "./lib";
 
 const allowed = new Map<string, string>();
 console.log("name           base     shade");

@@ -8,8 +8,8 @@
 import { readFileSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
-import { ArtBrowser, svgDataUri } from "./browser.ts";
-import { PALETTE } from "./lib.ts";
+import { ArtBrowser, svgDataUri } from "./browser";
+import { PALETTE } from "./lib";
 
 const args = process.argv.slice(2);
 const [issue, step] = args;
