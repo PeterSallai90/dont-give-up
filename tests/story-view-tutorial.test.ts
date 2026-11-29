@@ -99,6 +99,7 @@ describe("#17 AC 1: a tagged line opens the card in the same emit as the line", 
     await flush();
     r.pastGuard();
     r.vm.closeCard();
+    const closedAt = r.states.length - 1;
     expect(r.vm.state.card).toBeUndefined();
     // a failed pick (#47 AC 14): the screen comes back, enabled, with no card
     r.flow.chooseThrows = new Error("boom");
@@ -107,11 +108,8 @@ describe("#17 AC 1: a tagged line opens the card in the same emit as the line", 
     expect(r.vm.state.screen.kind).toBe("choice");
     expect(r.vm.state.busy).toBe(false);
     expect(r.vm.state.card).toBeUndefined();
-    for (const st of r.states.slice(
-      r.states.findIndex((x) => x.card === undefined && x.focus !== "card"),
-    )) {
-      expect(st.card).toBeUndefined();
-    }
+    expect(r.states.length).toBeGreaterThan(closedAt + 1);
+    for (const st of r.states.slice(closedAt)) expect(st.card).toBeUndefined();
   });
 
   it("a failed next() on a closed line restores it with no card", async () => {
