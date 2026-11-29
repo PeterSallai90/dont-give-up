@@ -27,7 +27,8 @@ export function mountStoryScreen(
   root.prepend(screen);
 
   cont.addEventListener("click", () => vm.continue());
-  cont.addEventListener("keydown", (e) => {
+  // A held Enter must never press a button, also not one that appears under the focus later.
+  box.addEventListener("keydown", (e) => {
     if (e.repeat) e.preventDefault();
   });
 
@@ -39,7 +40,8 @@ export function mountStoryScreen(
     const s = state.screen;
     if (state.scene === undefined) screen.removeAttribute("data-scene");
     else screen.dataset["scene"] = state.scene;
-    box.hidden = s.kind === "blank";
+    // Stays in the DOM (the live region must exist before the first line); blank only hides it.
+    box.toggleAttribute("data-blank", s.kind === "blank");
 
     const text = s.kind === "end" ? t("story.end") : s.kind === "blank" ? "" : (s.text ?? "");
     if (line.textContent !== text) line.textContent = text;
