@@ -23,6 +23,8 @@
  *                  button.ui-button.story-screen__continue,
  *                  .story-screen__choices[role=group] > button.ui-button.story-choice (same class,
  *                  no modifier)
+ *   tutorial card  div.tutorial-card[role=dialog] (sibling of .story-screen__box) >
+ *                  p.tutorial-card__text, button.ui-button.tutorial-card__close
  * Equal-weight rule (AC 11, BA Q14; #47 AC 3): the two mode cards, the two mode options, the two
  * confirm buttons and the story choice options never get a modifier class, colour, badge or
  * order-based style that ranks one of them.
@@ -427,6 +429,39 @@
    The controls stay disabled for input but keep their look. */
 .story-screen__box .ui-button:disabled {
   opacity: 1;
+}
+
+/* ---------- Tutorial card (#17): one plain note over the story box, one Got it ---------- */
+
+/* Same frame as the story box and the settings panel (surface, accent outline, orange lip), so it
+   reads as part of the same UI; no new colour, no icon, no motion. Position, max-height, scroll and
+   the gear-corner clearance are in ui.css. Text on the surface: paper on deep shadow, about 12:1. */
+.tutorial-card {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-gap);
+  width: 100%;
+  max-width: 720px;
+  margin-inline: auto;
+  padding: 18px 16px;
+  border: 4px solid var(--ui-accent);
+  border-radius: var(--ui-radius);
+  background: var(--ui-surface);
+  box-shadow: 0 6px 0 var(--ui-lip);
+  color: var(--ui-text);
+  font-size: var(--ui-text-body);
+}
+
+.tutorial-card__text {
+  font-size: var(--ui-text-body);
+  line-height: 1.5;
+  color: var(--ui-text);
+}
+
+.tutorial-card__close {
+  flex: none;
+  align-self: flex-end;
 }
 
 /* ---------- Reduced motion: no bounce, no spin ---------- */
