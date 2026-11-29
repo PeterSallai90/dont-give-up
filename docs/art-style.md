@@ -53,16 +53,17 @@ every look they stay provisional until he has seen the full set.
   shade, made by `tools/art/palette.ts` (same hue, lower lightness), never picked by eye. Outlines
   use it.
 - Eye whites and white stubble use snow #F4E9D8, pupils deep shadow #2E2347. #000000 is never used.
-- Rim: a character in a deep-shadow or snow coat may have a thin, flat warm-light #FFD166 or snow
-  #F4E9D8 rim on the outer silhouette, no thicker than the outline, so the silhouette reads on the
-  night background (owner decision 8 b, #20).
+- Rim: any dark part of a character (a deep-shadow coat, cap, legs or boots) may have a thin, flat
+  warm-light #FFD166 or snow #F4E9D8 rim on the outer silhouette, no thicker than the outline, so the
+  silhouette reads on a dark background such as the night background (owner decisions 8 b and
+  2026-11-29, #20).
 - No light or snow-coloured coat on a person; the only light coat in the game is Miss Agnes's at the
   thaw. Patch's snow coat is fur, not clothing.
 
 ## Assets
 
 - Vector first: SVG with named groups per body part (for animation), colours only from the
-  palette and the character tones below. Raster exports when a performance test asks for it.
+  palette and the character tones above. Raster exports when a performance test asks for it.
 - Budgets: a character SVG under 60 KB, a background under 150 KB, both gzip-compressed sizes
   reported in the issue.
 - Previews at phone size and 2x, on the night background and on the snow background.
