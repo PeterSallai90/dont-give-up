@@ -10,7 +10,7 @@ const MODES: readonly GameMode[] = ["easy", "normal"];
 export function mountSettings(
   root: HTMLElement,
   menu: SettingsMenu,
-): { update(): void; destroy(): void } {
+): { update(): void; destroy(): void; focusGear(): void } {
   const gear = el("button", "settings-button");
   gear.type = "button";
   gear.setAttribute("aria-label", t("settings.open"));
@@ -117,6 +117,7 @@ export function mountSettings(
   update();
   return {
     update,
+    focusGear: () => gear.focus({ preventScroll: true }),
     destroy: () => {
       if (dialog.open) dialog.close();
       gear.remove();

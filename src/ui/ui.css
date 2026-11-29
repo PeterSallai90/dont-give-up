@@ -36,6 +36,51 @@ canvas {
   pointer-events: none;
 }
 
+/* Minigame host (#61): above the text box, below the gear corner, full width. */
+.story-screen__stage {
+  order: -1;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 8px;
+  padding-top: 56px;
+  padding-top: calc(48px + env(safe-area-inset-top));
+  overflow-y: auto;
+  touch-action: pan-y;
+  pointer-events: none;
+}
+
+.minigame-host,
+.minigame-actions {
+  pointer-events: auto;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.minigame-host {
+  min-height: 300px;
+  flex: 0 0 auto;
+}
+
+.minigame-host[hidden],
+.minigame-actions[hidden] {
+  display: none;
+}
+
+.minigame-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.minigame-actions__button {
+  flex: 1 1 140px;
+  min-width: 44px;
+  min-height: 44px;
+}
+
 .story-screen__box[data-blank] {
   position: absolute;
   width: 1px;

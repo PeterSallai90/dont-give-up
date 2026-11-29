@@ -1,8 +1,11 @@
 import "./ui/theme.css";
 import "./ui/ui.css";
 import { GameShell } from "./game/boot";
+import { MinigameHandoff } from "./game/minigame-handoff";
+import { createRegistry } from "./minigames/registry";
+import { mountMinigameHost, type MinigameHostView } from "./ui/minigame-host";
 import { SettingsMenu } from "./game/settings-menu";
-import { StoryViewModel, type StoryViewState } from "./game/story-view";
+import { StoryViewModel } from "./game/story-view";
 import { loadStory, STORY_BUILD_IDS } from "./game/story-source";
 import { applyLanguage, resolveLanguage } from "./i18n/document";
 import { createLocalStorage } from "./platform/local-storage";
@@ -41,12 +44,32 @@ function loadPixi(): Promise<Placeholder> {
 }
 
 let startScreen: { destroy(): void } | undefined;
-let storyScreen: { update(state: StoryViewState): void; destroy(): void } | undefined;
+let storyScreen: ReturnType<typeof mountStoryScreen> | undefined;
+let hostView: MinigameHostView | undefined;
 
-// onTrigger is not passed: the default silentFair plays every trigger as "fair" (D26). #61 passes
-// its own handler here.
+// No minigame module is registered in M1: a trigger plays on with a silent "fair" (D26) unless the
+// dev stub (preview builds only) is installed.
+const registry = createRegistry();
+const dev: Promise<void> = __DEV_STUB__
+  ? import("./dev").then((m) => m.installDevTools(location.search, registry))
+  : Promise.resolve();
+
+const handoff = new MinigameHandoff({
+  registry,
+  modeSource: { getMode: () => shell.modeSource.getMode() },
+  host: () => {
+    if (!hostView) throw new Error("the minigame host is not mounted");
+    return hostView.element;
+  },
+  onChange: (state) => hostView?.update(state, storyView.state.busy),
+});
+
 const storyView: StoryViewModel = new StoryViewModel({
-  onChange: (state) => storyScreen?.update(state),
+  onChange: (state) => {
+    storyScreen?.update(state);
+    hostView?.update(handoff.state, state.busy);
+  },
+  onTrigger: handoff.onTrigger,
 });
 
 const shell: GameShell = new GameShell({
@@ -69,23 +92,36 @@ const shell: GameShell = new GameShell({
     startScreen?.destroy();
     startScreen = undefined;
     storyScreen?.destroy();
-    storyScreen = mountStoryScreen(root, storyView);
+    storyScreen = mountStoryScreen(root, storyView, () => settings.focusGear());
+    hostView = mountMinigameHost(storyScreen.stage, handoff, {
+      focusGear: () => settings.focusGear(),
+      focusStory: () => storyScreen?.focusBox(),
+    });
     storyView.attach(flow, step);
     void loadPixi().then((p) => p.show(true));
     settings.update();
   },
   onGameDropped: () => {
     storyView.detach();
+    hostView?.destroy();
+    hostView = undefined;
     storyScreen?.destroy();
     storyScreen = undefined;
     void loadPixi().then((p) => p.show(false));
   },
 });
 
-const menu = new SettingsMenu({ shell, onChange: () => settings.update() });
+const menu = new SettingsMenu({
+  shell,
+  onPanelOpen: () => handoff.setPaused(true),
+  onPanelClose: () => handoff.setPaused(false),
+  onChange: () => settings.update(),
+});
 const settings = mountSettings(root, menu);
 
-void shell.boot().then(() => {
-  void loadPixi();
-  settings.update();
-});
+void dev
+  .then(() => shell.boot())
+  .then(() => {
+    void loadPixi();
+    settings.update();
+  });
