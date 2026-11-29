@@ -28,6 +28,7 @@ tests/                    Vitest tests.
   at every choice stop and right after every pick, and deletes the save when the story ends (ADR
   0002 section 8). The save logic is src/game/save-flow.ts; it writes only through
   src/game/save-store.ts.
+- The game reacts to the line tag `# tutorial: <id>` too: it opens a hint card (see UI layer).
 - The game reacts to ink tags (`# scene: ...`, `# minigame: ...`); every tag is listed in
   docs/narrative/story-bible.md.
 
@@ -64,6 +65,10 @@ The story view (lines, Continue, choice options, the end text) is DOM in `#ui-ro
 (ADR 0004). Its state and actions are src/game/story-view.ts, the first caller of the save flow's
 `next`, `choose` and `accept`; a trigger step goes to its `onTrigger` seam, where the minigame
 host plugs in. The view leaves the Pixi canvas visible around its text box.
+
+The tutorial card is a non-modal DOM dialog of the story view. Its state lives in
+src/game/story-view.ts, the tag-to-text mapping in src/game/tutorial-hint.ts and the view in
+src/ui/tutorial-card.ts.
 
 ## Languages
 

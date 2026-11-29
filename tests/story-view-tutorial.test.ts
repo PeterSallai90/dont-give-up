@@ -13,6 +13,7 @@ import {
   trigger,
   viewRig,
   withChoices,
+  type ViewRig,
 } from "./helpers/story-view-rig";
 
 // Issue #17 AC 1, 2, 5, 6 and 8 on the view-model: the card is part of StoryViewState (key only),

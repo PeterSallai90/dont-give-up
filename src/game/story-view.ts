@@ -1,6 +1,8 @@
 import type { Band } from "../story/bands";
+import type { StringKey } from "../i18n";
 import type { StoryStep } from "../story/runner";
 import type { SaveFlow } from "./save-flow";
+import { hintKey } from "./tutorial-hint";
 
 /** What the view-model needs from SaveFlow; tests pass a fake. */
 export type StoryFlow = Pick<SaveFlow, "next" | "choose" | "accept" | "scene">;
@@ -17,7 +19,9 @@ export interface StoryViewState {
   /** A next, choose or accept is pending: every story control is disabled. */
   readonly busy: boolean;
   readonly scene: string | undefined;
-  readonly focus: "continue" | "first-option" | "lines" | "gear";
+  readonly focus: "continue" | "first-option" | "lines" | "gear" | "card";
+  /** The tutorial card of the line on show; present only while it is open (#17). */
+  readonly card?: { readonly key: StringKey };
   /** +1 per new screen; the view moves focus only when it changes. */
   readonly seq: number;
 }
@@ -63,7 +67,7 @@ export interface StoryViewDeps {
 
 interface Current {
   step: StoryStep;
-  texts: string[];
+  lines: { text: string; tags: readonly string[] }[];
   i: number;
   resumed: boolean;
 }
@@ -119,8 +123,9 @@ export class StoryViewModel {
 
   continue(): void {
     const cur = this.cur;
-    if (!cur || this.s.busy || this.s.screen.kind !== "line" || this.inGuard()) return;
-    if (cur.i < cur.texts.length - 1) {
+    if (!cur || this.s.busy || this.s.card || this.s.screen.kind !== "line" || this.inGuard())
+      return;
+    if (cur.i < cur.lines.length - 1) {
       cur.i++;
       this.present();
       return;
@@ -130,7 +135,8 @@ export class StoryViewModel {
 
   pick(index: number): void {
     const flow = this.flow;
-    if (!flow || this.s.busy || this.s.screen.kind !== "choice" || this.inGuard()) return;
+    if (!flow || this.s.busy || this.s.card || this.s.screen.kind !== "choice" || this.inGuard())
+      return;
     const choice = this.s.screen;
     const ep = this.epoch;
     this.s = { ...this.s, busy: true, focus: "lines", seq: this.s.seq + 1 };
@@ -157,6 +163,21 @@ export class StoryViewModel {
         if (ep === this.epoch) this.fail(e, restore);
       },
     );
+  }
+
+  /** Closes the tutorial card (Got it, Escape). Ignored in the guard, on key repeat and while busy. */
+  closeCard(repeat = false): void {
+    const { card, busy, screen } = this.s;
+    if (!card || repeat || busy || this.inGuard()) return;
+    this.shownAt = (this.deps.now ?? Date.now)();
+    this.s = {
+      screen,
+      busy,
+      scene: this.s.scene,
+      focus: this.focusFor(screen),
+      seq: this.s.seq + 1,
+    };
+    this.emit();
   }
 
   private inGuard(): boolean {
@@ -202,14 +223,15 @@ export class StoryViewModel {
     return "lines";
   }
 
-  private setScreen(screen: StoryScreen, busy: boolean): void {
+  private setScreen(screen: StoryScreen, busy: boolean, card?: StringKey): void {
     this.shownAt = (this.deps.now ?? Date.now)();
     this.s = {
       screen,
       busy,
       scene: this.flow?.scene,
-      focus: this.focusFor(screen),
+      focus: card ? "card" : this.focusFor(screen),
       seq: this.s.seq + 1,
+      ...(card ? { card: { key: card } } : {}),
     };
     this.emit();
   }
@@ -253,19 +275,22 @@ export class StoryViewModel {
       step = { ...step, choices: [] };
     }
     this.pickTaken = false;
-    const texts = step.lines.map((l) => l.text).filter((x) => x !== "");
-    this.cur = { step, texts, i: 0, resumed };
+    const lines = step.lines
+      .filter((l) => l.text !== "")
+      .map((l) => ({ text: l.text, tags: l.tags }));
+    this.cur = { step, lines, i: 0, resumed };
     this.present();
   }
 
   private present(): void {
     const cur = this.cur;
     if (!cur) return;
-    const { step, texts, i } = cur;
-    const last = i >= texts.length - 1;
-    const text = texts[i];
+    const { step, lines, i } = cur;
+    const last = i >= lines.length - 1;
+    const text = lines[i]?.text;
+    const card = hintKey(lines[i]?.tags ?? []);
     if (text !== undefined && !(last && step.choices.length > 0)) {
-      this.setScreen({ kind: "line", text }, false);
+      this.setScreen({ kind: "line", text }, false, card);
       return;
     }
     if (step.choices.length > 0) {
@@ -273,6 +298,7 @@ export class StoryViewModel {
       this.setScreen(
         text === undefined ? { kind: "choice", options } : { kind: "choice", text, options },
         false,
+        text === undefined ? undefined : card,
       );
       return;
     }
