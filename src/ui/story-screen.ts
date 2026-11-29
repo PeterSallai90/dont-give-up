@@ -10,8 +10,16 @@ import { el } from "./dom";
 export function mountStoryScreen(
   root: HTMLElement,
   vm: Pick<StoryViewModel, "continue" | "pick">,
-): { update(state: StoryViewState): void; destroy(): void } {
+  focusGear?: () => void,
+): {
+  update(state: StoryViewState): void;
+  destroy(): void;
+  /** Where the minigame host goes: above the text box. */
+  stage: HTMLElement;
+  focusBox(): void;
+} {
   const screen = el("section", "story-screen");
+  const stage = el("div", "story-screen__stage");
   const box = el("div", "story-screen__box");
   box.tabIndex = -1;
   const line = el("p", "story-screen__line");
@@ -23,7 +31,8 @@ export function mountStoryScreen(
   choices.setAttribute("role", "group");
   choices.setAttribute("aria-label", t("story.choices.label"));
   box.append(line, cont, choices);
-  screen.append(box);
+  // Last in the DOM, first on screen (CSS order): no button of the box is focusable during a round.
+  screen.append(box, stage);
   root.prepend(screen);
 
   cont.addEventListener("click", () => vm.continue());
@@ -73,6 +82,10 @@ export function mountStoryScreen(
     if (state.seq !== seq) {
       seq = state.seq;
       if (s.kind !== "blank") {
+        if (state.focus === "gear" && focusGear) {
+          focusGear();
+          return;
+        }
         const target =
           state.focus === "continue"
             ? cont
@@ -88,6 +101,8 @@ export function mountStoryScreen(
 
   return {
     update,
+    stage,
+    focusBox: () => box.focus({ preventScroll: true }),
     destroy: () => screen.remove(),
   };
 }

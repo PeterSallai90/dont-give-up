@@ -10,12 +10,16 @@ const MODES: readonly GameMode[] = ["easy", "normal"];
 export function mountSettings(
   root: HTMLElement,
   menu: SettingsMenu,
-): { update(): void; destroy(): void } {
+): { update(): void; destroy(): void; focusGear(): void } {
   const gear = el("button", "settings-button");
   gear.type = "button";
   gear.setAttribute("aria-label", t("settings.open"));
   gear.innerHTML = gearSvg;
   gear.addEventListener("click", () => menu.open());
+  // A held key must not press the gear that appears under the focus.
+  gear.addEventListener("keydown", (e) => {
+    if (e.repeat) e.preventDefault();
+  });
 
   const dialog = el("dialog", "settings-dialog");
   dialog.setAttribute("aria-modal", "true");
@@ -117,6 +121,7 @@ export function mountSettings(
   update();
   return {
     update,
+    focusGear: () => gear.focus({ preventScroll: true }),
     destroy: () => {
       if (dialog.open) dialog.close();
       gear.remove();

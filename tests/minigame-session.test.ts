@@ -9,6 +9,7 @@ import {
   stubMode,
   stubModeScript,
   stubModule,
+  stubHost,
   stubRegistry,
   type StubModule,
   type StubRound,
@@ -50,6 +51,7 @@ function setup(
     input,
     registry: stubRegistry({ [id]: mod }),
     modeSource,
+    host: stubHost(),
     complete,
     onChange,
   });
@@ -324,6 +326,7 @@ describe("#49: the session keeps its start mode", () => {
           input: stubInput("fire"),
           registry: stubRegistry({ fire: mod }),
           modeSource,
+          host: stubHost(),
           complete,
         });
       }).not.toThrow();
@@ -377,6 +380,7 @@ describe("AC 7: a failed round restarts", () => {
       input: stubInput("nope"),
       registry: stubRegistry({}),
       modeSource,
+      host: stubHost(),
       complete,
     });
     expect(session.state).toBe("running");
@@ -654,7 +658,7 @@ describe("AC 9: technical fallback, no message", () => {
     expect(session.act("retry")).toBe(false);
     expect(complete).toHaveBeenCalledTimes(1);
     expect(Object.keys(session).sort()).toEqual(
-      ["act", "offeredActions", "shownBand", "state"].sort(),
+      ["abandon", "act", "offeredActions", "ready", "setPaused", "shownBand", "state"].sort(),
     );
     for (const call of onChange.mock.calls) expect(call[0].state).not.toBe("result");
   });

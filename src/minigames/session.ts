@@ -6,6 +6,7 @@ import type {
   MinigameInput,
   MinigameRegistry,
   MinigameResult,
+  MinigameModule,
   ModeSource,
 } from "./types";
 
@@ -19,6 +20,8 @@ export interface SessionOptions {
   input: MinigameInput;
   registry: MinigameRegistry;
   modeSource: ModeSource;
+  /** The element the module draws in (made by the view). */
+  host: HTMLElement;
   complete(band: Band): void;
   onChange?(session: MinigameSession): void;
 }
@@ -27,13 +30,19 @@ export interface MinigameSession {
   readonly state: SessionState;
   readonly shownBand: Band | undefined;
   readonly offeredActions: readonly SessionAction[];
+  /** True once the current round called ready. */
+  readonly ready: boolean;
   act(action: SessionAction): boolean;
+  /** Ends the session without calling complete or onChange; safe in any state. */
+  abandon(): void;
+  /** true while the settings panel is open; forwarded to the module's setPaused. */
+  setPaused(paused: boolean): void;
 }
 
 type FailReason = "no-module" | "ready-timeout" | "throw" | "bad-band" | "bad-mode";
 
 export function createSession(options: SessionOptions): MinigameSession {
-  const { id, input, registry, modeSource, complete, onChange } = options;
+  const { id, input, registry, modeSource, host, complete, onChange } = options;
   let token = 0;
   let failures = 0;
   let state: SessionState = "running";
@@ -41,6 +50,9 @@ export function createSession(options: SessionOptions): MinigameSession {
   let offeredActions: readonly SessionAction[] = [];
   let startMode: GameMode | undefined;
   let readyCalled = false;
+  let paused = false;
+  let roundModule: MinigameModule | undefined;
+  let roundCtl: AbortController | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   const session: MinigameSession = {
@@ -53,7 +65,22 @@ export function createSession(options: SessionOptions): MinigameSession {
     get offeredActions() {
       return offeredActions;
     },
-    act(action) {
+    get ready() {
+      return readyCalled;
+    },
+    abandon() {
+      token += 1;
+      state = "done";
+      offeredActions = [];
+      clearTimer();
+      roundModule = undefined;
+      roundCtl?.abort();
+    },
+    setPaused(next: boolean) {
+      paused = next;
+      if (state === "running" && roundModule) forwardPause(roundModule, next);
+    },
+    act(action: SessionAction) {
       if (state !== "result") return false;
       if (action === "continue") {
         finish(shownBand as Band);
@@ -66,11 +93,18 @@ export function createSession(options: SessionOptions): MinigameSession {
       return false;
     },
   };
-
   function clearTimer(): void {
     if (timer !== undefined) {
       clearTimeout(timer);
       timer = undefined;
+    }
+  }
+
+  function forwardPause(module: MinigameModule, value: boolean): void {
+    try {
+      module.setPaused?.(value);
+    } catch (e) {
+      console.warn("minigame setPaused failed", { id, error: e });
     }
   }
 
@@ -91,6 +125,10 @@ export function createSession(options: SessionOptions): MinigameSession {
     offeredActions = [];
     readyCalled = false;
     clearTimer();
+    roundCtl?.abort();
+    roundModule = undefined;
+    const ctl = new AbortController();
+    roundCtl = ctl;
     if (started) changed();
     started = true;
     let module: ReturnType<typeof registry.get>;
@@ -126,14 +164,19 @@ export function createSession(options: SessionOptions): MinigameSession {
       if (!isCurrent(t) || readyCalled) return;
       readyCalled = true;
       clearTimer();
+      changed();
     };
     let promise: Promise<MinigameResult>;
     try {
-      promise = Promise.resolve(module.play(input, mode, ready));
+      promise = Promise.resolve(
+        module.play(input, mode, ready, { element: host, signal: ctl.signal }),
+      );
     } catch {
       fail(t, "throw");
       return;
     }
+    roundModule = module;
+    if (paused) forwardPause(module, true);
     promise.then(
       (result) => {
         onResult(t, result);
@@ -163,6 +206,8 @@ export function createSession(options: SessionOptions): MinigameSession {
     if (!isCurrent(t)) return;
     clearTimer();
     token += 1;
+    roundCtl?.abort();
+    roundModule = undefined;
     console.warn("minigame round failed", { id, reason });
     failures += 1;
     if (failures < 2) {

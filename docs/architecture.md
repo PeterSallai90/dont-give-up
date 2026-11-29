@@ -37,16 +37,21 @@ A minigame receives a typed input (from a tag and variables) and resolves a type
 least a score band (`poor | fair | good`). The game writes the result into ink variables and
 continues the story. A minigame can always be finished; it never blocks progress.
 
-A minigame module implements `play(input, mode, ready)` and resolves a `MinigameResult` (M1: the
-band). It calls `ready()` once when it can accept play. A session (src/minigames/session.ts) runs
-the rounds: Normal offers continue, Easy offers retry and continue; there is no skip. The session
-reads the mode once, at the start of its first round, and keeps it for every retry and restart; a
-mode change applies from the next session (D21). A mode read that throws or is not a valid mode is a
+A minigame module implements `play(input, mode, ready, host)` and resolves a `MinigameResult`
+(M1: the band). It calls `ready()` once when it can accept play. `host` is a DOM element the view
+created plus a signal that aborts when the session leaves the round; the module draws only inside
+the element. An optional `setPaused(paused)` receives the settings panel state (ADR 0005). A session
+(src/minigames/session.ts) runs the rounds: Normal offers continue, Easy offers retry and continue;
+there is no skip. The session reads the mode once, at the start of its first round, and keeps it for
+every retry and restart; a mode change applies from the next session (D21). A mode read that throws
+or is not a valid mode is a
 failed round. A round that
 cannot run (no module, a throw, no ready within 10 s, an invalid band) is restarted once; after two
 failed rounds in a row the session writes the last band shown in this session, or fair when none
 was shown (D26), with no message. The session calls one completion sink; the game writes the band
-to ink through the story runner.
+to ink through the story runner. `abandon()` ends a session on New game or a resume without
+calling the sink. src/game/minigame-handoff.ts is the `onTrigger` handler: it runs the session,
+the host and the Retry and Continue buttons (#61).
 
 ## UI layer
 
@@ -79,3 +84,7 @@ requires every key in every language. Story: one ink tree per language with iden
   https://petersallai90.github.io/dont-give-up/pr-preview/pr-<N>/ ; develop is published at
   https://petersallai90.github.io/dont-give-up/ .
 - Vite builds with `base: "./"` so the same build works on Pages, in previews and in Capacitor.
+- Dev-only code (src/dev/, for example the `?devband=1` stub) is loaded behind the compile-time
+  constant `__DEV_STUB__`: true on the dev server and in builds of a `pull_request` event (the
+  preview) or with `DGU_DEV_STUB=1`, false in the develop publish and every release build, where
+  it is compiled out (ADR 0005).

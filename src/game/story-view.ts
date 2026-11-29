@@ -17,7 +17,7 @@ export interface StoryViewState {
   /** A next, choose or accept is pending: every story control is disabled. */
   readonly busy: boolean;
   readonly scene: string | undefined;
-  readonly focus: "continue" | "first-option" | "lines";
+  readonly focus: "continue" | "first-option" | "lines" | "gear";
   /** +1 per new screen; the view moves focus only when it changes. */
   readonly seq: number;
 }
@@ -31,10 +31,25 @@ export interface TriggerContext {
   readonly signal: AbortSignal;
   /** Calls flow.accept(band) once; later calls and calls after abort are ignored. */
   accept(band: Band): void;
+  /**
+   * Calls flow.accept(band) and shows the next step. Resolves true when it did; false when it
+   * failed (error to logError, the trigger screen stays, a further call with the same band is
+   * allowed), when a call is pending, after success, after accept() or after abort.
+   */
+  submit(band: Band): Promise<boolean>;
 }
 export type TriggerHandler = (ctx: TriggerContext) => void;
 /** The default seam handler (D26): no minigame is shown, the band is "fair". */
-export const silentFair: TriggerHandler = (ctx) => ctx.accept("fair");
+export const silentFair = (ctx: Omit<TriggerContext, "submit">): void => ctx.accept("fair");
+
+function isDead(step: StoryStep): boolean {
+  return (
+    step.lines.every((l) => l.text === "") &&
+    step.choices.length === 0 &&
+    !step.ended &&
+    step.minigame === undefined
+  );
+}
 
 /** Input closer than this to the start of a screen is ignored (double tap). Never a timer. */
 export const CONTINUE_GUARD_MS = 250;
@@ -84,12 +99,12 @@ export class StoryViewModel {
     this.flow = flow;
     if (!step) {
       this.callNext({ kind: "blank" });
-    } else if (step.choices.length > 0) {
-      this.s = { ...this.s, scene: flow.scene };
-      this.showStep(step, false);
     } else if (step.minigame !== undefined) {
       this.s = { ...this.s, scene: flow.scene };
       this.showStep({ ...step, lines: [] }, true);
+    } else if (step.choices.length > 0) {
+      this.s = { ...this.s, scene: flow.scene };
+      this.showStep(step, false);
     } else if (step.lines.length === 0 && !step.ended) {
       this.callNext({ kind: "blank" });
     } else {
@@ -183,6 +198,7 @@ export class StoryViewModel {
   private focusFor(screen: StoryScreen): StoryViewState["focus"] {
     if (screen.kind === "line") return "continue";
     if (screen.kind === "choice") return "first-option";
+    if (screen.kind === "trigger") return "gear";
     return "lines";
   }
 
@@ -218,12 +234,7 @@ export class StoryViewModel {
     p.then(
       (step) => {
         if (ep !== this.epoch) return;
-        const dead =
-          step.lines.every((l) => l.text === "") &&
-          step.choices.length === 0 &&
-          !step.ended &&
-          step.minigame === undefined;
-        if (dead) {
+        if (isDead(step)) {
           this.fail(new Error("the story returned an empty step"), () => this.restore(before));
           return;
         }
@@ -235,7 +246,12 @@ export class StoryViewModel {
     );
   }
 
-  private showStep(step: StoryStep, resumed: boolean): void {
+  private showStep(shown: StoryStep, resumed: boolean): void {
+    let step = shown;
+    if (step.minigame !== undefined && step.choices.length > 0) {
+      console.warn("invalid story: minigame step with options");
+      step = { ...step, choices: [] };
+    }
     this.pickTaken = false;
     const texts = step.lines.map((l) => l.text).filter((x) => x !== "");
     this.cur = { step, texts, i: 0, resumed };
@@ -287,6 +303,8 @@ export class StoryViewModel {
       false,
     );
     let accepted = false;
+    let pending = false;
+    let failedBand: Band | undefined;
     const signal = this.controller.signal;
     const ctx: TriggerContext = {
       id,
@@ -297,6 +315,37 @@ export class StoryViewModel {
         if (accepted || ep !== this.epoch) return;
         accepted = true;
         this.run(() => flow.accept(band), this.fallback);
+      },
+      submit: async (band) => {
+        if (accepted || pending || ep !== this.epoch) return false;
+        if (failedBand !== undefined && band !== failedBand) return false;
+        pending = true;
+        this.s = { ...this.s, busy: true };
+        this.emit();
+        const failed = (e: unknown): false => {
+          pending = false;
+          if (ep !== this.epoch) return false;
+          failedBand = band;
+          (this.deps.logError ?? ((x: unknown) => console.error(x)))(e);
+          this.s = { ...this.s, busy: false };
+          this.emit();
+          return false;
+        };
+        let next: StoryStep;
+        try {
+          next = await flow.accept(band);
+        } catch (e) {
+          return failed(e);
+        }
+        if (ep !== this.epoch) {
+          pending = false;
+          return false;
+        }
+        if (isDead(next)) return failed(new Error("the story returned an empty step"));
+        pending = false;
+        accepted = true;
+        this.showStep(next, false);
+        return true;
       },
     };
     (this.deps.onTrigger ?? silentFair)(ctx);

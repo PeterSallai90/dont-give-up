@@ -21,5 +21,10 @@
   "settings.newgame.confirm.title": "Start a new game?",
   "settings.newgame.confirm.body": "Your saved game will be deleted, and you will choose a game mode again.",
   "settings.newgame.confirm.yes": "Start a new game",
-  "settings.newgame.confirm.no": "Keep playing"
+  "settings.newgame.confirm.no": "Keep playing",
+  "minigame.retry": "Try again",
+  "minigame.host.label": "Minigame",
+  "dev.band.poor": "Poor",
+  "dev.band.fair": "Fair",
+  "dev.band.good": "Good"
 }

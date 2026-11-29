@@ -21,5 +21,10 @@
   "settings.newgame.confirm.title": "Új játékot kezdesz?",
   "settings.newgame.confirm.body": "A mentett játékod törlődik, és újra választasz játékmódot.",
   "settings.newgame.confirm.yes": "Új játék indítása",
-  "settings.newgame.confirm.no": "Játék folytatása"
+  "settings.newgame.confirm.no": "Játék folytatása",
+  "minigame.retry": "Még egyszer",
+  "minigame.host.label": "Minijáték",
+  "dev.band.poor": "Gyenge",
+  "dev.band.fair": "Közepes",
+  "dev.band.good": "Jó"
 }
