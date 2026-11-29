@@ -13,6 +13,10 @@ import type { Band } from "../../src/story/bands";
 export interface StubRound {
   readonly input: MinigameInput;
   readonly mode: GameMode;
+  /** What the session handed over as the host (#61). */
+  readonly host: { element: HTMLElement; signal: AbortSignal } | undefined;
+  /** setPaused calls this round received, in order. */
+  readonly pauses: boolean[];
   /** Number of times the session-facing ready callback was called by the test. */
   readyCalls: number;
   ready(): void;
@@ -22,6 +26,8 @@ export interface StubRound {
 }
 
 export interface StubModule extends MinigameModule {
+  /** Every setPaused call, any round, in order. */
+  readonly pauses: boolean[];
   readonly rounds: StubRound[];
   /** Number of play calls so far. */
   readonly calls: number;
@@ -30,17 +36,36 @@ export interface StubModule extends MinigameModule {
 export interface StubModuleOptions {
   /** Zero-based play call numbers that throw synchronously instead of returning a promise. */
   throwSyncOn?: readonly number[];
+  /** setPaused throws (the session must only warn). */
+  setPausedThrows?: boolean;
+}
+
+/** A plain object standing in for the host element (no DOM in Node). */
+export function stubHost(): HTMLElement {
+  return { tagName: "DIV", stub: true } as unknown as HTMLElement;
 }
 
 export function stubModule(options: StubModuleOptions = {}): StubModule {
   const rounds: StubRound[] = [];
+  const allPauses: boolean[] = [];
   let calls = 0;
   const mod = {
     rounds,
+    pauses: allPauses,
+    setPaused(paused: boolean) {
+      allPauses.push(paused);
+      rounds[rounds.length - 1]?.pauses.push(paused);
+      if (options.setPausedThrows) throw new Error("pause failure");
+    },
     get calls() {
       return calls;
     },
-    play(input: MinigameInput, mode: GameMode, ready: () => void) {
+    play(
+      input: MinigameInput,
+      mode: GameMode,
+      ready: () => void,
+      host?: { element: HTMLElement; signal: AbortSignal },
+    ) {
       const n = calls;
       calls += 1;
       if (options.throwSyncOn?.includes(n)) throw new Error("sync start failure");
@@ -51,6 +76,8 @@ export function stubModule(options: StubModuleOptions = {}): StubModule {
         rej = reject;
       });
       const round: StubRound = {
+        host,
+        pauses: [],
         input,
         mode,
         readyCalls: 0,

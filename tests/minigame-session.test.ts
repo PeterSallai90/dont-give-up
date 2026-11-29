@@ -9,6 +9,7 @@ import {
   stubMode,
   stubModeScript,
   stubModule,
+  stubHost,
   stubRegistry,
   type StubModule,
   type StubRound,
@@ -50,6 +51,7 @@ function setup(
     input,
     registry: stubRegistry({ [id]: mod }),
     modeSource,
+    host: stubHost(),
     complete,
     onChange,
   });
@@ -324,6 +326,7 @@ describe("#49: the session keeps its start mode", () => {
           input: stubInput("fire"),
           registry: stubRegistry({ fire: mod }),
           modeSource,
+          host: stubHost(),
           complete,
         });
       }).not.toThrow();
@@ -377,6 +380,7 @@ describe("AC 7: a failed round restarts", () => {
       input: stubInput("nope"),
       registry: stubRegistry({}),
       modeSource,
+      host: stubHost(),
       complete,
     });
     expect(session.state).toBe("running");
