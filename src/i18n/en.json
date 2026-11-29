@@ -5,6 +5,7 @@
   "menu.language": "Language",
   "story.continue": "Continue",
   "story.end": "The end of this chapter.",
+  "story.choices.label": "Your choice",
   "mode.pick.title": "Choose how to play",
   "mode.pick.note": "Both modes have the same story, with every path open. You can change the mode at any time in Settings.",
   "mode.easy.name": "Easy",

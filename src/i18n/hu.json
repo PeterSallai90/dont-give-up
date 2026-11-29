@@ -5,6 +5,7 @@
   "menu.language": "Nyelv",
   "story.continue": "Tovább",
   "story.end": "A fejezet véget ért.",
+  "story.choices.label": "A te választásod",
   "mode.pick.title": "Válaszd ki, hogyan játszol",
   "mode.pick.note": "Mindkét módban ugyanaz a történet, és minden út nyitva áll. A módot bármikor átállíthatod a Beállításokban.",
   "mode.easy.name": "Könnyű",
