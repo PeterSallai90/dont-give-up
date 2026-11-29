@@ -4,6 +4,8 @@ export interface StorageGate {
   readonly storage: KeyValueStorage;
   readonly revoked: boolean;
   revoke(): void;
+  /** Resolves when the operation in flight, and everything queued before the call, has settled. */
+  settled(): Promise<void>;
 }
 
 /**
@@ -36,6 +38,9 @@ export function createStorageGate(base: KeyValueStorage): StorageGate {
     },
     get revoked() {
       return revoked;
+    },
+    async settled() {
+      await tail;
     },
     revoke() {
       revoked = true;

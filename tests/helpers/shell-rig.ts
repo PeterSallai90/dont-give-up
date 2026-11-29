@@ -54,7 +54,12 @@ export interface ShellRig {
 }
 
 export function shellRig(
-  opts: { storage?: StubStorage; language?: Language; buildIds?: Record<Language, string> } = {},
+  opts: {
+    storage?: StubStorage;
+    language?: Language;
+    buildIds?: Record<Language, string>;
+    stories?: Record<Language, string>;
+  } = {},
 ): ShellRig {
   const storage = opts.storage ?? new StubStorage();
   const loaded: Language[] = [];
@@ -74,7 +79,7 @@ export function shellRig(
         loadFails.count -= 1;
         return Promise.reject(new Error("story load failed"));
       }
-      return Promise.resolve(STORIES[lang]);
+      return Promise.resolve((opts.stories ?? STORIES)[lang]);
     },
     language: () => opts.language ?? "en",
     applyLanguage,

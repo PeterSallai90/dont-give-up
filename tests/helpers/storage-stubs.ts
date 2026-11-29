@@ -7,9 +7,18 @@ export class StubStorage implements KeyValueStorage {
   readonly inner = new MemoryStorage();
   readonly calls: string[] = [];
   readonly failOn = new Set<StorageOp>();
+  /** Operations of these kinds start (and are recorded) but settle only after release(). */
+  readonly holdOn = new Set<StorageOp>();
+  private readonly held: (() => void)[] = [];
+
+  /** Lets the oldest held operation go on. */
+  release(): void {
+    this.held.shift()?.();
+  }
 
   private async run<T>(op: StorageOp, key: string, body: () => Promise<T>): Promise<T> {
     this.calls.push(`${op}:${key}`);
+    if (this.holdOn.has(op)) await new Promise<void>((resolve) => this.held.push(resolve));
     if (this.failOn.has(op)) throw new Error(`storage ${op} blocked`);
     return body();
   }

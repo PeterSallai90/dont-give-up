@@ -10,12 +10,18 @@ export interface SaveFlowDeps {
   loadStory(lang: Language): Promise<string | object>;
 }
 
+/** The longest the flow waits for one store operation before it goes on. */
+export const STORAGE_WAIT_MS = 1000;
+
 export type Boot = { kind: "resume"; flow: SaveFlow; step: StoryStep } | { kind: "start" };
 
 export class SaveFlow {
   private currentMode: GameMode;
   private currentScene: string | undefined;
   private pendingId: string | undefined;
+  private finished = false;
+  private pickInFlight: Promise<void> | null = null;
+  private tail: Promise<unknown> = Promise.resolve();
 
   private constructor(
     private readonly deps: SaveFlowDeps,
@@ -31,19 +37,29 @@ export class SaveFlow {
   static async boot(deps: SaveFlowDeps): Promise<Boot> {
     try {
       const save = await deps.store.read();
-      const pending = save?.header.pending;
-      if (!save || pending === undefined) return { kind: "start" };
+      if (!save) return { kind: "start" };
+      const pending = save.header.pending;
       const { language, game_mode: mode, scene } = save.header;
       const story = await deps.loadStory(language);
       // Probe on a throwaway runner: a state that loads but cannot continue is no save.
       const probe = new StoryRunner(story);
-      probe.restore(save.ink, pending);
-      probe.completeMinigame("poor");
+      let afterPick = false;
+      if (pending === undefined) {
+        afterPick = restorePendingless(probe, save.ink).afterPick;
+        if (!afterPick) probe.choose(0);
+      } else {
+        probe.restore(save.ink, pending);
+        probe.completeMinigame("poor");
+      }
       probe.next();
       const runner = new StoryRunner(story);
-      const step = runner.restore(save.ink, pending);
+      const step =
+        pending === undefined
+          ? restorePendingless(runner, save.ink).step
+          : runner.restore(save.ink, pending);
       const flow = new SaveFlow(deps, runner, language, mode, scene);
       flow.pendingId = pending;
+      if (afterPick) flow.pickInFlight = Promise.resolve();
       return { kind: "resume", flow, step };
     } catch {
       return { kind: "start" };
@@ -66,49 +82,101 @@ export class SaveFlow {
 
   async setMode(mode: GameMode): Promise<void> {
     this.currentMode = mode;
-    await this.deps.store.setMode(mode);
+    await this.serial(async () => {
+      await this.deps.store.setMode(mode);
+    });
   }
 
   async next(): Promise<StoryStep> {
-    const step = this.runner.next();
-    await this.afterStep(step, false);
-    return step;
+    if (this.pickInFlight) await this.pickInFlight;
+    try {
+      const step = this.runner.next();
+      await this.afterStep(step);
+      return step;
+    } finally {
+      this.pickInFlight = null;
+    }
   }
 
-  choose(index: number): void {
+  /** Picks an option and stores the post-pick save; a second pick before next() is ignored. */
+  choose(index: number): Promise<void> {
+    if (this.pickInFlight) return this.pickInFlight;
     this.runner.choose(index);
+    this.pendingId = undefined;
+    const ink = this.runner.snapshot();
+    this.pickInFlight = this.write(ink, { keepOnFail: true });
+    return this.pickInFlight;
   }
 
   async accept(band: Band): Promise<StoryStep> {
     this.runner.completeMinigame(band);
     this.pendingId = undefined;
     const step = this.runner.next();
-    await this.afterStep(step, true);
+    await this.afterStep(step);
     return step;
   }
 
-  /** Writes the current ink state at the current stop. */
+  /** Writes the current ink state (at a stop, or right after a pick). */
   async saveNow(): Promise<void> {
-    await this.write(this.runner.snapshot());
+    if (this.finished) return;
+    await this.write(this.runner.snapshot(), { keepOnFail: this.pickInFlight !== null });
   }
 
-  private async afterStep(step: StoryStep, clearIfNoTrigger: boolean): Promise<void> {
+  /** Runs store operations one at a time, in call order; a failure does not block the next. */
+  private serial(op: () => Promise<void>): Promise<void> {
+    const run = this.tail.then(op);
+    this.tail = run.catch(() => undefined);
+    // The caller waits for the operation or the bound, whichever comes first.
+    return new Promise<void>((resolve, reject) => {
+      const timer = setTimeout(resolve, STORAGE_WAIT_MS);
+      run.then(
+        () => {
+          clearTimeout(timer);
+          resolve();
+        },
+        (e: unknown) => {
+          clearTimeout(timer);
+          reject(e);
+        },
+      );
+    });
+  }
+
+  private async afterStep(step: StoryStep): Promise<void> {
     this.currentScene = lastScene(step.lines) ?? this.currentScene;
     if (step.minigame !== undefined && step.checkpoint !== undefined) {
       this.pendingId = step.minigame;
       await this.write(step.checkpoint);
-    } else if (clearIfNoTrigger) {
-      await this.deps.store.clear();
+    } else if (step.choices.length > 0) {
+      this.pendingId = undefined;
+      await this.write(this.runner.snapshot());
+    } else if (step.ended) {
+      this.finished = true;
+      await this.serial(() => this.deps.store.clear()).catch(() => undefined);
     }
   }
 
-  private write(ink: string): Promise<void> {
-    return this.deps.store.write({
+  private write(ink: string, opts?: { keepOnFail?: boolean }): Promise<void> {
+    if (this.finished) return Promise.resolve();
+    const save = {
       language: this.language,
       game_mode: this.currentMode,
       ...(this.currentScene !== undefined ? { scene: this.currentScene } : {}),
       ...(this.pendingId !== undefined ? { pending: this.pendingId } : {}),
       ink,
-    });
+    };
+    return this.serial(() => this.deps.store.write(save, opts));
+  }
+}
+
+/** A pending-less state is a choice save or a post-pick save; anything else throws. */
+function restorePendingless(
+  runner: StoryRunner,
+  ink: string,
+): { step: StoryStep; afterPick: boolean } {
+  try {
+    return { step: runner.restoreChoice(ink), afterPick: false };
+  } catch {
+    return { step: runner.restoreAfterPick(ink), afterPick: true };
   }
 }

@@ -104,12 +104,14 @@ export class GameShell {
   async newGame(): Promise<void> {
     const old = this.current;
     if (this.phase !== "running" || !old) return;
-    this.gate.revoke();
+    const oldGate = this.gate;
+    oldGate.revoke();
     this.current = undefined;
     this.deps.onGameDropped?.(old);
     this.modeSource.reset();
     this.phase = "start";
     this.gate = createStorageGate(this.deps.storage);
+    await oldGate.settled();
     await this.makeStore(this.deps.storage).clear();
     this.deps.onStart();
   }

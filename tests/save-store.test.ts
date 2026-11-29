@@ -114,6 +114,32 @@ describe("SaveStore", () => {
     expect(await storage.inner.get(KEY)).toBeNull();
   });
 
+  it("#35 keepOnFail: a failing set leaves the older save in place and does not remove it", async () => {
+    const storage = new StubStorage();
+    const s = store(storage);
+    await s.write(WRITE);
+    const before = await storage.inner.get(KEY);
+    storage.calls.splice(0);
+    storage.failOn.add("set");
+    await expect(
+      s.write({ ...WRITE, pending: "patch" }, { keepOnFail: true }),
+    ).resolves.toBeUndefined();
+    storage.failOn.delete("set");
+    expect(storage.calls.some((c) => c.startsWith("remove:"))).toBe(false);
+    expect(await storage.inner.get(KEY)).toBe(before);
+  });
+
+  it("#35 keepOnFail: also when set rejects with no older save, and a good write still lands", async () => {
+    const storage = new StubStorage();
+    const s = store(storage);
+    storage.failOn.add("set");
+    await expect(s.write(WRITE, { keepOnFail: true })).resolves.toBeUndefined();
+    storage.failOn.delete("set");
+    expect(await storage.inner.get(KEY)).toBeNull();
+    await s.write(WRITE, { keepOnFail: true });
+    expect((await s.read())?.header.pending).toBe("fire");
+  });
+
   it("AC 14: when set and remove both fail nothing throws", async () => {
     const storage = new StubStorage();
     storage.failOn.add("set").add("remove");
