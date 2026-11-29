@@ -124,28 +124,42 @@ describe("AC 9: no direct numeric write outside change()", () => {
       expect(bad).toEqual([]);
     });
 
-    it(`story/${lang} writes the dog as change(dog_care, 4, 10) and the other strings and bools directly`, () => {
+    it(`story/${lang} writes dog_care only as change(dog_care, 4, 10) and change(dog_care, 1, 10)`, () => {
       const text = stripComments(sourceOf(lang));
-      expect(text).toMatch(/change\(\s*dog_care\s*,\s*4\s*,\s*10\s*\)/);
+      const writers = [...text.matchAll(/change\(\s*dog_care\s*,\s*(-?\d+)\s*,\s*(\d+)\s*\)/g)].map(
+        (m) => `${m[1]},${m[2]}`,
+      );
+      expect([...new Set(writers)].sort()).toEqual(["1,10", "4,10"]);
+      expect(writers.filter((x) => x === "4,10")).toHaveLength(1);
+      expect(writers.filter((x) => x === "1,10")).toHaveLength(1);
       expect(text).toMatch(/=== function food_cost\(\s*\) ===?/);
     });
   }
 });
 
-describe("AC 8: the morning knot in the source", () => {
+describe("AC 8 (part b): the morning knot in the source", () => {
   for (const lang of LANGS) {
-    it(`story/${lang}: one text line, no variable write, no tag, then END`, () => {
+    it(`story/${lang}: one switch on cabin_days, a text line and a divert per branch, no END, no tag`, () => {
       const section = sectionOf(sourceOf(lang), /^===\s*morning\b/);
       expect(section).not.toBeNull();
-      const body = (section as string)
-        .split("\n")
-        .slice(1)
-        .filter((l) => l.trim() !== "");
-      expect(body).toHaveLength(2);
-      expect(lineKind(body[0] as string)).toBe("text");
-      expect((body[0] as string).includes("#")).toBe(false);
-      expect((body[0] as string).includes("<>")).toBe(false);
-      expect((body[1] as string).trim()).toBe("-> END");
+      const text = section as string;
+      expect(text).toContain("cabin_days");
+      for (const target of ["day.next", "leave.choice", "leave.forced"])
+        expect(text, target).toMatch(new RegExp("->\\s*" + target.replace(".", "\\.")));
+      expect(text).not.toContain("END");
+      expect(/#/.test(text)).toBe(false);
+      expect(text.includes("<>")).toBe(false);
+    });
+
+    it(`story/${lang}: the only END is the last line of the gate knot`, () => {
+      const ends = linesOf(lang)
+        .map((l, i) => ({ l: l.trim(), i }))
+        .filter((x) => /(^|\s)->\s*END\b/.test(x.l));
+      expect(ends).toHaveLength(1);
+      const section = sectionOf(sourceOf(lang), /^===\s*gate\b/);
+      expect(section).not.toBeNull();
+      const body = (section as string).split("\n").filter((l) => l.trim() !== "");
+      expect((body[body.length - 1] as string).trim()).toBe("-> END");
     });
   }
 });
@@ -164,13 +178,22 @@ describe("AC 11: tags in the source", () => {
 
 describe("AC 15b and AC 4: tutorial and minigame tag lines in the source", () => {
   for (const lang of LANGS) {
-    it(`story/${lang}: three tutorial tags, once each, on plain text lines outside choices, never with a minigame tag`, () => {
+    it(`story/${lang}: four tutorial tags, once each, on plain text lines outside choices and conditionals, never with a minigame tag, in their stitch`, () => {
       const tutorial: string[] = [];
+      const where: Record<string, string> = {};
+      let stitch = "";
       for (const raw of linesOf(lang)) {
+        const header = raw.trim().match(/^=+\s*(?:function\s+)?(\w+)/);
+        if (header && /^=/.test(raw.trim())) stitch = header[1] as string;
         const { content, tags } = splitTags(raw);
         const tut = tags.filter((t) => t.startsWith("tutorial:"));
         if (tut.length === 0) continue;
         tutorial.push(...tut);
+        for (const t of tut) where[t] = stitch;
+        expect(raw, "a tutorial tag line is not indented (not inside a conditional)").toMatch(
+          /^\S/,
+        );
+        expect(raw.startsWith("-")).toBe(false);
         expect(lineKind(raw)).toBe("text");
         expect(content.trim()).not.toBe("");
         expect(content.includes("<>")).toBe(false);
@@ -178,9 +201,20 @@ describe("AC 15b and AC 4: tutorial and minigame tag lines in the source", () =>
       }
       expect(tutorial.sort()).toEqual([
         "tutorial: band_result",
+        "tutorial: leave_cost",
         "tutorial: night_cost",
         "tutorial: slot_costs",
       ]);
+      expect(where["tutorial: night_cost"]).toBe("first_evening");
+      expect(where["tutorial: leave_cost"]).toBe("cost_hint");
+      expect(where["tutorial: slot_costs"]).toBe("costs_hint");
+      expect(where["tutorial: band_result"]).toBe("band_hint");
+    });
+
+    it(`story/${lang}: scene tags sit on unconditional lines`, () => {
+      const scenes = linesOf(lang).filter((l) => /#\s*scene:/.test(l));
+      expect(scenes.length).toBeGreaterThan(8);
+      for (const l of scenes) expect(l, l).toMatch(/^[^\s\-*+]/);
     });
 
     it(`story/${lang}: both minigame tags end a plain text line with no glue and no braces`, () => {
@@ -233,6 +267,19 @@ describe("AC 12: structure of the real story", () => {
     "slot.patch_band",
     "slot.rest_play",
   ];
+  const PART_B = [
+    "day.next",
+    "gate",
+    "leave",
+    "leave.choice",
+    "leave.cost_hint",
+    "leave.forced",
+    "leave.kindling",
+    "leave.one_more_day",
+    "night.cabin_cold",
+    "night.first_evening",
+    "slot.trunk_walk",
+  ];
   const VARS = [
     "cabin_days",
     "camp",
@@ -249,20 +296,23 @@ describe("AC 12: structure of the real story", () => {
   ];
 
   for (const lang of LANGS) {
-    it(`story/${lang} has exactly the part a knots and stitches and the twelve variables`, () => {
+    it(`story/${lang} has exactly the part a and part b knots and stitches and the twelve variables`, () => {
       const { story, errors } = compileLanguage(lang);
       expect(errors).toEqual([]);
-      expect(containerNames(story as NonNullable<typeof story>)).toEqual(PART_A);
+      expect(containerNames(story as NonNullable<typeof story>)).toEqual(
+        [...PART_A, ...PART_B].sort(),
+      );
       expect(variableNames(story as NonNullable<typeof story>)).toEqual(VARS);
     });
   }
 });
 
-describe("AC 13: the explorer limits on the real day 1", () => {
+describe("AC 15 (part b): the explorer limits on the whole phase 0", () => {
   it("completes inside the default caps with full coverage and no problems", () => {
     const report = checkStory();
     expect(report.problems).toEqual([]);
     for (const s of report.stats) {
+      expect(s.segments, "the whole story, not day 1 only").toBeGreaterThan(1000);
       expect(s.partial).toBe(false);
       expect(s.knotsReached).toBe(s.knotsTotal);
       expect(s.segments).toBeLessThanOrEqual(MAX_PATHS);

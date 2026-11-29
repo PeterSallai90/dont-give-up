@@ -195,5 +195,5 @@ describe("AC 7: the real bible and the real story", () => {
       (p) => p.includes("bible") || p.includes("tags differ"),
     );
     expect(out).toEqual([]);
-  });
+  }, 60_000);
 });

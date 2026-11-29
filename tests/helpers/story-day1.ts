@@ -33,10 +33,15 @@ export type Kind =
   | "rest_play"
   | "share"
   | "refuse"
+  | "trunk_walk"
+  | "go_on"
+  | "one_more_day"
   | `unknown:${string}`;
 
 export interface Played {
   steps: StoryStep[];
+  /** snaps[i] is the ink state JSON at the stop of steps[i]. */
+  snaps: string[];
   /** vars[i] are the variables at the stop of steps[i]. */
   vars: Vars[];
   runner: StoryRunner;
@@ -74,14 +79,58 @@ export function trailKey(trail: Move[]): string {
   return trail.map((m) => ("choose" in m ? `c${m.choose}` : `b:${m.band}`)).join(",");
 }
 
+/** Visit counts of the containers (knots and stitches) in an ink state JSON. */
+export type Visits = Record<string, number>;
+
+export function visitsOf(snapshot: string): Visits {
+  const state = JSON.parse(snapshot) as { visitCounts?: Visits };
+  return state.visitCounts ?? {};
+}
+
+/** The container each pick enters; a pick is named by which of these its effect visited. */
+const PICK_CONTAINERS: [string, Kind][] = [
+  ["cart.stay", "stay"],
+  ["cart.explore", "explore"],
+  ["slot.fire", "fire"],
+  ["slot.patch", "patch"],
+  ["slot.trunk_walk", "trunk_walk"],
+  ["slot.forage", "forage"],
+  ["slot.loft", "loft"],
+  ["slot.rest_play", "rest_play"],
+  ["dog_chance.share", "share"],
+  ["dog_chance.refuse", "refuse"],
+  ["leave.kindling", "go_on"],
+  ["leave.one_more_day", "one_more_day"],
+];
+
+/** The kind of a pick from the containers whose visit count rose (state, never text). */
+export function kindFromVisits(before: Visits, after: Visits): Kind | undefined {
+  for (const [path, kind] of PICK_CONTAINERS) {
+    if ((after[path] ?? 0) > (before[path] ?? 0)) return kind;
+  }
+  return undefined;
+}
+
+/** The choices of a choice stop as target paths (for example "leave.choice.c-0"), from the state. */
+export function choiceTargets(snapshot: string): string[] {
+  const state = JSON.parse(snapshot) as {
+    currentFlowName?: string;
+    flows?: Record<string, { currentChoices?: { targetPath?: string }[] }>;
+  };
+  const flow = state.flows?.[state.currentFlowName ?? "DEFAULT_FLOW"];
+  return (flow?.currentChoices ?? []).map((c) => String(c.targetPath ?? ""));
+}
+
 /** A fresh StoryRunner, next(), then every move in order. */
 export function play(lang: string, trail: Move[]): Played {
   const runner = new StoryRunner(storyJson(lang));
   const steps: StoryStep[] = [];
   const vars: Vars[] = [];
+  const snaps: string[] = [];
   const stop = (): void => {
     steps.push(runner.next());
     vars.push(readVars(runner));
+    snaps.push(runner.snapshot());
   };
   stop();
   for (const move of trail) {
@@ -89,22 +138,33 @@ export function play(lang: string, trail: Move[]): Played {
     else runner.completeMinigame(move.band);
     stop();
   }
-  return { steps, vars, runner };
+  return { steps, snaps, vars, runner };
 }
 
 const MAX_PATHS = 2000;
 const MAX_STEPS_PER_PATH = 200;
 
-/** Every complete path by replay: forks every choice index and every band until the story ends. */
-export function allPaths(lang: string): Path[] {
+/** A stop that ends a trail early: the first stop where part a ended (the first morning). */
+export type Until = (step: StoryStep, vars: Vars) => boolean;
+export const DAY1_END: Until = (_step, vars) => vars.cabin_days === 1;
+
+/**
+ * Every complete path by replay: forks every choice index and every band until the story ends, or
+ * until the optional stop predicate holds (that stop is the leaf). Day 1 only: the cap is 2000.
+ */
+export function allPaths(lang: string, options: { until?: Until } = {}): Path[] {
   const out: Path[] = [];
   const visit = (trail: Move[]): void => {
     if (trail.length > MAX_STEPS_PER_PATH)
       throw new Error(`a path of ${lang} is longer than ${MAX_STEPS_PER_PATH} moves`);
     const played = play(lang, trail);
     const last = played.steps[played.steps.length - 1] as StoryStep;
+    const stopHere = options.until?.(last, played.vars[played.vars.length - 1] as Vars) ?? false;
     if (last.minigame) {
       for (const band of BANDS) visit([...trail, { band }]);
+    } else if (stopHere) {
+      if (out.length >= MAX_PATHS) throw new Error(`more than ${MAX_PATHS} paths in ${lang}`);
+      out.push({ ...played, trail, key: trailKey(trail) });
     } else if (last.choices.length > 0) {
       for (const c of last.choices) visit([...trail, { choose: c.index }]);
     } else {
@@ -138,12 +198,31 @@ export function classify(before: Vars, after: StoryStep, afterVars: Vars): Kind 
     if (afterVars.camp === "cart") return "stay";
     if (afterVars.camp === "wood") return "explore";
   }
-  if (after.ended) return afterVars.dog === "ours" ? "share" : "refuse";
+  if (before.dog === "none" && afterVars.dog === "ours") return "share";
+  if (!before.trunk && afterVars.trunk) return "trunk_walk";
+  if (before.cabin_days === 0 && afterVars.cabin_days === 1 && afterVars.dog === "none")
+    return "refuse";
+  if (after.ended) return "go_on";
   const d = deltas(before, afterVars);
+  if (Object.keys(d).length === 0) return "one_more_day";
   if (eq(d, { food: 2 })) return "forage";
   if (eq(d, { memory: 1, trust: 1 }) || eq(d, { trust: 1, memory: 1 })) return "loft";
   if (eq(d, { hope: 2 })) return "rest_play";
   return `unknown:${JSON.stringify(d)}`;
+}
+
+/** The kind of the move that took a played trail one stop further (see PICK_CONTAINERS). */
+export function kindOfMove(before: Played, after: Played, i: number): Kind {
+  const fromVisits = kindFromVisits(
+    visitsOf(before.snaps[i] as string),
+    visitsOf(after.snaps[i + 1] as string),
+  );
+  if (fromVisits) return fromVisits;
+  return classify(
+    before.vars[i] as Vars,
+    after.steps[i + 1] as StoryStep,
+    after.vars[i + 1] as Vars,
+  );
 }
 
 /** The kind of each option of the menu at the end of the trail, by replaying every option. */
@@ -151,13 +230,10 @@ export function optionKinds(lang: string, trail: Move[]): Kind[] {
   const base = play(lang, trail);
   const last = base.steps[base.steps.length - 1] as StoryStep;
   const before = base.vars[base.vars.length - 1] as Vars;
+  void before;
   return last.choices.map((c) => {
     const next = play(lang, [...trail, { choose: c.index }]);
-    return classify(
-      before,
-      next.steps[next.steps.length - 1] as StoryStep,
-      next.vars[next.vars.length - 1] as Vars,
-    );
+    return kindOfMove(base, next, base.steps.length - 1);
   });
 }
 
@@ -191,8 +267,7 @@ export function pathEvents(path: Path): string[] {
       out.push(move.band);
       continue;
     }
-    const next = path.steps[i + 1] as StoryStep;
-    out.push(classify(path.vars[i] as Vars, next, path.vars[i + 1] as Vars));
+    out.push(kindOfMove(path, path, i));
   }
   return out;
 }

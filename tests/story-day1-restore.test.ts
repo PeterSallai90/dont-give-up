@@ -83,8 +83,8 @@ for (const lang of LANGS) {
         expect(step.choices).toHaveLength(2);
         expect(step.ended).toBe(false);
         runner.choose(0);
-        const after = runner.next();
-        expect(after.ended).toBe(true);
+        runner.next();
+        expect(runner.getVariable("cabin_days")).toBe(1);
         expect(runner.getVariable("mg_patch")).toBe("");
       }
     });

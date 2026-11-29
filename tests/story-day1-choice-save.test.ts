@@ -4,7 +4,7 @@ import { SaveStore } from "../src/game/save-store";
 import { BANDS } from "../src/story/bands";
 import type { StoryStep } from "../src/story/runner";
 import { MemoryStorage } from "../src/platform/storage";
-import { trailKey, storyJson, tagsOf, type Move } from "./helpers/story-day1";
+import { play, trailKey, storyJson, tagsOf, type Move } from "./helpers/story-day1";
 
 // Issue #35 AC 11 and 13 on the M1 story: every choice stop of every path is saved and resumes,
 // the resumed stop replays no line and so no "# tutorial:" tag, and the end deletes the save.
@@ -130,6 +130,10 @@ async function walk(lang: Lang): Promise<Stop[]> {
     if (seen.has(key)) continue;
     seen.add(key);
     out.push(stop);
+    // Part a's scope (#34 AC 18): the first stop with cabin_days 1 is a leaf; the later days are
+    // covered by the whole-story walk (story-phase0-*.test.ts).
+    const played = play(lang, trail);
+    if ((played.vars[played.vars.length - 1] as { cabin_days: unknown }).cabin_days === 1) continue;
     if (stop.kind === "trigger") for (const band of BANDS) queue.push([...trail, { band }]);
     else if (stop.kind === "choice")
       for (const c of stop.step.choices) {
@@ -151,7 +155,9 @@ describe("AC 13 and 11: the M1 story", () => {
     describe("(" + lang + ")", () => {
       it("the walk found choice stops, triggers and ends", () => {
         const kinds = new Set(walks[lang].map((s) => s.kind));
-        expect(kinds).toEqual(new Set(["choice", "trigger", "ended"]));
+        // Part a's scope stops at the first morning, which is now a menu: the gate is covered in
+        // story-phase0-restore.test.ts.
+        expect(kinds).toEqual(new Set(["choice", "trigger"]));
       });
 
       it("AC 13: after every choice stop the stored save is a choice save and a fresh boot resumes there", () => {
@@ -179,10 +185,8 @@ describe("AC 13 and 11: the M1 story", () => {
         for (const s of withHint) expect(s.resumedTags).toEqual([]);
       });
 
-      it("AC 12: where the story ends, the slot is empty", () => {
-        const ends = walks[lang].filter((x) => x.kind === "ended");
-        expect(ends.length).toBeGreaterThan(0);
-        for (const s of ends) expect(s.header, trailKey(s.trail)).toBeNull();
+      it("AC 12: no day 1 stop is an end (the story ends at the gate, see story-phase0-restore)", () => {
+        expect(walks[lang].filter((x) => x.kind === "ended")).toEqual([]);
       });
 
       it("AC 13 and 15: every pick of every option has a post-pick save (no pending, scene of the stop, new ink state)", () => {

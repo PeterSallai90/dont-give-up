@@ -1,4 +1,4 @@
-// Don't Give Up, phase 0, day 1 (#13): from the crash to the first morning at the lodge.
+// Don't Give Up, phase 0 (#13 day 1, #34 the later days): from the crash to the Lark Hill gate.
 // English is written first; story/hu has the same knots, stitches, variables, tags and choices.
 // Source of every rule and writer: docs/narrative/story-bible.md.
 
@@ -88,8 +88,13 @@ Mira: "My hands remember what I don't."
 }
 -> dog_chance
 
+// Days 2 to 4: one pick from the full menu, then the night.
+= next
+-> slot.menu(false) ->
+-> night
+
 // The slot menu and its tasks, as tunnels. Fire and patch are offered while their band is "";
-// forage, loft and rest and play once each (visited or not).
+// the trunk walk while trunk is false; forage and loft once each; rest and play always.
 === slot ===
 = menu(tasks_only)
 { costs_hint:
@@ -99,9 +104,10 @@ Mira: "My hands remember what I don't."
 }
 + {mg_fire == ""} [Light the stove] -> fire
 + {mg_patch == ""} [Patch the roof hole] -> patch
++ {not tasks_only} {not trunk} [Walk back to the cart] -> trunk_walk
 + {not tasks_only} {not forage} [Forage in the wood] -> forage
 + {not tasks_only} {not loft} [Explore the loft] -> loft
-+ {not tasks_only} {not rest_play} [Rest and play] -> rest_play
++ {not tasks_only} [Rest and play] -> rest_play
 
 = costs_hint
 Mira rolls up her sleeves. Where to begin? # tutorial: slot_costs
@@ -165,6 +171,23 @@ She climbs up onto the roof. # minigame: patch
 Mira brushes off her hands. # tutorial: band_result
 ->->
 
+// Explore only (trunk is false): the same trunk and the same tag as on Stay, by daylight.
+= trunk_walk
+They walk back along the footpath to the cart, all three together. # scene: cart_camp
+By daylight the wood is only a wood. The cart lies on its side where they left it, deep in new snow.
+{ dog == "ours":
+    Patch runs ahead and back, ahead and back.
+}
+~ change(food, 2, 10)
+In the trunk they find blankets, bread, a lantern and a jar of honey.
+~ change(memory, 1, 5)
+A luggage tag hangs from the handle. Lili reads it out: "Lark Hill."
+Nobody knows what it means. Mira tucks it into her pocket anyway.
+~ trunk = true
+They tie the trunk onto the cart tarp and pull it home like a sledge. Dani rides on top until the first hill.
+They are back at the lodge before dark. # scene: cabin
+->->
+
 = forage
 Mira takes a basket out into the wood. # scene: wood_clearing
 Rose hips glow red against the snow. Under an old stump, a squirrel has hidden a whole store of hazelnuts.
@@ -185,11 +208,36 @@ Mira: "Then we both have clever hands."
 Lili climbs down with the book under her arm. # scene: cabin # pov: mira
 ->->
 
+// Repeatable: the game changes with cabin_days, so no game is shown twice.
 = rest_play
 Dani: "Rest means play. Everybody knows that." # pov: dani
-They build a snowman by the door. He gets a pine-cone nose and a very serious face.
+{ cabin_days:
+- 0:
+    They build a snowman by the door. He gets a pine-cone nose and a very serious face.
+    Dani: "He's the lodge's grandpa. He keeps an eye on things."
+- 1:
+    They slide down the slope behind the lodge on the lid of the bench chest.
+    Dani: "I won. I make the rules, so I always win."
+    { dog == "ours":
+        Patch chases the lid all the way down and barks at the bottom, very proud.
+    }
+- 2:
+    Dani invents a game called Snow Pirates. Lili adds rules. Dani takes them out.
+    Lili: "A game needs rules."
+    Dani: "Pirates don't."
+    { dog == "ours":
+        Patch is the pirate ship's dog. He takes the job very seriously.
+    }
+- else:
+    They lie in the snow and make snow angels. Dani's has extra arms, because he wiggled.
+    { dog == "ours":
+        Patch flops down beside them and makes a dog angel.
+    }
+}
 ~ change(hope, 2, 10)
-Dani: "He's the lodge's grandpa. He keeps an eye on things."
+{ dog == "ours":
+    ~ change(dog_care, 1, 10)
+}
 They come in pink-cheeked, and the lodge feels a little less empty. # pov: mira
 ->->
 
@@ -219,9 +267,19 @@ Lili: "He's guarding us. We've got a night watchman, and he's free."
 Dani giggles into his sleeve.
 -> night
 
-// Beat 5. The first cabin night: meal, children by hope, undone tasks, dog, night line by warmth.
+// Beat 5. Every cabin night: meal, children by hope, undone tasks, dog, night line by warmth.
+// At night cabin_days is the number of nights already slept (0 on the first night).
 === night ===
-Evening comes to the lodge. # tutorial: night_cost
+{
+- not first_evening:
+    -> first_evening ->
+- cabin_days == 1:
+    The light goes blue between the pines.
+- cabin_days == 2:
+    Snow falls softly as evening comes.
+- else:
+    Frost draws ferns on the window.
+}
 { food == 0:
     Supper is thin barley from the jar on the shelf. It fills them, just.
 - else:
@@ -230,11 +288,27 @@ Evening comes to the lodge. # tutorial: night_cost
 ~ food_cost()
 { hope <= 2:
     The children eat without a word.
-    Mira: "Tomorrow we make this place ours, one corner at a time."
+    { cabin_days == 0:
+        Mira: "Tomorrow we make this place ours, one corner at a time."
+    - else:
+        Mira: "Tomorrow we find one more good thing. Then another."
+    }
     Lili leans on her shoulder. Dani holds on to her sleeve.
 - else:
-    Dani: "Tomorrow I'm counting every spider in this house."
-    Lili: "Then you'll be up all week."
+    { cabin_days:
+    - 0:
+        Dani: "Tomorrow I'm counting every spider in this house."
+        Lili: "Then you'll be up all week."
+    - 1:
+        Dani: "When I'm big, I'll build a house with a stove in every room."
+        Lili: "And who carries the wood?"
+        Dani: "You do."
+    - 2:
+        Lili: "I'm writing down everything that creaks in this lodge."
+        Dani: "Write me down! I creak!"
+    - else:
+        Dani tells a joke about a snowman and forgets how it ends. They laugh anyway.
+    }
 }
 { slot.forage and mg_patch == "" and not rose_hips:
     -> rose_hips ->
@@ -253,6 +327,8 @@ Evening comes to the lodge. # tutorial: night_cost
     Under the woodshed, the thin dog sighs in his sleep. Dani whispers goodnight to him.
 }
 {
+- warmth == 0 and not cabin_cold:
+    -> cabin_cold ->
 - warmth <= 2:
     They sleep in one heap under every coat.
 - warmth <= 5:
@@ -263,15 +339,121 @@ Evening comes to the lodge. # tutorial: night_cost
 ~ change(cabin_days, 1, 4)
 -> morning
 
+= first_evening
+Evening comes to the lodge. # tutorial: night_cost
+->->
+
 = rose_hips
 Lili: "Rose hips for supper, and a hole for a ceiling."
 Mira: "We chose the rose hips. Tonight we pay for them in socks."
 Dani: "I'm wearing four!"
 ->->
 
-// The end of part a: one closing line (#34 continues the morning).
+// The first night that ends at warmth 0, once (visit count): the hidden quilts, in place of the night line.
+= cabin_cold
+Lili lifts a loose board in the bench chest, looking for a sock.
+Lili: "Mama! Someone hid the good quilts!"
+Under the board lie two old feather quilts.
+~ change(warmth, 1, 10)
+{ dog == "ours":
+    Patch leaves the doorway and settles across their feet, warm as a stove.
+}
+Dani: "We're a sandwich. I'm the filling!"
+They fall asleep in one warm heap.
+->->
+
+// One line per morning by cabin_days: day 2 next, the leave choice after day 2 and day 3, then departure.
 === morning ===
-Morning comes softly to the lodge. Outside, the snow lies blue and still.
+{ cabin_days:
+- 1:
+    Morning comes softly to the lodge. Outside, the snow lies blue and still.
+    -> day.next
+- 2:
+    A crow calls from the roof. Icicles drip from the eaves.
+    -> leave.choice
+- 3:
+    The sky is low and grey. Snow sifts down without a sound.
+    -> leave.choice
+- else:
+    Mira wakes before the children and listens to them breathe.
+    -> leave.forced
+}
+
+// Beat 6. The leave choice: both options always, no cost in the text (the cost is the tutorial hint).
+=== leave ===
+= choice
+{ cost_hint:
+    Lili traces the valley path on the map with one finger.
+- else:
+    -> cost_hint ->
+}
++ ["We go on to the manor on the map."] -> kindling
++ ["One more day here."] -> one_more_day
+
+= cost_hint
+Mira stands by the old map and looks at the path down the valley. # tutorial: leave_cost
+->->
+
+// Writes nothing: the extra day costs what any day costs (the slot, then the night).
+= one_more_day
+{ cabin_days == 2:
+    Dani: "One more day! I knew it."
+    Lili: "You didn't know it. You hoped it."
+- else:
+    Mira: "One more day, then. Let's use it well."
+    Lili is already rolling up her sleeves.
+}
+-> day.next
+
+// After day 4: a reason in the story, not a timer. Reads cabin_days only; the woodbox empties on every path.
+= forced
+Mira lifts the lid of the woodbox. Only bark and dust are left.
+Mira: "A lodge is no place for a whole winter. Today we go to the big house on the map."
+Dani: "Can I carry something?"
+Lili: "You can carry yourself. That's plenty."
+-> kindling
+
+// Text only; phase 1 reads cabin_days for the first manor fire.
+= kindling
+{ cabin_days:
+- 2:
+    Mira fills a sack with dry kindling, right to the top.
+- 3:
+    Mira ties a small bundle of dry kindling.
+- else:
+    There is no kindling to carry. They travel light.
+}
+Lili takes the old map off the wall and rolls it up.
+Mira pulls the lodge door shut. The carved lark watches them go.
+-> gate
+
+// Beat 7. The gate at dusk, the end of M1: the only end of the story.
+=== gate ===
+The path down the valley is longer in deep snow than it looked on the map.
+Lili: "Two hours, the map said."
+Dani: "The map doesn't have short legs."
+It is dusk when the path climbs out of the trees. # scene: manor_gate
+{ cabin_days:
+- 2:
+    Still tired, they climb the hill.
+- 3:
+    They climb the hill at a steady pace.
+- else:
+    Rested, they almost race each other up the hill.
+}
+At the top stands an iron gate, and beyond it a big, dark house.
+Lili unrolls the map. The hill, the path, the house: they match.
+Iron letters over the gate spell a name: Lark Hill.
+{ trunk:
+    Lili holds up the luggage tag: "Lark Hill. Mama, we were coming here?"
+    Mira squeezes her hand: "It seems we were. Then we're in the right place."
+}
+{ dog == "ours":
+    Patch runs ahead and sits by the gate, as if he has always lived here.
+- else:
+    Behind them, two eyes shine in the bushes. One of them sits in a dark patch.
+}
+Mira pushes the gate. It squeals, and swings open.
 -> END
 
 // The only writer of numbers: clamps to 0..top. Self-contained (the AC 9 test compiles it alone).

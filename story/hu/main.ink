@@ -1,4 +1,4 @@
-// Don't Give Up, 0. fázis, 1. nap (#13): a balesettől az első reggelig a vadászlakban.
+// Don't Give Up, 0. fázis (#13: az 1. nap, #34: a további napok): a balesettől a pacsirtadombi kapuig.
 // A story/en angol szövegének teljes magyar változata: ugyanazok a knotok, stitchek, változók,
 // tagek és választások. Minden szabály és író forrása: docs/narrative/story-bible.md.
 
@@ -88,8 +88,13 @@ Mira: „A kezem emlékszik arra, amire én nem.”
 }
 -> dog_chance
 
+// A 2-4. nap: egy választás a teljes menüből, aztán az éjszaka.
+= next
+-> slot.menu(false) ->
+-> night
+
 // A napi menü és a feladatai tunnelként. A tűz és a folt addig szerepel, amíg a sávja "";
-// a gyűjtögetés, a padlás és a pihenés egyszer-egyszer (meglátogatva vagy sem).
+// a séta a szekérhez, amíg a trunk hamis; a gyűjtögetés és a padlás egyszer-egyszer; a pihenés mindig.
 === slot ===
 = menu(tasks_only)
 { costs_hint:
@@ -99,9 +104,10 @@ Mira: „A kezem emlékszik arra, amire én nem.”
 }
 + {mg_fire == ""} [A kályha begyújtása] -> fire
 + {mg_patch == ""} [A tetőlyuk befoltozása] -> patch
++ {not tasks_only} {not trunk} [Séta vissza a szekérhez] -> trunk_walk
 + {not tasks_only} {not forage} [Gyűjtögetés az erdőben] -> forage
 + {not tasks_only} {not loft} [A padlás felfedezése] -> loft
-+ {not tasks_only} {not rest_play} [Pihenés és játék] -> rest_play
++ {not tasks_only} [Pihenés és játék] -> rest_play
 
 = costs_hint
 Mira feltűri az ingujját. Hol kezdje? # tutorial: slot_costs
@@ -165,6 +171,23 @@ Felmászik a tetőre. # minigame: patch
 Mira leporolja a kezét. # tutorial: band_result
 ->->
 
+// Csak Explore után (a trunk hamis): ugyanaz a láda és ugyanaz a címke, mint Stay után, nappal.
+= trunk_walk
+Mindhárman együtt sétálnak vissza az ösvényen a szekérhez. # scene: cart_camp
+Nappal az erdő csak erdő. A szekér ott fekszik az oldalán, ahol hagyták, mélyen a friss hóban.
+{ dog == "ours":
+    Foltos hol előreszalad, hol visszafut hozzájuk.
+}
+~ change(food, 2, 10)
+Az utazóládában takarókat, kenyeret, egy lámpást és egy üveg mézet találnak.
+~ change(memory, 1, 5)
+A fogantyún csomagcímke lóg. Lili felolvassa: „Pacsirtadomb.”
+Senki sem tudja, mit jelent. Mira azért zsebre teszi.
+~ trunk = true
+Az utazóládát a szekérponyvára kötik, és úgy húzzák haza, mint egy szánkót. Dani az első emelkedőig a tetején utazik.
+Sötétedés előtt visszaérnek a vadászlakhoz. # scene: cabin
+->->
+
 = forage
 Mira kosarat vesz a karjára, és kimegy az erdőbe. # scene: wood_clearing
 Pirosan világít a csipkebogyó a hóban. Egy öreg tönk alatt egy mókus egész mogyorókincset rejtett el.
@@ -185,11 +208,36 @@ Mira: „Akkor mindkettőnknek ügyes a keze.”
 Lili a hóna alatt a könyvvel mászik le. # scene: cabin # pov: mira
 ->->
 
+// Ismételhető: a játék a cabin_days szerint változik, így egyik sem ismétlődik.
 = rest_play
 Dani: „A pihenés azt jelenti, hogy játszunk. Ezt mindenki tudja.” # pov: dani
-Hóembert építenek az ajtó mellé. Tobozorrot kap és nagyon komoly arcot.
+{ cabin_days:
+- 0:
+    Hóembert építenek az ajtó mellé. Tobozorrot kap és nagyon komoly arcot.
+    Dani: „Ő a vadászlak nagypapája. Ő vigyáz mindenre.”
+- 1:
+    A padláda fedelén csúsznak le a vadászlak mögötti lejtőn.
+    Dani: „Nyertem. Én hozom a szabályokat, úgyhogy mindig én nyerek.”
+    { dog == "ours":
+        Foltos végig üldözi a fedelet a lejtőn, lent pedig nagyon büszkén ugat.
+    }
+- 2:
+    Dani kitalál egy játékot, Hókalózok a neve. Lili szabályokat talál ki hozzá. Dani mindet eltörli.
+    Lili: „Egy játékhoz szabályok kellenek.”
+    Dani: „A kalózoknak nem.”
+    { dog == "ours":
+        Foltos a kalózhajó kutyája. Nagyon komolyan veszi a feladatát.
+    }
+- else:
+    Hanyatt fekszenek a hóban, és hóangyalt csinálnak. Dani angyalának több karja lett, mert fészkelődött.
+    { dog == "ours":
+        Foltos melléjük hemperedik, és kutyaangyalt csinál.
+    }
+}
 ~ change(hope, 2, 10)
-Dani: „Ő a vadászlak nagypapája. Ő vigyáz mindenre.”
+{ dog == "ours":
+    ~ change(dog_care, 1, 10)
+}
 Kipirult arccal jönnek be, és a vadászlak már nem tűnik olyan üresnek. # pov: mira
 ->->
 
@@ -219,10 +267,20 @@ Lili: „Vigyáz ránk. Lett egy éjjeliőrünk, ráadásul ingyen.”
 Dani a ruhaujjába kuncog.
 -> night
 
-// 5. ütem. Az első éjszaka a vadászlakban: vacsora, a gyerekek a hope szerint, a kimaradt
+// 5. ütem. Minden éjszaka a vadászlakban: vacsora, a gyerekek a hope szerint, a kimaradt
 // feladatok, a kutya, és az éjszaka sora a warmth szerint.
+// Éjjel a cabin_days az eddig átaludt éjszakák száma (az első éjjel 0).
 === night ===
-Beesteledik a vadászlakban. # tutorial: night_cost
+{
+- not first_evening:
+    -> first_evening ->
+- cabin_days == 1:
+    A fenyők között kékre vált a fény.
+- cabin_days == 2:
+    Puhán hull a hó, ahogy beesteledik.
+- else:
+    A fagy jégvirágot rajzol az ablakra.
+}
 { food == 0:
     Vacsorára híg árpakása a polcon álló bödönből. Épp hogy jóllaknak.
 - else:
@@ -231,11 +289,27 @@ Beesteledik a vadászlakban. # tutorial: night_cost
 ~ food_cost()
 { hope <= 2:
     A gyerekek szó nélkül esznek.
-    Mira: „Holnap belakjuk ezt a helyet, sarokról sarokra.”
+    { cabin_days == 0:
+        Mira: „Holnap belakjuk ezt a helyet, sarokról sarokra.”
+    - else:
+        Mira: „Holnap találunk még egy jó dolgot. Aztán még egyet.”
+    }
     Lili a vállára hajtja a fejét. Dani a ruhaujjába kapaszkodik.
 - else:
-    Dani: „Holnap megszámolom az összes pókot a házban.”
-    Lili: „Akkor egész héten fent leszel.”
+    { cabin_days:
+    - 0:
+        Dani: „Holnap megszámolom az összes pókot a házban.”
+        Lili: „Akkor egész héten fent leszel.”
+    - 1:
+        Dani: „Ha nagy leszek, építek egy házat, és minden szobában lesz kályha.”
+        Lili: „És ki hordja be a fát?”
+        Dani: „Te.”
+    - 2:
+        Lili: „Felírom, mi minden nyikorog ebben a vadászlakban.”
+        Dani: „Engem is írj fel! Én is tudok nyikorogni: nyiiik!”
+    - else:
+        Dani elmesél egy viccet egy hóemberről, de elfelejti a végét. Azért mindenki nevet.
+    }
 }
 { slot.forage and mg_patch == "" and not rose_hips:
     -> rose_hips ->
@@ -254,6 +328,8 @@ Beesteledik a vadászlakban. # tutorial: night_cost
     A fáskamra alatt nagyot sóhajt álmában a sovány kutya. Dani jó éjszakát suttog neki.
 }
 {
+- warmth == 0 and not cabin_cold:
+    -> cabin_cold ->
 - warmth <= 2:
     Egy kupacban alszanak, minden kabát alatt.
 - warmth <= 5:
@@ -264,15 +340,121 @@ Beesteledik a vadászlakban. # tutorial: night_cost
 ~ change(cabin_days, 1, 4)
 -> morning
 
+= first_evening
+Beesteledik a vadászlakban. # tutorial: night_cost
+->->
+
 = rose_hips
 Lili: „Csipkebogyó vacsorára, a plafon helyén meg egy lyuk.”
 Mira: „A csipkebogyót választottuk. Ma éjjel zokniban fizetünk érte.”
 Dani: „Rajtam négy van!”
 ->->
 
-// Az a) rész vége: egyetlen záró sor (a #34 folytatja a reggelt).
+// Az első éjszaka, amely warmth 0-n ér véget, egyszer (látogatásszám): a dunyhák az éjszaka sora helyett.
+= cabin_cold
+Lili zoknit keres a padládában, és felemel egy kotyogó deszkát.
+Lili: „Anya! Valaki eldugta a jó dunyhákat!”
+A deszka alatt két régi dunyha lapul.
+~ change(warmth, 1, 10)
+{ dog == "ours":
+    Foltos otthagyja az ajtót, és a lábukra fekszik. Olyan meleg, mint egy kályha.
+}
+Dani: „Szendvics vagyunk. Én vagyok a töltelék!”
+Egy meleg kupacban alszanak el.
+->->
+
+// Reggelenként egy sor a cabin_days szerint: utána a 2. nap, a 2. és 3. nap után a döntés, aztán az indulás.
 === morning ===
-Csendesen virrad a vadászlakban. Odakint kéken, mozdulatlanul fekszik a hó.
+{ cabin_days:
+- 1:
+    Csendesen virrad a vadászlakban. Odakint kéken, mozdulatlanul fekszik a hó.
+    -> day.next
+- 2:
+    A tetőn egy varjú károg. Az ereszről csöpögnek a jégcsapok.
+    -> leave.choice
+- 3:
+    Alacsony, szürke az ég. Hangtalanul szitál a hó.
+    -> leave.choice
+- else:
+    Mira a gyerekek előtt ébred, és hallgatja a szuszogásukat.
+    -> leave.forced
+}
+
+// 6. ütem. Az indulás kérdése: mindkét lehetőség mindig ott van, költség nélkül (a költség a tutorial tipp).
+=== leave ===
+= choice
+{ cost_hint:
+    Lili egy ujjal végigköveti a térképen a völgybe vezető ösvényt.
+- else:
+    -> cost_hint ->
+}
++ [„Továbbmegyünk a térképen jelölt kúriához.”] -> kindling
++ [„Még egy napot maradunk.”] -> one_more_day
+
+= cost_hint
+Mira a régi térkép elé áll, és a völgybe vezető ösvényt nézi. # tutorial: leave_cost
+->->
+
+// Semmit sem ír: a plusz nap annyiba kerül, mint bármelyik nap (a választás, aztán az éjszaka).
+= one_more_day
+{ cabin_days == 2:
+    Dani: „Még egy nap! Tudtam!”
+    Lili: „Nem tudtad. Csak remélted.”
+- else:
+    Mira: „Akkor még egy nap. Használjuk ki jól.”
+    Lili már fel is tűrte az ingujját.
+}
+-> day.next
+
+// A 4. nap után: ok a történetben, nem időzítő. Csak a cabin_days-t olvassa; a fásláda minden úton kiürül.
+= forced
+Mira felemeli a fásláda fedelét. Csak kéreg és por maradt benne.
+Mira: „Egy vadászlak nem egész télre való. Ma elindulunk a térképen látott nagy házhoz.”
+Dani: „Vihetek valamit?”
+Lili: „Te csak magadat vidd. Az épp elég.”
+-> kindling
+
+// Csak szöveg; az 1. fázis a cabin_days szerint olvassa az első tüzet a kúriában.
+= kindling
+{ cabin_days:
+- 2:
+    Mira színültig tölt egy zsákot száraz gyújtóssal.
+- 3:
+    Mira egy kis köteg száraz gyújtóst köt össze.
+- else:
+    Nincs gyújtós, amit vihetnének. Könnyű a csomagjuk.
+}
+Lili leveszi a falról a régi térképet, és összetekeri.
+Mira behúzza maga mögött a vadászlak ajtaját. A faragott pacsirta utánuk néz.
+-> gate
+
+// 7. ütem. A kapu alkonyatkor, az M1 vége: a történet egyetlen vége.
+=== gate ===
+A mély hóban hosszabb a völgybe vezető út, mint amilyennek a térképen látszott.
+Lili: „A térkép szerint két óra.”
+Dani: „Könnyű a térképnek, neki nincs rövid lába.”
+Alkonyodik, mire az ösvény kiér a fák közül. # scene: manor_gate
+{ cabin_days:
+- 2:
+    Még fáradtan kapaszkodnak fel a dombra.
+- 3:
+    Egyenletes léptekkel kapaszkodnak fel a dombra.
+- else:
+    Kipihenten szinte versenyt futnak fel a dombra.
+}
+Fent egy vaskapu áll, mögötte egy nagy, sötét ház.
+Lili kiteríti a térképet. A domb, az ösvény, a ház: minden egyezik.
+A kapu fölött vasbetűkkel egy név áll: Pacsirtadomb.
+{ trunk:
+    Lili felmutatja a csomagcímkét: „Pacsirtadomb. Anya, mi ide tartottunk?”
+    Mira megszorítja a kezét: „Úgy látszik, igen. Akkor jó helyen vagyunk.”
+}
+{ dog == "ours":
+    Foltos előreszalad, és leül a kapu mellé, mintha mindig is itt lakott volna.
+- else:
+    Mögöttük két szem világít a bokrok közt. Az egyik egy sötét foltban ül.
+}
+Mira meglöki a kaput. Az felnyikordul, és kitárul.
 -> END
 
 // A számok egyetlen írója: 0 és top közé szorít. Önálló (az AC 9 teszt külön fordítja).

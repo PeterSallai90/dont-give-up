@@ -7,7 +7,7 @@ describe("checkStory on the real story", () => {
     expect(report.problems).toEqual([]);
     expect(report.stats.map((s) => s.lang).sort()).toEqual(["en", "hu"]);
     for (const s of report.stats) expect(s.partial).toBe(false);
-  });
+  }, 60_000);
 });
 
 describe("AC 6: formatReport", () => {

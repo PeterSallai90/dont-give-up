@@ -3,6 +3,7 @@ import type { StoryStep } from "../src/story/runner";
 import {
   allPaths,
   classify,
+  DAY1_END,
   deltas,
   follow,
   normalize,
@@ -23,7 +24,7 @@ const memo = new Map<string, Path[]>();
 function pathsOf(lang: string): Path[] {
   let hit = memo.get(lang);
   if (!hit) {
-    hit = allPaths(lang);
+    hit = allPaths(lang, { until: DAY1_END });
     memo.set(lang, hit);
   }
   return hit;
@@ -361,8 +362,8 @@ for (const lang of LANGS) {
         food: (before.food as number) - 1,
       });
       expect(last(refuse.vars).hope).toBe((before.hope as number) - 1);
-      expect(last(share.steps).ended).toBe(true);
-      expect(last(refuse.steps).ended).toBe(true);
+      expect(last(share.vars).cabin_days).toBe(1);
+      expect(last(refuse.vars).cabin_days).toBe(1);
     });
 
     it("AC 7: on every path the final variables equal the bible rules (meal, undone tasks, cabin_days 1)", () => {
@@ -406,22 +407,27 @@ for (const lang of LANGS) {
       expect(problems).toEqual([]);
     });
 
-    it("AC 8: every path ends with the one closing line, no choice, no tag, right after the night line", () => {
+    it("AC 8: every day 1 path ends at the first morning: night line, the morning line, then the day 2 menu (no END)", () => {
       const problems = problemsOn(paths, (p) => {
         const step = finalStep(p);
         const out: string[] = [];
-        if (!step.ended) out.push("last step not ended");
-        if (step.choices.length > 0) out.push("choices at the end");
-        const lastLine = last(step.lines);
-        if (!lastLine || lastLine.text !== T.morning) out.push(`last line is "${lastLine?.text}"`);
-        if (lastLine && lastLine.tags.length > 0) out.push("closing line has tags");
+        if (step.ended) out.push("the story ended after the first morning");
+        if (step.choices.length === 0) out.push("no day 2 menu after the morning");
+        const ls = step.lines;
+        const morning = ls[ls.length - 2];
+        if (!morning || morning.text !== T.morning)
+          out.push(`the line before the menu prompt is "${morning?.text}"`);
+        if (morning && morning.tags.length > 0) out.push("morning line has tags");
+        const prompt = last(ls);
+        if (prompt.text !== T.later || prompt.tags.length > 0)
+          out.push("the day 2 prompt is not the plain later prompt");
         const w = finalVars(p).warmth as number;
         const key = w <= 2 ? T.nightLow : w <= 5 ? T.nightMid : T.nightHigh;
-        const before = step.lines[step.lines.length - 2];
+        const before = ls[ls.length - 3];
         if (!before || !before.text.includes(key))
-          out.push("the night line is not right before the closing line");
-        if (step.lines.filter((l) => l.text === T.morning).length !== 1)
-          out.push("closing line not exactly once");
+          out.push("the night line is not right before the morning line");
+        if (ls.filter((l) => l.text === T.morning).length !== 1)
+          out.push("morning line not exactly once");
         return out;
       });
       expect(problems).toEqual([]);
@@ -431,8 +437,8 @@ for (const lang of LANGS) {
       for (const task of ["fire", "patch"] as const) {
         const p = play(lang, follow(lang, ["explore", task, "poor", "share"]));
         const step = last(p.steps);
-        expect(step.ended).toBe(true);
-        expect(last(step.lines).text).toBe(T.morning);
+        expect(step.ended).toBe(false);
+        expect(step.lines[step.lines.length - 2]?.text).toBe(T.morning);
         const v = last(p.vars);
         expect(v.food).toBe(0);
         expect(texts(step).join("\n")).toContain(T.barley);
@@ -440,11 +446,13 @@ for (const lang of LANGS) {
       }
     });
 
-    it("AC 10: no path ends early: every path is complete and ends at the morning", () => {
+    it("AC 10: no path ends early: every day 1 path reaches the morning and goes on to the day 2 menu", () => {
       expect(paths.length).toBe(120);
       expect(
         problemsOn(paths, (p) =>
-          last(texts(finalStep(p))) === T.morning ? [] : ["does not end at the morning"],
+          texts(finalStep(p)).includes(T.morning) && finalStep(p).choices.length > 0
+            ? []
+            : ["does not go on after the morning"],
         ),
       ).toEqual([]);
     });
