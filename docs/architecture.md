@@ -55,6 +55,11 @@ Pixi canvas (ADR 0003). Their state and actions live in src/game and are tested 
 in src/ui only render and forward input. A modal panel blocks input to the canvas and tells the
 game through `onPanelOpen` / `onPanelClose`. Pixi is loaded after the first screen is shown.
 
+The story view (lines, Continue, choice options, the end text) is DOM in `#ui-root` too
+(ADR 0004). Its state and actions are src/game/story-view.ts, the first caller of the save flow's
+`next`, `choose` and `accept`; a trigger step goes to its `onTrigger` seam, where the minigame
+host plugs in. The view leaves the Pixi canvas visible around its text box.
+
 ## Languages
 
 UI strings: dotted keys (`area.subject.detail`) in src/i18n/<lang>.json; `npm run check:i18n`
