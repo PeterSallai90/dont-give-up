@@ -535,8 +535,8 @@ sleeves. Where to begin?" / „Mira feltűri az ingujját. Hol kezdje?” (later
 around. What next?" / „Mira körülnéz. Mi legyen a következő?”); `band_result` on "Mira brushes off
 her hands." / „Mira leporolja a kezét.”, right after the first band line; `night_cost` on the
 night's opening line "Evening comes to the lodge." / „Beesteledik a vadászlakban.” Each sits at the
-end of a plain text line outside any choice or conditional, once, in the same stitch in story/hu, and
-never on a line with `# minigame:`.
+end of a plain text line outside any choice or conditional, once, in the same stitch in story/hu,
+and never on a line with `# minigame:`.
 
 ### 4. The first evening: the first dog chance (`cabin`, at the woodshed door)
 
@@ -614,8 +614,9 @@ He's looking at it." / „Anya, megkaphatja a kenyérhéjamat? Nagyon nézi.”
 - a) "We go on to the manor on the map." / „Továbbmegyünk a térképen jelölt kúriához.”
 - b) "One more day here." / „Még egy napot maradunk.” The extra day is an ordinary day: one more
   slot, then the night's usual costs (one more meal; `warmth` -1 while the stove is unlit and -1
-  while the roof hole is open) and one step less kindling. There is no separate charge for choosing it. One more day is never strictly
-  better than going on, and going on is never strictly better than staying.
+  while the roof hole is open) and one step less kindling. There is no separate charge for choosing
+  it. One more day is never strictly better than going on, and going on is never strictly better
+  than staying.
 - On the morning after day 4 they go: the woodbox is empty, and a lodge is no place for a whole
   winter. This is a reason in the story, not a timer.
 - The kindling: what is left of the woodbox goes with them. After day 2: a full sack of dry
@@ -1047,8 +1048,8 @@ The narrative rules behind the list (N1 to N7):
   hot-water bottle!" / HU: Dani: „Nem emlékszem a régi ágyamra. Mégis hiányzik.” / Mira: „Nekem
   is. Gyere, ebből csináljuk a ház legmelegebb ágyát. Te leszel a termofor.” / Dani: „Én vagyok a
   termofor!” No story line addresses the player outside the story.
-- **N6. Costs are never time running out:** the `warmth` cost of an unlit stove or an open roof hole names its
-  cause in the world. No countdown, no "hurry", no line about time running out.
+- **N6. Costs are never time running out:** the `warmth` cost of an unlit stove or an open roof hole
+  names its cause in the world. No countdown, no "hurry", no line about time running out.
 - **N7. Cost hints and choices:** no cost hint, cost note in choice text or number preview after the
   tutorial. Every choice waits for the player: no timer, no default pick, no "skip" or "decide
   later". No story line mentions the game mode, a retry, or leaving and resuming a minigame.
@@ -1162,7 +1163,7 @@ All answers recorded verbatim on issue #11; rows D19 to D25 in docs/decisions.md
   character (2 a); "gate image" reworded to "the gate lines over `manor_gate`"; Patch's first
   picture in The dog. No variable, writer or tag row changed.
 - 2026-11-29: tutorial hint card (#17): the four hint texts in section 3 changed (`slot_costs`,
-  `night_cost` and `leave_cost` match the ink rules, `band_result` names its subject); the hints
-  are promised and the `tutorial` tag row is Supported; the `warmth` row, section 6 and N6 name only
-  the stove and the roof as the night's warmth cost; the `leave.one_more_day` row and its ink comment
+  `night_cost` and `leave_cost` match the ink rules, `band_result` names its subject); the hints are
+  promised and the `tutorial` tag row is Supported; the `warmth` row, section 6 and N6 name only the
+  stove and the roof as the night's warmth cost; the `leave.one_more_day` row and its ink comment
   name the kindling cost; section 6 names #62 for the kindling rule. No variable or writer changed.
