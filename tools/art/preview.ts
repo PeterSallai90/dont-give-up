@@ -5,13 +5,15 @@
 // Writes PNGs to previews/<issue>/<step>/ (git-ignored) using our own headless Edge instance.
 //  - scene: 360x640 and 640x360, each at 1x and 2x (cover fit of the 1600x1200 board), plus the
 //    four crops 9:16, 16:9, 9:20, 20:9 with the 540x720 core guide.
+//  - --tint (with --scene): steady, low and bright side by side at 640x360 and 360x640, 1x and 2x,
+//    and the dark share (WCAG luminance < 0.10) per band on the whole board at 800x600 (#65 AC 7).
 //  - chars: character sheet and viewport previews on the night and snow backgrounds (1x, 2x), and a
 //    silhouette sheet. All character files share one viewBox, so equal heights keep their ratios.
 import { readFileSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { ArtBrowser, svgDataUri } from "./browser";
-import { PALETTE } from "./lib";
+import { darkShare, multiplyTint, PALETTE, PREVIEW_TINTS } from "./lib";
 
 const args = process.argv.slice(2);
 const [issue, step] = args;
@@ -24,6 +26,7 @@ if (!issue || !step) {
 const sceneAt = args.indexOf("--scene");
 const charsAt = args.indexOf("--chars");
 const scene = sceneAt >= 0 ? args[sceneAt + 1] : undefined;
+const tintMode = args.includes("--tint");
 const actorAt = args.indexOf("--actor");
 const actor = actorAt >= 0 ? args[actorAt + 1] : undefined;
 const chars: string[] = [];
@@ -102,6 +105,50 @@ try {
         }
         <div style="position:absolute;width:270px;height:360px;left:${w / 2 - 135}px;top:${h / 2 - 180}px;box-sizing:border-box;border:2px dashed #FF00FF"></div></div>`;
       await shot(`crop-${name}.png`, page(body), w, h, 1);
+    }
+  }
+  if (scene && tintMode) {
+    const uri = svgDataUri(readFileSync(scene, "utf8"));
+    const bands: [string, string][] = [
+      ["steady", "#FFFFFF"],
+      ["low", PREVIEW_TINTS.low],
+      ["bright", PREVIEW_TINTS.bright],
+    ];
+    for (const [w, h] of VIEWPORTS) {
+      const cw = Math.floor(w / 3);
+      const cells = bands
+        .map(
+          ([, tint]) =>
+            `<div style="position:relative;isolation:isolate;width:${cw}px;height:${h}px;overflow:hidden"><img src="${uri}" style="width:${cw}px;height:${h}px;object-fit:cover;display:block"><div style="position:absolute;inset:0;background:${tint};mix-blend-mode:multiply"></div></div>`,
+        )
+        .join("");
+      for (const s of SCALES) {
+        await shot(
+          `tint-${w}x${h}@${s}x.png`,
+          page(`<div style="display:flex">${cells}</div>`),
+          cw * 3,
+          h,
+          s,
+        );
+      }
+    }
+    await browser.load(page(`<canvas id="c" width="800" height="600"></canvas>`), 800, 600, 1);
+    const pixels = await browser.evaluate<number[]>(`new Promise((res, rej) => {
+      const img = new Image();
+      img.onload = () => {
+        const c = document.getElementById("c");
+        const g = c.getContext("2d");
+        g.drawImage(img, 0, 0, 800, 600);
+        res(Array.from(g.getImageData(0, 0, 800, 600).data));
+      };
+      img.onerror = () => rej(new Error("scene did not load"));
+      img.src = ${JSON.stringify(uri)};
+    })`);
+    const base = Uint8ClampedArray.from(pixels);
+    console.log("dark share (luminance < 0.10) on the 800x600 board:");
+    for (const [name, tint] of bands) {
+      const share = darkShare(multiplyTint(base, tint));
+      console.log(`  ${name.padEnd(7)} ${tint}  ${(share * 100).toFixed(1)} %`);
     }
   }
   if (chars.length) {

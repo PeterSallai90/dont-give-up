@@ -14,6 +14,11 @@ build and add no dependency. Run from the repository root with Node 24 and tsx.
 
 Notes
 
+- --tint (with --scene) writes `tint-<w>x<h>@<s>x.png`: steady, low (#A8B8D8) and bright (#FFE8C0)
+  side by side at 640x360 and 360x640, 1x and 2x, and prints the dark share per band (WCAG
+  relative luminance below 0.10, whole board at 800x600). The tints are the #65 AC 7 preview
+  fixture (PREVIEW_TINTS in lib.ts), not the game's values.
+
 - --actor draws a character (same viewBox as the board) in the scene, in both viewports and all four crops.
 - measure.ts and preview.ts start their own headless Edge with a temporary user-data-dir and a free
   debugging port, and stop only that process by PID. They never touch other browsers. Set
