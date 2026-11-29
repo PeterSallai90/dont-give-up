@@ -1,1 +1,0 @@
-export{t as WebGPURenderer}from"./lib-BOV8XPCj.js";
