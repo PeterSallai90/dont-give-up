@@ -140,15 +140,7 @@ export class MinigameHandoff {
       }
     } else if (session.state === "result") {
       this.band = session.shownBand;
-      // Focus moves to the host group here: a module may have removed the button the player used
-      // (focus then fell to BODY), and nothing else would bring it back (#68).
-      this.set({
-        phase: "result",
-        hostVisible: true,
-        actions: session.offeredActions,
-        focus: "host",
-        seq: prev.seq + 1,
-      });
+      this.set({ phase: "result", hostVisible: true, actions: session.offeredActions });
     }
   }
 

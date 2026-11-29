@@ -85,6 +85,13 @@ export function mountMinigameHost(
       }
     }
 
+    // A module may remove the button the player used: focus then fell to BODY before this update
+    // (so "mine" is false). When a band shows and nobody holds focus, the host group takes it (#68).
+    const none = active === null || active === document.body;
+    if (!mine && none && state.phase === "result" && state.hostVisible) {
+      host.focus({ preventScroll: true });
+    }
+
     // Never leave the focus on a removed, hidden or disabled part.
     if (mine) {
       const a = document.activeElement;
