@@ -87,6 +87,35 @@ cold blue #4D9DE0, with one warm accent per character. The accents grow larger a
 warm light olive #E8B98F with rosy cheeks (Q18 a). The looks of Patch, old John and Miss Agnes are
 final (owner FN7 a).
 
+Character tones (owner decisions 4 a and 5 a on #20; the hexes approved by the owner at #20 gate 1,
+2026-11-29). They are not palette colours; docs/art-style.md allows them as character tones. Each
+has at most one darker shade, made by `tools/art/palette.ts`.
+
+| Tone             | Hex                     | Who                                 |
+| ---------------- | ----------------------- | ----------------------------------- |
+| Family skin      | #E8B98F                 | Mira, Lili, Dani                    |
+| Family hair      | #8E4B2C (shade #663620) | Mira, Lili, Dani: one shared brown  |
+| Family blush     | #E8877A                 | Mira, Lili, Dani: the rosy cheeks   |
+| Old John's skin  | #C68B5E                 | old John                            |
+| Old John's blush | #C4604C                 | old John: his cheeks and ruddy nose |
+
+- Eye whites and old John's white stubble are snow #F4E9D8; pupils are deep shadow #2E2347. No
+  #000000 anywhere.
+- Hands are bare cartoon hands; only Lili wears mittens (owner decision 7 a on #20). No white
+  gloves.
+- A deep-shadow or snow coat (Mira, old John, Patch) may carry a thin, flat warm-light or snow rim
+  on the outer silhouette (owner decision 8 b on #20; the rule is in docs/art-style.md).
+- Heights follow the ages at one common scale: Mira is the tallest, old John a little shorter
+  because he stoops, then Lili, then Dani. Patch is a medium mutt, his back at about Dani's chest
+  (owner decision 6 a on #20).
+- The owner calls these looks provisional: they may change once he sees all five characters
+  together (#20 final previews).
+
+Where characters are drawn in M1 (owner decision 2 a on #20): only in the intro stills (#66) and
+the minigame rounds (#21). Every other M1 scene is text over a background. Mira: intro beats 1
+and 5, the fire and patch rounds. Lili: intro beats 1 and 5, a round only if #21 shows her. Dani:
+intro beats 1 and 5. Old John: intro beats 3 and 4. Patch: nowhere in M1 (see The dog).
+
 ### Mira (`mira`)
 
 - Age 31. The mother, and the player's viewpoint for most of the game (owner Q14). Raised on a farm
@@ -95,7 +124,8 @@ final (owner FN7 a).
   work, tools and animals before her head knows why. This also gives the tutorial its voice.
 - Want: a safe, warm place where the children can be children again.
 - Fear: that without a past she has nothing to lean on.
-- Colours: a deep-shadow coat, a cold-blue skirt and a brick-red #D62828 scarf.
+- Colours: a deep-shadow coat, a cold-blue skirt and a brick-red #D62828 scarf. Skin, hair and
+  blush: the family tones (Characters, above).
 - Sample lines:
   - EN: "My hands remember what I don't." / "Roof first. Then we can worry, if there's time."
   - HU: „A kezem emlékszik arra, amire én nem.” / „Előbb a tető. Aztán ráérünk aggódni, ha
@@ -109,6 +139,7 @@ final (owner FN7 a).
 - Want: to be a real help, and to know what is true.
 - Fear: that Mama is as lost as she is, and nobody is in charge.
 - Colours: a cold-blue coat and deep-shadow boots, with friendly-green #5FAD56 mittens and scarf.
+  Skin, hair and blush: the family tones (Characters, above).
 - Sample lines:
   - EN: "I'm writing it all down. If we forget again, the notebook won't." / "Dani, don't lick the
     icicle. I'm not explaining why. Just don't."
@@ -122,7 +153,8 @@ final (owner FN7 a).
 - Voice: loud, literal, names everything, asks the questions nobody else dares to.
 - Want: everyone in one warm heap, and a dog.
 - Fear: people going away (the carter rode off and did not come back).
-- Colours: a cold-blue coat that is a size too big, with a warm-light #FFD166 knitted hat.
+- Colours: a cold-blue coat that is a size too big, with a warm-light #FFD166 knitted hat. Skin,
+  hair and blush: the family tones (Characters, above).
 - Sample lines:
   - EN: "This drip is called Gerald. Gerald lives here now." / "I don't remember my old bed. I miss
     it anyway."
@@ -153,7 +185,8 @@ final (owner FN7 a).
 - Want: to make it right.
 - Fear: that he is a coward, and that his running cost them dearly.
 - Colours: a deep-shadow coat and cap and cold-blue trousers, with a fire #F77F00 muffler the
-  colour of the cart lantern. Skin: a deep weathered tan #C68B5E, a ruddy nose and white stubble.
+  colour of the cart lantern. Skin: a deep weathered tan #C68B5E, with his own blush #C4604C on the
+  cheeks and the ruddy nose, and white stubble.
 - Sample lines:
   - EN: "We went back for you, as soon as the road opened." / "The horse ran, and I ran with him.
     I'm not proud of it, missus."
@@ -342,7 +375,7 @@ variables.
 | `camp`            | string: "", "cart", "wood"              | ""                            | The first decision of the game                                              | P0-1                                                                                                                                                                                                                                                                                                                                                                       | Day 1 slot count (2 or 1), arrival line at the lodge (midday or dusk)                                                                                                                                                |
 | `trunk`           | bool                                    | false                         | The family has the cart's trunk (blankets, food, the luggage tag)           | P0-1 stay, trunk walk                                                                                                                                                                                                                                                                                                                                                      | Slot menu (the trunk walk is offered while false), patch input (the tarp or boughs and moss), gate line (the tag matches the name on the gate)                                                                       |
 | `cabin_days`      | int, 0 to 4                             | 0                             | Nights spent at the lodge                                                   | Each cabin night +1                                                                                                                                                                                                                                                                                                                                                        | Leave choice (offered at 2 and 3, departure after 4), gate line (2 / 3 / 4), kindling at the first manor fire (2 / 3 / 4)                                                                                            |
-| `dog`             | string: "none", "ours"                  | "none"                        | Patch's place in the family                                                 | First dog chance (lodge, first evening), second dog chance (courtyard, first morning at Lark Hill)                                                                                                                                                                                                                                                                         | Every dog scene; the second chance (offered only at "none"); the gate image; every `dog_care` writer and reader; epilogue and closing picture                                                                        |
+| `dog`             | string: "none", "ours"                  | "none"                        | Patch's place in the family                                                 | First dog chance (lodge, first evening), second dog chance (courtyard, first morning at Lark Hill)                                                                                                                                                                                                                                                                         | Every dog scene; the second chance (offered only at "none"); the gate lines over `manor_gate`; every `dog_care` writer and reader; epilogue and closing picture                                                      |
 | `dog_care`        | int, 0 to 10                            | 0 (set to 4 or 3 at adoption) | How safe and well Patch is (only while `dog` = "ours")                      | Adoption (4 at the lodge, 3 in the courtyard); rest and play +1; phase 1 proper supper +1; phase 2 Dani's dog bed +1, bone into the soup -1 or bone for Patch +2; phase 3 feast with Millbrook -1; phase 4 Lili keeps house +1, the family eats first -2 or share the last sack +1; "make it right" +3 or +2                                                               | Phase 2 root cellar (≥ 7), phase 4 Patch by the bed (≥ 5), storm bark (≥ 7), thin and quiet scene with "make it right" (≤ 2, phases 2 to 4), flavour lines (3 to 6)                                                  |
 | `promised_home`   | bool                                    | false                         | Mira promised that Lark Hill will be home                                   | Phase 1 choice 1 a                                                                                                                                                                                                                                                                                                                                                         | Phase 3 promise beat, epilogue (and Moving-on promise line)                                                                                                                                                          |
 | `night_room`      | string: "", "kitchen", "hall"           | ""                            | The first base room                                                         | Phase 1 choice 2                                                                                                                                                                                                                                                                                                                                                           | Phase 1 fire input, morning background, phase 2 first repair target (hall: the roof hole; kitchen: the window), phase 4 sickbed room                                                                                 |
@@ -517,7 +550,8 @@ He's looking at it." / „Anya, megkaphatja a kenyérhéjamat? Nagyon nézi.”
   curls up under the woodshed, close enough to watch them. Lili: "He's guarding us. We've got a
   night watchman, and he's free." / „Vigyáz ránk. Lett egy éjjeliőrünk, ráadásul ingyen.” Dani
   giggles into his sleeve.
-- Read later by: every dog scene, the gate image, the second chance, the endings' closing picture.
+- Read later by: every dog scene, the gate lines over `manor_gate`, the second chance, the endings'
+  closing picture.
   After Explore, adopting takes `food` from 1 to 0, so that night is barley; after Stay it goes from 3
   to 2.
 
@@ -607,7 +641,7 @@ He's looking at it." / „Anya, megkaphatja a kenyérhéjamat? Nagyon nézi.”
 | --------------------- | ----------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
 | P0-1 stay or explore  | `camp`, `trunk`, `food`, `memory`, `warmth`, `hope`, `trust`                  | Day 1 slots, slot menu, patch input, cabin nights, gate line, phase 1 morning, epilogue (`memory`) |
 | Slot picks            | `mg_fire`, `mg_patch`, `trunk`, `food`, `memory`, `trust`, `hope`, `dog_care` | Cabin nights, gate, phase 1 morning, phase 2 root cellar (`dog_care`), epilogue (`memory`)         |
-| First dog chance      | `dog`, `dog_care`, `food` or `hope`                                           | Gate image, second chance (phase 1), every dog scene to the closing picture                        |
+| First dog chance      | `dog`, `dog_care`, `food` or `hope`                                           | The gate lines over `manor_gate`, second chance (phase 1), every dog scene to the closing picture  |
 | Leave or one more day | `cabin_days` (and the costs of the extra day)                                 | Gate line, kindling at the first manor fire (phase 1)                                              |
 
 Choices whose state only a later phase reads: the leave choice (the kindling, phase 1), the loft and
@@ -720,7 +754,12 @@ Owner Q8 b, FP1 a, FP2, FN5; D23.
   He's just thinking it over." / HU: Dani: „Végig követett minket.” / Mira: „Visszafelé is tudja az
   utat. Okos kutya.” / Lili: „Nem megy el. Csak gondolkodik.” He trots back towards the wood. After
   this there is no further chance; in the epilogue a stray at the mill wags at them.
-- M1 owns the first chance and the gate image; M2 owns the second chance.
+- M1 owns the first chance and the gate lines over `manor_gate`; M2 owns the second chance.
+- Pictures: under owner decision 2 a on #20, M1 draws no character in a scene, so in M1 Patch is
+  text only (the woodshed, the cabin nights, the gate lines). `dog.svg` is drawn early at the
+  owner's request (#20 gate 1). His first picture comes in M2: with the family from the first night
+  at Lark Hill if `dog` = "ours", otherwise at the second chance in the courtyard the next morning;
+  later the closing picture when `dog` = "ours".
 - `dog_care` (0 to 10) writes only rewards for care: each reader adds a bonus on top of a neutral
   baseline (root cellar `food` +2 at ≥ 7; Patch by the bed `hope` +1 at ≥ 5; the storm bark at ≥ 7,
   where the baseline is `manor` -2 and a well Patch makes it -1). No low `dog_care` branch writes a
@@ -1113,3 +1152,8 @@ All answers recorded verbatim on issue #11; rows D19 to D25 in docs/decisions.md
 - 2026-11-29: phase 0 part b in ink (#34): the Ink knot map extended with the later days, the leave
   choice and the gate; section 6's "One more day" sentence clarified; the luggage tag in "The
   lodge"; section 5's lines named as night 1's. No variable, writer or tag row changed.
+- 2026-11-29: character tones (#20): the family hair #8E4B2C (shade #663620), the family blush
+  #E8877A and old John's blush #C4604C, approved at #20 gate 1 (owner decisions 4 a, 5 a), in
+  Characters with the hands, rim and height notes (6 a, 7 a, 8 b) and where M1 draws each
+  character (2 a); "gate image" reworded to "the gate lines over `manor_gate`"; Patch's first
+  picture in The dog. No variable, writer or tag row changed.

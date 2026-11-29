@@ -7,6 +7,7 @@ import {
   gzipBytes,
   heightFromFeetToTop,
   heightRatioPercent,
+  isolateGroup,
   hexToRgb,
   maskHeight,
   rgbToHsl,
@@ -156,5 +157,67 @@ describe("svg data URI", () => {
     expect(
       svgFromDataUri("data:image/svg+xml;charset=utf-8," + encodeURIComponent("<svg a='1'/>")),
     ).toBe("<svg a='1'/>");
+  });
+});
+
+describe("isolateGroup", () => {
+  const svg = [
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 800" width="400" height="800">',
+    '<g id="body"><rect width="10" height="10" fill="#E8B98F"/></g>',
+    '<g id="head"><circle r="5"/></g>',
+    '<g id="eyes_closed" display="none"><path d="M0 0L5 5"/></g>',
+    '<g id="arm_left" data-pivot="10,20" transform="rotate(5 10 20)"><rect id="sleeve" width="3" height="9"/><g id="accent_arm_left" fill="#F77F00"><rect width="2" height="2"/></g></g>',
+    '<g id="arm_right" data-pivot="30,20"><rect width="3" height="9"/></g>',
+    "</svg>",
+  ].join("\n");
+  const ids = (s: string): string[] =>
+    [...s.matchAll(/<g\b[^>]*\bid="([^"]+)"/g)].map((m) => m[1] ?? "");
+
+  it("keeps the root svg element and its viewBox", () => {
+    const out = isolateGroup(svg, "head");
+    expect(out).toMatch(/^\s*<svg\b/);
+    expect(out).toContain('xmlns="http://www.w3.org/2000/svg"');
+    expect(out).toContain('viewBox="0 0 400 800"');
+    expect(out.trim().endsWith("</svg>")).toBe(true);
+  });
+
+  it("drops sibling groups and keeps the target content", () => {
+    const out = isolateGroup(svg, "head");
+    expect(ids(out)).toEqual(["head"]);
+    expect(out).toContain('<circle r="5"/>');
+    expect(out).not.toContain("#E8B98F");
+    expect(out).not.toContain("arm_left");
+  });
+
+  it("shows a hidden target by dropping its display none", () => {
+    const out = isolateGroup(svg, "eyes_closed");
+    expect(ids(out)).toEqual(["eyes_closed"]);
+    expect(out).not.toContain("display");
+    expect(out).toContain('d="M0 0L5 5"');
+  });
+
+  it("keeps a nested accent's parent transform and drops the parent's other children", () => {
+    const out = isolateGroup(svg, "accent_arm_left");
+    expect(out).toContain('transform="rotate(5 10 20)"');
+    expect(ids(out)).toContain("accent_arm_left");
+    expect(out).not.toContain('id="sleeve"');
+    expect(out).not.toContain('height="9"');
+    expect(out).not.toContain("arm_right");
+    expect(out).not.toContain('id="body"');
+  });
+
+  it("throws on an unknown id and names it", () => {
+    expect(() => isolateGroup(svg, "nope_group")).toThrow(/nope_group/);
+  });
+
+  it("returns valid standalone svg with balanced tags", () => {
+    for (const id of ["body", "eyes_closed", "accent_arm_left"]) {
+      const out = isolateGroup(svg, id);
+      const opens = (out.match(/<g\b/g) ?? []).length;
+      const closes = (out.match(/<\/g>/g) ?? []).length;
+      expect(opens).toBe(closes);
+      expect((out.match(/<svg\b/g) ?? []).length).toBe(1);
+      expect((out.match(/<\/svg>/g) ?? []).length).toBe(1);
+    }
   });
 });
