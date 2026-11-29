@@ -275,7 +275,9 @@ describe("AC 4: pick", () => {
     r.vm.pick(0);
     await flush();
     expect(r.flow.count("choose")).toBe(1);
-    expect(r.states.slice(-5).every((s) => s.screen.kind !== "choice")).toBe(true);
+    const at = r.states.findIndex((s) => s.screen.kind === "line" && s.screen.text === "R1");
+    expect(at).toBeGreaterThan(-1);
+    expect(r.states.slice(at).every((s) => s.screen.kind !== "choice")).toBe(true);
   });
 });
 
@@ -602,7 +604,7 @@ describe("AC 5 and 6 with the real flow", () => {
       "=== stove ===",
       "The stove glows.",
       "The room warms.",
-      "-> END",
+      "+ [Sit] -> END",
     ].join("\n"),
   );
   const make = (
@@ -637,6 +639,11 @@ describe("AC 5 and 6 with the real flow", () => {
     const storage = new StubStorage();
     const { deps } = make(storage);
     const flow = await SaveFlow.newGame(deps, "en", "normal");
+    const c = flow.choose.bind(flow);
+    flow.choose = async (i) => {
+      await c(i);
+      storage.holdOn.add("set");
+    };
     let t = 0;
     const vm = new StoryViewModel({ onChange: () => undefined, now: () => t });
     vm.attach(flow);
@@ -644,12 +651,14 @@ describe("AC 5 and 6 with the real flow", () => {
     t += 1000;
     vm.pick(1);
     await settle();
+    await new Promise((res) => setTimeout(res, STORAGE_WAIT_MS + 50));
     expect(vm.state.screen).toEqual({ kind: "line", text: "The stove glows." });
     const booted = await SaveFlow.boot(deps);
     if (booted.kind !== "resume") throw new Error("no resume");
     const vm2 = new StoryViewModel({ onChange: () => undefined, now: () => t });
     vm2.attach(booted.flow, booted.step);
     await settle();
+    await new Promise((res) => setTimeout(res, STORAGE_WAIT_MS + 50));
     expect(vm2.state.screen).toEqual({ kind: "line", text: "The stove glows." });
   });
 });
