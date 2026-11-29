@@ -225,6 +225,52 @@ export function silhouetteDifference(a: Mask, b: Mask): number {
   return union === 0 ? 0 : 1 - inter / union;
 }
 
+/**
+ * The SVG with only one group drawn: the root svg element (viewBox kept), any root defs, the
+ * ancestors of the group (their own attributes, such as a limb's transform, stay) and the group
+ * with everything inside it. Siblings go. A display="none" on the group or its ancestors is
+ * dropped, so a hidden group is shown. Throws on an unknown id.
+ */
+export function isolateGroup(svg: string, id: string): string {
+  type Open = { name: string; start: number; tag: string; id: string | null; defs: boolean };
+  const stack: Open[] = [];
+  const defs: string[] = [];
+  let rootOpen = "";
+  let found: { ancestors: Open[]; start: number; end: number } | null = null;
+  const re = /<!--[\s\S]*?-->|<\/?([A-Za-z][\w:-]*)\b[^>]*>/g;
+  for (const m of svg.matchAll(re)) {
+    const tag = m[0];
+    const name = m[1];
+    if (!name) continue;
+    const start = m.index ?? 0;
+    const end = start + tag.length;
+    if (tag.startsWith("</")) {
+      const top = stack.pop();
+      if (!top) continue;
+      if (found && !found.end && top.start === found.start) found.end = end;
+      if (top.name === "defs" && stack.length === 1) defs.push(svg.slice(top.start, end));
+      continue;
+    }
+    const elId = /\bid\s*=\s*"([^"]*)"/.exec(tag)?.[1] ?? null;
+    const selfClosing = tag.endsWith("/>");
+    if (!rootOpen && name === "svg") rootOpen = tag;
+    if (!found && elId === id && stack.length > 0) {
+      found = { ancestors: stack.slice(1), start, end: selfClosing ? end : 0 };
+    }
+    if (!selfClosing) stack.push({ name, start, tag, id: elId, defs: name === "defs" });
+  }
+  if (!found || !found.end) throw new Error(`group not found: ${id}`);
+  const show = (t: string): string => t.replace(/\sdisplay\s*=\s*"none"/, "");
+  const open = found.ancestors.map((a) => show(a.tag)).join("");
+  const close = [...found.ancestors]
+    .reverse()
+    .map((a) => `</${a.name}>`)
+    .join("");
+  return [rootOpen, ...defs, open + show(svg.slice(found.start, found.end)) + close, "</svg>"].join(
+    "\n",
+  );
+}
+
 /** SVG text as a base64 data URI. */
 export function svgDataUri(svg: string): string {
   return "data:image/svg+xml;base64," + Buffer.from(svg, "utf8").toString("base64");
