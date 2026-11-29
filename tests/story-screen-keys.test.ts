@@ -118,4 +118,32 @@ describe("story screen: held Enter", () => {
     expect(box.hidden).toBe(false);
     expect(box.attrs.has("data-blank")).toBe(true);
   });
+
+  it("focuses Continue on the first line after a busy blank state (#63)", () => {
+    vi.stubGlobal("document", { createElement: (tag: string) => new FakeEl(tag) });
+    const original = FakeEl.prototype.focus;
+    // Like a browser: a disabled button cannot take focus.
+    FakeEl.prototype.focus = function (this: FakeEl): void {
+      if (!this.disabled) original.call(this);
+    };
+    try {
+      focused = undefined;
+      const root = new FakeEl("div");
+      const ui = mountStoryScreen(root as unknown as HTMLElement, {
+        continue: vi.fn(),
+        pick: vi.fn(),
+      });
+      const base = { scene: undefined, busy: false, focus: "lines" };
+      ui.update({ ...base, busy: true, seq: 1, screen: { kind: "blank" } } as never);
+      ui.update({
+        ...base,
+        seq: 2,
+        focus: "continue",
+        screen: { kind: "line", text: "Hi" },
+      } as never);
+      expect((focused as FakeEl | undefined)?.className).toContain("story-screen__continue");
+    } finally {
+      FakeEl.prototype.focus = original;
+    }
+  });
 });

@@ -67,7 +67,9 @@ export function mountStoryScreen(
       choices.replaceChildren();
     }
 
-    // Focus first: disabled buttons drop focus.
+    // Enable first: a button that is still disabled from a busy state cannot take focus.
+    cont.disabled = state.busy;
+    for (const b of buttons) b.disabled = state.busy;
     if (state.seq !== seq) {
       seq = state.seq;
       if (s.kind !== "blank") {
@@ -82,8 +84,6 @@ export function mountStoryScreen(
         target.focus({ preventScroll: true });
       }
     }
-    cont.disabled = state.busy;
-    for (const b of buttons) b.disabled = state.busy;
   }
 
   return {
