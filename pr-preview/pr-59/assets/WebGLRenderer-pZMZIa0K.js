@@ -1,0 +1,1 @@
+export{n as WebGLRenderer}from"./lib-D0lanyiT.js";
