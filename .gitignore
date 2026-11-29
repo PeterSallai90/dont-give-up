@@ -12,6 +12,8 @@ ios/
 .claude/state/
 .claude/settings.local.json
 consultants/
+# Art previews (tools/art/preview.ts) are local, never committed.
+previews/
 # OS / editor
 .DS_Store
 Thumbs.db

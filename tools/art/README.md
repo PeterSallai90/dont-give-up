@@ -1,0 +1,21 @@
+# Art tools
+
+Helper scripts for the art issues (#20 and followers). They are not part of `npm run check` or the
+build and add no dependency. Run from the repository root with Node 24 and tsx.
+
+| Script     | Run                                                                             | What it does                                                                                                                                                                                                                          |
+| ---------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| palette.ts | `npx tsx tools/art/palette.ts [svg...]`                                         | Every palette and skin colour with its one darker shade; with files, flags hexes outside both.                                                                                                                                        |
+| gzip.ts    | `npx tsx tools/art/gzip.ts <svg...>`                                            | Gzip level 9 size per file against the budget (60 KB character, 150 KB under `scenes/`).                                                                                                                                              |
+| groups.ts  | `npx tsx tools/art/groups.ts <svg...>`                                          | Named groups, pivots, hidden groups; required groups by file name (mira, lili, dani, carter, dog); fails on `<image` or duplicate ids.                                                                                                |
+| measure.ts | `npx tsx tools/art/measure.ts mira.svg lili.svg dani.svg dog.svg ...`           | Bounding-box height as % of the first file (ranges from #20), pairwise silhouette difference (min 25 %).                                                                                                                              |
+| preview.ts | `npx tsx tools/art/preview.ts <issue> <step> --scene s.svg --chars a.svg b.svg` | PNGs in `previews/<issue>/<step>/` (git-ignored): scene 360x640 and 640x360 at 1x and 2x, four crops (9:16, 16:9, 9:20, 20:9) with the 540x720 core guide, character sheet and viewport previews on night and snow, silhouette sheet. |
+
+Notes
+
+- measure.ts and preview.ts start their own headless Edge with a temporary user-data-dir and a free
+  debugging port, and stop only that process by PID. They never touch other browsers. Set
+  `EDGE_PATH` if Edge is not in a standard place.
+- Character files must share one viewBox so equal heights keep the real size ratios.
+- Pure logic (shade, ratio, difference, group check) is in lib.ts and tested in
+  tests/art-tools.test.ts.
