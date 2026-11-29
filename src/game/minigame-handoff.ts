@@ -163,9 +163,6 @@ export class MinigameHandoff {
             round: this.s.round + 1,
           });
         } else {
-          (this.deps.logError ?? ((x: unknown) => console.error(x)))(
-            new Error("the story did not take the minigame band"),
-          );
           this.set({
             phase: "held",
             actions: ["continue"],

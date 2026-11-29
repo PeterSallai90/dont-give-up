@@ -16,6 +16,10 @@ export function mountSettings(
   gear.setAttribute("aria-label", t("settings.open"));
   gear.innerHTML = gearSvg;
   gear.addEventListener("click", () => menu.open());
+  // A held key must not press the gear that appears under the focus.
+  gear.addEventListener("keydown", (e) => {
+    if (e.repeat) e.preventDefault();
+  });
 
   const dialog = el("dialog", "settings-dialog");
   dialog.setAttribute("aria-modal", "true");

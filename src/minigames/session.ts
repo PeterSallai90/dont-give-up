@@ -55,8 +55,7 @@ export function createSession(options: SessionOptions): MinigameSession {
   let roundCtl: AbortController | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
 
-  // ready, abandon and setPaused are defined below as non-enumerable members.
-  const session = {
+  const session: MinigameSession = {
     get state() {
       return state;
     },
@@ -65,6 +64,21 @@ export function createSession(options: SessionOptions): MinigameSession {
     },
     get offeredActions() {
       return offeredActions;
+    },
+    get ready() {
+      return readyCalled;
+    },
+    abandon() {
+      token += 1;
+      state = "done";
+      offeredActions = [];
+      clearTimer();
+      roundModule = undefined;
+      roundCtl?.abort();
+    },
+    setPaused(next: boolean) {
+      paused = next;
+      if (state === "running" && roundModule) forwardPause(roundModule, next);
     },
     act(action: SessionAction) {
       if (state !== "result") return false;
@@ -79,28 +93,6 @@ export function createSession(options: SessionOptions): MinigameSession {
       return false;
     },
   };
-  Object.defineProperties(session, {
-    ready: {
-      get: () => readyCalled,
-    },
-    abandon: {
-      value: (): void => {
-        token += 1;
-        state = "done";
-        offeredActions = [];
-        clearTimer();
-        roundModule = undefined;
-        roundCtl?.abort();
-      },
-    },
-    setPaused: {
-      value: (next: boolean): void => {
-        paused = next;
-        if (state === "running" && roundModule) forwardPause(roundModule, next);
-      },
-    },
-  });
-
   function clearTimer(): void {
     if (timer !== undefined) {
       clearTimeout(timer);
@@ -117,7 +109,7 @@ export function createSession(options: SessionOptions): MinigameSession {
   }
 
   function changed(): void {
-    onChange?.(session as unknown as MinigameSession);
+    onChange?.(session);
   }
 
   function isCurrent(t: number): boolean {
@@ -238,5 +230,5 @@ export function createSession(options: SessionOptions): MinigameSession {
   }
 
   startRound();
-  return session as unknown as MinigameSession;
+  return session;
 }
