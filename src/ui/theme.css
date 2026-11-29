@@ -23,6 +23,9 @@
  *                  button.ui-button.story-screen__continue,
  *                  .story-screen__choices[role=group] > button.ui-button.story-choice (same class,
  *                  no modifier)
+ *   tutorial card  div.tutorial-card[role=dialog] (sibling of .story-screen__box) >
+ *                  p.tutorial-card__text, button.ui-button.tutorial-card__close
+ *                  (::before header band, ::after "i" badge)
  * Equal-weight rule (AC 11, BA Q14; #47 AC 3): the two mode cards, the two mode options, the two
  * confirm buttons and the story choice options never get a modifier class, colour, badge or
  * order-based style that ranks one of them.
@@ -427,6 +430,89 @@
    The controls stay disabled for input but keep their look. */
 .story-screen__box .ui-button:disabled {
   opacity: 1;
+}
+
+/* ---------- Tutorial card (#17): a tip note over the story box, one Got it ---------- */
+
+/*
+ * Owner decision 2026-11-29: the card looks different from the story box and from the choices, and
+ * it may cover them (the box is inert while the card shows). So it reads as a tip note pinned over
+ * the story, not as another story box:
+ *   - paper frame and a friendly-green lip (the story box has a warm frame and a fire lip);
+ *   - a warm-light header band with a round "i" badge (::before band, ::after badge; no text, so
+ *     nothing to translate);
+ *   - the rest of the story view is dimmed with the night scrim (the gear corner stays on top);
+ *   - Got it is a filled warm-light button with deep-shadow text and a green lip (the choices and
+ *     Continue are night buttons with a warm outline and a fire lip).
+ * Text stays paper on deep shadow, about 12:1; Got it is deep shadow on warm light, about 10:1.
+ * Position, max-height, scroll and the gear-corner clearance are in ui.css. No motion.
+ */
+.tutorial-card {
+  --tutorial-band: 36px;
+
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-gap);
+  width: 100%;
+  max-width: 720px;
+  margin-inline: auto;
+  padding: 0 16px 18px;
+  border: 4px solid var(--pal-paper);
+  border-radius: var(--ui-radius);
+  background: var(--ui-surface);
+  box-shadow:
+    0 6px 0 var(--pal-green),
+    0 0 0 100vmax var(--ui-scrim);
+  color: var(--ui-text);
+  font-size: var(--ui-text-body);
+}
+
+/* Header band: warm light across the top, inside the frame. */
+.tutorial-card::before {
+  content: "";
+  flex: none;
+  height: var(--tutorial-band);
+  margin-inline: -16px;
+  border-radius: calc(var(--ui-radius) - 4px) calc(var(--ui-radius) - 4px) 0 0;
+  background: var(--ui-accent);
+}
+
+/* Badge on the band: a deep-shadow disc with the "i" cut out, so the warm band shows through. */
+.tutorial-card::after {
+  --tutorial-badge: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 26'%3E%3Cpath fill-rule='evenodd' d='M0 13a13 13 0 1 0 26 0a13 13 0 1 0-26 0zM10.8 7.4a2.2 2.2 0 1 0 4.4 0a2.2 2.2 0 1 0-4.4 0zM11 12.4a2 2 0 0 1 4 0v6.4a2 2 0 0 1-4 0z'/%3E%3C/svg%3E");
+
+  content: "";
+  position: absolute;
+  top: 5px;
+  left: 14px;
+  width: 26px;
+  height: 26px;
+  background: var(--ui-surface);
+  -webkit-mask: var(--tutorial-badge) center / contain no-repeat;
+  mask: var(--tutorial-badge) center / contain no-repeat;
+  pointer-events: none;
+}
+
+.tutorial-card__text {
+  font-size: var(--ui-text-body);
+  line-height: 1.5;
+  color: var(--ui-text);
+}
+
+.tutorial-card__close {
+  flex: none;
+  align-self: flex-end;
+  padding-inline: 24px;
+  border-color: var(--pal-paper);
+  background: var(--ui-accent);
+  box-shadow: 0 var(--ui-lip-size) 0 var(--pal-green);
+  color: var(--ui-surface);
+  font-weight: 700;
+}
+
+.tutorial-card__close:active {
+  box-shadow: 0 0 0 var(--pal-green);
 }
 
 /* ---------- Reduced motion: no bounce, no spin ---------- */

@@ -78,6 +78,8 @@ describe("AC 2: lines", () => {
   });
 
   it("skips lines with empty text and shows no tag text", async () => {
+    // "tutorial: hint" is an unknown id: #17 warns once on the console, silenced here.
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     const r = viewRig();
     r.flow.script.push(
       step([
@@ -95,6 +97,7 @@ describe("AC 2: lines", () => {
     for (const s of r.states) {
       expect(JSON.stringify(s)).not.toMatch(/tutorial|scene: cabin|pov/u);
     }
+    warn.mockRestore();
   });
 
   it("a double tap shows the next line once and never skips one", async () => {

@@ -68,7 +68,11 @@ describe("story screen: held Enter", () => {
     vi.stubGlobal("document", { createElement: (t: string) => new FakeEl(t) });
     const pick = vi.fn();
     const root = new FakeEl("div");
-    const ui = mountStoryScreen(root as unknown as HTMLElement, { continue: vi.fn(), pick });
+    const ui = mountStoryScreen(root as unknown as HTMLElement, {
+      continue: vi.fn(),
+      pick,
+      closeCard: vi.fn(),
+    });
     const base = { scene: undefined, busy: false };
     ui.update({
       ...base,
@@ -106,6 +110,7 @@ describe("story screen: held Enter", () => {
     const ui = mountStoryScreen(root as unknown as HTMLElement, {
       continue: vi.fn(),
       pick: vi.fn(),
+      closeCard: vi.fn(),
     });
     ui.update({
       scene: undefined,
@@ -132,6 +137,7 @@ describe("story screen: held Enter", () => {
       const ui = mountStoryScreen(root as unknown as HTMLElement, {
         continue: vi.fn(),
         pick: vi.fn(),
+        closeCard: vi.fn(),
       });
       const base = { scene: undefined, busy: false, focus: "lines" };
       ui.update({ ...base, busy: true, seq: 1, screen: { kind: "blank" } } as never);

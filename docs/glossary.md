@@ -10,6 +10,7 @@
 | Story variable        | An ink variable the story reads later (for example warmth, hope, trust). Listed in docs/narrative/story-bible.md.                          |
 | Minigame              | A short interactive task started by the story; returns a score band.                                                                       |
 | Score band            | The result of a minigame: poor, fair or good. The story branches on it.                                                                    |
+| Tutorial hint         | A card over the story at the four lodge lines tagged `# tutorial:`; one tap on "Got it" closes it. Only in the lodge tutorial (D24).       |
 | Game mode             | Easy (unlimited minigame retries, gentler timing) or Normal; chosen at a new game, changeable at any time in settings. Ink never reads it. |
 | Caretaker and heir    | Miss Agnes (HU Ágnes), the heir and last of the Lark Hill family, hired Mira as Lark Hill's caretaker; the family has forgotten it.        |
 | Honesty rules         | The non-negotiable product rules in docs/vision.md.                                                                                        |

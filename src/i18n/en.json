@@ -26,5 +26,11 @@
   "minigame.host.label": "Minigame",
   "dev.band.poor": "Poor",
   "dev.band.fair": "Fair",
-  "dev.band.good": "Good"
+  "dev.band.good": "Good",
+  "tutorial.hint.slot_costs": "A day has time for only a few things. Each night is colder while the stove or the roof hole still waits.",
+  "tutorial.hint.band_result": "How well a task goes shapes what comes next. A poor result is a different story, never a dead end.",
+  "tutorial.hint.night_cost": "Every evening costs a meal; with none left, supper is thin and spirits sink. A cold stove or an unpatched roof makes the night colder.",
+  "tutorial.hint.leave_cost": "One more day gives time for one more thing. It costs a meal, like every evening, and leaves less kindling to take along.",
+  "tutorial.card.close": "Got it",
+  "tutorial.card.label": "Good to know"
 }

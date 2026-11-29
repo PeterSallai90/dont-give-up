@@ -1,6 +1,7 @@
 import type { StoryViewModel, StoryViewState } from "../game/story-view";
 import { t } from "../i18n";
 import { el } from "./dom";
+import { mountTutorialCard } from "./tutorial-card";
 
 /**
  * The story view (ADR 0004): one line in a text box, a Continue button, the options under the last
@@ -9,7 +10,7 @@ import { el } from "./dom";
  */
 export function mountStoryScreen(
   root: HTMLElement,
-  vm: Pick<StoryViewModel, "continue" | "pick">,
+  vm: Pick<StoryViewModel, "continue" | "pick" | "closeCard">,
   focusGear?: () => void,
 ): {
   update(state: StoryViewState): void;
@@ -33,6 +34,7 @@ export function mountStoryScreen(
   box.append(line, cont, choices);
   // Last in the DOM, first on screen (CSS order): no button of the box is focusable during a round.
   screen.append(box, stage);
+  const card = mountTutorialCard(screen, (repeat) => vm.closeCard(repeat));
   root.prepend(screen);
 
   cont.addEventListener("click", () => vm.continue());
@@ -77,11 +79,15 @@ export function mountStoryScreen(
     }
 
     // Enable first: a button that is still disabled from a busy state cannot take focus.
+    box.inert = state.card !== undefined;
+    card.update(state.card);
     cont.disabled = state.busy;
     for (const b of buttons) b.disabled = state.busy;
     if (state.seq !== seq) {
       seq = state.seq;
-      if (s.kind !== "blank") {
+      if (state.focus === "card") {
+        card.focus();
+      } else if (s.kind !== "blank") {
         if (state.focus === "gear" && focusGear) {
           focusGear();
           return;
@@ -103,6 +109,9 @@ export function mountStoryScreen(
     update,
     stage,
     focusBox: () => box.focus({ preventScroll: true }),
-    destroy: () => screen.remove(),
+    destroy: () => {
+      card.destroy();
+      screen.remove();
+    },
   };
 }

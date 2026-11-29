@@ -104,6 +104,39 @@ canvas {
   touch-action: pan-y;
 }
 
+.tutorial-card {
+  pointer-events: auto;
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 8px;
+  max-height: calc(100vh - 64px - env(safe-area-inset-top));
+  max-height: calc(100dvh - 64px - env(safe-area-inset-top));
+}
+
+.story-screen > .tutorial-card {
+  width: auto;
+}
+
+/* Tutorial card (#17): over the text box at the bottom, clear of the gear corner, text scrolls. */
+.tutorial-card[hidden] {
+  display: none;
+}
+
+.tutorial-card__text {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0;
+  overflow-y: auto;
+  touch-action: pan-y;
+  overflow-wrap: anywhere;
+}
+
+.tutorial-card__close {
+  min-width: 44px;
+  min-height: 44px;
+}
+
 .story-screen__box[hidden],
 .story-screen__line[hidden],
 .story-screen__continue[hidden],

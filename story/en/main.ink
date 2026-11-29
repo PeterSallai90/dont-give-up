@@ -394,7 +394,8 @@ They fall asleep in one warm heap.
 Mira stands by the old map and looks at the path down the valley. # tutorial: leave_cost
 ->->
 
-// Writes nothing: the extra day costs what any day costs (the slot, then the night).
+// Writes nothing. The extra day costs one more night (a meal, and warmth while the stove or roof
+// is undone) and leaves less kindling (leave.kindling reads cabin_days).
 = one_more_day
 { cabin_days == 2:
     Dani: "One more day! I knew it."
