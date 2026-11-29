@@ -658,7 +658,7 @@ describe("AC 9: technical fallback, no message", () => {
     expect(session.act("retry")).toBe(false);
     expect(complete).toHaveBeenCalledTimes(1);
     expect(Object.keys(session).sort()).toEqual(
-      ["act", "offeredActions", "shownBand", "state"].sort(),
+      ["abandon", "act", "offeredActions", "ready", "setPaused", "shownBand", "state"].sort(),
     );
     for (const call of onChange.mock.calls) expect(call[0].state).not.toBe("result");
   });
