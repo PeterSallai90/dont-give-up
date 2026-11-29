@@ -89,12 +89,51 @@ export type GroupInfo = { id: string; pivot: string | null; hidden: boolean };
 export type GroupReport = {
   groups: GroupInfo[];
   missing: string[];
+  /** Required-pivot groups that exist but have no data-pivot. */
+  noPivot: string[];
+  /** Must-start-hidden groups that exist but lack display="none". */
+  notHidden: string[];
   imageElements: number;
   duplicates: string[];
 };
 
 /** Lists <g id="..."> groups, checks required ids, and counts <image elements (embedded raster). */
-export function checkGroups(svg: string, required: string[] = []): GroupReport {
+export type GroupRules = { pivot?: string[]; hidden?: string[] };
+
+/** The #20 group contract per file name. Humans: mira, lili, dani, carter. Patch: dog. */
+const COMMON = [
+  "body",
+  "head",
+  "eyes_open",
+  "eyes_closed",
+  "face_neutral",
+  "face_happy",
+  "face_worried",
+];
+const COMMON_HIDDEN = ["eyes_closed", "face_happy", "face_worried"];
+const HUMAN_LIMBS = ["arm_left", "arm_right", "leg_left", "leg_right"];
+const DOG_LEGS = ["leg_front_left", "leg_front_right", "leg_back_left", "leg_back_right"];
+export const CONTRACTS: Record<string, { required: string[] } & GroupRules> = Object.fromEntries(
+  ["mira", "lili", "dani", "carter"].map((id) => [
+    id,
+    {
+      required: [...COMMON, "accent", ...HUMAN_LIMBS],
+      pivot: HUMAN_LIMBS,
+      hidden: COMMON_HIDDEN,
+    },
+  ]),
+);
+CONTRACTS["dog"] = {
+  required: [...COMMON, ...DOG_LEGS, "ears_up", "ears_down", "tail", "collar"],
+  pivot: DOG_LEGS,
+  hidden: [...COMMON_HIDDEN, "ears_down", "collar"],
+};
+
+export function checkGroups(
+  svg: string,
+  required: string[] = [],
+  rules: GroupRules = {},
+): GroupReport {
   const groups: GroupInfo[] = [];
   for (const m of svg.matchAll(/<g\b([^>]*)>/g)) {
     const attrs = m[1] ?? "";
@@ -110,6 +149,8 @@ export function checkGroups(svg: string, required: string[] = []): GroupReport {
   return {
     groups,
     missing: required.filter((r) => !ids.includes(r)),
+    noPivot: (rules.pivot ?? []).filter((r) => groups.some((g) => g.id === r && !g.pivot)),
+    notHidden: (rules.hidden ?? []).filter((r) => groups.some((g) => g.id === r && !g.hidden)),
     imageElements: (svg.match(/<image\b/g) ?? []).length,
     duplicates: ids.filter((id, i) => ids.indexOf(id) !== i),
   };
@@ -119,6 +160,14 @@ export function checkGroups(svg: string, required: string[] = []): GroupReport {
 export function heightRatioPercent(height: number, reference: number): number {
   if (reference <= 0) throw new Error("reference height must be positive");
   return (height / reference) * 100;
+}
+
+/** Height from the lowest set row of `full` (the feet line) to the top of `part` (same size). */
+export function heightFromFeetToTop(full: Mask, part: Mask): number {
+  const f = maskBox(full);
+  const p = maskBox(part);
+  if (!f || !p) return 0;
+  return f.y1 - p.y0 + 1;
 }
 
 export type Mask = { w: number; h: number; data: Uint8Array };

@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
+  CONTRACTS,
   checkGroups,
   darkerShade,
   extractHexes,
   gzipBytes,
+  heightFromFeetToTop,
   heightRatioPercent,
   hexToRgb,
   maskHeight,
@@ -84,5 +86,61 @@ describe("height ratio and silhouette difference", () => {
     expect(() =>
       silhouetteDifference(rect(5, 5, 0, 0, 1, 1), { w: 5, h: 5, data: new Uint8Array(25) }),
     ).toThrow();
+  });
+});
+
+describe("group contract (#20)", () => {
+  const legs = ["leg_front_left", "leg_front_right", "leg_back_left", "leg_back_right"];
+  const dogContract = CONTRACTS["dog"] as NonNullable<(typeof CONTRACTS)[string]>;
+  const dog = (
+    omit: string[] = [],
+    tweak: (id: string, attrs: string) => string = (_, a) => a,
+  ): string => {
+    const c = dogContract;
+    const g = c.required
+      .filter((id) => !omit.includes(id))
+      .map((id) => {
+        let attrs = `id="${id}"`;
+        if (c.pivot?.includes(id)) attrs += ' data-pivot="1 2"';
+        if (c.hidden?.includes(id)) attrs += ' display="none"';
+        return `<g ${tweak(id, attrs)}/>`;
+      });
+    return `<svg>${g.join("")}</svg>`;
+  };
+  const run = (svg: string): ReturnType<typeof checkGroups> => {
+    const c = dogContract;
+    return checkGroups(svg, c.required, c);
+  };
+  it("Patch requires four legs, no accent", () => {
+    expect(CONTRACTS["dog"]?.required).toEqual(expect.arrayContaining(legs));
+    expect(CONTRACTS["dog"]?.required).not.toContain("accent");
+  });
+  it("a correct dog fixture passes", () => {
+    const r = run(dog());
+    expect([r.missing, r.noPivot, r.notHidden, r.duplicates]).toEqual([[], [], [], []]);
+  });
+  it("a dog without legs fails", () => {
+    expect(run(dog(legs)).missing).toEqual(legs);
+  });
+  it("fails on a limb without data-pivot and on a group that is not hidden", () => {
+    const r = run(
+      dog([], (id, a) =>
+        id === "leg_back_left" ? 'id="leg_back_left"' : id === "collar" ? 'id="collar"' : a,
+      ),
+    );
+    expect(r.noPivot).toEqual(["leg_back_left"]);
+    expect(r.notHidden).toEqual(["collar"]);
+  });
+  it("humans need pivots on arms and legs", () => {
+    expect(CONTRACTS["mira"]?.pivot).toEqual(["arm_left", "arm_right", "leg_left", "leg_right"]);
+  });
+});
+
+describe("Patch back height", () => {
+  it("is measured from the feet line of the whole figure to the top of the body alone", () => {
+    const full = rect(20, 100, 5, 10, 15, 89);
+    const body = rect(20, 100, 5, 40, 15, 70);
+    expect(heightFromFeetToTop(full, body)).toBe(50);
+    expect(maskHeight(full)).toBe(80);
   });
 });

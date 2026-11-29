@@ -6,13 +6,19 @@
 import { readFileSync } from "node:fs";
 import { basename } from "node:path";
 import { ArtBrowser, svgDataUri } from "./browser";
-import { heightRatioPercent, maskHeight, silhouetteDifference, type Mask } from "./lib";
+import {
+  heightFromFeetToTop,
+  heightRatioPercent,
+  maskHeight,
+  silhouetteDifference,
+  type Mask,
+} from "./lib";
 
 const RANGES: Record<string, [string, number, number]> = {
   lili: ["mira", 78, 88],
   dani: ["mira", 55, 68],
   carter: ["mira", 88, 97],
-  dog: ["dani", 45, 60], // Patch's back; the bounding box includes the head, so read it as an upper bound
+  dog: ["dani", 45, 60], // Patch's back: feet line of the whole figure to the top of the body group alone
 };
 const MIN_DIFF = 0.25;
 const H = 600;
@@ -24,31 +30,52 @@ if (files.length < 2) {
 }
 const browser = await ArtBrowser.launch();
 const masks = new Map<string, Mask>();
+const bodyMasks = new Map<string, Mask>();
 try {
   await browser.load("<!doctype html><body></body>", 800, 800, 1);
   for (const f of files) {
     const uri = svgDataUri(readFileSync(f, "utf8"));
-    const r = await browser.evaluate<{ w: number; h: number; bits: string }>(`(async () => {
-      const img = new Image(); img.src = ${JSON.stringify(uri)}; await img.decode();
-      const w = Math.round(img.naturalWidth / img.naturalHeight * ${H}), h = ${H};
-      const c = document.createElement("canvas"); c.width = w; c.height = h;
-      const x = c.getContext("2d"); x.drawImage(img, 0, 0, w, h);
-      const d = x.getImageData(0, 0, w, h).data; let bits = "";
-      for (let i = 3; i < d.length; i += 4) bits += d[i] > 127 ? "1" : "0";
-      return { w, h, bits };
-    })()`);
-    masks.set(basename(f, ".svg"), {
-      w: r.w,
-      h: r.h,
-      data: Uint8Array.from(r.bits, (c) => (c === "1" ? 1 : 0)),
-    });
+    for (const only of [null, ...(basename(f, ".svg") === "dog" ? ["body"] : [])]) {
+      const r = await browser.evaluate<{ w: number; h: number; bits: string }>(`(async () => {
+        let src = ${JSON.stringify(uri)};
+        const only = ${JSON.stringify(only)};
+        if (only) {
+          const doc = new DOMParser().parseFromString(decodeURIComponent(src.split(",")[1]), "image/svg+xml");
+          const keep = doc.getElementById(only);
+          for (const el of [...doc.querySelectorAll("path,rect,circle,ellipse,polygon,polyline,line,g")]) {
+            if (el.closest("defs") || !keep) continue;
+            if (el === keep || keep.contains(el) || el.contains(keep)) continue;
+            el.setAttribute("display", "none");
+          }
+          keep?.removeAttribute("display");
+          src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(new XMLSerializer().serializeToString(doc));
+        }
+        const img = new Image(); img.src = src; await img.decode();
+        const w = Math.round(img.naturalWidth / img.naturalHeight * ${H}), h = ${H};
+        const c = document.createElement("canvas"); c.width = w; c.height = h;
+        const x = c.getContext("2d"); x.drawImage(img, 0, 0, w, h);
+        const d = x.getImageData(0, 0, w, h).data; let bits = "";
+        for (let i = 3; i < d.length; i += 4) bits += d[i] > 127 ? "1" : "0";
+        return { w, h, bits };
+      })()`);
+      (only ? bodyMasks : masks).set(basename(f, ".svg"), {
+        w: r.w,
+        h: r.h,
+        data: Uint8Array.from(r.bits, (c) => (c === "1" ? 1 : 0)),
+      });
+    }
   }
 } finally {
   await browser.close();
 }
 
 let fail = 0;
-const heights = new Map([...masks].map(([id, m]) => [id, maskHeight(m)]));
+const heights = new Map(
+  [...masks].map(([id, m]) => {
+    const body = bodyMasks.get(id);
+    return [id, body ? heightFromFeetToTop(m, body) : maskHeight(m)] as [string, number];
+  }),
+);
 console.log("Bounding-box height");
 for (const [id, h] of heights) {
   const range = RANGES[id];
