@@ -51,7 +51,9 @@ async function shot(
 ): Promise<void> {
   await browser.load(html, w, h === "auto" ? 200 : h, scale);
   if (h === "auto") {
-    const height = await browser.evaluate<number>("Math.ceil(document.documentElement.scrollHeight)");
+    const height = await browser.evaluate<number>(
+      "Math.ceil(document.documentElement.scrollHeight)",
+    );
     await browser.load(html, w, height, scale);
   }
   await writeFile(join(out, name), await browser.screenshot());
