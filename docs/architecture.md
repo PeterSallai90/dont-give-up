@@ -41,9 +41,10 @@ A minigame module implements `play(input, mode, ready, host)` and resolves a `Mi
 (M1: the band). It calls `ready()` once when it can accept play. `host` is a DOM element the view
 created plus a signal that aborts when the session leaves the round; the module draws only inside
 the element. An optional `setPaused(paused)` receives the settings panel state (ADR 0005). A session
-(src/minigames/session.ts) runs the rounds: Normal offers continue, Easy offers retry and continue; there is no skip. The session
-reads the mode once, at the start of its first round, and keeps it for every retry and restart; a
-mode change applies from the next session (D21). A mode read that throws or is not a valid mode is a
+(src/minigames/session.ts) runs the rounds: Normal offers continue, Easy offers retry and continue;
+there is no skip. The session reads the mode once, at the start of its first round, and keeps it for
+every retry and restart; a mode change applies from the next session (D21). A mode read that throws
+or is not a valid mode is a
 failed round. A round that
 cannot run (no module, a throw, no ready within 10 s, an invalid band) is restarted once; after two
 failed rounds in a row the session writes the last band shown in this session, or fair when none
