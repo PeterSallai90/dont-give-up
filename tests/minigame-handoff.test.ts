@@ -412,7 +412,8 @@ describe("#61 AC 11: a failing accept", () => {
       "accept:poor",
       "accept:poor",
     ]);
-    expect(g.errors).toHaveLength(2);
+    expect(g.r.errors.map((e) => (e as Error).message)).toEqual(["save 1", "save 2"]);
+    expect(g.errors).toEqual([]);
     expect(g.h.state.phase).toBe("idle");
     expect(g.r.vm.state.screen).toEqual({ kind: "line", text: "After." });
   });
