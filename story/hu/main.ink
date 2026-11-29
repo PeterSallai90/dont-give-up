@@ -395,7 +395,8 @@ Egy meleg kupacban alszanak el.
 Mira a régi térkép elé áll, és a völgybe vezető ösvényt nézi. # tutorial: leave_cost
 ->->
 
-// Semmit sem ír: a plusz nap annyiba kerül, mint bármelyik nap (a választás, aztán az éjszaka).
+// Semmit sem ír. A plusz nap egy újabb éjszakába kerül (egy adag étel, és meleg, amíg a kályha vagy
+// a tető nincs kész), és kevesebb gyújtós marad (a leave.kindling a cabin_days értékét olvassa).
 = one_more_day
 { cabin_days == 2:
     Dani: „Még egy nap! Tudtam!”

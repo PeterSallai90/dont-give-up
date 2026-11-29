@@ -365,7 +365,7 @@ variables.
 
 | Variable          | Type and range                          | Start                         | Meaning                                                                     | Written by                                                                                                                                                                                                                                                                                                                                                                 | Read by                                                                                                                                                                                                              |
 | ----------------- | --------------------------------------- | ----------------------------- | --------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `warmth`          | int, 0 to 10                            | 3                             | How warm the family and their room are                                      | P0-1 stay -1; cabin fire and patch bands; cabin nights -1 per undone task; `cabin_cold` +1 (once); phase 1 kitchen +1, books or furniture +1, kindling +1, fire band; phase 2 first repair +1, roof of the base room +1; phase 4 Lili's fire band, storm -1, old John's firewood +2                                                                                        | Cabin night lines (≤ 2 / 3 to 5 / ≥ 6), `cabin_cold` (0), phase 1 morning (≤ 3 / 4 to 5 / ≥ 6), phase 4 opening (≤ 3: fever, else a sniffle), epilogue                                                               |
+| `warmth`          | int, 0 to 10                            | 3                             | How warm the family and their room are                                      | P0-1 stay -1; cabin fire and patch bands; cabin nights -1 while the stove is unlit (`mg_fire` "") and -1 while the roof hole is open (`mg_patch` ""); `cabin_cold` +1 (once); phase 1 kitchen +1, books or furniture +1, kindling +1, fire band; phase 2 first repair +1, roof of the base room +1; phase 4 Lili's fire band, storm -1, old John's firewood +2             | Cabin night lines (≤ 2 / 3 to 5 / ≥ 6), `cabin_cold` (0), phase 1 morning (≤ 3 / 4 to 5 / ≥ 6), phase 4 opening (≤ 3: fever, else a sniffle), epilogue                                                               |
 | `food`            | int, 0 to 10                            | 1                             | Food in store                                                               | P0-1 stay +2, trunk walk +2, forage +2; each cabin meal -1; adopting Patch -1 (either chance); phase 1 proper supper -1; phase 2 Millbrook trip +2, bone into the soup +1, root cellar +2, henhouse +1; phase 3 feast with Millbrook -1; phase 4 the family eats first +1; "make it right" a) -1                                                                           | Food cost rule (at 0 a cost becomes `hope` -1, the thin barley), phase 1 breakfast (≥ 1), epilogue (≤ 2 / ≥ 3)                                                                                                       |
 | `hope`            | int, 0 to 10                            | 2                             | Morale; belief that a new life can be built                                 | P0-1 stay -1, explore +2; refusing Patch -1 (either chance); poor and good bands +1; rest and play +2; food cost at 0 -1; phase 1 promise +2, hall +1, fire band, proper supper +1, bedtime book +1; phase 2 snow fort +1, sorting the library +1; phase 3 promise beat ±1, family feast +1, book story +1, the song +1, lanterns +2; phase 4 help +1, Patch by the bed +1 | Children's evening lines (≤ 2: quiet, with comfort in the same scene; ≥ 3: chatty), light of every scene and of the closing picture (0 to 2 / 3 to 5 / 6 to 10), endings (Home ≥ 3, Shelter at `manor` ≥ 6 with ≤ 2) |
 | `trust`           | int, 0 to 10                            | 5                             | How much the children rely on Mira's word, now that she doesn't know either | P0-1 explore +1; fair cabin bands +1; the loft +1; phase 1 "It isn't ours" +2, morning tea after a fair fire +1; phase 2 keep a distance from old John +1; phase 3 promise beat (+1, or +1 and -2 by choice)                                                                                                                                                               | Phase 1 morning (≥ 7: Lili asks "Are we staying?"), phase 2 Lili's errand (≥ 6), Moving-on promise line (≥ 5), epilogue (0 to 3 / 4 to 6 / 7 to 10)                                                                  |
@@ -499,15 +499,19 @@ away. Mira: "My hands remember what I don't."
 
 The tutorial is the lodge from arrival to the first leave choice. It explains choices and
 consequences by story, in plain words, with no long rules text. Cost hints appear only here, as
-UI strings at four spots that ink marks with `# tutorial: <id>` (proposed). The wording is a proposal
-for the tutorial-hint issue (t() keys), not story text:
+UI strings at four spots that ink marks with `# tutorial: <id>`. The hints are promised and ship
+with #17 as a card over the story that the player closes with one tap on "Got it" / „Értem”. The
+texts are t() keys (`tutorial.hint.<id>`), not story text. The card covers the line under it, so
+each text names its own subject: `band_result` reads "How well a task goes shapes what comes
+next." / „Hogy egy feladat mennyire sikerül, az alakítja a folytatást.” (only the stove and roof
+tasks give a band):
 
-| Id            | Where                    | EN                                                                                             | HU                                                                                                       |
-| ------------- | ------------------------ | ---------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `slot_costs`  | The first slot menu      | A day has room for only a few tasks. A task left for later can make the night colder.          | Egy napba csak kevés feladat fér. Ami későbbre marad, attól hidegebb lehet az éjszaka.                   |
-| `band_result` | After the first minigame | How well it went shapes what comes next. A poor result is a different story, never a dead end. | Hogy mennyire sikerült, az alakítja a folytatást. A gyengébb eredmény más történetet hoz, nem zsákutcát. |
-| `night_cost`  | The first cabin night    | Every evening costs a meal. Unfinished tasks make the night colder.                            | Minden este egy étkezésbe kerül. A befejezetlen feladatoktól hidegebb az éjszaka.                        |
-| `leave_cost`  | The first leave choice   | One more day gives one more task, and costs one more meal.                                     | Még egy nap még egy feladatot ad, és még egy étkezésbe kerül.                                            |
+| Id            | Where                    | EN                                                                                                                                     | HU                                                                                                                                                |
+| ------------- | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `slot_costs`  | The first slot menu      | A day has time for only a few things. Each night is colder while the stove or the roof hole still waits.                               | Egy napba csak kevés dolog fér bele. Amíg a kályhára vagy a tetőre nem kerül sor, minden éjszaka hidegebb.                                        |
+| `band_result` | After the first minigame | How well a task goes shapes what comes next. A poor result is a different story, never a dead end.                                     | Hogy egy feladat mennyire sikerül, az alakítja a folytatást. A gyengébb eredmény sem zsákutca, csak másfelé viszi a történetet.                   |
+| `night_cost`  | The first cabin night    | Every evening costs a meal; with none left, supper is thin and spirits sink. A cold stove or an unpatched roof makes the night colder. | Minden este elfogy egy adag étel; ha nincs több, sovány a vacsora, és lohad a kedv. Hideg kályhával vagy foltozatlan tetővel hidegebb az éjszaka. |
+| `leave_cost`  | The first leave choice   | One more day gives time for one more thing. It costs a meal, like every evening, and leaves less kindling to take along.               | Még egy nap még egy dologra ad időt. Ez is egy adag ételbe kerül, mint minden este, és kevesebb gyújtós marad az útra.                            |
 
 **No cost hint appears in any later phase.** After the tutorial there is no cost hint, no cost note
 in choice text and no number preview anywhere. Choice text, in the tutorial too, names only what
@@ -531,7 +535,7 @@ sleeves. Where to begin?" / „Mira feltűri az ingujját. Hol kezdje?” (later
 around. What next?" / „Mira körülnéz. Mi legyen a következő?”); `band_result` on "Mira brushes off
 her hands." / „Mira leporolja a kezét.”, right after the first band line; `night_cost` on the
 night's opening line "Evening comes to the lodge." / „Beesteledik a vadászlakban.” Each sits at the
-end of a plain text line outside any choice or conditional, once, on the same line in story/hu, and
+end of a plain text line outside any choice or conditional, once, in the same stitch in story/hu, and
 never on a line with `# minigame:`.
 
 ### 4. The first evening: the first dog chance (`cabin`, at the woodshed door)
@@ -609,8 +613,8 @@ He's looking at it." / „Anya, megkaphatja a kenyérhéjamat? Nagyon nézi.”
 
 - a) "We go on to the manor on the map." / „Továbbmegyünk a térképen jelölt kúriához.”
 - b) "One more day here." / „Még egy napot maradunk.” The extra day is an ordinary day: one more
-  slot, then the night's usual costs (one more meal, `warmth` -1 for each task still undone) and one
-  step less kindling. There is no separate charge for choosing it. One more day is never strictly
+  slot, then the night's usual costs (one more meal; `warmth` -1 while the stove is unlit and -1
+  while the roof hole is open) and one step less kindling. There is no separate charge for choosing it. One more day is never strictly
   better than going on, and going on is never strictly better than staying.
 - On the morning after day 4 they go: the woodbox is empty, and a lodge is no place for a whole
   winter. This is a reason in the story, not a timer.
@@ -618,7 +622,7 @@ He's looking at it." / „Anya, megkaphatja a kenyérhéjamat? Nagyon nézi.”
   kindling (the first manor fire gets `warmth` +1 and the easiest start). After day 3: a little
   kindling (an easier start only). After day 4: none. Phase 1 reads it ("There is no kindling left
   from the lodge. This fire starts the hard way." / „A vadászlakból nem maradt gyújtós. Ez a tűz
-  nehezen gyullad be.”).
+  nehezen gyullad be.”); #62 (M2) carries this rule, which the `leave_cost` hint promises.
 
 ### 7. The gate at dusk (`manor_gate`): last M1 beat
 
@@ -960,16 +964,16 @@ the closing picture (see Timeline and endings).
 ## Tags
 
 Tag form is `# key: value`; values are lowercase English ids, identical in story/en and story/hu.
-`scene` and `minigame` are supported by the game (docs/architecture.md). Every other tag is proposed,
-not promised: the story may carry it, the game ignores it until an issue adds it. New tags are added
-only through this file.
+`scene`, `minigame` and `tutorial` are supported by the game (docs/architecture.md). Every other
+tag is proposed, not promised: the story may carry it, the game ignores it until an issue adds it.
+New tags are added only through this file.
 
 | Tag                | Values                                                  | Status                 | Meaning for the game                                                                      |
 | ------------------ | ------------------------------------------------------- | ---------------------- | ----------------------------------------------------------------------------------------- |
 | `# scene: <id>`    | The values in Places and scene values                   | Supported              | The background to show from this line on                                                  |
 | `# minigame: <id>` | `fire`, `patch`                                         | Supported              | Start this minigame at its trigger point; the game writes `mg_<id>` with the band         |
 | `# target: <id>`   | `roof_hole`, `window`, `chimney`                        | Proposed, not promised | Patch input where no variable carries it; the minigame issue settles the form             |
-| `# tutorial: <id>` | `slot_costs`, `band_result`, `night_cost`, `leave_cost` | Proposed, not promised | Show this tutorial hint (UI string); only inside the lodge tutorial                       |
+| `# tutorial: <id>` | `slot_costs`, `band_result`, `night_cost`, `leave_cost` | Supported (#17)        | Show this tutorial hint as a card (UI string); only inside the lodge tutorial             |
 | `# pov: <id>`      | `mira`, `lili`, `dani`                                  | Proposed, not promised | Whose turn it is from this line on; the UI shows it                                       |
 | `# speaker: <id>`  | `mira`, `lili`, `dani`, `dog`, `carter`, `heir`         | Proposed, not promised | Who says this line; narration has no speaker tag. Ids are role-based and never translated |
 | `# cutscene: <id>` | `intro_crash`                                           | Proposed, not promised | Play this cutscene; the fallback narration lines follow in the ink                        |
@@ -1043,8 +1047,8 @@ The narrative rules behind the list (N1 to N7):
   hot-water bottle!" / HU: Dani: „Nem emlékszem a régi ágyamra. Mégis hiányzik.” / Mira: „Nekem
   is. Gyere, ebből csináljuk a ház legmelegebb ágyát. Te leszel a termofor.” / Dani: „Én vagyok a
   termofor!” No story line addresses the player outside the story.
-- **N6. Costs are never time running out:** the `warmth` cost of an undone task names its cause in the
-  world. No countdown, no "hurry", no line about time running out.
+- **N6. Costs are never time running out:** the `warmth` cost of an unlit stove or an open roof hole names its
+  cause in the world. No countdown, no "hurry", no line about time running out.
 - **N7. Cost hints and choices:** no cost hint, cost note in choice text or number preview after the
   tutorial. Every choice waits for the player: no timer, no default pick, no "skip" or "decide
   later". No story line mentions the game mode, a retry, or leaving and resuming a minigame.
@@ -1086,7 +1090,7 @@ identical in both, only the text differs. The ink is the text source for the lin
 | `morning`                                             | 5    | One line by `cabin_days`, then 1: `day.next`; 2 and 3: `leave.choice`; 4: `leave.forced`. No END                                                                                                                                                                                                                                                                                                                                                                         |
 | `leave.choice`                                        | 6    | The prompt (the first time through `leave.cost_hint`, later an untagged line), then two sticky options: "We go on to the manor on the map." (`leave.kindling`) and "One more day here." (`leave.one_more_day`)                                                                                                                                                                                                                                                           |
 | `leave.cost_hint`                                     | 6    | The first leave prompt, with `# tutorial: leave_cost`; it does not state the cost                                                                                                                                                                                                                                                                                                                                                                                        |
-| `leave.one_more_day`                                  | 6    | Writes nothing; two lines by `cabin_days` (2 or 3), then `day.next`. The extra day costs only the night's usual costs                                                                                                                                                                                                                                                                                                                                                    |
+| `leave.one_more_day`                                  | 6    | Writes nothing; two lines by `cabin_days` (2 or 3), then `day.next`. The extra day costs one more night (a meal, and warmth while the stove or roof is undone) and leaves less kindling (`leave.kindling` reads `cabin_days`)                                                                                                                                                                                                                                            |
 | `leave.forced`                                        | 6    | After day 4, no choice: the empty woodbox and "A lodge is no place for a whole winter.", then `leave.kindling`. Read `cabin_days` only; the woodbox empties on every path (the fire minigame is getting the stove to burn and hold heat; without it the family still makes short cook fires, which no on-screen line mentions)                                                                                                                                           |
 | `leave.kindling`                                      | 6    | Text only, by `cabin_days`: 2 a full sack, 3 a small bundle, 4 none; then the map is rolled up and the door shut, then `gate`. Read `cabin_days` only; the woodbox empties on every path                                                                                                                                                                                                                                                                                 |
 | `gate`                                                | 7    | `# scene: manor_gate`; the arrival line by `cabin_days`, the tag line if `trunk`, the dog line by `dog`; the last line, then `-> END`, the only END in the story                                                                                                                                                                                                                                                                                                         |
@@ -1157,3 +1161,8 @@ All answers recorded verbatim on issue #11; rows D19 to D25 in docs/decisions.md
   Characters with the hands, rim and height notes (6 a, 7 a, 8 b) and where M1 draws each
   character (2 a); "gate image" reworded to "the gate lines over `manor_gate`"; Patch's first
   picture in The dog. No variable, writer or tag row changed.
+- 2026-11-29: tutorial hint card (#17): the four hint texts in section 3 changed (`slot_costs`,
+  `night_cost` and `leave_cost` match the ink rules, `band_result` names its subject); the hints
+  are promised and the `tutorial` tag row is Supported; the `warmth` row, section 6 and N6 name only
+  the stove and the roof as the night's warmth cost; the `leave.one_more_day` row and its ink comment
+  name the kindling cost; section 6 names #62 for the kindling rule. No variable or writer changed.
