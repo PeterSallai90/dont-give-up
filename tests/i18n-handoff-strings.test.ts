@@ -6,7 +6,7 @@ const EN = en as Record<string, string>;
 const HU = hu as Record<string, string>;
 
 const TABLE: Record<string, [string, string]> = {
-  "minigame.retry": ["Retry", "Még egyszer"],
+  "minigame.retry": ["Try again", "Még egyszer"],
   "minigame.host.label": ["Minigame", "Minijáték"],
   "story.continue": ["Continue", "Tovább"],
   "dev.band.poor": ["Poor", "Gyenge"],
