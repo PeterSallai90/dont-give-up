@@ -21,6 +21,8 @@ interface Outcome {
   consumed: boolean;
   storeEmpty: boolean;
   actions: number;
+  /** The keys of the tutorial cards closed on the way, in order (#17). */
+  cards: string[];
 }
 
 const tick = (): Promise<void> => new Promise((res) => setImmediate(res));
@@ -50,6 +52,7 @@ async function drive(lang: Lang, trail: Move[]): Promise<Outcome> {
     },
   });
   vm.attach(flow);
+  const cards: string[] = [];
   let actions = 0;
   while (actions++ < MAX_ACTIONS) {
     do await tick();
@@ -57,6 +60,12 @@ async function drive(lang: Lang, trail: Move[]): Promise<Outcome> {
     if (failures.length > 0) break;
     const screen = vm.state.screen;
     clock += 1000;
+    // #17: a tutorial card blocks Continue and the options until Got it closes it.
+    if (vm.state.card) {
+      cards.push(vm.state.card.key);
+      vm.closeCard();
+      continue;
+    }
     if (screen.kind === "end") break;
     if (screen.kind === "line") vm.continue();
     else if (screen.kind === "choice") {
@@ -80,6 +89,7 @@ async function drive(lang: Lang, trail: Move[]): Promise<Outcome> {
     consumed: moves.length === 0,
     storeEmpty: (await storage.get(KEY)) === null,
     actions,
+    cards,
   };
 }
 
@@ -92,13 +102,25 @@ describe("AC 18 (a): every end of the walk is reached through the view-model, in
   for (const lang of WALK_LANGS) {
     it(`${lang}: the trail of every end node reaches the end screen with no failure`, async () => {
       const bad: string[] = [];
+      const seen = new Set<string>();
       for (const node of walk.ends) {
         const out = await drive(lang, node.trail);
         if (!out.reached || out.failures.length > 0 || !out.consumed || !out.storeEmpty)
           bad.push(`node ${node.id}: ${JSON.stringify(out)}`);
+        // #17 AC 7: each card at most once on a path
+        if (new Set(out.cards).size !== out.cards.length)
+          bad.push(`node ${node.id}: a card showed twice: ${out.cards.join(",")}`);
+        for (const c of out.cards) seen.add(c);
       }
       expect(walk.ends.length).toBeGreaterThan(0);
       expect(bad.slice(0, 5)).toEqual([]);
+      // #17: the four cards all show on some path, and nothing else does
+      expect([...seen].sort()).toEqual([
+        "tutorial.hint.band_result",
+        "tutorial.hint.leave_cost",
+        "tutorial.hint.night_cost",
+        "tutorial.hint.slot_costs",
+      ]);
     }, 120_000);
   }
 });

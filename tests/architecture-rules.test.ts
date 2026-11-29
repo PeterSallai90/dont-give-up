@@ -9,6 +9,7 @@ const NEW_LOGIC = [
   "src/game/settings-menu.ts",
   "src/i18n/document.ts",
   "src/game/story-view.ts",
+  "src/game/tutorial-hint.ts",
 ];
 
 function stripComments(src: string): string {
@@ -49,24 +50,31 @@ describe("AC 20: logic stays out of the rendering layer", () => {
 describe("#47 AC 2 and AC 16: the story screen is plain text, key-safe and timer-free", () => {
   const view = "src/ui/story-screen.ts";
   const logic = "src/game/story-view.ts";
+  const card = "src/ui/tutorial-card.ts";
+  const hint = "src/game/tutorial-hint.ts";
 
   it("src/ui/story-screen.ts exists", () => {
     expect(existsSync(view)).toBe(true);
   });
 
-  it("sets no HTML: no innerHTML, outerHTML or insertAdjacentHTML", () => {
-    const code = stripComments(readFileSync(view, "utf8"));
-    expect(code).not.toMatch(/\b(?:innerHTML|outerHTML|insertAdjacentHTML)\b/u);
+  it("sets no HTML: no innerHTML, outerHTML or insertAdjacentHTML (view and tutorial card)", () => {
+    expect(existsSync(card), card).toBe(true);
+    for (const f of [view, card]) {
+      const code = stripComments(readFileSync(f, "utf8"));
+      expect(code, f).not.toMatch(/\b(?:innerHTML|outerHTML|insertAdjacentHTML)\b/u);
+    }
   });
 
-  it("has no global key handler on window or document", () => {
-    const code = stripComments(readFileSync(view, "utf8"));
-    expect(code).not.toMatch(/\b(?:window|document)\s*\.\s*addEventListener\s*\(\s*["'`]key/u);
-    expect(code).not.toMatch(/\bon(?:keydown|keyup|keypress)\s*=/u);
+  it("has no global key handler on window or document (view and tutorial card)", () => {
+    for (const f of [view, card]) {
+      const code = stripComments(readFileSync(f, "utf8"));
+      expect(code, f).not.toMatch(/\b(?:window|document)\s*\.\s*addEventListener\s*\(\s*["'`]key/u);
+      expect(code, f).not.toMatch(/\bon(?:keydown|keyup|keypress)\s*=/u);
+    }
   });
 
   it("uses no setTimeout or setInterval in the view or the view-model (nothing on a timer)", () => {
-    for (const f of [view, logic]) {
+    for (const f of [view, logic, card, hint]) {
       const code = stripComments(readFileSync(f, "utf8"));
       expect(code, f).not.toMatch(/\b(?:setTimeout|setInterval|requestAnimationFrame)\b/u);
     }
