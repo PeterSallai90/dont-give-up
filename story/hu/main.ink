@@ -174,7 +174,7 @@ Mira leporolja a kezét. # tutorial: band_result
 // Csak Explore után (a trunk hamis): ugyanaz a láda és ugyanaz a címke, mint Stay után, nappal.
 = trunk_walk
 Mindhárman együtt sétálnak vissza az ösvényen a szekérhez. # scene: cart_camp
-Nappal az erdő csak egy erdő. A szekér ott fekszik az oldalán, ahol hagyták, mélyen a friss hóban.
+Nappal az erdő csak erdő. A szekér ott fekszik az oldalán, ahol hagyták, mélyen a friss hóban.
 { dog == "ours":
     Foltos hol előreszalad, hol visszafut hozzájuk.
 }
@@ -376,7 +376,7 @@ Egy meleg kupacban alszanak el.
     Alacsony, szürke az ég. Hangtalanul szitál a hó.
     -> leave.choice
 - else:
-    Mira korábban ébred a gyerekeknél, és hallgatja a szuszogásukat.
+    Mira a gyerekek előtt ébred, és hallgatja a szuszogásukat.
     -> leave.forced
 }
 
@@ -411,7 +411,7 @@ Mira a régi térkép elé áll, és a völgybe vezető ösvényt nézi. # tutor
 Mira felemeli a fásláda fedelét. Csak kéreg és por maradt benne.
 Mira: „Egy vadászlak nem egész télre való. Ma elindulunk a térképen látott nagy házhoz.”
 Dani: „Vihetek valamit?”
-Lili: „Vidd magad. Az épp elég.”
+Lili: „Te csak magadat vidd. Az épp elég.”
 -> kindling
 
 // Csak szöveg; az 1. fázis a cabin_days szerint olvassa az első tüzet a kúriában.
@@ -444,7 +444,7 @@ Alkonyodik, mire az ösvény kiér a fák közül. # scene: manor_gate
 }
 Fent egy vaskapu áll, mögötte egy nagy, sötét ház.
 Lili kiteríti a térképet. A domb, az ösvény, a ház: minden egyezik.
-A kapu fölött vasbetűk adnak ki egy nevet: Pacsirtadomb.
+A kapu fölött vasbetűkkel egy név áll: Pacsirtadomb.
 { trunk:
     Lili felmutatja a csomagcímkét: „Pacsirtadomb. Anya, mi ide tartottunk?”
     Mira megszorítja a kezét: „Úgy látszik, igen. Akkor jó helyen vagyunk.”
