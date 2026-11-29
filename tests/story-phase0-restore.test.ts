@@ -100,8 +100,8 @@ for (const lang of LANGS) {
     it("AC 1: the #15 save round trip at a day 3 trigger resumes there and the band gives the straight run", async () => {
       const c = TRIGGERS[2] as (typeof TRIGGERS)[number];
       const trail = follow(lang, c.plan);
-      const { flow, deps } = await flowTo(lang, trail);
       for (const band of BANDS) {
+        const { deps } = await flowTo(lang, trail);
         const boot = await SaveFlow.boot(deps);
         expect(boot.kind).toBe("resume");
         if (boot.kind !== "resume") continue;
@@ -110,7 +110,6 @@ for (const lang of LANGS) {
         const want = last(play(lang, [...trail, { band }]).steps);
         expect(resumed.lines).toEqual(want.lines);
         expect(resumed.choices).toEqual(want.choices);
-        void flow;
       }
     });
 

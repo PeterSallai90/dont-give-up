@@ -170,11 +170,17 @@ export function walkStory(options: WalkOptions = {}): Walk {
     const trail = [...node.trail, move];
     const to = arrive(steps, vars, trail, node.tagsShown);
     const toNode = nodes[to.id] as WalkNode;
+    const pickKind = (n: WalkNode, m: Move, t: WalkNode): Kind | undefined => {
+      if (!("choose" in m)) return undefined;
+      const k = kindFromVisits(visitsOf(n.snap), visitsOf(t.snap));
+      if ((k === "go_on" || k === "one_more_day") && !n.leave) return undefined;
+      return k;
+    };
     const edge: WalkEdge = {
       from,
       to: to.id,
       move,
-      kind: kindFromVisits(visitsOf(node.snap), visitsOf(toNode.snap)),
+      kind: pickKind(node, move, toNode),
       steps,
     };
     edges.push(edge);
