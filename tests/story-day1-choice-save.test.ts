@@ -4,7 +4,7 @@ import { SaveStore } from "../src/game/save-store";
 import { BANDS } from "../src/story/bands";
 import type { StoryStep } from "../src/story/runner";
 import { MemoryStorage } from "../src/platform/storage";
-import { trailKey, storyJson, tagsOf, type Move } from "./helpers/story-day1";
+import { play, trailKey, storyJson, tagsOf, type Move } from "./helpers/story-day1";
 
 // Issue #35 AC 11 and 13 on the M1 story: every choice stop of every path is saved and resumes,
 // the resumed stop replays no line and so no "# tutorial:" tag, and the end deletes the save.
@@ -130,6 +130,10 @@ async function walk(lang: Lang): Promise<Stop[]> {
     if (seen.has(key)) continue;
     seen.add(key);
     out.push(stop);
+    // Part a's scope (#34 AC 18): the first stop with cabin_days 1 is a leaf; the later days are
+    // covered by the whole-story walk (story-phase0-*.test.ts).
+    const played = play(lang, trail);
+    if ((played.vars[played.vars.length - 1] as { cabin_days: unknown }).cabin_days === 1) continue;
     if (stop.kind === "trigger") for (const band of BANDS) queue.push([...trail, { band }]);
     else if (stop.kind === "choice")
       for (const c of stop.step.choices) {

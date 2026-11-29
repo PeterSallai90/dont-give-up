@@ -3,6 +3,7 @@ import type { StoryStep } from "../src/story/runner";
 import {
   allPaths,
   classify,
+  DAY1_END,
   deltas,
   follow,
   normalize,
@@ -23,7 +24,7 @@ const memo = new Map<string, Path[]>();
 function pathsOf(lang: string): Path[] {
   let hit = memo.get(lang);
   if (!hit) {
-    hit = allPaths(lang);
+    hit = allPaths(lang, { until: DAY1_END });
     memo.set(lang, hit);
   }
   return hit;
@@ -361,8 +362,8 @@ for (const lang of LANGS) {
         food: (before.food as number) - 1,
       });
       expect(last(refuse.vars).hope).toBe((before.hope as number) - 1);
-      expect(last(share.steps).ended).toBe(true);
-      expect(last(refuse.steps).ended).toBe(true);
+      expect(last(share.vars).cabin_days).toBe(1);
+      expect(last(refuse.vars).cabin_days).toBe(1);
     });
 
     it("AC 7: on every path the final variables equal the bible rules (meal, undone tasks, cabin_days 1)", () => {
