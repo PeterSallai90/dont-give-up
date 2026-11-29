@@ -155,7 +155,9 @@ describe("AC 13 and 11: the M1 story", () => {
     describe("(" + lang + ")", () => {
       it("the walk found choice stops, triggers and ends", () => {
         const kinds = new Set(walks[lang].map((s) => s.kind));
-        expect(kinds).toEqual(new Set(["choice", "trigger", "ended"]));
+        // Part a's scope stops at the first morning, which is now a menu: the gate is covered in
+        // story-phase0-restore.test.ts.
+        expect(kinds).toEqual(new Set(["choice", "trigger"]));
       });
 
       it("AC 13: after every choice stop the stored save is a choice save and a fresh boot resumes there", () => {
@@ -183,10 +185,8 @@ describe("AC 13 and 11: the M1 story", () => {
         for (const s of withHint) expect(s.resumedTags).toEqual([]);
       });
 
-      it("AC 12: where the story ends, the slot is empty", () => {
-        const ends = walks[lang].filter((x) => x.kind === "ended");
-        expect(ends.length).toBeGreaterThan(0);
-        for (const s of ends) expect(s.header, trailKey(s.trail)).toBeNull();
+      it("AC 12: no day 1 stop is an end (the story ends at the gate, see story-phase0-restore)", () => {
+        expect(walks[lang].filter((x) => x.kind === "ended")).toEqual([]);
       });
 
       it("AC 13 and 15: every pick of every option has a post-pick save (no pending, scene of the stop, new ink state)", () => {
