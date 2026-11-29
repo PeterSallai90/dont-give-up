@@ -41,15 +41,16 @@ var e={inkVersion:21,root:[[{"->":`intro`},[`done`,{"#f":5,"#n":`g-0`}],null],`d
 `,`^Mira: „A kezem emlékszik arra, amire én nem.”`,`
 `,{"->":`day.first`},{"#f":1}],day:[{"->":`.^.first`},{first:[`ev`,{"VAR?":`camp`},`str`,`^wood`,`/str`,`==`,`/ev`,{"->t->":`slot.menu`},`ev`,{"VAR?":`camp`},`str`,`^cart`,`/str`,`==`,`/ev`,[{"->":`.^.b`,c:!0},{b:[`
 `,`ev`,{"VAR?":`mg_fire`},`str`,`^`,`/str`,`==`,{"VAR?":`mg_patch`},`str`,`^`,`/str`,`==`,`&&`,`/ev`,{"->t->":`slot.menu`},{"->":`.^.^.^.16`},null]}],`nop`,`
-`,{"->":`dog_chance`},{"#f":1}],"#f":1}],slot:[{menu:[{"temp=":`tasks_only`},[`ev`,{"CNT?":`slot.costs_hint`},`/ev`,[{"->":`.^.b`,c:!0},{b:[`
+`,{"->":`dog_chance`},{"#f":1}],next:[`ev`,!1,`/ev`,{"->t->":`slot.menu`},{"->":`night`},{"#f":1}],"#f":1}],slot:[{menu:[{"temp=":`tasks_only`},[`ev`,{"CNT?":`slot.costs_hint`},`/ev`,[{"->":`.^.b`,c:!0},{b:[`
 `,`^Mira körülnéz. Mi legyen a következő?`,`
 `,{"->":`.^.^.^.5`},null]}],[{"->":`.^.b`},{b:[`
 `,{"->t->":`slot.costs_hint`},{"->":`.^.^.^.5`},null]}],`nop`,`
-`,`ev`,`str`,`^A kályha begyújtása`,`/str`,{"VAR?":`mg_fire`},`str`,`^`,`/str`,`==`,`/ev`,{"*":`.^.c-0`,flg:5},`ev`,`str`,`^A tetőlyuk befoltozása`,`/str`,{"VAR?":`mg_patch`},`str`,`^`,`/str`,`==`,`/ev`,{"*":`.^.c-1`,flg:5},`ev`,`str`,`^Gyűjtögetés az erdőben`,`/str`,{"VAR?":`tasks_only`},`!`,{"CNT?":`slot.forage`},`!`,`&&`,`/ev`,{"*":`.^.c-2`,flg:5},`ev`,`str`,`^A padlás felfedezése`,`/str`,{"VAR?":`tasks_only`},`!`,{"CNT?":`slot.loft`},`!`,`&&`,`/ev`,{"*":`.^.c-3`,flg:5},`ev`,`str`,`^Pihenés és játék`,`/str`,{"VAR?":`tasks_only`},`!`,{"CNT?":`slot.rest_play`},`!`,`&&`,`/ev`,{"*":`.^.c-4`,flg:5},{"c-0":[`^ `,{"->":`slot.fire`},`
+`,`ev`,`str`,`^A kályha begyújtása`,`/str`,{"VAR?":`mg_fire`},`str`,`^`,`/str`,`==`,`/ev`,{"*":`.^.c-0`,flg:5},`ev`,`str`,`^A tetőlyuk befoltozása`,`/str`,{"VAR?":`mg_patch`},`str`,`^`,`/str`,`==`,`/ev`,{"*":`.^.c-1`,flg:5},`ev`,`str`,`^Séta vissza a szekérhez`,`/str`,{"VAR?":`tasks_only`},`!`,{"VAR?":`trunk`},`!`,`&&`,`/ev`,{"*":`.^.c-2`,flg:5},`ev`,`str`,`^Gyűjtögetés az erdőben`,`/str`,{"VAR?":`tasks_only`},`!`,{"CNT?":`slot.forage`},`!`,`&&`,`/ev`,{"*":`.^.c-3`,flg:5},`ev`,`str`,`^A padlás felfedezése`,`/str`,{"VAR?":`tasks_only`},`!`,{"CNT?":`slot.loft`},`!`,`&&`,`/ev`,{"*":`.^.c-4`,flg:5},`ev`,`str`,`^Pihenés és játék`,`/str`,{"VAR?":`tasks_only`},`!`,`/ev`,{"*":`.^.c-5`,flg:5},{"c-0":[`^ `,{"->":`slot.fire`},`
 `,{"#f":5}],"c-1":[`^ `,{"->":`slot.patch`},`
-`,{"#f":5}],"c-2":[`^ `,{"->":`slot.forage`},`
-`,{"#f":5}],"c-3":[`^ `,{"->":`slot.loft`},`
-`,{"#f":5}],"c-4":[`^ `,{"->":`slot.rest_play`},`
+`,{"#f":5}],"c-2":[`^ `,{"->":`slot.trunk_walk`},`
+`,{"#f":5}],"c-3":[`^ `,{"->":`slot.forage`},`
+`,{"#f":5}],"c-4":[`^ `,{"->":`slot.loft`},`
+`,{"#f":5}],"c-5":[`^ `,{"->":`slot.rest_play`},`
 `,{"#f":5}]}],{"#f":1}],costs_hint:[`^Mira feltűri az ingujját. Hol kezdje? `,`#`,`^tutorial: slot_costs`,`/#`,`
 `,`ev`,`void`,`/ev`,`->->`,{"#f":1}],fire:[`^Mira letérdel a hideg kályha elé.`,`
 `,`^A fásládában száraz a fa. `,`#`,`^minigame: fire`,`/#`,`
@@ -89,6 +90,18 @@ var e={inkVersion:21,root:[[{"->":`intro`},[`done`,{"#f":5,"#n":`g-0`}],null],`d
 `,`ev`,{"CNT?":`slot.band_hint`},`!`,`/ev`,[{"->":`.^.b`,c:!0},{b:[`
 `,{"->t->":`slot.band_hint`},{"->":`.^.^.^.14`},null]}],`nop`,`
 `,`ev`,`void`,`/ev`,`->->`,{"#f":1}],band_hint:[`^Mira leporolja a kezét. `,`#`,`^tutorial: band_result`,`/#`,`
+`,`ev`,`void`,`/ev`,`->->`,{"#f":1}],trunk_walk:[`^Mindhárman együtt sétálnak vissza az ösvényen a szekérhez. `,`#`,`^scene: cart_camp`,`/#`,`
+`,`^Nappal az erdő csak erdő. A szekér ott fekszik az oldalán, ahol hagyták, mélyen a friss hóban.`,`
+`,`ev`,{"VAR?":`dog`},`str`,`^ours`,`/str`,`==`,`/ev`,[{"->":`.^.b`,c:!0},{b:[`
+`,`^Foltos hol előreszalad, hol visszafut hozzájuk.`,`
+`,{"->":`.^.^.^.15`},null]}],`nop`,`
+`,`ev`,{"^var":`food`,ci:-1},2,10,{"f()":`change`},`pop`,`/ev`,`
+`,`^Az utazóládában takarókat, kenyeret, egy lámpást és egy üveg mézet találnak.`,`
+`,`ev`,{"^var":`memory`,ci:-1},1,5,{"f()":`change`},`pop`,`/ev`,`
+`,`^A fogantyún csomagcímke lóg. Lili felolvassa: „Pacsirtadomb.”`,`
+`,`^Senki sem tudja, mit jelent. Mira azért zsebre teszi.`,`
+`,`ev`,!0,`/ev`,{"VAR=":`trunk`,re:!0},`^Az utazóládát a szekérponyvára kötik, és úgy húzzák haza, mint egy szánkót. Dani az első emelkedőig a tetején utazik.`,`
+`,`^Sötétedés előtt visszaérnek a vadászlakhoz. `,`#`,`^scene: cabin`,`/#`,`
 `,`ev`,`void`,`/ev`,`->->`,{"#f":1}],forage:[`^Mira kosarat vesz a karjára, és kimegy az erdőbe. `,`#`,`^scene: wood_clearing`,`/#`,`
 `,`^Pirosan világít a csipkebogyó a hóban. Egy öreg tönk alatt egy mókus egész mogyorókincset rejtett el.`,`
 `,`ev`,{"^var":`food`,ci:-1},2,10,{"f()":`change`},`pop`,`/ev`,`
@@ -104,9 +117,32 @@ var e={inkVersion:21,root:[[{"->":`intro`},[`done`,{"#f":5,"#n":`g-0`}],null],`d
 `,`^Mira: „Akkor mindkettőnknek ügyes a keze.”`,`
 `,`^Lili a hóna alatt a könyvvel mászik le. `,`#`,`^scene: cabin `,`/#`,`#`,`^pov: mira`,`/#`,`
 `,`ev`,`void`,`/ev`,`->->`,{"#f":1}],rest_play:[`^Dani: „A pihenés azt jelenti, hogy játszunk. Ezt mindenki tudja.” `,`#`,`^pov: dani`,`/#`,`
+`,`ev`,{"VAR?":`cabin_days`},`/ev`,[`du`,`ev`,0,`==`,`/ev`,{"->":`.^.b`,c:!0},{b:[`pop`,`
 `,`^Hóembert építenek az ajtó mellé. Tobozorrot kap és nagyon komoly arcot.`,`
-`,`ev`,{"^var":`hope`,ci:-1},2,10,{"f()":`change`},`pop`,`/ev`,`
 `,`^Dani: „Ő a vadászlak nagypapája. Ő vigyáz mindenre.”`,`
+`,{"->":`.^.^.^.12`},null]}],[`du`,`ev`,1,`==`,`/ev`,{"->":`.^.b`,c:!0},{b:[`pop`,`
+`,`^A padláda fedelén csúsznak le a vadászlak mögötti lejtőn.`,`
+`,`^Dani: „Nyertem. Én hozom a szabályokat, úgyhogy mindig én nyerek.”`,`
+`,`ev`,{"VAR?":`dog`},`str`,`^ours`,`/str`,`==`,`/ev`,[{"->":`.^.b`,c:!0},{b:[`
+`,`^Foltos végig üldözi a fedelet a lejtőn, lent pedig nagyon büszkén ugat.`,`
+`,{"->":`.^.^.^.14`},null]}],`nop`,`
+`,{"->":`.^.^.^.12`},null]}],[`du`,`ev`,2,`==`,`/ev`,{"->":`.^.b`,c:!0},{b:[`pop`,`
+`,`^Dani kitalál egy játékot, Hókalózok a neve. Lili szabályokat talál ki hozzá. Dani mindet eltörli.`,`
+`,`^Lili: „Egy játékhoz szabályok kellenek.”`,`
+`,`^Dani: „A kalózoknak nem.”`,`
+`,`ev`,{"VAR?":`dog`},`str`,`^ours`,`/str`,`==`,`/ev`,[{"->":`.^.b`,c:!0},{b:[`
+`,`^Foltos a kalózhajó kutyája. Nagyon komolyan veszi a feladatát.`,`
+`,{"->":`.^.^.^.16`},null]}],`nop`,`
+`,{"->":`.^.^.^.12`},null]}],[{"->":`.^.b`},{b:[`pop`,`
+`,`^Hanyatt fekszenek a hóban, és hóangyalt csinálnak. Dani angyalának több karja lett, mert fészkelődött.`,`
+`,`ev`,{"VAR?":`dog`},`str`,`^ours`,`/str`,`==`,`/ev`,[{"->":`.^.b`,c:!0},{b:[`
+`,`^Foltos melléjük hemperedik, és kutyaangyalt csinál.`,`
+`,{"->":`.^.^.^.12`},null]}],`nop`,`
+`,{"->":`.^.^.^.12`},null]}],`nop`,`
+`,`ev`,{"^var":`hope`,ci:-1},2,10,{"f()":`change`},`pop`,`/ev`,`
+`,`ev`,{"VAR?":`dog`},`str`,`^ours`,`/str`,`==`,`/ev`,[{"->":`.^.b`,c:!0},{b:[`
+`,`ev`,{"^var":`dog_care`,ci:-1},1,10,{"f()":`change`},`pop`,`/ev`,`
+`,{"->":`.^.^.^.30`},null]}],`nop`,`
 `,`^Kipirult arccal jönnek be, és a vadászlak már nem tűnik olyan üresnek. `,`#`,`^pov: mira`,`/#`,`
 `,`ev`,`void`,`/ev`,`->->`,{"#f":1}],"#f":1}],dog_chance:[[`^Vacsora előtt fát hoznak a fáskamrából.`,`
 `,`^Egy sovány kutya figyel a fáskamra alól. Az egyik szeme egy sötét foltban ül.`,`
@@ -124,48 +160,140 @@ var e={inkVersion:21,root:[[{"->":`intro`},[`done`,{"#f":5,"#n":`g-0`}],null],`d
 `,`^A kutya összegömbölyödik a fáskamra alatt, épp olyan közel, hogy lássa őket.`,`
 `,`^Lili: „Vigyáz ránk. Lett egy éjjeliőrünk, ráadásul ingyen.”`,`
 `,`^Dani a ruhaujjába kuncog.`,`
-`,{"->":`night`},{"#f":1}],"#f":1}],night:[`^Beesteledik a vadászlakban. `,`#`,`^tutorial: night_cost`,`/#`,`
+`,{"->":`night`},{"#f":1}],"#f":1}],night:[[`ev`,{"CNT?":`.^.^.first_evening`},`!`,`/ev`,{"->":`.^.b`,c:!0},{b:[`
+`,{"->t->":`night.first_evening`},{"->":`night.4`},null]}],[`ev`,{"VAR?":`cabin_days`},1,`==`,`/ev`,{"->":`.^.b`,c:!0},{b:[`
+`,`^A fenyők között kékre vált a fény.`,`
+`,{"->":`night.4`},null]}],[`ev`,{"VAR?":`cabin_days`},2,`==`,`/ev`,{"->":`.^.b`,c:!0},{b:[`
+`,`^Puhán hull a hó, ahogy beesteledik.`,`
+`,{"->":`night.4`},null]}],[{"->":`.^.b`},{b:[`
+`,`^A fagy jégvirágot rajzol az ablakra.`,`
+`,{"->":`night.4`},null]}],`nop`,`
 `,`ev`,{"VAR?":`food`},0,`==`,`/ev`,[{"->":`.^.b`,c:!0},{b:[`
 `,`^Vacsorára híg árpakása a polcon álló bödönből. Épp hogy jóllaknak.`,`
-`,{"->":`night.12`},null]}],[{"->":`.^.b`},{b:[`
+`,{"->":`night.13`},null]}],[{"->":`.^.b`},{b:[`
 `,`^A padládán osztják el a vacsorát, lassan, hogy tovább tartson.`,`
-`,{"->":`night.12`},null]}],`nop`,`
+`,{"->":`night.13`},null]}],`nop`,`
 `,`ev`,{"f()":`food_cost`},`pop`,`/ev`,`
 `,`ev`,{"VAR?":`hope`},2,`<=`,`/ev`,[{"->":`.^.b`,c:!0},{b:[`
 `,`^A gyerekek szó nélkül esznek.`,`
+`,`ev`,{"VAR?":`cabin_days`},0,`==`,`/ev`,[{"->":`.^.b`,c:!0},{b:[`
 `,`^Mira: „Holnap belakjuk ezt a helyet, sarokról sarokra.”`,`
+`,{"->":`.^.^.^.10`},null]}],[{"->":`.^.b`},{b:[`
+`,`^Mira: „Holnap találunk még egy jó dolgot. Aztán még egyet.”`,`
+`,{"->":`.^.^.^.10`},null]}],`nop`,`
 `,`^Lili a vállára hajtja a fejét. Dani a ruhaujjába kapaszkodik.`,`
-`,{"->":`night.26`},null]}],[{"->":`.^.b`},{b:[`
+`,{"->":`night.27`},null]}],[{"->":`.^.b`},{b:[`
+`,`ev`,{"VAR?":`cabin_days`},`/ev`,[`du`,`ev`,0,`==`,`/ev`,{"->":`.^.b`,c:!0},{b:[`pop`,`
 `,`^Dani: „Holnap megszámolom az összes pókot a házban.”`,`
 `,`^Lili: „Akkor egész héten fent leszel.”`,`
-`,{"->":`night.26`},null]}],`nop`,`
+`,{"->":`.^.^.^.8`},null]}],[`du`,`ev`,1,`==`,`/ev`,{"->":`.^.b`,c:!0},{b:[`pop`,`
+`,`^Dani: „Ha nagy leszek, építek egy házat, és minden szobában lesz kályha.”`,`
+`,`^Lili: „És ki hordja be a fát?”`,`
+`,`^Dani: „Te.”`,`
+`,{"->":`.^.^.^.8`},null]}],[`du`,`ev`,2,`==`,`/ev`,{"->":`.^.b`,c:!0},{b:[`pop`,`
+`,`^Lili: „Felírom, mi minden nyikorog ebben a vadászlakban.”`,`
+`,`^Dani: „Engem is írj fel! Én is tudok nyikorogni: nyiiik!”`,`
+`,{"->":`.^.^.^.8`},null]}],[{"->":`.^.b`},{b:[`pop`,`
+`,`^Dani elmesél egy viccet egy hóemberről, de elfelejti a végét. Azért mindenki nevet.`,`
+`,{"->":`.^.^.^.8`},null]}],`nop`,`
+`,{"->":`night.27`},null]}],`nop`,`
 `,`ev`,{"CNT?":`slot.forage`},{"VAR?":`mg_patch`},`str`,`^`,`/str`,`==`,`&&`,{"CNT?":`.^.rose_hips`},`!`,`&&`,`/ev`,[{"->":`.^.b`,c:!0},{b:[`
-`,{"->t->":`night.rose_hips`},{"->":`night.41`},null]}],`nop`,`
+`,{"->t->":`night.rose_hips`},{"->":`night.42`},null]}],`nop`,`
 `,`ev`,{"VAR?":`mg_patch`},`str`,`^`,`/str`,`==`,`/ev`,[{"->":`.^.b`,c:!0},{b:[`
 `,`ev`,{"^var":`warmth`,ci:-1},-1,10,{"f()":`change`},`pop`,`/ev`,`
 `,`^A lyuk a tetőn egész éjjel fütyül. Kabátban alszanak.`,`
-`,{"->":`night.51`},null]}],`nop`,`
+`,{"->":`night.52`},null]}],`nop`,`
 `,`ev`,{"VAR?":`mg_fire`},`str`,`^`,`/str`,`==`,`/ev`,[{"->":`.^.b`,c:!0},{b:[`
 `,`ev`,{"^var":`warmth`,ci:-1},-1,10,{"f()":`change`},`pop`,`/ev`,`
 `,`^A kályha hideg marad. Három orr, egy takaró.`,`
-`,{"->":`night.61`},null]}],`nop`,`
+`,{"->":`night.62`},null]}],`nop`,`
 `,`ev`,{"VAR?":`dog`},`str`,`^ours`,`/str`,`==`,`/ev`,[{"->":`.^.b`,c:!0},{b:[`
 `,`^Foltos keresztben alszik az ajtó előtt, orrát Dani csizmáján pihenteti.`,`
-`,{"->":`night.72`},null]}],[{"->":`.^.b`},{b:[`
+`,{"->":`night.73`},null]}],[{"->":`.^.b`},{b:[`
 `,`^A fáskamra alatt nagyot sóhajt álmában a sovány kutya. Dani jó éjszakát suttog neki.`,`
-`,{"->":`night.72`},null]}],`nop`,`
-`,[`ev`,{"VAR?":`warmth`},2,`<=`,`/ev`,{"->":`.^.b`,c:!0},{b:[`
+`,{"->":`night.73`},null]}],`nop`,`
+`,[`ev`,{"VAR?":`warmth`},0,`==`,{"CNT?":`.^.^.cabin_cold`},`!`,`&&`,`/ev`,{"->":`.^.b`,c:!0},{b:[`
+`,{"->t->":`night.cabin_cold`},{"->":`night.79`},null]}],[`ev`,{"VAR?":`warmth`},2,`<=`,`/ev`,{"->":`.^.b`,c:!0},{b:[`
 `,`^Egy kupacban alszanak, minden kabát alatt.`,`
-`,{"->":`night.77`},null]}],[`ev`,{"VAR?":`warmth`},5,`<=`,`/ev`,{"->":`.^.b`,c:!0},{b:[`
+`,{"->":`night.79`},null]}],[`ev`,{"VAR?":`warmth`},5,`<=`,`/ev`,{"->":`.^.b`,c:!0},{b:[`
 `,`^A vadászlak recseg a fagyban. Senkinek sem meleg a lábujja, de senki sem panaszkodik.`,`
-`,{"->":`night.77`},null]}],[{"->":`.^.b`},{b:[`
+`,{"->":`night.79`},null]}],[{"->":`.^.b`},{b:[`
 `,`^Dani álmában lerúgja a takarót. Meleg van a vadászlakban.`,`
-`,{"->":`night.77`},null]}],`nop`,`
+`,{"->":`night.79`},null]}],`nop`,`
 `,`ev`,{"^var":`cabin_days`,ci:-1},1,4,{"f()":`change`},`pop`,`/ev`,`
-`,{"->":`morning`},{rose_hips:[`^Lili: „Csipkebogyó vacsorára, a plafon helyén meg egy lyuk.”`,`
+`,{"->":`morning`},{first_evening:[`^Beesteledik a vadászlakban. `,`#`,`^tutorial: night_cost`,`/#`,`
+`,`ev`,`void`,`/ev`,`->->`,{"#f":1}],rose_hips:[`^Lili: „Csipkebogyó vacsorára, a plafon helyén meg egy lyuk.”`,`
 `,`^Mira: „A csipkebogyót választottuk. Ma éjjel zokniban fizetünk érte.”`,`
 `,`^Dani: „Rajtam négy van!”`,`
-`,`ev`,`void`,`/ev`,`->->`,{"#f":1}],"#f":1}],morning:[`^Csendesen virrad a vadászlakban. Odakint kéken, mozdulatlanul fekszik a hó.`,`
+`,`ev`,`void`,`/ev`,`->->`,{"#f":1}],cabin_cold:[`^Lili zoknit keres a padládában, és felemel egy kotyogó deszkát.`,`
+`,`^Lili: „Anya! Valaki eldugta a jó dunyhákat!”`,`
+`,`^A deszka alatt két régi dunyha lapul.`,`
+`,`ev`,{"^var":`warmth`,ci:-1},1,10,{"f()":`change`},`pop`,`/ev`,`
+`,`ev`,{"VAR?":`dog`},`str`,`^ours`,`/str`,`==`,`/ev`,[{"->":`.^.b`,c:!0},{b:[`
+`,`^Foltos otthagyja az ajtót, és a lábukra fekszik. Olyan meleg, mint egy kályha.`,`
+`,{"->":`.^.^.^.22`},null]}],`nop`,`
+`,`^Dani: „Szendvics vagyunk. Én vagyok a töltelék!”`,`
+`,`^Egy meleg kupacban alszanak el.`,`
+`,`ev`,`void`,`/ev`,`->->`,{"#f":1}],"#f":1}],morning:[`ev`,{"VAR?":`cabin_days`},`/ev`,[`du`,`ev`,1,`==`,`/ev`,{"->":`.^.b`,c:!0},{b:[`pop`,`
+`,`^Csendesen virrad a vadászlakban. Odakint kéken, mozdulatlanul fekszik a hó.`,`
+`,{"->":`day.next`},{"->":`.^.^.^.7`},null]}],[`du`,`ev`,2,`==`,`/ev`,{"->":`.^.b`,c:!0},{b:[`pop`,`
+`,`^A tetőn egy varjú károg. Az ereszről csöpögnek a jégcsapok.`,`
+`,{"->":`leave.choice`},{"->":`.^.^.^.7`},null]}],[`du`,`ev`,3,`==`,`/ev`,{"->":`.^.b`,c:!0},{b:[`pop`,`
+`,`^Alacsony, szürke az ég. Hangtalanul szitál a hó.`,`
+`,{"->":`leave.choice`},{"->":`.^.^.^.7`},null]}],[{"->":`.^.b`},{b:[`pop`,`
+`,`^Mira a gyerekek előtt ébred, és hallgatja a szuszogásukat.`,`
+`,{"->":`leave.forced`},{"->":`.^.^.^.7`},null]}],`nop`,`
+`,{"#f":1}],leave:[{"->":`.^.choice`},{choice:[[`ev`,{"CNT?":`leave.cost_hint`},`/ev`,[{"->":`.^.b`,c:!0},{b:[`
+`,`^Lili egy ujjal végigköveti a térképen a völgybe vezető ösvényt.`,`
+`,{"->":`.^.^.^.5`},null]}],[{"->":`.^.b`},{b:[`
+`,{"->t->":`leave.cost_hint`},{"->":`.^.^.^.5`},null]}],`nop`,`
+`,`ev`,`str`,`^„Továbbmegyünk a térképen jelölt kúriához.”`,`/str`,`/ev`,{"*":`.^.c-0`,flg:4},`ev`,`str`,`^„Még egy napot maradunk.”`,`/str`,`/ev`,{"*":`.^.c-1`,flg:4},{"c-0":[`^ `,{"->":`leave.kindling`},`
+`,{"#f":5}],"c-1":[`^ `,{"->":`leave.one_more_day`},`
+`,{"#f":5}]}],{"#f":1}],cost_hint:[`^Mira a régi térkép elé áll, és a völgybe vezető ösvényt nézi. `,`#`,`^tutorial: leave_cost`,`/#`,`
+`,`ev`,`void`,`/ev`,`->->`,{"#f":1}],one_more_day:[`ev`,{"VAR?":`cabin_days`},2,`==`,`/ev`,[{"->":`.^.b`,c:!0},{b:[`
+`,`^Dani: „Még egy nap! Tudtam!”`,`
+`,`^Lili: „Nem tudtad. Csak remélted.”`,`
+`,{"->":`.^.^.^.7`},null]}],[{"->":`.^.b`},{b:[`
+`,`^Mira: „Akkor még egy nap. Használjuk ki jól.”`,`
+`,`^Lili már fel is tűrte az ingujját.`,`
+`,{"->":`.^.^.^.7`},null]}],`nop`,`
+`,{"->":`day.next`},{"#f":1}],forced:[`^Mira felemeli a fásláda fedelét. Csak kéreg és por maradt benne.`,`
+`,`^Mira: „Egy vadászlak nem egész télre való. Ma elindulunk a térképen látott nagy házhoz.”`,`
+`,`^Dani: „Vihetek valamit?”`,`
+`,`^Lili: „Te csak magadat vidd. Az épp elég.”`,`
+`,{"->":`.^.^.kindling`},{"#f":1}],kindling:[`ev`,{"VAR?":`cabin_days`},`/ev`,[`du`,`ev`,2,`==`,`/ev`,{"->":`.^.b`,c:!0},{b:[`pop`,`
+`,`^Mira színültig tölt egy zsákot száraz gyújtóssal.`,`
+`,{"->":`.^.^.^.6`},null]}],[`du`,`ev`,3,`==`,`/ev`,{"->":`.^.b`,c:!0},{b:[`pop`,`
+`,`^Mira egy kis köteg száraz gyújtóst köt össze.`,`
+`,{"->":`.^.^.^.6`},null]}],[{"->":`.^.b`},{b:[`pop`,`
+`,`^Nincs gyújtós, amit vihetnének. Könnyű a csomagjuk.`,`
+`,{"->":`.^.^.^.6`},null]}],`nop`,`
+`,`^Lili leveszi a falról a régi térképet, és összetekeri.`,`
+`,`^Mira behúzza maga mögött a vadászlak ajtaját. A faragott pacsirta utánuk néz.`,`
+`,{"->":`gate`},{"#f":1}],"#f":1}],gate:[`^A mély hóban hosszabb a völgybe vezető út, mint amilyennek a térképen látszott.`,`
+`,`^Lili: „A térkép szerint két óra.”`,`
+`,`^Dani: „Könnyű a térképnek, neki nincs rövid lába.”`,`
+`,`^Alkonyodik, mire az ösvény kiér a fák közül. `,`#`,`^scene: manor_gate`,`/#`,`
+`,`ev`,{"VAR?":`cabin_days`},`/ev`,[`du`,`ev`,2,`==`,`/ev`,{"->":`.^.b`,c:!0},{b:[`pop`,`
+`,`^Még fáradtan kapaszkodnak fel a dombra.`,`
+`,{"->":`gate.17`},null]}],[`du`,`ev`,3,`==`,`/ev`,{"->":`.^.b`,c:!0},{b:[`pop`,`
+`,`^Egyenletes léptekkel kapaszkodnak fel a dombra.`,`
+`,{"->":`gate.17`},null]}],[{"->":`.^.b`},{b:[`pop`,`
+`,`^Kipihenten szinte versenyt futnak fel a dombra.`,`
+`,{"->":`gate.17`},null]}],`nop`,`
+`,`^Fent egy vaskapu áll, mögötte egy nagy, sötét ház.`,`
+`,`^Lili kiteríti a térképet. A domb, az ösvény, a ház: minden egyezik.`,`
+`,`^A kapu fölött vasbetűkkel egy név áll: Pacsirtadomb.`,`
+`,`ev`,{"VAR?":`trunk`},`/ev`,[{"->":`.^.b`,c:!0},{b:[`
+`,`^Lili felmutatja a csomagcímkét: „Pacsirtadomb. Anya, mi ide tartottunk?”`,`
+`,`^Mira megszorítja a kezét: „Úgy látszik, igen. Akkor jó helyen vagyunk.”`,`
+`,{"->":`gate.29`},null]}],`nop`,`
+`,`ev`,{"VAR?":`dog`},`str`,`^ours`,`/str`,`==`,`/ev`,[{"->":`.^.b`,c:!0},{b:[`
+`,`^Foltos előreszalad, és leül a kapu mellé, mintha mindig is itt lakott volna.`,`
+`,{"->":`gate.40`},null]}],[{"->":`.^.b`},{b:[`
+`,`^Mögöttük két szem világít a bokrok közt. Az egyik egy sötét foltban ül.`,`
+`,{"->":`gate.40`},null]}],`nop`,`
+`,`^Mira meglöki a kaput. Az felnyikordul, és kitárul.`,`
 `,`end`,{"#f":1}],change:[{"temp=":`top`},{"temp=":`amount`},{"temp=":`value`},`ev`,0,{"VAR?":`top`},{"VAR?":`value`},{"VAR?":`amount`},`+`,`MIN`,`MAX`,`/ev`,{"temp=":`value`,re:!0},`
 `,{"#f":1}],food_cost:[`ev`,{"VAR?":`food`},0,`==`,`/ev`,[{"->":`.^.b`,c:!0},{b:[`
 `,`ev`,{"^var":`hope`,ci:-1},-1,10,{"f()":`change`},`pop`,`/ev`,`
@@ -173,4 +301,4 @@ var e={inkVersion:21,root:[[{"->":`intro`},[`done`,{"#f":5,"#n":`g-0`}],null],`d
 `,`ev`,{"^var":`food`,ci:-1},-1,10,{"f()":`change`},`pop`,`/ev`,`
 `,{"->":`.^.^.^.7`},null]}],`nop`,`
 `,{"#f":1}],"global decl":[`ev`,3,{"VAR=":`warmth`},1,{"VAR=":`food`},2,{"VAR=":`hope`},5,{"VAR=":`trust`},0,{"VAR=":`memory`},`str`,`^`,`/str`,{"VAR=":`camp`},!1,{"VAR=":`trunk`},0,{"VAR=":`cabin_days`},`str`,`^none`,`/str`,{"VAR=":`dog`},0,{"VAR=":`dog_care`},`str`,`^`,`/str`,{"VAR=":`mg_fire`},`str`,`^`,`/str`,{"VAR=":`mg_patch`},`/ev`,`end`,null],"#f":1}],listDefs:{}};export{e as default};
-//# sourceMappingURL=story.hu-b-ursxD3.js.map
+//# sourceMappingURL=story.hu-4VRqq6RH.js.map
