@@ -224,3 +224,18 @@ export function silhouetteDifference(a: Mask, b: Mask): number {
   }
   return union === 0 ? 0 : 1 - inter / union;
 }
+
+/** SVG text as a base64 data URI. */
+export function svgDataUri(svg: string): string {
+  return "data:image/svg+xml;base64," + Buffer.from(svg, "utf8").toString("base64");
+}
+
+/** Inverse of svgDataUri; also accepts percent-encoded (non-base64) SVG data URIs. */
+export function svgFromDataUri(uri: string): string {
+  const comma = uri.indexOf(",");
+  if (!uri.startsWith("data:") || comma < 0) throw new Error("not a data URI");
+  const body = uri.slice(comma + 1);
+  return /;base64$/i.test(uri.slice(0, comma))
+    ? Buffer.from(body, "base64").toString("utf8")
+    : decodeURIComponent(body);
+}

@@ -34,13 +34,15 @@ const bodyMasks = new Map<string, Mask>();
 try {
   await browser.load("<!doctype html><body></body>", 800, 800, 1);
   for (const f of files) {
-    const uri = svgDataUri(readFileSync(f, "utf8"));
+    const svg = readFileSync(f, "utf8");
+    const uri = svgDataUri(svg);
     for (const only of [null, ...(basename(f, ".svg") === "dog" ? ["body"] : [])]) {
       const r = await browser.evaluate<{ w: number; h: number; bits: string }>(`(async () => {
         let src = ${JSON.stringify(uri)};
+        const svgText = ${JSON.stringify(svg)};
         const only = ${JSON.stringify(only)};
         if (only) {
-          const doc = new DOMParser().parseFromString(decodeURIComponent(src.split(",")[1]), "image/svg+xml");
+          const doc = new DOMParser().parseFromString(svgText, "image/svg+xml");
           const keep = doc.getElementById(only);
           for (const el of [...doc.querySelectorAll("path,rect,circle,ellipse,polygon,polyline,line,g")]) {
             if (el.closest("defs") || !keep) continue;

@@ -11,6 +11,8 @@ import {
   maskHeight,
   rgbToHsl,
   silhouetteDifference,
+  svgDataUri,
+  svgFromDataUri,
   type Mask,
 } from "../tools/art/lib";
 
@@ -142,5 +144,17 @@ describe("Patch back height", () => {
     const body = rect(20, 100, 5, 40, 15, 70);
     expect(heightFromFeetToTop(full, body)).toBe(50);
     expect(maskHeight(full)).toBe(80);
+  });
+});
+
+describe("svg data URI", () => {
+  it("round-trips what svgDataUri produces, including non-ASCII text", () => {
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg"><g id="body"/><!-- Pöttyös é --></svg>';
+    expect(svgFromDataUri(svgDataUri(svg))).toBe(svg);
+  });
+  it("decodes percent-encoded URIs too", () => {
+    expect(
+      svgFromDataUri("data:image/svg+xml;charset=utf-8," + encodeURIComponent("<svg a='1'/>")),
+    ).toBe("<svg a='1'/>");
   });
 });
