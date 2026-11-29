@@ -8,6 +8,9 @@ import {
   heightFromFeetToTop,
   heightRatioPercent,
   isolateGroup,
+  multiplyTint,
+  darkShare,
+  PREVIEW_TINTS,
   hexToRgb,
   maskHeight,
   rgbToHsl,
@@ -219,5 +222,57 @@ describe("isolateGroup", () => {
       expect((out.match(/<svg\b/g) ?? []).length).toBe(1);
       expect((out.match(/<\/svg>/g) ?? []).length).toBe(1);
     }
+  });
+});
+
+describe("tint preview helpers (#65 AC 7)", () => {
+  const px = (...v: number[]): Uint8ClampedArray => new Uint8ClampedArray(v);
+  it("multiplyTint: white times the tint gives the tint", () => {
+    expect([...multiplyTint(px(255, 255, 255, 255), "#A8B8D8")]).toEqual([0xa8, 0xb8, 0xd8, 255]);
+  });
+  it("multiplyTint: #FFFFFF leaves the image unchanged", () => {
+    const img = px(10, 200, 77, 255, 0, 0, 0, 255);
+    expect([...multiplyTint(img, "#FFFFFF")]).toEqual([...img]);
+  });
+  it("multiplyTint: alpha is kept and the input is not changed", () => {
+    const img = px(100, 100, 100, 40);
+    const out = multiplyTint(img, "#808080");
+    expect(out[3]).toBe(40);
+    expect(Math.abs((out[0] as number) - 50)).toBeLessThanOrEqual(1);
+    expect([...img]).toEqual([100, 100, 100, 40]);
+  });
+  it("darkShare: all black is 1, all white is 0", () => {
+    expect(darkShare(px(0, 0, 0, 255, 0, 0, 0, 255))).toBe(1);
+    expect(darkShare(px(255, 255, 255, 255, 255, 255, 255, 255))).toBe(0);
+  });
+  it("darkShare: half dark is 0.5", () => {
+    expect(darkShare(px(0, 0, 0, 255, 255, 255, 255, 255))).toBe(0.5);
+  });
+  it("darkShare: a pixel exactly at the line does not count (strictly below)", () => {
+    expect(darkShare(px(255, 255, 255, 255), 1)).toBe(0);
+    expect(darkShare(px(0, 0, 0, 255), 0)).toBe(0);
+  });
+  it("PREVIEW_TINTS holds the AC 7 fixture", () => {
+    expect(PREVIEW_TINTS).toEqual({ low: "#A8B8D8", bright: "#FFE8C0" });
+  });
+  it("CONTRACTS.cart requires the eight cart groups", () => {
+    expect(CONTRACTS["cart"]?.required).toEqual(
+      expect.arrayContaining([
+        "cart_body",
+        "wheels",
+        "shafts",
+        "tarp",
+        "rope",
+        "lantern",
+        "trunk",
+        "tag",
+      ]),
+    );
+  });
+  it("preview.ts has a --tint option and the README documents it", async () => {
+    const { readFileSync } = await import("node:fs");
+    const base = new URL("../tools/art/", import.meta.url);
+    expect(readFileSync(new URL("preview.ts", base), "utf8")).toContain("--tint");
+    expect(readFileSync(new URL("README.md", base), "utf8")).toContain("--tint");
   });
 });
