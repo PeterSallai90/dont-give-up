@@ -2,11 +2,12 @@ import "./ui/theme.css";
 import "./ui/ui.css";
 import { GameShell } from "./game/boot";
 import { SettingsMenu } from "./game/settings-menu";
+import { StoryViewModel, type StoryViewState } from "./game/story-view";
 import { loadStory, STORY_BUILD_IDS } from "./game/story-source";
-import { t } from "./i18n";
 import { applyLanguage, resolveLanguage } from "./i18n/document";
 import { createLocalStorage } from "./platform/local-storage";
 import { saveKey } from "./platform/save-key";
+import { mountStoryScreen } from "./ui/story-screen";
 import { mountSettings } from "./ui/settings-panel";
 import { mountStartScreen } from "./ui/start-screen";
 
@@ -19,38 +20,20 @@ let language = resolveLanguage(
 );
 applyLanguage(language, document);
 
-// Pixi loads after the first screen (ADR 0003). Until the story view (#47) the game screen is a
-// placeholder that shows a game is running.
+// Pixi loads after the first screen (ADR 0003). The story text is DOM (ADR 0004); until the scene
+// art (#18) Pixi draws only the background.
 interface Placeholder {
   show(visible: boolean): void;
 }
 let pixi: Promise<Placeholder> | undefined;
 function loadPixi(): Promise<Placeholder> {
-  pixi ??= import("pixi.js").then(async ({ Application, Text }) => {
+  pixi ??= import("pixi.js").then(async ({ Application }) => {
     const app = new Application();
     await app.init({ resizeTo: window, background: "#1b1430", antialias: true });
     document.body.insertBefore(app.canvas, root);
-    const title = new Text({
-      text: t("app.title"),
-      style: { fill: "#ffd166", fontFamily: "Georgia, serif", fontSize: 56, fontWeight: "bold" },
-    });
-    const subtitle = new Text({
-      text: t("app.subtitle"),
-      style: { fill: "#f4e9d8", fontFamily: "Georgia, serif", fontSize: 22 },
-    });
-    title.anchor.set(0.5);
-    subtitle.anchor.set(0.5);
-    app.stage.addChild(title, subtitle);
-    const layout = (): void => {
-      title.position.set(app.screen.width / 2, app.screen.height / 2 - 30);
-      subtitle.position.set(app.screen.width / 2, app.screen.height / 2 + 30);
-    };
-    layout();
-    app.renderer.on("resize", layout);
     return {
       show(visible: boolean) {
-        title.visible = visible;
-        subtitle.visible = visible;
+        app.stage.visible = visible;
       },
     };
   });
@@ -58,6 +41,13 @@ function loadPixi(): Promise<Placeholder> {
 }
 
 let startScreen: { destroy(): void } | undefined;
+let storyScreen: { update(state: StoryViewState): void; destroy(): void } | undefined;
+
+// onTrigger is not passed: the default silentFair plays every trigger as "fair" (D26). #61 passes
+// its own handler here.
+const storyView: StoryViewModel = new StoryViewModel({
+  onChange: (state) => storyScreen?.update(state),
+});
 
 const shell: GameShell = new GameShell({
   storage: createLocalStorage(),
@@ -75,13 +65,19 @@ const shell: GameShell = new GameShell({
     void loadPixi().then((p) => p.show(false));
     settings.update();
   },
-  onGameReady: () => {
+  onGameReady: (flow, step) => {
     startScreen?.destroy();
     startScreen = undefined;
+    storyScreen?.destroy();
+    storyScreen = mountStoryScreen(root, storyView);
+    storyView.attach(flow, step);
     void loadPixi().then((p) => p.show(true));
     settings.update();
   },
   onGameDropped: () => {
+    storyView.detach();
+    storyScreen?.destroy();
+    storyScreen = undefined;
     void loadPixi().then((p) => p.show(false));
   },
 });

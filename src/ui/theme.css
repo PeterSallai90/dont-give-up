@@ -1,6 +1,7 @@
 /*
- * Theme for the DOM UI layer (ADR 0003): palette, type, and the look of the start screen, mode
- * cards, buttons, settings button, settings panel and confirmation. Owner: technical-artist.
+ * Theme for the DOM UI layer (ADR 0003, ADR 0004): palette, type, and the look of the start screen,
+ * mode cards, buttons, settings button, settings panel, confirmation and story view.
+ * Owner: technical-artist.
  * Colours only from docs/art-style.md (the --pal-* variables); everything else uses the --ui-*
  * tokens. Functional rules (#ui-root over the canvas, pointer-events, dialog scroll, touch-action)
  * live in src/ui/ui.css (developer).
@@ -17,8 +18,14 @@
  *                  .settings-dialog__note (p); button.ui-button (New game)
  *   confirm        same dialog: .settings-dialog__title, .settings-dialog__body (p),
  *                  .button-pair > button.ui-button (x2, same class, no modifier)
- * Equal-weight rule (AC 11, BA Q14): the two mode cards, the two mode options and the two confirm
- * buttons never get a modifier class, colour, badge or order-based style that ranks one of them.
+ *   story view     section.story-screen[data-scene] > .story-screen__box >
+ *                  p.story-screen__line[aria-live][tabindex=-1] (one line, or the end text),
+ *                  button.ui-button.story-screen__continue,
+ *                  .story-screen__choices[role=group] > button.ui-button.story-choice (same class,
+ *                  no modifier)
+ * Equal-weight rule (AC 11, BA Q14; #47 AC 3): the two mode cards, the two mode options, the two
+ * confirm buttons and the story choice options never get a modifier class, colour, badge or
+ * order-based style that ranks one of them.
  */
 
 :root {
@@ -374,6 +381,52 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
   gap: 12px;
+}
+
+/* ---------- Story view (#47): one line in a box, Continue, choices under the line ---------- */
+
+/* Same frame as the settings panel: surface, accent outline, orange lip. Layout, scroll and safe
+   areas are in ui.css. */
+.story-screen__box {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-gap);
+  width: 100%;
+  max-width: 720px;
+  margin-inline: auto;
+  padding: 18px 16px;
+  border: 4px solid var(--ui-accent);
+  border-radius: var(--ui-radius);
+  background: var(--ui-surface);
+  box-shadow: 0 6px 0 var(--ui-lip);
+  color: var(--ui-text);
+}
+
+.story-screen__line {
+  font-size: var(--ui-text-body);
+  line-height: 1.5;
+  color: var(--ui-text);
+}
+
+.story-screen__continue {
+  align-self: flex-end;
+}
+
+.story-screen__choices {
+  gap: 12px;
+}
+
+/* Options are read like text: start-aligned, all the same (equal-weight rule above). */
+.story-choice {
+  width: 100%;
+  text-align: start;
+}
+
+/* Busy moments are short; a dimmed flash on every tap would read as flicker (AC: nothing flashes).
+   The controls stay disabled for input but keep their look. */
+.story-screen__box .ui-button:disabled {
+  opacity: 1;
 }
 
 /* ---------- Reduced motion: no bounce, no spin ---------- */

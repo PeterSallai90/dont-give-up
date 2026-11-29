@@ -1,0 +1,304 @@
+import type { Band } from "../story/bands";
+import type { StoryStep } from "../story/runner";
+import type { SaveFlow } from "./save-flow";
+
+/** What the view-model needs from SaveFlow; tests pass a fake. */
+export type StoryFlow = Pick<SaveFlow, "next" | "choose" | "accept" | "scene">;
+
+export type StoryScreen =
+  | { kind: "blank" }
+  | { kind: "line"; text: string }
+  | { kind: "choice"; text?: string; options: readonly { index: number; text: string }[] }
+  | { kind: "trigger"; id: string; text?: string }
+  | { kind: "end" };
+
+export interface StoryViewState {
+  readonly screen: StoryScreen;
+  /** A next, choose or accept is pending: every story control is disabled. */
+  readonly busy: boolean;
+  readonly scene: string | undefined;
+  readonly focus: "continue" | "first-option" | "lines";
+  /** +1 per new screen; the view moves focus only when it changes. */
+  readonly seq: number;
+}
+
+export interface TriggerContext {
+  readonly id: string;
+  readonly step: StoryStep;
+  /** True when the step came from a reload (onGameReady), not from play. */
+  readonly resumed: boolean;
+  /** Aborted on detach or on a new attach. */
+  readonly signal: AbortSignal;
+  /** Calls flow.accept(band) once; later calls and calls after abort are ignored. */
+  accept(band: Band): void;
+}
+export type TriggerHandler = (ctx: TriggerContext) => void;
+/** The default seam handler (D26): no minigame is shown, the band is "fair". */
+export const silentFair: TriggerHandler = (ctx) => ctx.accept("fair");
+
+/** Input closer than this to the start of a screen is ignored (double tap). Never a timer. */
+export const CONTINUE_GUARD_MS = 250;
+
+export interface StoryViewDeps {
+  onChange(state: StoryViewState): void;
+  onTrigger?: TriggerHandler;
+  now?: () => number;
+  logError?: (e: unknown) => void;
+}
+
+interface Current {
+  step: StoryStep;
+  texts: string[];
+  i: number;
+  resumed: boolean;
+}
+
+/** The story view logic: lines, choices, trigger seam, end. No DOM, no Pixi, no timers. */
+export class StoryViewModel {
+  private readonly deps: StoryViewDeps;
+  private flow: StoryFlow | undefined;
+  private epoch = 0;
+  private controller = new AbortController();
+  private cur: Current | undefined;
+  private pickTaken = false;
+  private shownAt = 0;
+  private fallback: StoryScreen = { kind: "blank" };
+  private s: StoryViewState = {
+    screen: { kind: "blank" },
+    busy: false,
+    scene: undefined,
+    focus: "lines",
+    seq: 0,
+  };
+
+  constructor(deps: StoryViewDeps) {
+    this.deps = deps;
+  }
+
+  get state(): StoryViewState {
+    return this.s;
+  }
+
+  attach(flow: StoryFlow, step?: StoryStep): void {
+    this.reset();
+    this.flow = flow;
+    if (!step) {
+      this.callNext({ kind: "blank" });
+    } else if (step.choices.length > 0) {
+      this.s = { ...this.s, scene: flow.scene };
+      this.showStep(step, false);
+    } else if (step.minigame !== undefined) {
+      this.s = { ...this.s, scene: flow.scene };
+      this.showStep({ ...step, lines: [] }, true);
+    } else if (step.lines.length === 0 && !step.ended) {
+      this.callNext({ kind: "blank" });
+    } else {
+      this.s = { ...this.s, scene: flow.scene };
+      this.showStep(step, false);
+    }
+  }
+
+  detach(): void {
+    this.reset();
+  }
+
+  continue(): void {
+    const cur = this.cur;
+    if (!cur || this.s.busy || this.s.screen.kind !== "line" || this.inGuard()) return;
+    if (cur.i < cur.texts.length - 1) {
+      cur.i++;
+      this.present();
+      return;
+    }
+    this.finish(this.s.screen);
+  }
+
+  pick(index: number): void {
+    const flow = this.flow;
+    if (!flow || this.s.busy || this.s.screen.kind !== "choice" || this.inGuard()) return;
+    const choice = this.s.screen;
+    const ep = this.epoch;
+    this.s = { ...this.s, busy: true, focus: "lines", seq: this.s.seq + 1 };
+    this.emit();
+    const restore = (): void => this.restore(choice);
+    if (this.pickTaken) {
+      this.callNext(choice);
+      return;
+    }
+    let done: Promise<void>;
+    try {
+      done = Promise.resolve(flow.choose(index));
+    } catch (e) {
+      this.fail(e, restore);
+      return;
+    }
+    done.then(
+      () => {
+        if (ep !== this.epoch) return;
+        this.pickTaken = true;
+        this.callNext(choice);
+      },
+      (e: unknown) => {
+        if (ep === this.epoch) this.fail(e, restore);
+      },
+    );
+  }
+
+  private inGuard(): boolean {
+    return (this.deps.now ?? Date.now)() - this.shownAt < CONTINUE_GUARD_MS;
+  }
+
+  private reset(): void {
+    this.epoch++;
+    this.controller.abort();
+    this.controller = new AbortController();
+    this.flow = undefined;
+    this.cur = undefined;
+    this.pickTaken = false;
+    this.fallback = { kind: "blank" };
+    this.s = {
+      screen: { kind: "blank" },
+      busy: false,
+      scene: undefined,
+      focus: "lines",
+      seq: this.s.seq + 1,
+    };
+    this.emit();
+  }
+
+  private emit(): void {
+    this.deps.onChange(this.s);
+  }
+
+  private fail(e: unknown, restore: () => void): void {
+    (this.deps.logError ?? ((x: unknown) => console.error(x)))(e);
+    restore();
+  }
+
+  /** Brings back the screen before a failed call, enabled. */
+  private restore(screen: StoryScreen): void {
+    this.setScreen(screen, false);
+  }
+
+  private focusFor(screen: StoryScreen): StoryViewState["focus"] {
+    if (screen.kind === "line") return "continue";
+    if (screen.kind === "choice") return "first-option";
+    return "lines";
+  }
+
+  private setScreen(screen: StoryScreen, busy: boolean): void {
+    this.shownAt = (this.deps.now ?? Date.now)();
+    this.s = {
+      screen,
+      busy,
+      scene: this.flow?.scene,
+      focus: this.focusFor(screen),
+      seq: this.s.seq + 1,
+    };
+    this.emit();
+  }
+
+  private callNext(before: StoryScreen): void {
+    const flow = this.flow;
+    if (!flow) return;
+    this.run(() => flow.next(), before);
+  }
+
+  private run(make: () => Promise<StoryStep>, before: StoryScreen): void {
+    const ep = this.epoch;
+    this.s = { ...this.s, busy: true };
+    this.emit();
+    let p: Promise<StoryStep>;
+    try {
+      p = make();
+    } catch (e) {
+      this.fail(e, () => this.restore(before));
+      return;
+    }
+    p.then(
+      (step) => {
+        if (ep !== this.epoch) return;
+        const dead =
+          step.lines.every((l) => l.text === "") &&
+          step.choices.length === 0 &&
+          !step.ended &&
+          step.minigame === undefined;
+        if (dead) {
+          this.fail(new Error("the story returned an empty step"), () => this.restore(before));
+          return;
+        }
+        this.showStep(step, false);
+      },
+      (e: unknown) => {
+        if (ep === this.epoch) this.fail(e, () => this.restore(before));
+      },
+    );
+  }
+
+  private showStep(step: StoryStep, resumed: boolean): void {
+    this.pickTaken = false;
+    const texts = step.lines.map((l) => l.text).filter((x) => x !== "");
+    this.cur = { step, texts, i: 0, resumed };
+    this.present();
+  }
+
+  private present(): void {
+    const cur = this.cur;
+    if (!cur) return;
+    const { step, texts, i } = cur;
+    const last = i >= texts.length - 1;
+    const text = texts[i];
+    if (text !== undefined && !(last && step.choices.length > 0)) {
+      this.setScreen({ kind: "line", text }, false);
+      return;
+    }
+    if (step.choices.length > 0) {
+      const options = step.choices.map((c) => ({ index: c.index, text: c.text }));
+      this.setScreen(
+        text === undefined ? { kind: "choice", options } : { kind: "choice", text, options },
+        false,
+      );
+      return;
+    }
+    this.finish({ kind: "blank" });
+  }
+
+  /** After the last line (or with no lines): the end, the trigger seam, or the next step. */
+  private finish(from: StoryScreen): void {
+    const cur = this.cur;
+    if (!cur) return;
+    const { step } = cur;
+    if (step.ended) {
+      this.setScreen({ kind: "end" }, false);
+    } else if (step.minigame !== undefined) {
+      this.runTrigger(step, step.minigame, cur.resumed, from);
+    } else {
+      this.callNext(from);
+    }
+  }
+
+  private runTrigger(step: StoryStep, id: string, resumed: boolean, from: StoryScreen): void {
+    const ep = this.epoch;
+    const flow = this.flow;
+    if (!flow) return;
+    this.fallback = from;
+    this.setScreen(
+      from.kind === "line" ? { kind: "trigger", id, text: from.text } : { kind: "trigger", id },
+      false,
+    );
+    let accepted = false;
+    const signal = this.controller.signal;
+    const ctx: TriggerContext = {
+      id,
+      step,
+      resumed,
+      signal,
+      accept: (band) => {
+        if (accepted || ep !== this.epoch) return;
+        accepted = true;
+        this.run(() => flow.accept(band), this.fallback);
+      },
+    };
+    (this.deps.onTrigger ?? silentFair)(ctx);
+  }
+}

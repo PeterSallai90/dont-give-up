@@ -1,0 +1,93 @@
+import type { StoryViewModel, StoryViewState } from "../game/story-view";
+import { t } from "../i18n";
+import { el } from "./dom";
+
+/**
+ * The story view (ADR 0004): one line in a text box, a Continue button, the options under the last
+ * line. Renders StoryViewState and forwards input only. Text is set with textContent, never as
+ * HTML. Keys act through the native buttons; there is no global key handler.
+ */
+export function mountStoryScreen(
+  root: HTMLElement,
+  vm: Pick<StoryViewModel, "continue" | "pick">,
+): { update(state: StoryViewState): void; destroy(): void } {
+  const screen = el("section", "story-screen");
+  const box = el("div", "story-screen__box");
+  box.tabIndex = -1;
+  const line = el("p", "story-screen__line");
+  line.setAttribute("aria-live", "polite");
+  line.tabIndex = -1;
+  const cont = el("button", "ui-button story-screen__continue", t("story.continue"));
+  cont.type = "button";
+  const choices = el("div", "story-screen__choices");
+  choices.setAttribute("role", "group");
+  choices.setAttribute("aria-label", t("story.choices.label"));
+  box.append(line, cont, choices);
+  screen.append(box);
+  root.prepend(screen);
+
+  cont.addEventListener("click", () => vm.continue());
+  // A held Enter must never press a button, also not one that appears under the focus later.
+  box.addEventListener("keydown", (e) => {
+    if (e.repeat) e.preventDefault();
+  });
+
+  let options: unknown;
+  let buttons: HTMLButtonElement[] = [];
+  let seq = -1;
+
+  function update(state: StoryViewState): void {
+    const s = state.screen;
+    if (state.scene === undefined) screen.removeAttribute("data-scene");
+    else screen.dataset["scene"] = state.scene;
+    // Stays in the DOM (the live region must exist before the first line); blank only hides it.
+    box.toggleAttribute("data-blank", s.kind === "blank");
+
+    const text = s.kind === "end" ? t("story.end") : s.kind === "blank" ? "" : (s.text ?? "");
+    if (line.textContent !== text) line.textContent = text;
+    line.hidden = text === "";
+    cont.hidden = s.kind !== "line";
+    choices.hidden = s.kind !== "choice";
+
+    if (s.kind === "choice") {
+      if (options !== s.options) {
+        options = s.options;
+        choices.replaceChildren();
+        buttons = s.options.map((o) => {
+          const b = el("button", "ui-button story-choice", o.text);
+          b.type = "button";
+          b.addEventListener("click", () => vm.pick(o.index));
+          choices.append(b);
+          return b;
+        });
+      }
+    } else if (options !== undefined) {
+      options = undefined;
+      buttons = [];
+      choices.replaceChildren();
+    }
+
+    // Enable first: a button that is still disabled from a busy state cannot take focus.
+    cont.disabled = state.busy;
+    for (const b of buttons) b.disabled = state.busy;
+    if (state.seq !== seq) {
+      seq = state.seq;
+      if (s.kind !== "blank") {
+        const target =
+          state.focus === "continue"
+            ? cont
+            : state.focus === "first-option"
+              ? (buttons[0] ?? box)
+              : line.hidden
+                ? box
+                : line;
+        target.focus({ preventScroll: true });
+      }
+    }
+  }
+
+  return {
+    update,
+    destroy: () => screen.remove(),
+  };
+}

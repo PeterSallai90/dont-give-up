@@ -8,6 +8,7 @@ const NEW_LOGIC = [
   "src/game/boot.ts",
   "src/game/settings-menu.ts",
   "src/i18n/document.ts",
+  "src/game/story-view.ts",
 ];
 
 function stripComments(src: string): string {
@@ -41,6 +42,33 @@ describe("AC 20: logic stays out of the rendering layer", () => {
       const code = stripComments(readFileSync(f, "utf8"));
       expect(code, f).not.toMatch(/\b(?:document|window|localStorage)\s*[.[]/u);
       expect(code, f).not.toMatch(/\btypeof\s+(?:document|window)\b/u);
+    }
+  });
+});
+
+describe("#47 AC 2 and AC 16: the story screen is plain text, key-safe and timer-free", () => {
+  const view = "src/ui/story-screen.ts";
+  const logic = "src/game/story-view.ts";
+
+  it("src/ui/story-screen.ts exists", () => {
+    expect(existsSync(view)).toBe(true);
+  });
+
+  it("sets no HTML: no innerHTML, outerHTML or insertAdjacentHTML", () => {
+    const code = stripComments(readFileSync(view, "utf8"));
+    expect(code).not.toMatch(/\b(?:innerHTML|outerHTML|insertAdjacentHTML)\b/u);
+  });
+
+  it("has no global key handler on window or document", () => {
+    const code = stripComments(readFileSync(view, "utf8"));
+    expect(code).not.toMatch(/\b(?:window|document)\s*\.\s*addEventListener\s*\(\s*["'`]key/u);
+    expect(code).not.toMatch(/\bon(?:keydown|keyup|keypress)\s*=/u);
+  });
+
+  it("uses no setTimeout or setInterval in the view or the view-model (nothing on a timer)", () => {
+    for (const f of [view, logic]) {
+      const code = stripComments(readFileSync(f, "utf8"));
+      expect(code, f).not.toMatch(/\b(?:setTimeout|setInterval|requestAnimationFrame)\b/u);
     }
   });
 });
