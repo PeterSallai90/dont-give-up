@@ -3053,10 +3053,103 @@ function manorHouse(): string {
   ]);
 }
 
+/** The ring collar of the gate: one small ring between each pair of bars, none at the gap. */
+function collarRings(xs: number[]): string {
+  const d: (string | number)[] = [];
+  const r = 11;
+  for (let i = 0; i + 1 < xs.length; i++) {
+    const a = xs[i] as number;
+    const b = xs[i + 1] as number;
+    if (b - a < 28) continue;
+    const cx = (a + b) / 2;
+    d.push("M", cx - r, 559, "A", r, r, 0, 1, 0, cx + r, 559, "A", r, r, 0, 1, 0, cx - r, 559, "Z");
+  }
+  return D(...d);
+}
+
+/** Links along a cubic curve: face-on links as small rings, edge-on links as short strokes. */
+function chainLinks(c: [Pt, Pt, Pt, Pt], step: number, d0: number): { face: string; edge: string } {
+  const at = (t: number): Pt => {
+    const u = 1 - t;
+    const k = [u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t] as const;
+    return [
+      c.reduce((s, p, i) => s + (k[i] as number) * p[0], 0),
+      c.reduce((s, p, i) => s + (k[i] as number) * p[1], 0),
+    ];
+  };
+  const pts: Pt[] = [];
+  for (let i = 0; i <= 400; i++) pts.push(at(i / 400));
+  const face: (string | number)[] = [];
+  const edge: (string | number)[] = [];
+  let run = 0;
+  let next = d0;
+  let n = 0;
+  for (let i = 1; i < pts.length; i++) {
+    const [x0, y0] = pts[i - 1] as Pt;
+    const [x1, y1] = pts[i] as Pt;
+    run += Math.hypot(x1 - x0, y1 - y0);
+    if (run < next) continue;
+    next += step;
+    const a = Math.atan2(y1 - y0, x1 - x0);
+    const dx = Math.cos(a) * 7;
+    const dy = Math.sin(a) * 7;
+    if (n++ % 2 === 0) {
+      const deg = (a * 180) / Math.PI;
+      face.push("M", x1 - dx, y1 - dy, "A", 7, 4.5, deg, 1, 0, x1 + dx, y1 + dy);
+      face.push("A", 7, 4.5, deg, 1, 0, x1 - dx, y1 - dy, "Z");
+    } else edge.push("M", x1 - dx, y1 - dy, "L", x1 + dx, y1 + dy);
+  }
+  return { face: D(...face), edge: D(...edge) };
+}
+
+/** The slack chain on the left leaf: round the stile, a loop to the bar at 716, then down. */
+function chain(): string[] {
+  const loop = chainLinks(
+    [
+      [794, 612],
+      [776, 690],
+      [728, 676],
+      [716, 628],
+    ],
+    10,
+    8,
+  );
+  const drop = chainLinks(
+    [
+      [716, 628],
+      [714, 646],
+      [712, 662],
+      [712, 676],
+    ],
+    10,
+    10,
+  );
+  return [
+    // two turns round the closing stile
+    path("M780 604 C786 598 800 600 802 608 M780 616 C786 610 800 612 802 620", {
+      fill: "none",
+      stroke: B.deep,
+      "stroke-width": 5,
+      "stroke-linecap": "round",
+    }),
+    path(loop.face + " " + drop.face, { fill: "none", stroke: B.deep, "stroke-width": 3.5 }),
+    path(loop.edge + " " + drop.edge, {
+      fill: "none",
+      stroke: B.deep,
+      "stroke-width": 5,
+      "stroke-linecap": "round",
+    }),
+  ];
+}
+
 function gate(): string {
   const bars: (string | number)[] = [];
   const tips: (string | number)[] = [];
-  for (let x = 604; x <= 996; x += 28) {
+  // the leaves meet at two closing stiles (x 790 and 810) instead of one bar at 800: the thin gap
+  // between them shows that nothing holds the leaves together
+  const xs: number[] = [];
+  for (let x = 604; x <= 996; x += 28) xs.push(...(x === 800 ? [790, 810] : [x]));
+  for (const x of xs) {
     const top = 478 + Math.pow((x - 800) / 200, 2) * 22 * -1 + 22;
     bars.push("M", x, 800, "L", x, top);
     tips.push("M", x - 8, top + 6, "L", x, top - 14, "L", x + 8, top + 6, "Z");
@@ -3172,32 +3265,48 @@ function gate(): string {
       "stroke-width": 3,
       "stroke-linejoin": "round",
     }),
-    path("M590 540 L1010 540 M590 760 L1010 760", {
+    // the rails stop at the gap, one pair per leaf
+    path("M590 540 L788 540 M812 540 L1010 540 M590 760 L788 760 M812 760 L1010 760", {
       fill: "none",
       stroke: B.deep,
       "stroke-width": 14,
       "stroke-linecap": "round",
     }),
-    path("M594 532 L1006 532 M594 752 L1006 752", {
+    path("M594 532 L784 532 M816 532 L1006 532 M594 752 L784 752 M816 752 L1006 752", {
       fill: "none",
       stroke: B.ash,
       "stroke-width": 6,
       "stroke-linecap": "round",
     }),
-    path(
-      "M640 650 C640 610 700 610 700 650 C700 690 640 690 640 650 Z M900 650 C900 610 960 610 960 650 C960 690 900 690 900 650 Z",
-      { fill: "none", stroke: B.deep, "stroke-width": 8 },
-    ),
-    // chain and padlock where the leaves meet: the gate is shut
-    path("M786 620 C770 640 770 660 786 680 M814 620 C830 640 830 660 814 680", {
+    // a band of small rings under the top rail, across both leaves (no pair of big rings: with the
+    // padlock between them they would read as a face)
+    path("M590 578 L788 578 M812 578 L1010 578", {
       fill: "none",
       stroke: B.deep,
-      "stroke-width": 8,
+      "stroke-width": 7,
       "stroke-linecap": "round",
     }),
-    // the old padlock, rusted (the one accent of the place; on the gate, never at the house)
-    path("M786 652 C786 636 814 636 814 652", { fill: "none", stroke: B.storm, "stroke-width": 6 }),
-    rect(782, 650, 36, 32, { fill: B.rust, stroke: B.rustS, "stroke-width": 4, rx: 5 }),
+    path(collarRings(xs), { fill: "none", stroke: B.deep, "stroke-width": 5 }),
+    // the latch: the drop bar hangs loose from the right stile, out of its keeper
+    path("M816 640 L826 680 M774 652 L784 652", {
+      fill: "none",
+      stroke: B.deep,
+      "stroke-width": 6,
+      "stroke-linecap": "round",
+      "stroke-linejoin": "round",
+    }),
+    // a slack chain from the left leaf only: wrapped round the stile, a loose loop over to the bar
+    // at 716, then hanging down; the padlock hangs open from its last link
+    ...chain(),
+    // the old padlock, rusted and open (the one accent of the place; on the gate, never at the
+    // house): the long leg of the shackle stays in the body, the short leg is out with a gap
+    path("M724 712 L724 690 C724 672 700 672 700 690 L700 696", {
+      fill: "none",
+      stroke: B.storm,
+      "stroke-width": 6,
+      "stroke-linecap": "round",
+    }),
+    rect(694, 710, 36, 32, { fill: B.rust, stroke: B.rustS, "stroke-width": 4, rx: 5 }),
     // the iron arch the name hangs in
     path(arch(SIGN.stroke / 2 + 14), {
       fill: "none",
@@ -3313,7 +3422,7 @@ function manorGate(lang: "en" | "hu"): string {
   }));
   const right = woodsTrees(82, [1160, 1680], 830, 360, 520, 4, 2);
   return svgDoc(
-    "manor_gate: dusk on the hill: the path climbs out of the trees to a closed iron gate with iron\nletters arched over it (the group sign; manor_gate.svg and manor_gate.hu.svg are identical except\nthat group), and the big dark house beyond with no lit window. Bushes by the path, no eyes in them.\nBleak base (#65, ADR 0006): blue dusk, fog at the foot of the house, dead trees, long shadows;\nthe rusted padlock is the one accent. The letters are paths, no font. Don't Give Up, issue #65. " +
+    "manor_gate: dusk on the hill: the path climbs out of the trees to a closed iron gate with iron\nletters arched over it (the group sign; manor_gate.svg and manor_gate.hu.svg are identical except\nthat group), and the big dark house beyond with no lit window. Bushes by the path, no eyes in them.\nBleak base (#65, ADR 0006): blue dusk, fog at the foot of the house, dead trees, long shadows;\nthe rusted padlock, hanging open on a slack chain, is the one accent; the leaves are shut but\nnot held (a thin gap at the latch). The letters are paths, no font. Don't Give Up, issue #65. " +
       BOARD,
     [...bleakDefs("dusk", 700), ...fog.defs],
     [
