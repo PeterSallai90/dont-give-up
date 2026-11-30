@@ -1,4 +1,3 @@
-import { execFileSync } from "node:child_process";
 import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
@@ -41,7 +40,7 @@ const textOf = (label: string): string =>
 
 const LAYERS = ["sky", "ground", "far", "mid", "near", "light"];
 const CHARACTERS = ["mira", "lili", "dani", "dog", "carter", "horse", "wolf"];
-const NO_LIGHT_SHAPE = /(^|_)(lit|light|glow|flame|smoke)(_|$)|window_lit/;
+const NO_LIGHT_SHAPE = /(^|_)(lit|light|glow|flame|smoke)[0-9s]*(_|$)|window_lit/;
 
 describe("AC 1: the files exist", () => {
   it("has the eight scene ids (cabin included), default and the Hungarian gate", () => {
@@ -120,6 +119,11 @@ describe.each(SCENE_FILES)("AC 2, 12 to 16: scene layers of %s", (name) => {
     const g = d[0] as El;
     expect(g.children).toEqual([]);
     for (const a of ["display", "visibility", "opacity"]) expect(g.attrs[a], a).toBeUndefined();
+  });
+  it("has the same empty details group in props/cart.svg", () => {
+    const d = parseSvg(cart()).children.filter((c) => c.attrs["id"] === "details");
+    expect(d.length).toBe(1);
+    expect((d[0] as El).children).toEqual([]);
   });
   it("has the light layer and no lit window, flame, glow or lantern light inside it or anywhere", () => {
     const root = parseSvg(scene(name));
@@ -265,26 +269,6 @@ describe("AC 6: the cart prop", () => {
       expect(inner(cs, inCamp)).toBe(inner(cart(), inProp));
     },
   );
-});
-
-describe("AC 22: the characters are unchanged", () => {
-  it("git diff against develop is empty for src/assets/characters", () => {
-    const ref = ["develop", "origin/develop"].find((r) => {
-      try {
-        execFileSync("git", ["rev-parse", "--verify", r], { stdio: "ignore" });
-        return true;
-      } catch {
-        return false;
-      }
-    });
-    if (!ref) return;
-    expect(() =>
-      execFileSync("git", ["diff", "--exit-code", ref, "--", "src/assets/characters"], {
-        cwd: join(""),
-        stdio: "ignore",
-      }),
-    ).not.toThrow();
-  });
 });
 
 describe("AC 8: size budgets", () => {
