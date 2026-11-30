@@ -129,6 +129,47 @@ CONTRACTS["dog"] = {
   hidden: [...COMMON_HIDDEN, "ears_down", "collar"],
 };
 
+CONTRACTS["cart"] = {
+  required: ["cart_body", "wheels", "shafts", "tarp", "rope", "lantern", "trunk", "tag"],
+};
+
+/** WCAG relative luminance (0 to 1) of an sRGB colour given as 0 to 255 channels. */
+export function relativeLuminance(r: number, g: number, b: number): number {
+  const lin = (v: number): number => {
+    const c = v / 255;
+    return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+  };
+  return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+}
+
+/** Share of RGBA pixels whose relative luminance passes `keep`. */
+function luminanceShare(rgba: Uint8ClampedArray, keep: (y: number) => boolean): number {
+  const n = Math.floor(rgba.length / 4);
+  let count = 0;
+  for (let i = 0; i < n; i++) {
+    const y = relativeLuminance(
+      rgba[i * 4] as number,
+      rgba[i * 4 + 1] as number,
+      rgba[i * 4 + 2] as number,
+    );
+    if (keep(y)) count++;
+  }
+  return n === 0 ? 0 : count / n;
+}
+
+/** Share of pixels whose WCAG relative luminance is strictly below `maxLuminance` (default 0.10). */
+export function darkShare(rgba: Uint8ClampedArray, maxLuminance = 0.1): number {
+  return luminanceShare(rgba, (y) => y < maxLuminance);
+}
+
+/**
+ * Share of pixels whose WCAG relative luminance is strictly above `minLuminance` (default 0.35):
+ * the core readability of #65 AC 7 (preview.ts --readout).
+ */
+export function brightShare(rgba: Uint8ClampedArray, minLuminance = 0.35): number {
+  return luminanceShare(rgba, (y) => y > minLuminance);
+}
+
 export function checkGroups(
   svg: string,
   required: string[] = [],

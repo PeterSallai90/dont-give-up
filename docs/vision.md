@@ -26,7 +26,9 @@ choices are the product.
 3. **Minigames are fun on their own.** Short, tactile, made for touch first; they change the
    outcome by degree.
 4. **Honest to the player.** See the honesty rules below.
-5. **Warm look.** A colourful take on 1930s rubber-hose cartoons (docs/art-style.md).
+5. **A look that follows hope.** The world starts bleak and eerie and grows friendlier as the
+   family's hope rises; drawn in the 1930s rubber-hose cartoon line style, with no gore
+   (docs/art-style.md).
 
 ## Honesty rules (non-negotiable)
 
