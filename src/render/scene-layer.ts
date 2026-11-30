@@ -1,6 +1,6 @@
 import { Assets, Container, Sprite, type Application, type Texture } from "pixi.js";
 import { coverFit } from "../game/scene-fit";
-import { SCENE_BOARD } from "../game/scene-art";
+import { SCENE_BOARD, sceneLoadData } from "../game/scene-art";
 
 export interface SceneLayer {
   load(file: string): Promise<Texture>;
@@ -75,7 +75,11 @@ export function createSceneLayer(app: Application, urls: ReadonlyMap<string, str
       if (url === undefined) throw new Error("unknown scene file " + file);
       const f = coverFit(app.screen.width, app.screen.height);
       const resolution = Math.min(2, Math.ceil(f.scale * app.renderer.resolution * 4) / 4);
-      const tex = await Assets.load<Texture>({ src: url, parser: "loadSvg", data: { resolution } });
+      const tex = await Assets.load<Texture>({
+        src: url,
+        parser: "loadSvg",
+        data: sceneLoadData(resolution),
+      });
       urlOf.set(tex, url);
       return tex;
     },

@@ -2,6 +2,17 @@ import type { Language, StringKey } from "../i18n";
 
 /** The scene board: 1600 x 1200, a 540 x 720 core in the middle, the focus is its upper two thirds. */
 export const SCENE_BOARD = { w: 1600, h: 1200 } as const;
+/**
+ * The load options for a scene SVG. The SVGs have only a viewBox, so without width and height Pixi
+ * rasterises them far too small; they are loaded at board size times the wanted resolution.
+ */
+export function sceneLoadData(resolution: number): {
+  resolution: number;
+  width: number;
+  height: number;
+} {
+  return { resolution, width: SCENE_BOARD.w, height: SCENE_BOARD.h };
+}
 export const SCENE_CORE = { x: 530, y: 240, w: 540, h: 720 } as const;
 export const SCENE_FOCUS = { x: 530, y: 240, w: 540, h: 480 } as const;
 export const DEFAULT_SCENE = "default";

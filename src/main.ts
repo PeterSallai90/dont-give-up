@@ -35,11 +35,20 @@ interface PixiView {
   want(id: string | undefined, lang: Language): void;
   reset(): void;
 }
+function afterFirstPaint(): Promise<void> {
+  return new Promise((resolve) => {
+    if (typeof requestAnimationFrame !== "function") return resolve();
+    requestAnimationFrame(() => setTimeout(resolve, 0));
+  });
+}
 let sceneAlt: StringKey = "scene.default.alt";
 let pixi: Promise<PixiView> | undefined;
 function loadPixi(): Promise<PixiView> {
-  pixi ??= Promise.all([import("pixi.js"), import("./render/scene-layer")]).then(
-    async ([{ Application }, { createSceneLayer }]) => {
+  // Pixi and the first scene load after the first paint, so they are not in the same task as game
+  // start and the first draw; the story text is DOM and does not wait for them.
+  pixi ??= afterFirstPaint()
+    .then(() => Promise.all([import("pixi.js"), import("./render/scene-layer")]))
+    .then(async ([{ Application }, { createSceneLayer }]) => {
       const app = new Application();
       await app.init({
         resizeTo: window,
@@ -70,8 +79,7 @@ function loadPixi(): Promise<PixiView> {
         want: (id, lang) => display.want(id, lang),
         reset: () => display.reset(),
       };
-    },
-  );
+    });
   return pixi;
 }
 let storyLanguage: Language = language;
