@@ -133,38 +133,41 @@ CONTRACTS["cart"] = {
   required: ["cart_body", "wheels", "shafts", "tarp", "rope", "lantern", "trunk", "tag"],
 };
 
-/** #65 AC 7 preview fixture for the tint check. Not the game's values: #18 and the owner set those. */
-export const PREVIEW_TINTS = { low: "#A8B8D8", bright: "#FFE8C0" } as const;
-
-/** Per-channel multiply of RGBA pixels by a tint colour (the maths of a Pixi tint); alpha is kept. */
-export function multiplyTint(rgba: Uint8ClampedArray, tint: string): Uint8ClampedArray {
-  const [tr, tg, tb] = hexToRgb(tint);
-  const out = new Uint8ClampedArray(rgba.length);
-  for (let i = 0; i + 3 < rgba.length; i += 4) {
-    out[i] = Math.round(((rgba[i] as number) * tr) / 255);
-    out[i + 1] = Math.round(((rgba[i + 1] as number) * tg) / 255);
-    out[i + 2] = Math.round(((rgba[i + 2] as number) * tb) / 255);
-    out[i + 3] = rgba[i + 3] as number;
-  }
-  return out;
-}
-
-/** Share of pixels whose WCAG relative luminance is strictly below `maxLuminance` (default 0.10). */
-export function darkShare(rgba: Uint8ClampedArray, maxLuminance = 0.1): number {
+/** WCAG relative luminance (0 to 1) of an sRGB colour given as 0 to 255 channels. */
+export function relativeLuminance(r: number, g: number, b: number): number {
   const lin = (v: number): number => {
     const c = v / 255;
     return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
   };
-  let dark = 0;
+  return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+}
+
+/** Share of RGBA pixels whose relative luminance passes `keep`. */
+function luminanceShare(rgba: Uint8ClampedArray, keep: (y: number) => boolean): number {
   const n = Math.floor(rgba.length / 4);
+  let count = 0;
   for (let i = 0; i < n; i++) {
-    const y =
-      0.2126 * lin(rgba[i * 4] as number) +
-      0.7152 * lin(rgba[i * 4 + 1] as number) +
-      0.0722 * lin(rgba[i * 4 + 2] as number);
-    if (y < maxLuminance) dark++;
+    const y = relativeLuminance(
+      rgba[i * 4] as number,
+      rgba[i * 4 + 1] as number,
+      rgba[i * 4 + 2] as number,
+    );
+    if (keep(y)) count++;
   }
-  return n === 0 ? 0 : dark / n;
+  return n === 0 ? 0 : count / n;
+}
+
+/** Share of pixels whose WCAG relative luminance is strictly below `maxLuminance` (default 0.10). */
+export function darkShare(rgba: Uint8ClampedArray, maxLuminance = 0.1): number {
+  return luminanceShare(rgba, (y) => y < maxLuminance);
+}
+
+/**
+ * Share of pixels whose WCAG relative luminance is strictly above `minLuminance` (default 0.35):
+ * the core readability of #65 AC 7 (preview.ts --readout).
+ */
+export function brightShare(rgba: Uint8ClampedArray, minLuminance = 0.35): number {
+  return luminanceShare(rgba, (y) => y > minLuminance);
 }
 
 export function checkGroups(
