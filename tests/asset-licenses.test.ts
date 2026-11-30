@@ -34,7 +34,7 @@ describe("asset licence log (CLAUDE.md, lasting rule)", () => {
   });
 });
 
-describe("#65 AC 10: nine rows for the M1 places", () => {
+describe("#65 AC 10: ten rows for the M1 places", () => {
   const paths = [
     "src/assets/scenes/wood_road.svg",
     "src/assets/scenes/cart_camp.svg",
@@ -46,6 +46,11 @@ describe("#65 AC 10: nine rows for the M1 places", () => {
     "src/assets/scenes/default.svg",
     "src/assets/props/cart.svg",
   ];
+  it("src/assets/scenes/cabin.svg is logged and names #65 (redrawn bleak)", () => {
+    const row = rows.find((r) => r[0] === "src/assets/scenes/cabin.svg");
+    expect(row).toBeTruthy();
+    expect(row?.[4]).toContain("#65");
+  });
   it.each(paths)("%s is logged as in-house, project-owned, #65", (p) => {
     const row = rows.find((r) => r[0] === p);
     expect(row, p).toBeTruthy();

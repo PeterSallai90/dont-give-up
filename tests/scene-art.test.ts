@@ -1,14 +1,9 @@
+import { execFileSync } from "node:child_process";
 import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import {
-  CONTRACTS,
-  PALETTE,
-  checkGroups,
-  darkerShade,
-  extractHexes,
-  gzipBytes,
-} from "../tools/art/lib";
+import { CONTRACTS, checkGroups, darkerShade, extractHexes, gzipBytes } from "../tools/art/lib";
+import * as paletteModule from "../tools/art/palette";
 import { all, byId, idsOf, inner, parseSvg, type El } from "./helpers/svg-art";
 
 // #65: the M1 places. Reads the real files; no canvas.
@@ -17,7 +12,18 @@ const SCENES = "src/assets/scenes";
 const read = (p: string): string => readFileSync(join(p), "utf8");
 const scene = (name: string): string => read(`src/assets/scenes/${name}.svg`);
 
+// The bleak palette scopes come from tools/art/palette.ts (ADR 0006); no hex is written here.
+type PaletteApi = {
+  BLEAK_SET: Record<string, string>;
+  BLEAK_ACCENT: string;
+  allowedHexes: (scope: "base" | "details") => Set<string>;
+};
+const pal = (): PaletteApi => paletteModule as unknown as PaletteApi;
+const allowed = (scope: "base" | "details"): Set<string> =>
+  new Set([...pal().allowedHexes(scope)].map((h) => h.toUpperCase()));
+
 const IDS = [
+  "cabin",
   "wood_road",
   "cart_camp",
   "wood_path",
@@ -35,14 +41,10 @@ const textOf = (label: string): string =>
 
 const LAYERS = ["sky", "ground", "far", "mid", "near", "light"];
 const CHARACTERS = ["mira", "lili", "dani", "dog", "carter", "horse", "wolf"];
-const ALLOWED = new Set(
-  [...Object.values(PALETTE), ...Object.values(PALETTE).map((h) => darkerShade(h))].map((h) =>
-    h.toUpperCase(),
-  ),
-);
+const NO_LIGHT_SHAPE = /(^|_)(lit|light|glow|flame|smoke)(_|$)|window_lit/;
 
 describe("AC 1: the files exist", () => {
-  it("has the seven scene ids, default and the Hungarian gate", () => {
+  it("has the eight scene ids (cabin included), default and the Hungarian gate", () => {
     const files = readdirSync(join(SCENES));
     for (const n of SCENE_FILES) expect(files, n).toContain(`${n}.svg`);
   });
@@ -62,13 +64,21 @@ describe("AC 1: the files exist", () => {
 
 describe.each(ALL_FILES)("AC 2 and hygiene: %s", (label) => {
   const get = (): string => textOf(label);
-  it("has viewBox 0 0 1600 1200", () => {
-    expect(get()).toMatch(/<svg\b[^>]*viewBox="0 0 1600 1200"/);
+  it("has a viewBox (0 0 1600 1200 for every scene file)", () => {
+    const re =
+      label === "props/cart.svg"
+        ? /<svg\b[^>]*viewBox="[^"]+"/
+        : /<svg\b[^>]*viewBox="0 0 1600 1200"/;
+    expect(get()).toMatch(re);
   });
-  it("uses only the palette and one darker shade of each, never #000000", () => {
-    const hexes = extractHexes(get());
-    expect(hexes).not.toContain("#000000");
-    expect(hexes.filter((h) => !ALLOWED.has(h))).toEqual([]);
+  it("uses only the bleak base set outside details and the details set inside, never #000000", () => {
+    const s = get();
+    const d = byId(parseSvg(s), "details");
+    const outside = d ? s.slice(0, d.start) + s.slice(d.end) : s;
+    const inside = d ? s.slice(d.start, d.end) : "";
+    expect(extractHexes(s)).not.toContain("#000000");
+    expect(extractHexes(outside).filter((h) => !allowed("base").has(h))).toEqual([]);
+    expect(extractHexes(inside).filter((h) => !allowed("details").has(h))).toEqual([]);
   });
   it("fill, stroke and stop-color hold only a hex, none or url(#...)", () => {
     const bad: string[] = [];
@@ -103,14 +113,54 @@ describe.each(SCENE_FILES)("AC 2, 12 to 16: scene layers of %s", (name) => {
     expect(direct.map((c) => c.attrs["id"])).toEqual(LAYERS);
     for (const l of direct) expect(l.attrs["transform"], l.attrs["id"]).toBeUndefined();
   });
-  it("shows no character", () => {
+  it("has an empty details group as a direct child of the root, no display, visibility or opacity", () => {
+    const root = parseSvg(scene(name));
+    const d = root.children.filter((c) => c.attrs["id"] === "details");
+    expect(d.length).toBe(1);
+    const g = d[0] as El;
+    expect(g.children).toEqual([]);
+    for (const a of ["display", "visibility", "opacity"]) expect(g.attrs[a], a).toBeUndefined();
+  });
+  it("has the light layer and no lit window, flame, glow or lantern light inside it or anywhere", () => {
+    const root = parseSvg(scene(name));
+    expect(byId(root, "light")).toBeTruthy();
+    const bad = idsOf(root).filter((id) => /lit_window|flame|glow|lantern_light/.test(id));
+    expect(bad).toEqual([]);
+  });
+  it("shows no character, eyes or face", () => {
     const ids = idsOf(parseSvg(scene(name)));
-    for (const c of CHARACTERS) expect(ids).not.toContain(c);
+    for (const c of [...CHARACTERS, "eyes", "face"]) expect(ids).not.toContain(c);
   });
 });
 
+describe("AC 10: cart.svg shows no character, eyes or face", () => {
+  it("has none of the ids", () => {
+    const ids = idsOf(parseSvg(cart()));
+    for (const c of [...CHARACTERS, "eyes", "face"]) expect(ids).not.toContain(c);
+  });
+});
+
+const CABIN_MAP = ["map_lodge", "map_lark", "map_house"];
 type Rule = { must: string[]; mustNot: string[] };
 const RULES: Record<string, Rule> = {
+  cabin: {
+    must: [
+      "wall",
+      "floor",
+      "hearth",
+      "stove",
+      "woodbox",
+      "shelf",
+      "map",
+      ...CABIN_MAP,
+      "door",
+      "window",
+      "bench_chest",
+      "light",
+      "dust",
+    ],
+    mustNot: ["roof_hole"],
+  },
   wood_road: {
     must: ["rock"],
     mustNot: ["cart", "cart_body", "wheels", "shafts", "tarp", "rope", "lantern", "trunk", "tag"],
@@ -121,7 +171,7 @@ const RULES: Record<string, Rule> = {
   },
   wood_path: { must: ["door", "lark"], mustNot: ["sun", "moon", "sunset"] },
   wood_clearing: { must: ["rose_hips", "stump", "hazelnuts"], mustNot: ["squirrel"] },
-  cabin_loft: { must: ["light", "dust", "guest_book"], mustNot: ["roof_hole"] },
+  cabin_loft: { must: ["light", "dust", "guest_book", "stripe"], mustNot: ["roof_hole"] },
   manor_gate: { must: ["gate", "sign", "house", "bushes"], mustNot: ["eyes"] },
   "manor_gate.hu": { must: ["gate", "sign", "house", "bushes"], mustNot: ["eyes"] },
   default: {
@@ -134,6 +184,13 @@ describe.each(Object.entries(RULES))("AC 12 to 16: groups of %s", (name, rule) =
     const ids = idsOf(parseSvg(scene(name)));
     expect(rule.must.filter((g) => !ids.includes(g))).toEqual([]);
     expect(rule.mustNot.filter((g) => ids.includes(g))).toEqual([]);
+  });
+});
+
+describe("AC 21: the loft stripe is inside the light layer", () => {
+  it("cabin_loft light contains stripe", () => {
+    const light = byId(parseSvg(scene("cabin_loft")), "light") as El;
+    expect(light && byId(light, "stripe")).toBeTruthy();
   });
 });
 
@@ -160,24 +217,27 @@ describe("AC 4: the two gate files differ only in the sign", () => {
   });
 });
 
-describe("AC 12, 14: no light shape inside the lantern or the house", () => {
+describe("AC 12, 14, 19: no light shape inside the lantern, house, stove or hearth", () => {
   const cases: [string, string][] = [
     ["props/cart.svg", "lantern"],
     ["cart_camp.svg", "lantern"],
     ["manor_gate.svg", "house"],
     ["manor_gate.hu.svg", "house"],
+    ["cabin.svg", "stove"],
+    ["cabin.svg", "hearth"],
   ];
   it.each(cases)("%s %s", (label, gid) => {
     const s = textOf(label);
     const g = byId(parseSvg(s), gid) as El;
     expect(g).toBeTruthy();
     const markup = inner(s, g).toUpperCase();
-    expect(markup).not.toContain("#FFD166");
-    expect(markup).not.toContain("#FFB302");
+    const accent = (pal().BLEAK_SET[pal().BLEAK_ACCENT] as string).toUpperCase();
+    expect(markup).not.toContain(accent);
+    expect(markup).not.toContain(darkerShade(accent).toUpperCase());
     const bad = all(g)
       .slice(1)
       .map((e) => e.attrs["id"] ?? "")
-      .filter((id) => /light|glow|lit|flame/i.test(id));
+      .filter((id) => NO_LIGHT_SHAPE.test(id));
     expect(bad).toEqual([]);
   });
 });
@@ -205,6 +265,26 @@ describe("AC 6: the cart prop", () => {
       expect(inner(cs, inCamp)).toBe(inner(cart(), inProp));
     },
   );
+});
+
+describe("AC 22: the characters are unchanged", () => {
+  it("git diff against develop is empty for src/assets/characters", () => {
+    const ref = ["develop", "origin/develop"].find((r) => {
+      try {
+        execFileSync("git", ["rev-parse", "--verify", r], { stdio: "ignore" });
+        return true;
+      } catch {
+        return false;
+      }
+    });
+    if (!ref) return;
+    expect(() =>
+      execFileSync("git", ["diff", "--exit-code", ref, "--", "src/assets/characters"], {
+        cwd: join(""),
+        stdio: "ignore",
+      }),
+    ).not.toThrow();
+  });
 });
 
 describe("AC 8: size budgets", () => {

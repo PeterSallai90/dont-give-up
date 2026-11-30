@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   CONTRACTS,
@@ -8,9 +9,7 @@ import {
   heightFromFeetToTop,
   heightRatioPercent,
   isolateGroup,
-  multiplyTint,
   darkShare,
-  PREVIEW_TINTS,
   hexToRgb,
   maskHeight,
   rgbToHsl,
@@ -19,6 +18,12 @@ import {
   svgFromDataUri,
   type Mask,
 } from "../tools/art/lib";
+import * as libAll from "../tools/art/lib";
+
+const brightShare = (...args: [Uint8ClampedArray, number?]): number =>
+  (
+    libAll as unknown as { brightShare: (...a: [Uint8ClampedArray, number?]) => number }
+  ).brightShare(...args);
 
 const rect = (w: number, h: number, x0: number, y0: number, x1: number, y1: number): Mask => {
   const data = new Uint8Array(w * h);
@@ -225,22 +230,8 @@ describe("isolateGroup", () => {
   });
 });
 
-describe("tint preview helpers (#65 AC 7)", () => {
+describe("readout helpers (#65 AC 7)", () => {
   const px = (...v: number[]): Uint8ClampedArray => new Uint8ClampedArray(v);
-  it("multiplyTint: white times the tint gives the tint", () => {
-    expect([...multiplyTint(px(255, 255, 255, 255), "#A8B8D8")]).toEqual([0xa8, 0xb8, 0xd8, 255]);
-  });
-  it("multiplyTint: #FFFFFF leaves the image unchanged", () => {
-    const img = px(10, 200, 77, 255, 0, 0, 0, 255);
-    expect([...multiplyTint(img, "#FFFFFF")]).toEqual([...img]);
-  });
-  it("multiplyTint: alpha is kept and the input is not changed", () => {
-    const img = px(100, 100, 100, 40);
-    const out = multiplyTint(img, "#808080");
-    expect(out[3]).toBe(40);
-    expect(Math.abs((out[0] as number) - 50)).toBeLessThanOrEqual(1);
-    expect([...img]).toEqual([100, 100, 100, 40]);
-  });
   it("darkShare: all black is 1, all white is 0", () => {
     expect(darkShare(px(0, 0, 0, 255, 0, 0, 0, 255))).toBe(1);
     expect(darkShare(px(255, 255, 255, 255, 255, 255, 255, 255))).toBe(0);
@@ -252,8 +243,20 @@ describe("tint preview helpers (#65 AC 7)", () => {
     expect(darkShare(px(255, 255, 255, 255), 1)).toBe(0);
     expect(darkShare(px(0, 0, 0, 255), 0)).toBe(0);
   });
-  it("PREVIEW_TINTS holds the AC 7 fixture", () => {
-    expect(PREVIEW_TINTS).toEqual({ low: "#A8B8D8", bright: "#FFE8C0" });
+  it("brightShare: all white is 1, all black is 0", () => {
+    expect(brightShare(px(255, 255, 255, 255, 255, 255, 255, 255))).toBe(1);
+    expect(brightShare(px(0, 0, 0, 255, 0, 0, 0, 255))).toBe(0);
+  });
+  it("brightShare: half bright is 0.5", () => {
+    expect(brightShare(px(0, 0, 0, 255, 255, 255, 255, 255))).toBe(0.5);
+  });
+  it("brightShare: a pixel exactly at the line does not count (strictly above)", () => {
+    expect(brightShare(px(255, 255, 255, 255), 1)).toBe(0);
+    expect(brightShare(px(0, 0, 0, 255), 0)).toBe(0);
+  });
+  it("brightShare: default line is luminance 0.35 (mid grey 128 is below, 160 is above)", () => {
+    expect(brightShare(px(128, 128, 128, 255))).toBe(0);
+    expect(brightShare(px(160, 160, 160, 255))).toBe(1);
   });
   it("CONTRACTS.cart requires the eight cart groups", () => {
     expect(CONTRACTS["cart"]?.required).toEqual(
@@ -269,10 +272,75 @@ describe("tint preview helpers (#65 AC 7)", () => {
       ]),
     );
   });
-  it("preview.ts has a --tint option and the README documents it", async () => {
-    const { readFileSync } = await import("node:fs");
+  it("the --tint fixture is gone from lib.ts, preview.ts and the README", () => {
     const base = new URL("../tools/art/", import.meta.url);
-    expect(readFileSync(new URL("preview.ts", base), "utf8")).toContain("--tint");
-    expect(readFileSync(new URL("README.md", base), "utf8")).toContain("--tint");
+    expect(readFileSync(new URL("lib.ts", base), "utf8")).not.toMatch(/multiplyTint|PREVIEW_TINTS/);
+    expect(readFileSync(new URL("preview.ts", base), "utf8")).not.toContain("--tint");
+    expect(readFileSync(new URL("README.md", base), "utf8")).not.toContain("--tint");
+  });
+  it("preview.ts has a --readout option and the README documents it", () => {
+    const base = new URL("../tools/art/", import.meta.url);
+    expect(readFileSync(new URL("preview.ts", base), "utf8")).toContain("--readout");
+    expect(readFileSync(new URL("README.md", base), "utf8")).toContain("--readout");
+  });
+});
+
+describe("bleak palette sets (#65 AC 20)", () => {
+  type Api = {
+    BLEAK_SET: Record<string, string>;
+    BLEAK_ACCENT: string;
+    DETAIL_WARM: readonly string[];
+    allowedHexes: (scope: "base" | "details") => Set<string>;
+  };
+  const load = async (): Promise<Api> => (await import("../tools/art/palette")) as unknown as Api;
+  const up = (s: Set<string>): Set<string> => new Set([...s].map((h) => h.toUpperCase()));
+  it("BLEAK_SET has named 6-digit hex entries, none #000000", async () => {
+    const { BLEAK_SET } = await load();
+    const entries = Object.entries(BLEAK_SET);
+    expect(entries.length).toBeGreaterThan(0);
+    for (const [name, hex] of entries) {
+      expect(name).toMatch(/^[a-z][a-z0-9_]*$/);
+      expect(hex).toMatch(/^#[0-9A-Fa-f]{6}$/);
+      expect(hex.toUpperCase()).not.toBe("#000000");
+    }
+  });
+  it("BLEAK_ACCENT names one entry of the set", async () => {
+    const { BLEAK_SET, BLEAK_ACCENT } = await load();
+    expect(Object.keys(BLEAK_SET)).toContain(BLEAK_ACCENT);
+  });
+  it("DETAIL_WARM names only keys of PALETTE", async () => {
+    const { DETAIL_WARM } = await load();
+    const { PALETTE } = await import("../tools/art/lib");
+    expect(DETAIL_WARM.length).toBeGreaterThan(0);
+    for (const k of DETAIL_WARM) expect(Object.keys(PALETTE)).toContain(k);
+  });
+  it("allowedHexes(base) is the entries plus one darker shade of each, no warm detail hex", async () => {
+    const api = await load();
+    const { PALETTE } = await import("../tools/art/lib");
+    const base = up(api.allowedHexes("base"));
+    const entries = Object.values(api.BLEAK_SET).map((h) => h.toUpperCase());
+    const expected = new Set([...entries, ...entries.map((h) => darkerShade(h).toUpperCase())]);
+    expect(base).toEqual(expected);
+    for (const k of api.DETAIL_WARM) {
+      const hex = (PALETTE[k] as string).toUpperCase();
+      if (!entries.includes(hex)) expect(base.has(hex), k).toBe(false);
+    }
+  });
+  it("allowedHexes(details) is a superset of base and holds the warm detail hexes", async () => {
+    const api = await load();
+    const { PALETTE } = await import("../tools/art/lib");
+    const base = up(api.allowedHexes("base"));
+    const det = up(api.allowedHexes("details"));
+    for (const h of base) expect(det.has(h)).toBe(true);
+    for (const k of api.DETAIL_WARM)
+      expect(det.has((PALETTE[k] as string).toUpperCase()), k).toBe(true);
+  });
+  it("a made-up hex and #000000 are not allowed in either scope", async () => {
+    const api = await load();
+    for (const scope of ["base", "details"] as const) {
+      const set = up(api.allowedHexes(scope));
+      expect(set.has("#000000")).toBe(false);
+      expect(set.has("#123457")).toBe(false);
+    }
   });
 });
