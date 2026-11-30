@@ -226,7 +226,7 @@ scene-display issue. M2 and later values are proposed, not promised.
 | `wood_road`        | The cart road through the wood                                 | Hushed blue dusk, then a cartoon tumble                                                                          | Intro, crash                                                              | M1           |
 | `cart_camp`        | The tipped cart under the tarp                                 | Scared at dusk, a long cold night, then plain daylight                                                           | P0-1, the night at the cart (Stay), the trunk walk (Explore, days 2 to 4) | M1           |
 | `wood_path`        | The footpath to the lodge                                      | Tired and quiet (Stay, morning to midday) or tired dusk (Explore); relief at the lark carved over the lodge door | Walk to the lodge                                                         | M1           |
-| `wood_clearing`    | Rose hips and the squirrel's store                             | Crisp, bright, a small triumph                                                                                   | Forage slot                                                               | M1           |
+| `wood_clearing`    | Rose hips and the squirrel's store                             | Still and grey, the red rose hips the one colour; a small triumph                                                | Forage slot                                                               | M1           |
 | `cabin`            | Lark Hill's old hunting lodge, inside and at the woodshed door | Dusty and cold, warmer with each task                                                                            | Cabin days, nights, first dog chance                                      | M1           |
 | `cabin_loft`       | The lodge loft                                                 | Secret, curious, dust in the light                                                                               | Loft slot (Lili)                                                          | M1           |
 | `manor_gate`       | Lark Hill's gate at dusk                                       | Awe, a little fear, the name on the gate                                                                         | Last M1 beat, phase 1 arrival                                             | M1           |
@@ -289,9 +289,15 @@ Each ending ends on one closing picture of the family, with Patch if `dog` = "ou
 
 - `manor` drives the size and warmth of the costume accents and the colour of the restored rooms,
   in bands 0 to 2 / 3 to 5 / 6 to 10 (owner Q18 b), during the winter and in the closing picture.
-- `hope` drives the light: the sky, the lamp glow and the colour temperature of the whole picture,
-  in bands 0 to 2 (quiet and tender) / 3 to 5 (steady) / 6 to 10 (bright, with a song). This fits
-  "colours grow warmer with hope" in docs/art-style.md.
+- `hope` drives the world light and the small swappable details of each place (#75), in bands
+  0 to 2 (bleak: cold, foggy, washed-out, uneasy; no details) / 3 to 5 (steady: less bleak, still
+  cold; the steady details) / 6 to 10 (bright, the friendliest the winter gets: a pale sun or a
+  patch of pale blue at most, no hard shadows, never saturated; all details). A detail never
+  lights, opens or adds anything the text calls dark, unlit or absent. The bands are the code
+  constant `HOPE_BANDS` of #76 (docs/glossary.md, "Band").
+- The last scene of a milestone never reads `hope` for a sadder line and ends on a hopeful action
+  in every band; a bleak picture at a milestone end is answered by the text, never by a "you
+  failed" signal.
 - So the closing picture takes its costumes from `manor` and its light from `hope`. The game reads both
   through src/story/runner.ts. Showing this is a proposal for the art and scene-display issues, not
   a promise.
@@ -1171,3 +1177,7 @@ All answers recorded verbatim on issue #11; rows D19 to D25 in docs/decisions.md
   promised and the `tutorial` tag row is Supported; the `warmth` row, section 6 and N6 name only the
   stove and the roof as the night's warmth cost; the `leave.one_more_day` row and its ink comment
   name the kindling cost; section 6 names #62 for the kindling rule. No variable or writer changed.
+- 2026-11-30: M1 places art, bleak look (#65): in Places and scene values the `cart_camp`,
+  `wood_path` and `wood_clearing` moods and the note on names drawn in a picture; in Which variable
+  drives which visual the `hope` bullet (world light, details, the bands) and the milestone-end
+  rule. No variable, writer or tag row changed.
