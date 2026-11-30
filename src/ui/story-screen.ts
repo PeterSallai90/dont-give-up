@@ -18,8 +18,13 @@ export function mountStoryScreen(
   /** Where the minigame host goes: above the text box. */
   stage: HTMLElement;
   focusBox(): void;
+  /** The text alternative of the picture (a non-live label; the line keeps its own live region). */
+  setSceneAlt(text: string): void;
 } {
   const screen = el("section", "story-screen");
+  const scene = el("div", "story-screen__scene");
+  scene.setAttribute("role", "img");
+  scene.setAttribute("aria-label", t("scene.default.alt"));
   const stage = el("div", "story-screen__stage");
   const box = el("div", "story-screen__box");
   box.tabIndex = -1;
@@ -33,7 +38,7 @@ export function mountStoryScreen(
   choices.setAttribute("aria-label", t("story.choices.label"));
   box.append(line, cont, choices);
   // Last in the DOM, first on screen (CSS order): no button of the box is focusable during a round.
-  screen.append(box, stage);
+  screen.append(scene, box, stage);
   const card = mountTutorialCard(screen, (repeat) => vm.closeCard(repeat));
   root.prepend(screen);
 
@@ -108,6 +113,7 @@ export function mountStoryScreen(
   return {
     update,
     stage,
+    setSceneAlt: (text) => scene.setAttribute("aria-label", text),
     focusBox: () => box.focus({ preventScroll: true }),
     destroy: () => {
       card.destroy();

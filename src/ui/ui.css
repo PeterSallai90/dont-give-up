@@ -36,6 +36,13 @@ canvas {
   pointer-events: none;
 }
 
+/* The scene picture label (#18): the picture itself is the Pixi canvas behind; out of the flow. */
+.story-screen__scene {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
 /* Minigame host (#61): above the text box, below the gear corner, full width. */
 .story-screen__stage {
   order: -1;

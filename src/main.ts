@@ -5,6 +5,11 @@ import { MinigameHandoff } from "./game/minigame-handoff";
 import { createRegistry } from "./minigames/registry";
 import { mountMinigameHost, type MinigameHostView } from "./ui/minigame-host";
 import { SettingsMenu } from "./game/settings-menu";
+import { SceneDisplay } from "./game/scene-display";
+import { SCENE_FILES, SCENE_URLS } from "./render/scene-files";
+import { t } from "./i18n";
+import type { StringKey } from "./i18n";
+import type { Language } from "./i18n";
 import { StoryViewModel } from "./game/story-view";
 import { loadStory, STORY_BUILD_IDS } from "./game/story-source";
 import { applyLanguage, resolveLanguage } from "./i18n/document";
@@ -25,23 +30,51 @@ applyLanguage(language, document);
 
 // Pixi loads after the first screen (ADR 0003). The story text is DOM (ADR 0004); until the scene
 // art (#18) Pixi draws only the background.
-interface Placeholder {
+interface PixiView {
   show(visible: boolean): void;
+  want(id: string | undefined, lang: Language): void;
+  reset(): void;
 }
-let pixi: Promise<Placeholder> | undefined;
-function loadPixi(): Promise<Placeholder> {
-  pixi ??= import("pixi.js").then(async ({ Application }) => {
-    const app = new Application();
-    await app.init({ resizeTo: window, background: "#1b1430", antialias: true });
-    document.body.insertBefore(app.canvas, root);
-    return {
-      show(visible: boolean) {
-        app.stage.visible = visible;
-      },
-    };
-  });
+let sceneAlt: StringKey = "scene.default.alt";
+let pixi: Promise<PixiView> | undefined;
+function loadPixi(): Promise<PixiView> {
+  pixi ??= Promise.all([import("pixi.js"), import("./render/scene-layer")]).then(
+    async ([{ Application }, { createSceneLayer }]) => {
+      const app = new Application();
+      await app.init({
+        resizeTo: window,
+        background: "#1b1430",
+        antialias: true,
+        resolution: Math.min(window.devicePixelRatio || 1, 2),
+        autoDensity: true,
+        autoStart: false,
+      });
+      document.body.insertBefore(app.canvas, root);
+      const layer = createSceneLayer(app, SCENE_URLS);
+      const display = new SceneDisplay({
+        files: SCENE_FILES,
+        load: (file) => layer.load(file),
+        show: (art, fadeMs) => layer.show(art, fadeMs),
+        release: (art) => layer.release(art),
+        onShown: (key) => {
+          sceneAlt = key;
+          storyScreen?.setSceneAlt(t(key));
+        },
+        reducedMotion: () => layer.reducedMotion(),
+      });
+      return {
+        show(visible: boolean) {
+          app.stage.visible = visible;
+          app.render();
+        },
+        want: (id, lang) => display.want(id, lang),
+        reset: () => display.reset(),
+      };
+    },
+  );
   return pixi;
 }
+let storyLanguage: Language = language;
 
 let startScreen: { destroy(): void } | undefined;
 let storyScreen: ReturnType<typeof mountStoryScreen> | undefined;
@@ -67,6 +100,8 @@ const handoff = new MinigameHandoff({
 const storyView: StoryViewModel = new StoryViewModel({
   onChange: (state) => {
     storyScreen?.update(state);
+    const lang = storyLanguage;
+    void loadPixi().then((p) => p.want(state.scene, lang));
     hostView?.update(handoff.state, state.busy);
   },
   onTrigger: handoff.onTrigger,
@@ -92,7 +127,10 @@ const shell: GameShell = new GameShell({
     startScreen?.destroy();
     startScreen = undefined;
     storyScreen?.destroy();
+    storyLanguage = flow.language;
     storyScreen = mountStoryScreen(root, storyView, () => settings.focusGear());
+    storyScreen.setSceneAlt(t(sceneAlt));
+    if (step === undefined) void loadPixi().then((p) => p.reset());
     hostView = mountMinigameHost(storyScreen.stage, handoff, {
       focusGear: () => settings.focusGear(),
       focusStory: () => storyScreen?.focusBox(),

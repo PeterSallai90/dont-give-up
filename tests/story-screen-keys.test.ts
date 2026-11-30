@@ -119,7 +119,10 @@ describe("story screen: held Enter", () => {
       focus: "line",
       screen: { kind: "blank" },
     } as never);
-    const box = root.children[0]?.children[0] as FakeEl;
+    // The scene label is the first child since #18; the box follows it.
+    const box = root.children[0]?.children.find((c) =>
+      c.className.includes("story-screen__box"),
+    ) as FakeEl;
     expect(box.hidden).toBe(false);
     expect(box.attrs.has("data-blank")).toBe(true);
   });

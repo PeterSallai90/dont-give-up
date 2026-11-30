@@ -2,6 +2,7 @@ import type { Band } from "../story/bands";
 import type { StringKey } from "../i18n";
 import type { StoryStep } from "../story/runner";
 import type { SaveFlow } from "./save-flow";
+import { scenesForShownLines, type ShownLine } from "./scene-tag";
 import { hintKey } from "./tutorial-hint";
 
 /** What the view-model needs from SaveFlow; tests pass a fake. */
@@ -67,7 +68,9 @@ export interface StoryViewDeps {
 
 interface Current {
   step: StoryStep;
-  lines: { text: string; tags: readonly string[] }[];
+  lines: ShownLine[];
+  /** The scene of the choice, trigger and end screen. */
+  end: string | undefined;
   i: number;
   resumed: boolean;
 }
@@ -110,6 +113,7 @@ export class StoryViewModel {
       this.s = { ...this.s, scene: flow.scene };
       this.showStep(step, false);
     } else if (step.lines.length === 0 && !step.ended) {
+      this.s = { ...this.s, scene: flow.scene };
       this.callNext({ kind: "blank" });
     } else {
       this.s = { ...this.s, scene: flow.scene };
@@ -223,12 +227,18 @@ export class StoryViewModel {
     return "lines";
   }
 
-  private setScreen(screen: StoryScreen, busy: boolean, card?: StringKey): void {
+  /** scene: the display scene of this screen; without it the scene on show stays. */
+  private setScreen(
+    screen: StoryScreen,
+    busy: boolean,
+    card?: StringKey,
+    scene: string | undefined = this.s.scene,
+  ): void {
     this.shownAt = (this.deps.now ?? Date.now)();
     this.s = {
       screen,
       busy,
-      scene: this.flow?.scene,
+      scene,
       focus: card ? "card" : this.focusFor(screen),
       seq: this.s.seq + 1,
       ...(card ? { card: { key: card } } : {}),
@@ -275,22 +285,20 @@ export class StoryViewModel {
       step = { ...step, choices: [] };
     }
     this.pickTaken = false;
-    const lines = step.lines
-      .filter((l) => l.text !== "")
-      .map((l) => ({ text: l.text, tags: l.tags }));
-    this.cur = { step, lines, i: 0, resumed };
+    const { shown: lines, end } = scenesForShownLines(step.lines, this.s.scene);
+    this.cur = { step, lines, end, i: 0, resumed };
     this.present();
   }
 
   private present(): void {
     const cur = this.cur;
     if (!cur) return;
-    const { step, lines, i } = cur;
+    const { step, lines, i, end } = cur;
     const last = i >= lines.length - 1;
     const text = lines[i]?.text;
     const card = hintKey(lines[i]?.tags ?? []);
     if (text !== undefined && !(last && step.choices.length > 0)) {
-      this.setScreen({ kind: "line", text }, false, card);
+      this.setScreen({ kind: "line", text }, false, card, lines[i]?.scene);
       return;
     }
     if (step.choices.length > 0) {
@@ -299,6 +307,7 @@ export class StoryViewModel {
         text === undefined ? { kind: "choice", options } : { kind: "choice", text, options },
         false,
         text === undefined ? undefined : card,
+        end,
       );
       return;
     }
@@ -311,7 +320,7 @@ export class StoryViewModel {
     if (!cur) return;
     const { step } = cur;
     if (step.ended) {
-      this.setScreen({ kind: "end" }, false);
+      this.setScreen({ kind: "end" }, false, undefined, cur.end);
     } else if (step.minigame !== undefined) {
       this.runTrigger(step, step.minigame, cur.resumed, from);
     } else {
@@ -327,6 +336,8 @@ export class StoryViewModel {
     this.setScreen(
       from.kind === "line" ? { kind: "trigger", id, text: from.text } : { kind: "trigger", id },
       false,
+      undefined,
+      this.cur?.end,
     );
     let accepted = false;
     let pending = false;

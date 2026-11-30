@@ -11,6 +11,8 @@ src/game/                 Game flow: boot, saves, mode source, menu state; reads
                           story. Plain TypeScript, tested in Node.
 src/minigames/            One folder per minigame: logic module + Pixi view; session.ts, types.ts
                           sit directly here.
+src/render/                Pixi views of the story world (the scene picture); they render state from
+                          src/game, no logic. Only this folder and src/minigames import pixi.js.
 src/ui/                   DOM views for menus and dialogs over the Pixi canvas (ADR 0003); they
                           render state from src/game and forward input, no game logic.
 src/i18n/                 UI strings per language (en.json, hu.json) and t().
@@ -69,6 +71,14 @@ host plugs in. The view leaves the Pixi canvas visible around its text box.
 The tutorial card is a non-modal DOM dialog of the story view. Its state lives in
 src/game/story-view.ts, the tag-to-text mapping in src/game/tutorial-hint.ts and the view in
 src/ui/tutorial-card.ts.
+
+The scene picture (#18) is a Pixi layer behind the DOM text. src/game/scene-tag.ts gives the scene
+of each shown line, src/game/scene-art.ts the files to try (`<id>.<lang>.svg`, then `<id>.svg`,
+then `default.svg`, then the flat colour #1b1430), src/game/scene-display.ts the controller (the
+latest wanted scene wins, a late load is dropped, a failed file falls back, nothing blocks Continue)
+and src/render/scene-layer.ts the sprites and the 400 ms cross-fade (instant with reduced motion).
+The pictures are separate files loaded one at a time on first show (src/render/scene-files.ts, `?url`).
+The DOM label is `.story-screen__scene` (`role="img"`, no live region).
 
 ## Languages
 
