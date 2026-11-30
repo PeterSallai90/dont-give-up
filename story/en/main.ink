@@ -430,7 +430,7 @@ Mira pulls the lodge door shut. The carved lark watches them go.
 
 // Beat 7. The gate at dusk, the end of M1: the only end of the story.
 === gate ===
-The path down the valley is longer in deep snow than it looked on the map.
+The path down the valley is longer in deep snow than it looked on the map. # scene: wood_path
 Lili: "Two hours, the map said."
 Dani: "The map doesn't have short legs."
 It is dusk when the path climbs out of the trees. # scene: manor_gate
