@@ -47,6 +47,48 @@ describe("AC 20: logic stays out of the rendering layer", () => {
   });
 });
 
+describe("#18: the scene layer keeps Pixi out of the logic layer", () => {
+  it("src/game and src/i18n import nothing from src/render", () => {
+    for (const f of logicFiles()) {
+      const code = stripComments(readFileSync(f, "utf8"));
+      expect(code, f).not.toMatch(/from\s+["'](?:\.\.?\/)+render(?:\/[^"']*)?["']/u);
+    }
+  });
+
+  it("the pure scene modules exist in src/game and the Pixi layer in src/render", () => {
+    for (const f of [
+      "src/game/scene-art.ts",
+      "src/game/scene-fit.ts",
+      "src/game/scene-display.ts",
+      "src/game/scene-tag.ts",
+      "src/render/scene-layer.ts",
+      "src/render/scene-files.ts",
+    ]) {
+      expect(existsSync(f), f).toBe(true);
+    }
+  });
+
+  it("the scene modules use no timer (the fade runs on the Pixi ticker)", () => {
+    for (const f of [
+      "src/game/scene-art.ts",
+      "src/game/scene-display.ts",
+      "src/render/scene-layer.ts",
+    ]) {
+      if (!existsSync(f)) continue;
+      const code = stripComments(readFileSync(f, "utf8"));
+      expect(code, f).not.toMatch(/\b(?:setTimeout|setInterval)\b/u);
+    }
+  });
+
+  it("the scene files are imported as urls, never as raw text", () => {
+    const f = "src/render/scene-files.ts";
+    expect(existsSync(f), f).toBe(true);
+    const code = stripComments(readFileSync(f, "utf8"));
+    expect(code).toMatch(/\?url/u);
+    expect(code).not.toMatch(/\?raw/u);
+  });
+});
+
 describe("#47 AC 2 and AC 16: the story screen is plain text, key-safe and timer-free", () => {
   const view = "src/ui/story-screen.ts";
   const logic = "src/game/story-view.ts";

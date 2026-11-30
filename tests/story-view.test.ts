@@ -775,18 +775,25 @@ describe("AC 14: dead end and failing call", () => {
 });
 
 describe("AC 15: tags", () => {
-  it("scene follows flow.scene after every step", async () => {
+  it("scene follows the tag of the line on show (#18), not the step end", async () => {
     const r = viewRig();
-    r.flow.script.push(step(["A", "B"]), withChoices(["C"], ["x"]));
-    r.flow.scene = "cabin";
+    r.flow.script.push(step([line("A", "scene: cabin"), "B"]), step([line("C", "scene: loft")]));
+    r.flow.scene = "loft";
     r.vm.attach(r.flow);
     await flush();
     expect(r.vm.state.scene).toBe("cabin");
-    r.flow.scene = "loft";
-    r.flow.script.push(step(["D"]));
     await r.go();
-    await r.pick(0).catch(() => undefined);
-    expect(["cabin", "loft"]).toContain(r.vm.state.scene);
+    expect(r.vm.state.scene).toBe("cabin");
+    await r.go();
+    expect(r.vm.state.scene).toBe("loft");
+  });
+
+  it("a resume shows the saved header scene (flow.scene) before any new tag", async () => {
+    const r = viewRig();
+    r.flow.scene = "cabin";
+    r.vm.attach(r.flow, withChoices(["C"], ["x"]));
+    await flush();
+    expect(r.vm.state.scene).toBe("cabin");
   });
 
   it("no tag text in any screen", async () => {
