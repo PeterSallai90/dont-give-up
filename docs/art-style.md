@@ -1,8 +1,9 @@
 # Art style
 
-Status: bleak direction (owner decisions of 2026-11-29, #65; decisions D6, D31 to D33). The bleak set
-below is a proposal until the owner approves it on the proof place `wood_path`. The character
-tones were approved at the #20 style proof; the characters' bleak look follows in #74.
+Status: bleak direction (owner decisions of 2026-11-29, #65; decisions D6, D31 to D33). The owner
+approved the bleak set, its rust accent and the 15 percent core-readability line on the proof
+place `wood_path` (2026-11-30, #65). The character tones were approved at the #20 style proof;
+the characters' bleak look follows in #74.
 
 ## Direction
 
@@ -64,8 +65,8 @@ colour.
   groups of #75), so a base stays bleak.
 - Core readability (#65 AC 7, `tools/art/preview.ts --readout`): in the centred 540 x 720 core at
   least 15 percent of the pixels lie above WCAG relative luminance 0.35 (fog, snow, the light
-  stripe), so a bleak base never turns into a flat dark blob. The 15 percent line is a proposal
-  the owner approves with the proof. The dark share (below 0.10) is recorded, with no limit.
+  stripe), so a bleak base never turns into a flat dark blob. The owner approved the 15 percent
+  line with the proof (2026-11-30). The dark share (below 0.10) is recorded, with no limit.
 
 ## Palette (characters and details)
 
