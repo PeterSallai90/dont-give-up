@@ -1,30 +1,76 @@
 // Generator for the #65 M1 places (scenes) and the cart prop. Run from the repository root:
 //   npx tsx tools/art/places.ts
 // Writes src/assets/scenes/{wood_road,cart_camp,wood_path,wood_clearing,cabin_loft,manor_gate,
-// manor_gate.hu,default}.svg and src/assets/props/cart.svg. Repeated art (pines, planks, letters)
-// is parametric here; edit this file and re-run rather than hand-copying shapes between files.
+// manor_gate.hu,default}.svg and src/assets/props/cart.svg. Repeated art (pines, dead trees, fog,
+// planks, letters) is parametric here; edit this file and re-run rather than hand-copying shapes.
 // Board 1600 x 1200, fit "cover", focal content in the centred 540 x 720 core (x 530 to 1070,
-// y 240 to 960). Colours: the eight palette roles of docs/art-style.md and one darker shade each.
+// y 240 to 960). Colours come from tools/art/lib.ts and tools/art/palette.ts, never written here:
+// B is the bleak set (ADR 0006; wood_path is the #65 palette proof), K the #20 palette for the
+// places that are redrawn bleak after the owner approves the proof. Every file ends with an empty
+// top-level `details` group (#75 fills it).
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
+import { PALETTE, darkerShade } from "./lib";
+import { BLEAK_ACCENT, BLEAK_SET } from "./palette";
 
+const P = (role: string): string => {
+  const hex = PALETTE[role];
+  if (!hex) throw new Error("not a palette role: " + role);
+  return hex;
+};
+/** The #20 palette and one darker shade each, for the places not yet redrawn bleak (#65 step 3). */
 const K = {
-  night: "#1B1430",
-  nightS: "#130E23",
-  deep: "#2E2347",
-  deepS: "#211933",
-  snow: "#F4E9D8",
-  snowS: "#D8B074",
-  warm: "#FFD166",
-  warmS: "#FFB302",
-  fire: "#F77F00",
-  fireS: "#B25B00",
-  brick: "#D62828",
-  brickS: "#9A1D1D",
-  green: "#5FAD56",
-  greenS: "#447E3D",
-  blue: "#4D9DE0",
-  blueS: "#2073B9",
+  night: P("night"),
+  nightS: darkerShade(P("night")),
+  deep: P("deepShadow"),
+  deepS: darkerShade(P("deepShadow")),
+  snow: P("snow"),
+  snowS: darkerShade(P("snow")),
+  warm: P("warmLight"),
+  warmS: darkerShade(P("warmLight")),
+  fire: P("fire"),
+  fireS: darkerShade(P("fire")),
+  brick: P("brick"),
+  brickS: darkerShade(P("brick")),
+  green: P("friendlyGreen"),
+  greenS: darkerShade(P("friendlyGreen")),
+  blue: P("coldBlue"),
+  blueS: darkerShade(P("coldBlue")),
+} as const;
+
+const BK = (name: string): string => {
+  const hex = BLEAK_SET[name];
+  if (!hex) throw new Error("not in BLEAK_SET: " + name);
+  return hex;
+};
+/** The bleak set of tools/art/palette.ts (ADR 0006); `...S` is the entry's one darker shade. */
+const B = {
+  night: BK("night_slate"),
+  nightS: darkerShade(BK("night_slate")),
+  deep: BK("deep_slate"),
+  deepS: darkerShade(BK("deep_slate")),
+  shadow: BK("shadow_blue"),
+  shadowS: darkerShade(BK("shadow_blue")),
+  storm: BK("storm_grey"),
+  stormS: darkerShade(BK("storm_grey")),
+  mist: BK("mist_blue"),
+  mistS: darkerShade(BK("mist_blue")),
+  fog: BK("fog"),
+  fogS: darkerShade(BK("fog")),
+  ash: BK("ash"),
+  ashS: darkerShade(BK("ash")),
+  frost: BK("frost"),
+  frostS: darkerShade(BK("frost")),
+  pine: BK("pine_shade"),
+  pineS: darkerShade(BK("pine_shade")),
+  lichen: BK("lichen"),
+  lichenS: darkerShade(BK("lichen")),
+  dead: BK("dead_wood"),
+  deadS: darkerShade(BK("dead_wood")),
+  wood: BK("weathered_wood"),
+  woodS: darkerShade(BK("weathered_wood")),
+  rust: BK(BLEAK_ACCENT),
+  rustS: darkerShade(BK(BLEAK_ACCENT)),
 } as const;
 
 type Attrs = Record<string, string | number>;
@@ -169,6 +215,9 @@ type PineOpts = {
   fill: string;
   line: string;
   snow: boolean;
+  snowFill?: string;
+  trunk?: string;
+  trunkLine?: string;
   width?: number;
   opacity?: number;
   tiers?: number;
@@ -182,8 +231,8 @@ function pine(x: number, base: number, h: number, lean: number, o: PineOpts): st
   const trunkH = h * 0.1;
   kids.push(
     rect(x - w * 0.07, base - trunkH - 4, w * 0.14, trunkH + 4, {
-      fill: K.fireS,
-      stroke: K.deepS,
+      fill: o.trunk ?? K.fireS,
+      stroke: o.trunkLine ?? K.deepS,
       "stroke-width": 4,
     }),
   );
@@ -208,7 +257,7 @@ function pine(x: number, base: number, h: number, lean: number, o: PineOpts): st
         "stroke-linejoin": "round",
       }),
     );
-  for (const s of snows) kids.push(path(s, { fill: K.snow }));
+  for (const s of snows) kids.push(path(s, { fill: o.snowFill ?? K.snow }));
   const a: Attrs = {};
   if (o.opacity !== undefined) a["opacity"] = o.opacity;
   return g(a, kids);
@@ -294,11 +343,12 @@ function farPines(
   opacity: number,
   x0 = -40,
   x1 = 1640,
+  capFill: string = K.snow,
 ): string {
   const [body, caps] = farRow(seed, y, count, hMin, hMax, x0, x1).split("|") as [string, string];
   return g({}, [
     path(body, { fill, "fill-opacity": opacity }),
-    path(caps, { fill: K.snow, "fill-opacity": 0.85 }),
+    path(caps, { fill: capFill, "fill-opacity": 0.85 }),
   ]);
 }
 
@@ -493,7 +543,7 @@ function woodsMid(seed: number, gap: [number, number] = [470, 1130]): string[] {
 }
 
 /** Dry grass and twigs poking out of the snow. */
-function tufts(seed: number, spots: Pt[]): string {
+function tufts(seed: number, spots: Pt[], colour: string = K.fireS): string {
   const r = rng(seed);
   const d: (string | number)[] = [];
   for (const [x, y] of spots) {
@@ -514,7 +564,7 @@ function tufts(seed: number, spots: Pt[]): string {
   }
   return path(D(...d), {
     fill: "none",
-    stroke: K.fireS,
+    stroke: colour,
     "stroke-width": 5,
     "stroke-linecap": "round",
   });
@@ -1284,12 +1334,191 @@ function cartCamp(): string {
   return fillTokens(doc);
 }
 
-// ---- wood_path: the path through the pines to the lodge door with the carved lark
+// ---- wood_path: the path through the pines to the lodge door with the carved lark (bleak proof)
 
-/** The carved lark over the door: incised lines on a pale board. */
+/**
+ * A bare, dead-looking tree in the rubber-hose line: a bendy trunk and crooked, drooping boughs as
+ * round-capped strokes, the outline stroke under the fill stroke so the whole tree reads as one
+ * shape. No knots, hollows or pairs of marks that could read as a face or eyes.
+ */
+type DeadOpts = { fill: string; line: string; snow?: string; width: number; opacity?: number };
+function deadTree(
+  x: number,
+  base: number,
+  h: number,
+  lean: number,
+  seed: number,
+  o: DeadOpts,
+): string {
+  const r = rng(seed);
+  const segs: { d: string; w: number }[] = [];
+  const snow: string[] = [];
+  const tx = x + lean;
+  const ty = base - h;
+  const c1: Pt = [x - lean * 0.5 + (r() - 0.5) * h * 0.06, base - h * 0.38];
+  const c2: Pt = [x + lean * 1.3, base - h * 0.72];
+  segs.push({ d: D("M", x, base + 6, "C", c1[0], c1[1], c2[0], c2[1], tx, ty), w: o.width });
+  const onTrunk = (t: number): Pt => {
+    const u = 1 - t;
+    return [
+      u * u * u * x + 3 * u * u * t * c1[0] + 3 * u * t * t * c2[0] + t * t * t * tx,
+      u * u * u * base + 3 * u * u * t * c1[1] + 3 * u * t * t * c2[1] + t * t * t * ty,
+    ];
+  };
+  const bough = (p: Pt, ang: number, len: number, w: number, depth: number): void => {
+    const kink = (r() - 0.5) * 0.9;
+    const m: Pt = [p[0] + Math.cos(ang) * len * 0.55, p[1] + Math.sin(ang) * len * 0.55];
+    const a2 = ang + kink + 0.25;
+    const e: Pt = [m[0] + Math.cos(a2) * len * 0.45, m[1] + Math.sin(a2) * len * 0.45];
+    const d = D(
+      "M",
+      p[0],
+      p[1],
+      "Q",
+      (p[0] + m[0]) / 2,
+      (p[1] + m[1]) / 2 - len * 0.08,
+      m[0],
+      m[1],
+      "L",
+      e[0],
+      e[1],
+    );
+    segs.push({ d, w });
+    if (o.snow && depth === 0 && Math.abs(Math.sin(ang)) < 0.8)
+      snow.push(
+        D(
+          "M",
+          p[0],
+          p[1] - w * 0.45,
+          "Q",
+          (p[0] + m[0]) / 2,
+          (p[1] + m[1]) / 2 - len * 0.08 - w * 0.45,
+          m[0],
+          m[1] - w * 0.4,
+        ),
+      );
+    if (depth >= 2) return;
+    const kids = depth === 0 ? 2 : 1 + (r() < 0.5 ? 1 : 0);
+    for (let i = 0; i < kids; i++) {
+      const t = 0.45 + r() * 0.5;
+      const from: Pt =
+        t < 0.55 ? m : [m[0] + (e[0] - m[0]) * (t - 0.5), m[1] + (e[1] - m[1]) * (t - 0.5)];
+      const side = i % 2 === 0 ? -1 : 1;
+      bough(
+        from,
+        a2 + side * (0.45 + r() * 0.45),
+        len * (0.42 + r() * 0.18),
+        Math.max(3, w * 0.55),
+        depth + 1,
+      );
+    }
+  };
+  const n = h > 500 ? 5 : 4;
+  for (let i = 0; i < n; i++) {
+    const t = 0.38 + (0.56 * i) / (n - 1) + (r() - 0.5) * 0.06;
+    const side = i % 2 === 0 ? -1 : 1;
+    const ang = -Math.PI / 2 + side * (0.75 + r() * 0.55) + (i === n - 1 ? -side * 0.5 : 0);
+    bough(
+      onTrunk(t),
+      ang,
+      h * (0.34 - i * 0.04) * (0.85 + r() * 0.3),
+      o.width * (0.5 - i * 0.04),
+      0,
+    );
+  }
+  segs.push({
+    d: D("M", tx, ty, "l", lean * 0.05 + 10, -h * 0.06),
+    w: Math.max(3, o.width * 0.35),
+  });
+  const byWidth = new Map<number, string[]>();
+  for (const s of segs) {
+    const w = Math.max(3, Math.round(s.w));
+    byWidth.set(w, [...(byWidth.get(w) ?? []), s.d]);
+  }
+  const widths = [...byWidth.keys()].sort((a, b) => b - a);
+  const stroke = (colour: string, extra: number): string[] =>
+    widths.map((w) =>
+      path((byWidth.get(w) ?? []).join(" "), {
+        fill: "none",
+        stroke: colour,
+        "stroke-width": w + extra,
+        "stroke-linecap": "round",
+        "stroke-linejoin": "round",
+      }),
+    );
+  const kids = [...stroke(o.line, 9), ...stroke(o.fill, 0)];
+  if (o.snow && snow.length)
+    kids.push(
+      path(snow.join(" "), {
+        fill: "none",
+        stroke: o.snow,
+        "stroke-width": Math.max(4, o.width * 0.22),
+        "stroke-linecap": "round",
+      }),
+    );
+  const a: Attrs = {};
+  if (o.opacity !== undefined) a["opacity"] = o.opacity;
+  return g(a, kids);
+}
+
+/** A long shadow on the snow from a base point, falling to the front right, away from the pale light. */
+function longShadow(x: number, y: number, w: number, len: number, op = 0.24): string {
+  const dx = len * 0.55;
+  return path(
+    D(
+      "M",
+      x - w / 2,
+      y,
+      "L",
+      x + w / 2,
+      y,
+      "L",
+      x + w * 0.9 + dx,
+      y + len,
+      "C",
+      x + w * 0.5 + dx,
+      y + len + Math.min(w, 60) * 0.3,
+      x - w * 0.2 + dx,
+      y + len + Math.min(w, 60) * 0.3,
+      x - w * 0.6 + dx,
+      y + len,
+      "Z",
+    ),
+    { fill: B.shadow, "fill-opacity": op },
+  );
+}
+
+/**
+ * A soft fog band without filters: one wavy shape filled with a vertical gradient that fades to
+ * nothing at both edges. Returns the gradient (for defs) and the shape.
+ */
+function fogBand(
+  id: string,
+  seed: number,
+  y: number,
+  h: number,
+  op: number,
+  colour: string = B.fog,
+): { def: string; shape: string } {
+  const r = rng(seed);
+  const wave = (yy: number, amp: number): Pt[] =>
+    Array.from({ length: 9 }, (_, i) => [-60 + i * 215, yy + (r() - 0.5) * amp] as Pt);
+  const top = wave(y - h / 2, h * 0.35);
+  const bottom = wave(y + h / 2, h * 0.25).reverse();
+  return {
+    def: linear(id, 0, y - h / 2, 0, y + h / 2, [
+      [0, colour, 0],
+      [0.45, colour, op],
+      [0.6, colour, op],
+      [1, colour, 0],
+    ]),
+    shape: path(smooth(top) + " " + smooth(bottom, true) + " Z", { fill: "url(#" + id + ")" }),
+  };
+}
+
+/** The carved lark over the door: incised lines on a pale, weathered board. */
 function lark(cx: number, cy: number): string {
-  const s = 1;
-  const p = (x: number, y: number): string => num(cx + x * s) + " " + num(cy + y * s);
+  const p = (x: number, y: number): string => num(cx + x) + " " + num(cy + y);
   const body =
     "M" +
     p(-40, 8) +
@@ -1340,54 +1569,79 @@ function lark(cx: number, cy: number): string {
     p(4, -2);
   const tail = "M" + p(-40, 8) + " L" + p(-62, 0) + " M" + p(-40, 8) + " L" + p(-60, 16);
   const legs = "M" + p(-4, 18) + " L" + p(-8, 28) + " M" + p(8, 18) + " L" + p(10, 28);
-  const eye = circle(cx + 28, cy - 13, 3.5, { fill: K.fireS });
   return g({ id: "lark" }, [
-    path("M" + p(-84, -50) + " L" + p(84, -50) + " L" + p(84, 40) + " L" + p(-84, 40) + " Z", {
-      fill: K.snowS,
-      stroke: K.fireS,
+    path("M" + p(-84, -50) + " L" + p(84, -46) + " L" + p(82, 40) + " L" + p(-82, 42) + " Z", {
+      fill: B.fog,
+      stroke: B.deadS,
       "stroke-width": 7,
       "stroke-linejoin": "round",
     }),
-    path("M" + p(-84, 30) + " L" + p(84, 30), {
-      fill: "none",
-      stroke: K.fireS,
-      "stroke-width": 3,
-      "stroke-opacity": 0.5,
-    }),
+    // grain and a split in the old board
+    path(
+      "M" +
+        p(-76, 28) +
+        " L" +
+        p(76, 26) +
+        " M" +
+        p(-70, -34) +
+        " C" +
+        p(-40, -30) +
+        " " +
+        p(-20, -38) +
+        " " +
+        p(10, -34) +
+        " M" +
+        p(60, 40) +
+        " L" +
+        p(52, 22) +
+        " L" +
+        p(58, 10),
+      {
+        fill: "none",
+        stroke: B.woodS,
+        "stroke-width": 3,
+        "stroke-opacity": 0.7,
+        "stroke-linecap": "round",
+      },
+    ),
     path(body, {
-      fill: K.fire,
-      "fill-opacity": 0.45,
-      stroke: K.fireS,
+      fill: B.wood,
+      "fill-opacity": 0.55,
+      stroke: B.deadS,
       "stroke-width": 5,
       "stroke-linejoin": "round",
     }),
     path(wing + " " + crest + " " + tail + " " + legs, {
       fill: "none",
-      stroke: K.fireS,
+      stroke: B.deadS,
       "stroke-width": 5,
       "stroke-linecap": "round",
       "stroke-linejoin": "round",
     }),
-    eye,
+    circle(cx + 28, cy - 13, 3, { fill: B.deadS }),
     path(
       "M" +
-        p(-84, -50) +
+        p(-86, -50) +
         " C" +
-        p(-40, -60) +
+        p(-40, -62) +
         " " +
-        p(40, -60) +
+        p(40, -58) +
         " " +
-        p(84, -50) +
+        p(86, -46) +
         " L" +
-        p(80, -44) +
+        p(80, -40) +
         " C" +
-        p(40, -52) +
+        p(40, -50) +
         " " +
-        p(-40, -52) +
+        p(-40, -54) +
         " " +
         p(-80, -44) +
         " Z",
-      { fill: K.snow },
+      {
+        fill: B.frost,
+        stroke: B.frostS,
+        "stroke-width": 2,
+      },
     ),
   ]);
 }
@@ -1396,27 +1650,27 @@ function logs(x0: number, x1: number, y0: number, y1: number, h: number): string
   const out: string[] = [];
   for (let y = y1 - h; y >= y0 - 1; y -= h) {
     out.push(
-      rect(x0, y, x1 - x0, h, { fill: K.fireS, stroke: K.deepS, "stroke-width": 4, rx: h / 2 }),
+      rect(x0, y, x1 - x0, h, { fill: B.wood, stroke: B.deadS, "stroke-width": 4, rx: h / 2 }),
     );
     out.push(
-      path(D("M", x0 + h / 2, y + h * 0.3, "L", x1 - h / 2, y + h * 0.3), {
+      path(D("M", x0 + h / 2, y + h * 0.7, "L", x1 - h / 2, y + h * 0.7), {
         fill: "none",
-        stroke: K.fire,
-        "stroke-width": h * 0.22,
+        stroke: B.woodS,
+        "stroke-width": h * 0.18,
         "stroke-linecap": "round",
       }),
     );
     out.push(
       ellipse(x0 - 4, y + h / 2, h * 0.42, h / 2, {
-        fill: K.snowS,
-        stroke: K.fireS,
+        fill: B.fog,
+        stroke: B.deadS,
         "stroke-width": 4,
       }),
     );
     out.push(
       ellipse(x1 + 4, y + h / 2, h * 0.42, h / 2, {
-        fill: K.snowS,
-        stroke: K.fireS,
+        fill: B.fog,
+        stroke: B.deadS,
         "stroke-width": 4,
       }),
     );
@@ -1424,33 +1678,80 @@ function logs(x0: number, x1: number, y0: number, y1: number, h: number): string
   return out;
 }
 
-function shutteredWindow(x: number, y: number, w: number, h: number): string {
-  return g({}, [
-    rect(x - 6, y - 6, w + 12, h + 12, {
-      fill: K.fireS,
-      stroke: K.deepS,
-      "stroke-width": 5,
-      rx: 4,
-    }),
-    rect(x, y, w / 2, h, { fill: K.fire, stroke: K.fireS, "stroke-width": 4 }),
-    rect(x + w / 2, y, w / 2, h, { fill: K.fire, stroke: K.fireS, "stroke-width": 4 }),
+/** An empty, dark window: no light behind it, a cracked pane, one shutter hanging askew. */
+function emptyWindow(
+  id: string,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  hangLeft: boolean,
+): string {
+  const hinge = hangLeft ? x - 4 : x + w + 4;
+  const shutterX = hangLeft ? x - 4 - w / 2 : x + w + 4;
+  const tilt = hangLeft ? -14 : 12;
+  return g({ id }, [
+    rect(x - 6, y - 6, w + 12, h + 12, { fill: B.dead, stroke: B.deadS, "stroke-width": 5, rx: 4 }),
+    rect(x, y, w, h, { fill: B.night, stroke: B.nightS, "stroke-width": 3 }),
+    path(
+      D("M", x + w / 2, y, "L", x + w / 2, y + h, "M", x, y + h * 0.48, "L", x + w, y + h * 0.48),
+      {
+        fill: "none",
+        stroke: B.dead,
+        "stroke-width": 6,
+      },
+    ),
+    // a crack and a cold sheen of fog on the glass, no light behind it
     path(
       D(
         "M",
-        x + 6,
-        y + 6,
+        x + w * 0.62,
+        y + h * 0.1,
         "L",
-        x + w / 2 - 6,
-        y + h - 6,
-        "M",
-        x + w / 2 + 6,
-        y + 6,
+        x + w * 0.72,
+        y + h * 0.28,
         "L",
-        x + w - 6,
-        y + h - 6,
+        x + w * 0.66,
+        y + h * 0.4,
       ),
-      { fill: "none", stroke: K.fireS, "stroke-width": 5, "stroke-linecap": "round" },
+      {
+        fill: "none",
+        stroke: B.storm,
+        "stroke-width": 2.5,
+        "stroke-linecap": "round",
+      },
     ),
+    path(D("M", x + 6, y + h * 0.42, "L", x + w * 0.36, y + 6), {
+      fill: "none",
+      stroke: B.shadow,
+      "stroke-width": 5,
+      "stroke-opacity": 0.8,
+      "stroke-linecap": "round",
+    }),
+    g({ transform: "rotate(" + tilt + " " + hinge + " " + (y + 6) + ")" }, [
+      rect(shutterX, y - 2, w / 2, h + 4, { fill: B.wood, stroke: B.deadS, "stroke-width": 4 }),
+      path(
+        D(
+          "M",
+          shutterX + w / 6,
+          y + 4,
+          "L",
+          shutterX + w / 6,
+          y + h - 2,
+          "M",
+          shutterX + w / 3,
+          y + 4,
+          "L",
+          shutterX + w / 3,
+          y + h - 2,
+        ),
+        {
+          fill: "none",
+          stroke: B.woodS,
+          "stroke-width": 3,
+        },
+      ),
+    ]),
     path(
       D(
         "M",
@@ -1471,87 +1772,208 @@ function shutteredWindow(x: number, y: number, w: number, h: number): string {
         y + h + 14,
         "Z",
       ),
-      { fill: K.snow, stroke: K.blue, "stroke-width": 3, "stroke-opacity": 0.6 },
+      {
+        fill: B.ash,
+        stroke: B.ashS,
+        "stroke-width": 3,
+      },
     ),
   ]);
+}
+
+/** Icicles hanging from a roof edge between two points. */
+function icicles(seed: number, a: Pt, b: Pt, count: number): string {
+  const r = rng(seed);
+  const d: (string | number)[] = [];
+  for (let i = 0; i < count; i++) {
+    const t = (i + 0.3 + r() * 0.4) / count;
+    const x = a[0] + (b[0] - a[0]) * t;
+    const y = a[1] + (b[1] - a[1]) * t;
+    const w = 4 + r() * 4;
+    d.push("M", x - w, y, "L", x, y + 10 + r() * 22, "L", x + w, y, "Z");
+  }
+  return path(D(...d), {
+    fill: B.frost,
+    stroke: B.frostS,
+    "stroke-width": 2,
+    "stroke-linejoin": "round",
+  });
 }
 
 function lodgeFront(): string {
   // drawn at 1.5 times about the door step (800, 740): the lodge is further back than the feet line
   return g({ id: "lodge", transform: "matrix(1.5 0 0 1.5 -400 -370)" }, [
-    shadow(800, 742, 300, 18, 0.3),
-    // gable planks and the roof
-    path("M600 484 L800 320 L1000 484 Z", { fill: K.fire, stroke: K.fireS, "stroke-width": 6 }),
+    // gable planks, one missing, and the logs
+    path("M600 484 L800 320 L1000 484 Z", { fill: B.wood, stroke: B.woodS, "stroke-width": 6 }),
     path(
       "M650 484 L650 444 M700 484 L700 402 M750 484 L750 362 M800 484 L800 330 M850 484 L850 362 M900 484 L900 402 M950 484 L950 444",
-      { fill: "none", stroke: K.fireS, "stroke-width": 5 },
+      {
+        fill: "none",
+        stroke: B.woodS,
+        "stroke-width": 5,
+      },
     ),
+    path("M852 380 L898 414 L898 478 L852 478 Z", {
+      fill: B.deep,
+      stroke: B.deadS,
+      "stroke-width": 4,
+    }),
     ...logs(600, 1000, 480, 736, 32),
-    // the roof edges and the thick snow on them
-    path("M560 500 L800 300 L1040 500 L1022 512 L800 328 L578 512 Z", {
-      fill: K.fireS,
-      stroke: K.deepS,
-      "stroke-width": 5,
-      "stroke-linejoin": "round",
-    }),
+    // the sagging roof and the heavy snow on it
     path(
-      "M548 498 C600 450 700 370 800 288 C900 370 1000 450 1052 498 C1046 516 1030 516 1026 506 C1016 520 1000 518 996 506 C960 470 880 400 800 336 C720 400 640 470 604 506 C600 520 580 520 574 506 C566 518 548 514 548 498 Z",
-      { fill: K.snow, stroke: K.blue, "stroke-width": 5, "stroke-linejoin": "round" },
+      "M560 500 Q690 414 800 306 Q906 414 1040 500 L1022 512 Q906 428 800 334 Q690 430 578 512 Z",
+      {
+        fill: B.dead,
+        stroke: B.deadS,
+        "stroke-width": 5,
+        "stroke-linejoin": "round",
+      },
     ),
-    // chimney
-    rect(908, 330, 44, 90, { fill: K.snowS, stroke: K.fireS, "stroke-width": 5 }),
     path(
-      "M908 352 L952 352 M908 376 L952 376 M908 400 L952 400 M930 330 L930 352 M920 352 L920 376 M940 376 L940 400",
-      { fill: "none", stroke: K.fireS, "stroke-width": 3 },
+      "M546 498 C606 448 704 382 800 292 C896 382 994 448 1054 498 C1048 518 1030 518 1026 506 C1016 522 998 520 994 508 C956 474 880 410 800 338 C720 410 644 474 606 508 C600 522 580 520 574 508 C566 520 546 514 546 498 Z",
+      {
+        fill: B.ash,
+        stroke: B.ashS,
+        "stroke-width": 5,
+        "stroke-linejoin": "round",
+      },
     ),
-    path("M900 334 C910 314 950 314 960 334 Z", {
-      fill: K.snow,
-      stroke: K.blue,
-      "stroke-width": 3,
-    }),
-    shutteredWindow(628, 566, 74, 84),
-    shutteredWindow(898, 566, 74, 84),
+    path("M600 470 C660 430 730 376 800 312 C760 360 700 414 630 466 Z", { fill: B.frost }),
+    icicles(61, [580, 512], [700, 430], 7),
+    icicles(62, [900, 430], [1020, 512], 7),
+    // the cold chimney: no smoke
+    rect(908, 336, 44, 84, { fill: B.storm, stroke: B.stormS, "stroke-width": 5 }),
+    path(
+      "M908 358 L952 358 M908 382 L952 382 M908 406 L952 406 M930 336 L930 358 M920 358 L920 382 M940 382 L940 406",
+      {
+        fill: "none",
+        stroke: B.stormS,
+        "stroke-width": 3,
+      },
+    ),
+    path("M900 340 C910 320 950 320 960 340 Z", { fill: B.ash, stroke: B.ashS, "stroke-width": 3 }),
+    emptyWindow("window_left", 628, 566, 74, 84, true),
+    emptyWindow("window_right", 898, 566, 74, 84, false),
     g({ id: "door" }, [
-      rect(744, 554, 112, 184, { fill: K.fireS, stroke: K.deepS, "stroke-width": 6, rx: 8 }),
-      rect(756, 566, 88, 172, { fill: K.brick, stroke: K.brickS, "stroke-width": 5, rx: 6 }),
+      rect(744, 554, 112, 184, { fill: B.dead, stroke: B.deadS, "stroke-width": 6, rx: 8 }),
+      rect(756, 566, 88, 172, { fill: B.wood, stroke: B.deadS, "stroke-width": 5, rx: 6 }),
+      // what is left of the old red paint, faded and peeling (the one accent of the place)
+      path(
+        "M760 572 L840 572 L840 618 C826 626 830 640 818 646 C806 652 812 668 796 672 C784 676 790 694 776 700 C768 704 766 716 760 722 Z",
+        {
+          fill: B.rust,
+          stroke: B.rustS,
+          "stroke-width": 3,
+          "stroke-linejoin": "round",
+        },
+      ),
       path("M778 572 L778 736 M800 572 L800 736 M822 572 L822 736", {
         fill: "none",
-        stroke: K.brickS,
+        stroke: B.woodS,
         "stroke-width": 4,
       }),
-      path("M756 600 L810 600 M756 704 L810 704", {
+      path("M756 600 L812 600 M756 704 L812 704", {
         fill: "none",
-        stroke: K.deep,
+        stroke: B.deep,
         "stroke-width": 9,
         "stroke-linecap": "round",
       }),
-      circle(830, 654, 7, { fill: K.warm, stroke: K.warmS, "stroke-width": 3 }),
+      circle(830, 654, 7, { fill: B.storm, stroke: B.stormS, "stroke-width": 3 }),
       path("M730 738 L870 738 L878 752 L722 752 Z", {
-        fill: K.snowS,
-        stroke: K.fireS,
+        fill: B.wood,
+        stroke: B.deadS,
         "stroke-width": 4,
+      }),
+      // snow drifted against the shut door
+      path("M736 740 C752 712 790 716 806 728 C826 712 852 722 864 740 Z", {
+        fill: B.ash,
+        stroke: B.ashS,
+        "stroke-width": 3,
       }),
     ]),
     lark(800, 512),
   ]);
 }
 
+const PINE_BLEAK: PineOpts = {
+  fill: B.pine,
+  line: B.pineS,
+  snow: true,
+  snowFill: B.ash,
+  trunk: B.dead,
+  trunkLine: B.deadS,
+};
+const PINE_FOG: PineOpts = {
+  fill: B.storm,
+  line: B.stormS,
+  snow: true,
+  snowFill: B.fog,
+  trunk: B.storm,
+  trunkLine: B.stormS,
+};
+const DEAD: DeadOpts = { fill: B.dead, line: B.deadS, snow: B.ash, width: 22 };
+
 function woodPath(): string {
   const pathTop = 752;
+  const FOG = [
+    fogBand("fog_far_fill", 33, 640, 110, 0.75),
+    fogBand("fog_back_fill", 34, 566, 130, 0.6),
+    fogBand("fog_ground_fill", 35, 770, 90, 0.5),
+    fogBand("fog_low_fill", 36, 1130, 200, 0.55, B.fog),
+  ] as const;
   return svgDoc(
-    "wood_path: the path through the pines ends at the old hunting lodge, with a lark carved over the\ndoor (agrees with the faded map in cabin.svg). Fixes no hour: no sun, moon or sunset (shown in the\nmorning after Stay and at dusk after Explore; #18 tints it). Don't Give Up, issue #65. " +
+    "wood_path: the path through the pines ends at the old hunting lodge, with a lark carved over the\ndoor (agrees with the faded map in cabin.svg). Bleak base (#65, ADR 0006): cold fog, bare dead\ntrees among the pines, empty dark windows, a cold chimney, long shadows on the snow; the faded\ndoor paint is the one accent. Fixes no hour: no sun, moon or sunset. The world light and the\ndetails of #75 and #76 go on top. Don't Give Up, issue #65. " +
       BOARD,
-    [skyDefs("overcast"), veil("path_veil", 0.08, 0.14)],
     [
-      skyLayer([], 700),
+      linear("sky_fill", 0, 0, 0, 720, [
+        [0, B.shadow],
+        [0.35, B.storm],
+        [0.7, B.mist],
+        [1, B.fog],
+      ]),
+      radial("pale_sky_fill", 800, 430, 520, [
+        [0, B.frost, 0.6],
+        [0.5, B.frost, 0.22],
+        [1, B.frost, 0],
+      ]),
+      linear("cold_veil_fill", 0, 0, 0, 1200, [
+        [0, B.fog, 0.16],
+        [0.55, B.fog, 0.04],
+        [1, B.mist, 0.14],
+      ]),
+      radial("edge_shade_fill", 800, 560, 1050, [
+        [0, B.night, 0],
+        [0.5, B.night, 0],
+        [1, B.night, 0.55],
+      ]),
+      ...FOG.map((f) => f.def),
+    ],
+    [
+      layer("sky", [
+        rect(0, 0, 1600, 720, { fill: B.fog }),
+        rect(0, 0, 1600, 720, { fill: "url(#sky_fill)" }),
+        g({ id: "pale_sky" }, [rect(0, 0, 1600, 720, { fill: "url(#pale_sky_fill)" })]),
+      ]),
       layer("ground", [
         path("M0 660 C300 640 520 680 800 668 C1080 656 1300 640 1600 660 L1600 1200 L0 1200 Z", {
-          fill: K.snow,
+          fill: B.ash,
         }),
         path(
           "M0 672 C320 658 560 690 800 680 C1060 670 1320 654 1600 672 L1600 720 C1300 700 1060 720 800 730 C540 740 300 712 0 730 Z",
-          { fill: K.blue, "fill-opacity": 0.2 },
+          {
+            fill: B.mist,
+            "fill-opacity": 0.35,
+          },
         ),
+        g({ id: "long_shadows" }, [
+          longShadow(800, 752, 600, 70, 0.2),
+          longShadow(80, 800, 40, 360),
+          longShadow(300, 790, 30, 340),
+          longShadow(470, 776, 34, 300),
+          longShadow(1150, 784, 30, 320),
+          longShadow(1330, 800, 40, 360),
+          longShadow(1520, 790, 30, 320),
+        ]),
         g({ id: "path" }, [
           path(
             "M760 " +
@@ -1561,7 +1983,10 @@ function woodPath(): string {
               " C900 820 1000 900 1080 1000 C1160 1100 1180 1160 1200 1210 L440 1210 C470 1120 560 1040 640 960 C700 900 740 820 760 " +
               pathTop +
               " Z",
-            { fill: K.blue, "fill-opacity": 0.24 },
+            {
+              fill: B.mist,
+              "fill-opacity": 0.32,
+            },
           ),
           path(
             "M760 " +
@@ -1569,15 +1994,20 @@ function woodPath(): string {
               " C740 820 700 900 640 960 C560 1040 470 1120 440 1210 M840 " +
               pathTop +
               " C900 820 1000 900 1080 1000 C1160 1100 1180 1160 1200 1210",
-            { fill: "none", stroke: K.snow, "stroke-width": 14, "stroke-linecap": "round" },
+            {
+              fill: "none",
+              stroke: B.frost,
+              "stroke-width": 14,
+              "stroke-linecap": "round",
+            },
           ),
           path(
             "M792 790 l-8 6 M812 812 l8 6 M786 850 l-10 7 M820 878 l10 7 M776 930 l-12 8 M830 968 l12 8 M764 1030 l-14 9 M846 1080 l14 9",
             {
               fill: "none",
-              stroke: K.blue,
+              stroke: B.shadow,
               "stroke-width": 9,
-              "stroke-opacity": 0.45,
+              "stroke-opacity": 0.35,
               "stroke-linecap": "round",
             },
           ),
@@ -1586,38 +2016,97 @@ function woodPath(): string {
       layer("far", [
         path(
           "M-20 610 C200 540 420 580 620 550 C820 520 1000 570 1200 540 C1380 514 1500 550 1620 536 L1620 700 L-20 700 Z",
-          { fill: K.blue, "fill-opacity": 0.3 },
+          {
+            fill: B.mist,
+            "fill-opacity": 0.55,
+          },
         ),
-        farPines(31, 620, 34, 90, 170, K.blue, 0.55),
-        farPines(32, 664, 24, 130, 220, K.blue, 0.9),
+        farPines(31, 620, 34, 90, 170, B.storm, 0.45, -40, 1640, B.fog),
+        g({ id: "far_dead_trees" }, [
+          deadTree(130, 640, 190, 10, 301, {
+            fill: B.storm,
+            line: B.stormS,
+            width: 8,
+            opacity: 0.55,
+          }),
+          deadTree(470, 630, 170, -8, 302, {
+            fill: B.storm,
+            line: B.stormS,
+            width: 7,
+            opacity: 0.55,
+          }),
+          deadTree(1270, 626, 200, 12, 303, {
+            fill: B.storm,
+            line: B.stormS,
+            width: 8,
+            opacity: 0.55,
+          }),
+          deadTree(1500, 640, 180, -10, 304, {
+            fill: B.storm,
+            line: B.stormS,
+            width: 7,
+            opacity: 0.55,
+          }),
+        ]),
+        farPines(32, 664, 24, 130, 220, B.storm, 0.7, -40, 1640, B.fog),
+        FOG[0].shape,
       ]),
       layer("mid", [
-        g({ id: "pines_back" }, pineRow(41, [[420, 1180]], 600, 520, 640, 5, PINE)),
+        g({ id: "pines_back" }, pineRow(41, [[420, 1180]], 600, 520, 640, 5, PINE_FOG)),
+        FOG[1].shape,
         lodgeFront(),
-        g({ id: "pines_left" }, pineRow(42, [[-60, 520]], 790, 380, 520, 4, PINE)),
-        g({ id: "pines_right" }, pineRow(43, [[1080, 1660]], 790, 380, 520, 4, PINE)),
+        g({ id: "pines_left" }, [
+          pine(80, 800, 470, 10, PINE_BLEAK),
+          deadTree(300, 790, 520, 26, 311, DEAD),
+          pine(470, 776, 380, -8, { ...PINE_BLEAK, tiers: 3 }),
+        ]),
+        g({ id: "pines_right" }, [
+          deadTree(1150, 784, 460, -30, 312, DEAD),
+          pine(1330, 800, 500, 6, PINE_BLEAK),
+          deadTree(1520, 790, 540, -20, 313, DEAD),
+        ]),
       ]),
       layer("near", [
         path(
           "M-20 1200 L-20 1040 C120 1010 260 1060 400 1100 C440 1140 450 1180 452 1210 Z M1620 1200 L1620 1030 C1480 1004 1340 1050 1200 1100 C1170 1140 1180 1180 1190 1210 Z",
           {
-            fill: K.snow,
-            stroke: K.blue,
+            fill: B.ash,
+            stroke: B.ashS,
             "stroke-width": 6,
-            "stroke-opacity": 0.55,
             "stroke-linejoin": "round",
           },
         ),
-        tufts(7, [
-          [200, 1070],
-          [330, 1096],
-          [1290, 1080],
-          [1420, 1050],
-        ]),
-        pine(-60, 1220, 820, 30, { ...PINE, width: 0.6 }),
-        pine(1660, 1220, 840, -30, { ...PINE, width: 0.6 }),
+        tufts(
+          7,
+          [
+            [200, 1070],
+            [330, 1096],
+            [1290, 1080],
+            [1420, 1050],
+          ],
+          B.dead,
+        ),
+        g({ id: "dead_tree_near" }, [deadTree(40, 1230, 900, 70, 321, { ...DEAD, width: 40 })]),
+        pine(1660, 1220, 840, -30, { ...PINE_BLEAK, width: 0.6 }),
       ]),
-      layer("light", [rect(0, 0, 1600, 1200, { fill: "url(#path_veil)" })]),
+      layer("light", [
+        g({ id: "fog_bands" }, [FOG[2].shape, FOG[3].shape]),
+        g({ id: "snow_sheen" }, [
+          path(
+            "M560 1000 C640 990 700 1000 760 994 M880 1010 C960 1000 1030 1012 1100 1004 M300 960 C360 952 410 960 460 956",
+            {
+              fill: "none",
+              stroke: B.frost,
+              "stroke-width": 6,
+              "stroke-opacity": 0.6,
+              "stroke-linecap": "round",
+            },
+          ),
+        ]),
+        g({ id: "cold_veil" }, [rect(0, 0, 1600, 1200, { fill: "url(#cold_veil_fill)" })]),
+        g({ id: "edge_shade" }, [rect(0, 0, 1600, 1200, { fill: "url(#edge_shade_fill)" })]),
+      ]),
+      g({ id: "details" }, []),
     ],
   );
 }
