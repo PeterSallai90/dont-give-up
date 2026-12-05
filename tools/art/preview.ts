@@ -12,11 +12,17 @@
 //    writes readout-800x600.png with the luminance map (#65 AC 7).
 //  - chars: character sheet and viewport previews on the night and snow backgrounds (1x, 2x), and a
 //    silhouette sheet. All character files share one viewBox, so equal heights keep their ratios.
+//  - --looks (with --chars, #74 AC 5, 15, 16): instead of the sheets above, each character in its
+//    gaunt, worn and mended looks side by side (applyLook), cropped to the union of the three, at
+//    phone size (Mira's reference 450 units = 240 px on a 360 x 640 screen) on night and snow at 1x
+//    and 2x (looks-<id>-<bg>@<s>x.png), and a strip with the figure 360 px high on night and snow
+//    (looks-<id>-360-<bg>.png).
 import { readFileSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { ArtBrowser, svgDataUri } from "./browser";
-import { brightShare, darkShare, PALETTE } from "./lib";
+import { ART_LOOKS, applyLook, brightShare, darkShare, PALETTE } from "./lib";
+import { figureBox, unionBox, withViewBox, type Box } from "./raster";
 
 // #65 AC 7 readout lines: core readability above READ_LINE, pass at READ_PASS (owner approves).
 const READ_LINE = 0.35;
@@ -35,6 +41,9 @@ const sceneAt = args.indexOf("--scene");
 const charsAt = args.indexOf("--chars");
 const scene = sceneAt >= 0 ? args[sceneAt + 1] : undefined;
 const readoutMode = args.includes("--readout");
+const looksMode = args.includes("--looks");
+// Phone size of a character: Mira's reference height 450 units = 240 px (#20).
+const PHONE_PX_PER_UNIT = 240 / 450;
 const actorAt = args.indexOf("--actor");
 const actor = actorAt >= 0 ? args[actorAt + 1] : undefined;
 const chars: string[] = [];
@@ -194,7 +203,53 @@ try {
       "  readout-800x600.png: left the board, right the map (white above the line, dark below 0.10, grey between)",
     );
   }
-  if (chars.length) {
+  if (chars.length && looksMode) {
+    await browser.load(page(""), 800, 800, 1);
+    const sets: { id: string; box: Box; looks: { look: string; svg: string }[] }[] = [];
+    for (const f of chars) {
+      const svg = readFileSync(f, "utf8");
+      const looks = ART_LOOKS.map((look) => ({ look, svg: applyLook(svg, look) }));
+      const boxes: Box[] = [];
+      for (const l of looks) {
+        const b = await figureBox(browser, l.svg, 1, 0);
+        if (!b) throw new Error(`${f} ${l.look}: empty picture`);
+        boxes.push(b);
+      }
+      sets.push({ id: basename(f, ".svg"), box: unionBox(boxes, 12), looks });
+    }
+    for (const set of sets) {
+      const row = (k: number, label: string): string =>
+        set.looks
+          .map(
+            (l) =>
+              `<figure style="margin:0;text-align:center;color:${label}"><img src="${svgDataUri(withViewBox(l.svg, set.box))}" style="width:${Math.round(set.box.w * k)}px;height:${Math.round(set.box.h * k)}px;display:block">${set.id} ${l.look}</figure>`,
+          )
+          .join("");
+      for (const [bgName, bg] of Object.entries(BACKGROUNDS)) {
+        const label = bgName === "night" ? "#F4E9D8" : "#1B1430";
+        const css = `body{background:${bg}}`;
+        const flex = "display:inline-flex;gap:12px;padding:8px;align-items:flex-end";
+        for (const s of SCALES) {
+          await shot(
+            `looks-${set.id}-${bgName}@${s}x.png`,
+            page(`<div style="${flex}">${row(PHONE_PX_PER_UNIT, label)}</div>`, css),
+            Math.ceil(set.box.w * PHONE_PX_PER_UNIT * 3 + 24 + 16),
+            "auto",
+            s,
+          );
+        }
+        const k = 360 / set.box.h;
+        await shot(
+          `looks-${set.id}-360-${bgName}.png`,
+          page(`<div style="${flex}">${row(k, label)}</div>`, css),
+          Math.ceil(set.box.w * k * 3 + 24 + 16),
+          "auto",
+          1,
+        );
+      }
+    }
+  }
+  if (chars.length && !looksMode) {
     const uris = chars.map((f) => ({
       id: basename(f, ".svg"),
       uri: svgDataUri(readFileSync(f, "utf8")),
