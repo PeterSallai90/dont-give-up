@@ -60,7 +60,7 @@ describe("the picture on screen", () => {
     r.pending[1]?.resolve({ file: "x" });
     await flush();
     expect(r.log.filter((l) => l === "show:cabin")).toHaveLength(1);
-    expect(r.released.map((a) => a.file)).not.toContain("wood_road");
+    expect(r.released.map((a) => a.file)).not.toContain("wood_road.svg");
   });
 });
 

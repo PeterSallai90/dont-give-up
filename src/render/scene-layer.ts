@@ -108,6 +108,18 @@ export function createSceneLayer(app: Application, urls: ReadonlyMap<string, str
     },
     show(art, fadeMs) {
       if (art !== null && current?.tex === art) return;
+      if (art !== null && outgoing?.tex === art && current) {
+        // Back to the picture that is fading out: keep it, drop the one fading in.
+        fade = undefined;
+        app.ticker.remove(tick);
+        app.ticker.stop();
+        drop(current);
+        current = outgoing;
+        outgoing = undefined;
+        current.sprite.alpha = 1;
+        app.render();
+        return;
+      }
       finishFade();
       drop(outgoing);
       outgoing = current;

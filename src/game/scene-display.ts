@@ -39,11 +39,16 @@ export class SceneDisplay<T> {
   /** New game: the old picture is gone at once (flat colour), then the default loads. */
   reset(): void {
     this.token++;
+    const list = sceneCandidates(undefined, "en", this.deps.files);
+    this.wanted = list[0]?.file ?? "flat";
+    if (this.shown?.art != null && this.shown.key === this.wanted) {
+      // The default is already on screen: keep it (clearing would unload the file we reload at once).
+      this.deps.onShown(sceneAltKey(list[0]?.id ?? "flat"));
+      return;
+    }
     this.shown = { key: "flat", art: null };
     this.deps.show(null, 0);
     this.deps.onShown(sceneAltKey("flat"));
-    const list = sceneCandidates(undefined, "en", this.deps.files);
-    this.wanted = list[0]?.file ?? "flat";
     void this.run(list, true);
   }
 
