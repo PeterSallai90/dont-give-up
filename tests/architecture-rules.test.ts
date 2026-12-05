@@ -122,3 +122,19 @@ describe("#47 AC 2 and AC 16: the story screen is plain text, key-safe and timer
     }
   });
 });
+
+describe("#74: the character look module is pure logic", () => {
+  const f = "src/game/character-look.ts";
+
+  it("exists in src/game", () => {
+    expect(existsSync(f), f).toBe(true);
+  });
+
+  it("imports no pixi.js, src/ui, src/render, src/story or inkjs and uses no DOM global", () => {
+    const code = stripComments(readFileSync(f, "utf8"));
+    expect(code).not.toMatch(/from\s+["']pixi\.js["']/u);
+    expect(code).not.toMatch(/from\s+["']inkjs[^"']*["']/u);
+    expect(code).not.toMatch(/from\s+["'](?:\.\.?\/)+(?:ui|render|story)(?:\/[^"']*)?["']/u);
+    expect(code).not.toMatch(/\b(?:document|window|localStorage)\s*[.[]/u);
+  });
+});
