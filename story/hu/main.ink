@@ -431,7 +431,7 @@ Mira behúzza maga mögött a vadászlak ajtaját. A faragott pacsirta utánuk n
 
 // 7. ütem. A kapu alkonyatkor, az M1 vége: a történet egyetlen vége.
 === gate ===
-A mély hóban hosszabb a völgybe vezető út, mint amilyennek a térképen látszott.
+A mély hóban hosszabb a völgybe vezető út, mint amilyennek a térképen látszott. # scene: wood_path
 Lili: „A térkép szerint két óra.”
 Dani: „Könnyű a térképnek, neki nincs rövid lába.”
 Alkonyodik, mire az ösvény kiér a fák közül. # scene: manor_gate

@@ -54,6 +54,34 @@ describe("#61 AC 12: the release bundle has no dev stub", () => {
       expect(sources.filter((s) => s.replace(/\\/gu, "/").includes("src/dev/"))).toEqual([]);
     }
   });
+  it("#18: each scene picture is its own asset file and none is inlined into the js", () => {
+    const names = [
+      "cabin",
+      "cabin_loft",
+      "cart_camp",
+      "default",
+      "manor_gate",
+      "manor_gate.hu",
+      "wood_clearing",
+      "wood_path",
+      "wood_road",
+    ];
+    const assets = walk(out).map((f) => f.replace(/\\/gu, "/"));
+    for (const n of names) {
+      const re = new RegExp("/" + n.replace(".", "\\.") + "-[^/]+\\.svg$", "u");
+      expect(
+        assets.some((f) => re.test(f)),
+        n,
+      ).toBe(true);
+    }
+    const js = assets.filter((f) => f.endsWith(".js"));
+    expect(js.length).toBeGreaterThan(0);
+    for (const n of names) {
+      const svg = readFileSync(join(root, "src/assets/scenes", n + ".svg"), "utf8");
+      const mid = svg.slice(Math.floor(svg.length / 2), Math.floor(svg.length / 2) + 80);
+      for (const f of js) expect(readFileSync(f, "utf8"), n + " in " + f).not.toContain(mid);
+    }
+  });
   it("no js or html file contains the devband parameter or the stub marker", () => {
     const files = walk(out).filter((f) => /\.(js|html)$/u.test(f));
     expect(files.length).toBeGreaterThan(0);
