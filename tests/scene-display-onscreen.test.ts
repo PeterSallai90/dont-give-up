@@ -14,9 +14,12 @@ function rig(hold: string[] = []) {
   const log: string[] = [];
   const released: Art[] = [];
   const alts: string[] = [];
+  const loads: string[] = [];
+  const shows: { file: string; fade: number }[] = [];
   const d = new SceneDisplay<Art>({
     files: FILES,
     load: (file) => {
+      loads.push(file);
       const art = cache.get(file) ?? { file };
       cache.set(file, art);
       if (hold.includes(file)) {
@@ -26,12 +29,15 @@ function rig(hold: string[] = []) {
       }
       return Promise.resolve(art);
     },
-    show: (art) => log.push("show:" + (art ? art.file.replace(".svg", "") : "flat")),
+    show: (art, fade) => {
+      shows.push({ file: art ? art.file : "flat", fade });
+      log.push("show:" + (art ? art.file.replace(".svg", "") : "flat"));
+    },
     release: (art) => released.push(art),
     onShown: (k) => alts.push(k),
     reducedMotion: () => false,
   });
-  return { d, log, released, alts, pending, cache };
+  return { d, log, released, alts, pending, cache, loads, shows };
 }
 
 describe("the picture on screen", () => {
@@ -84,5 +90,40 @@ describe("reset", () => {
     r.d.want("wood_road", "en");
     await flush();
     expect(r.log).toEqual(["show:cabin", "show:flat", "show:wood_road"]);
+  });
+
+  it("reset then want(wood_road) in the same tick never loads default.svg", async () => {
+    const r = rig();
+    r.d.want("cabin", "en");
+    await flush();
+    r.d.reset();
+    r.d.want("wood_road", "en");
+    await flush();
+    expect(r.loads).not.toContain("default.svg");
+    expect(r.log.at(-1)).toBe("show:wood_road");
+    expect(r.released).toEqual([]);
+  });
+
+  it("reset alone loads default.svg once and shows it with no fade", async () => {
+    const r = rig();
+    r.d.want("cabin", "en");
+    await flush();
+    r.d.reset();
+    await Promise.resolve();
+    await flush();
+    expect(r.loads.filter((f) => f === "default.svg")).toHaveLength(1);
+    expect(r.shows.at(-1)).toEqual({ file: "default.svg", fade: 0 });
+    expect(r.alts.at(-1)).toBe("scene.default.alt");
+  });
+
+  it("reset then want(undefined) loads default.svg exactly once with no fade", async () => {
+    const r = rig();
+    r.d.want("cabin", "en");
+    await flush();
+    r.d.reset();
+    r.d.want(undefined, "en");
+    await flush();
+    expect(r.loads.filter((f) => f === "default.svg")).toHaveLength(1);
+    expect(r.shows.at(-1)).toEqual({ file: "default.svg", fade: 0 });
   });
 });

@@ -49,7 +49,11 @@ export class SceneDisplay<T> {
     this.shown = { key: "flat", art: null };
     this.deps.show(null, 0);
     this.deps.onShown(sceneAltKey("flat"));
-    void this.run(list, true);
+    // Deferred one microtask so a want() in the same tick cancels the default load (token changes).
+    const t = this.token;
+    queueMicrotask(() => {
+      if (t === this.token) void this.run(list, true);
+    });
   }
 
   private async run(list: { id: string; file: string }[], instant: boolean): Promise<void> {
