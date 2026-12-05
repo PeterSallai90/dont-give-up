@@ -7,9 +7,7 @@ import { mountMinigameHost, type MinigameHostView } from "./ui/minigame-host";
 import { SettingsMenu } from "./game/settings-menu";
 import { SceneDisplay } from "./game/scene-display";
 import { SCENE_FILES, SCENE_URLS } from "./render/scene-files";
-import { t } from "./i18n";
-import type { StringKey } from "./i18n";
-import type { Language } from "./i18n";
+import { t, type Language, type StringKey } from "./i18n";
 import { StoryViewModel } from "./game/story-view";
 import { loadStory, STORY_BUILD_IDS } from "./game/story-source";
 import { applyLanguage, resolveLanguage } from "./i18n/document";
@@ -28,8 +26,8 @@ let language = resolveLanguage(
 );
 applyLanguage(language, document);
 
-// Pixi loads after the first screen (ADR 0003). The story text is DOM (ADR 0004); until the scene
-// art (#18) Pixi draws only the background.
+// Pixi loads after the first screen (ADR 0003). The story text is DOM (ADR 0004); Pixi draws the
+// background and the scene picture under it.
 interface PixiView {
   show(visible: boolean): void;
   want(id: string | undefined, lang: Language): void;

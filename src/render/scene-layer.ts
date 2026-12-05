@@ -107,6 +107,7 @@ export function createSceneLayer(app: Application, urls: ReadonlyMap<string, str
       return tex;
     },
     show(art, fadeMs) {
+      if (art !== null && current?.tex === art) return;
       finishFade();
       drop(outgoing);
       outgoing = current;
@@ -132,6 +133,9 @@ export function createSceneLayer(app: Application, urls: ReadonlyMap<string, str
       app.ticker.add(tick);
       app.ticker.start();
     },
-    release,
+    release(tex) {
+      if (current?.tex === tex || outgoing?.tex === tex) return;
+      release(tex);
+    },
   };
 }

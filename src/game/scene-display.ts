@@ -18,6 +18,8 @@ export interface SceneDisplayDeps<T> {
 export class SceneDisplay<T> {
   private token = 0;
   private wanted: string | undefined;
+  /** The file and picture on screen; a want for it never reloads or releases it. */
+  private shown: { key: string; art: T | null } | undefined;
 
   constructor(private readonly deps: SceneDisplayDeps<T>) {}
 
@@ -26,11 +28,20 @@ export class SceneDisplay<T> {
     const key = list[0]?.file ?? "flat";
     if (key === this.wanted) return;
     this.wanted = key;
+    if (key === this.shown?.key) {
+      // Back to what is on screen: drop the pending load, keep the picture.
+      this.token++;
+      return;
+    }
     void this.run(list, false);
   }
 
-  /** New game: the default at once, the old picture is gone. */
+  /** New game: the old picture is gone at once (flat colour), then the default loads. */
   reset(): void {
+    this.token++;
+    this.shown = { key: "flat", art: null };
+    this.deps.show(null, 0);
+    this.deps.onShown(sceneAltKey("flat"));
     const list = sceneCandidates(undefined, "en", this.deps.files);
     this.wanted = list[0]?.file ?? "flat";
     void this.run(list, true);
@@ -47,16 +58,21 @@ export class SceneDisplay<T> {
         console.warn("scene picture failed to load", c.file, e);
         continue;
       }
+      const onScreen = this.shown?.art === art;
       if (mine !== this.token) {
-        this.deps.release(art);
+        if (!onScreen) this.deps.release(art);
         return;
       }
-      this.deps.show(art, instant ? 0 : sceneFadeMs(this.deps.reducedMotion()));
+      if (!onScreen) {
+        this.deps.show(art, instant ? 0 : sceneFadeMs(this.deps.reducedMotion()));
+        this.shown = { key: c.file, art };
+      }
       this.deps.onShown(sceneAltKey(c.id));
       return;
     }
     if (mine !== this.token) return;
     this.deps.show(null, instant ? 0 : sceneFadeMs(this.deps.reducedMotion()));
+    this.shown = { key: "flat", art: null };
     this.deps.onShown(sceneAltKey("flat"));
   }
 }
