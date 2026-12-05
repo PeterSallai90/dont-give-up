@@ -1,18 +1,23 @@
 // The colour scopes of the art (ADR 0006, #65) and the palette shade script.
 //
-// Usage: npx tsx tools/art/palette.ts [--scope base|details|palette] [#RRGGBB extra colours...] [svg files...]
+// Usage: npx tsx tools/art/palette.ts [--scope base|details|palette|characters] [--table] [#RRGGBB extra colours...] [svg files...]
 //  - base (default): the bleak set of docs/art-style.md, each entry with its one darker shade. This
 //    is the only scope allowed outside the `details` group of a scene or prop file.
 //  - details: base plus the warm detail subset (old palette roles, #75), with their shades.
-//  - palette: the #20 palette and character tones (PALETTE in lib.ts), as before the bleak set; the
-//    character files keep these until #74.
+//  - palette: the #20 palette and character tones (PALETTE in lib.ts), as before the bleak set; old
+//    John (carter.svg) and Patch (dog.svg) keep these.
+//  - characters: the post-#74 character table (CHARACTER_SET) for mira.svg, lili.svg and dani.svg:
+//    the family tones with one shade each (the per-look rules are checked by checkLooks in lib.ts).
+//    --table prints the table as Markdown for docs/art-style.md "Character looks (#74)".
 // Extra #RRGGBB arguments get a shade too and count as allowed (for a proposal in a pull request).
 // With files, lists each hex found and flags any that is outside the scope or its shades (and any
 // pure black). The scopes are exported for the Vitest checks (tests/scene-art.test.ts).
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { PALETTE, darkerShade, extractHexes } from "./lib";
+import { PALETTE, darkerShade, extractHexes, type ArtLook } from "./lib";
+
+export type { ArtLook } from "./lib";
 
 /**
  * The bleak set (owner decision b, 2026-11-29): cold grey-blues, fog, ash, dead wood and one muted
@@ -47,11 +52,78 @@ export const DETAIL_WARM: readonly string[] = [
   "coldBlue",
 ];
 
+/** One tone of the post-#74 character table. `looks`: the only looks it may appear in (per-look
+ * tones: skin, blush, Mira's scarf); none = the same in every look. `family: false`: not for the
+ * family files (old John's muted muffler, used only by the #66 intro stills). */
+export type CharacterTone = {
+  hex: string;
+  looks?: readonly ArtLook[];
+  family?: boolean;
+  role: string;
+};
+
+const tone = (
+  hex: string,
+  role: string,
+  extra: Omit<CharacterTone, "hex" | "role"> = {},
+): CharacterTone =>
+  Object.freeze({
+    hex,
+    role,
+    ...extra,
+    ...(extra.looks ? { looks: Object.freeze([...extra.looks]) } : {}),
+  });
+
+/**
+ * The post-#74 character table (owner decisions Q3 b and Q4 b on #74): the tones of Mira, Lili and
+ * Dani, each with one darker shade made by darkerShade(). Worn skin and blush are the #20 tones;
+ * gaunt is paler, mended slightly warmer. #D62828 (Mira's scarf) only in the mended look; worn and
+ * gaunt use the muted red. docs/art-style.md shows this table (`--table`); a test keeps them equal.
+ */
+export const CHARACTER_SET: Readonly<Record<string, CharacterTone>> = Object.freeze({
+  deep_shadow: tone("#2E2347", "coats, legs, boots, pupils, mouth lines; its shade outlines them"),
+  snow: tone("#F4E9D8", "eye whites, eye glints, buttons"),
+  warm_light: tone(
+    "#FFD166",
+    "the thin rim on dark parts; Dani's hat (its shade outlines the hat)",
+  ),
+  cold_blue: tone("#4D9DE0", "skirts, trousers and patches"),
+  friendly_green: tone("#5FAD56", "Lili's mittens and accent"),
+  hair: tone("#8E4B2C", "family hair; its shade draws brows, hair lines and patch edges"),
+  skin_worn: tone("#E8B98F", "skin, worn look (the #20 tone)", { looks: ["worn"] }),
+  skin_gaunt: tone("#E1CAB7", "skin, gaunt look: paler and greyer", { looks: ["gaunt"] }),
+  skin_mended: tone("#EDB389", "skin, mended look: slightly warmer", { looks: ["mended"] }),
+  blush_worn: tone("#E8877A", "cheeks, worn look (the #20 tone)", { looks: ["worn"] }),
+  blush_gaunt: tone("#D9A6A1", "cheeks, gaunt look: paler", { looks: ["gaunt"] }),
+  blush_mended: tone("#EB7C6F", "cheeks, mended look: a little more colour", { looks: ["mended"] }),
+  scarf_full: tone("#D62828", "Mira's scarf, mended look only (the bible brick-red)", {
+    looks: ["mended"],
+  }),
+  scarf_muted: tone("#B3504D", "Mira's scarf, worn and gaunt: a faded red, not the bleak rust", {
+    looks: ["worn", "gaunt"],
+  }),
+  muffler_muted: tone(
+    "#BF7340",
+    "old John's muffler in the #66 intro stills only (not in the family files)",
+    {
+      family: false,
+    },
+  ),
+});
+
 const withShades = (hexes: string[]): string[] =>
   hexes.flatMap((h) => [h.toUpperCase(), darkerShade(h).toUpperCase()]);
 
 /** Hexes allowed in a scope: the entries and one darker shade of each. Never #000000. */
-export function allowedHexes(scope: "base" | "details"): Set<string> {
+export function allowedHexes(scope: "base" | "details" | "characters"): Set<string> {
+  if (scope === "characters")
+    return new Set(
+      withShades(
+        Object.values(CHARACTER_SET)
+          .filter((t) => t.family !== false)
+          .map((t) => t.hex),
+      ),
+    );
   const base = withShades(Object.values(BLEAK_SET));
   if (scope === "base") return new Set(base);
   const warm = DETAIL_WARM.map((k) => {
@@ -62,29 +134,56 @@ export function allowedHexes(scope: "base" | "details"): Set<string> {
   return new Set([...base, ...withShades(warm)]);
 }
 
-type Scope = "base" | "details" | "palette";
+type Scope = "base" | "details" | "palette" | "characters";
+
+/** The character table as Markdown (docs/art-style.md "Character looks (#74)"). */
+export function characterTable(): string {
+  const rows = Object.entries(CHARACTER_SET).map(([name, t]) => [
+    name,
+    t.hex.toUpperCase(),
+    darkerShade(t.hex),
+    t.looks ? t.looks.join(", ") : t.family === false ? "none (old John, #66 stills)" : "all",
+    t.role,
+  ]);
+  const head = ["Name", "Hex", "Shade", "Looks", "Role"];
+  const w = head.map((h, i) => Math.max(h.length, ...rows.map((r) => (r[i] ?? "").length)));
+  const line = (cells: string[]): string =>
+    "| " + cells.map((c, i) => c.padEnd(w[i] ?? 0)).join(" | ") + " |";
+  return [line(head), line(w.map((n) => "-".repeat(n))), ...rows.map(line)].join("\n");
+}
 
 function main(args: string[]): void {
   const scopeAt = args.indexOf("--scope");
   const scope = (scopeAt >= 0 ? args[scopeAt + 1] : "base") as Scope;
-  if (!["base", "details", "palette"].includes(scope)) {
-    console.log("--scope must be base, details or palette");
+  if (!["base", "details", "palette", "characters"].includes(scope)) {
+    console.log("--scope must be base, details, palette or characters");
     process.exit(1);
+  }
+  if (args.includes("--table")) {
+    console.log(characterTable());
+    return;
   }
   const rest = scopeAt < 0 ? args : args.filter((_, i) => i !== scopeAt && i !== scopeAt + 1);
   const isHex = (a: string): boolean => /^#[0-9a-f]{6}$/i.test(a);
   const named: [string, string][] =
     scope === "palette"
       ? Object.entries(PALETTE)
-      : [
-          ...Object.entries(BLEAK_SET).map(([n, h]): [string, string] => [
-            n === BLEAK_ACCENT ? n + " (accent)" : n,
-            h,
-          ]),
-          ...(scope === "details"
-            ? DETAIL_WARM.map((k): [string, string] => [k + " (details)", PALETTE[k] ?? ""])
-            : []),
-        ];
+      : scope === "characters"
+        ? Object.entries(CHARACTER_SET)
+            .filter(([, t]) => t.family !== false)
+            .map(([n, t]): [string, string] => [
+              t.looks ? `${n} (${t.looks.join(", ")})` : n,
+              t.hex,
+            ])
+        : [
+            ...Object.entries(BLEAK_SET).map(([n, h]): [string, string] => [
+              n === BLEAK_ACCENT ? n + " (accent)" : n,
+              h,
+            ]),
+            ...(scope === "details"
+              ? DETAIL_WARM.map((k): [string, string] => [k + " (details)", PALETTE[k] ?? ""])
+              : []),
+          ];
   const entries: [string, string][] = [
     ...named,
     ...rest.filter(isHex).map((h, i): [string, string] => [`extra${i + 1}`, h.toUpperCase()]),
