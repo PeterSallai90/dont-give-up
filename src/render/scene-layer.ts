@@ -1,6 +1,29 @@
-import { Assets, Container, Sprite, type Application, type Texture } from "pixi.js";
+import {
+  Assets,
+  Container,
+  RenderTexture,
+  Sprite,
+  Texture,
+  type Application,
+  type Renderer,
+} from "pixi.js";
 import { coverFit } from "../game/scene-fit";
 import { SCENE_BOARD, sceneLoadData } from "../game/scene-art";
+
+/**
+ * Moves the first WebGL program link out of the first scene fade: draws one 1x1 opaque sprite into a
+ * 1x1 off-screen texture, so nothing shows and the ticker is untouched.
+ */
+export function warmUpRenderer(renderer: Renderer): void {
+  const sprite = new Sprite(Texture.WHITE);
+  const target = RenderTexture.create({ width: 1, height: 1 });
+  try {
+    renderer.render({ container: sprite, target });
+  } finally {
+    sprite.destroy();
+    target.destroy(true);
+  }
+}
 
 export interface SceneLayer {
   load(file: string): Promise<Texture>;

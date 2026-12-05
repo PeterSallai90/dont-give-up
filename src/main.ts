@@ -48,7 +48,7 @@ function loadPixi(): Promise<PixiView> {
   // start and the first draw; the story text is DOM and does not wait for them.
   pixi ??= afterFirstPaint()
     .then(() => Promise.all([import("pixi.js"), import("./render/scene-layer")]))
-    .then(async ([{ Application }, { createSceneLayer }]) => {
+    .then(async ([{ Application }, { createSceneLayer, warmUpRenderer }]) => {
       const app = new Application();
       await app.init({
         resizeTo: window,
@@ -59,6 +59,13 @@ function loadPixi(): Promise<PixiView> {
         autoStart: false,
       });
       document.body.insertBefore(app.canvas, root);
+      // The first program link runs in its own task, not in app.init and not in the first fade.
+      await new Promise<void>((resolve) => {
+        if (typeof requestIdleCallback === "function")
+          requestIdleCallback(() => resolve(), { timeout: 500 });
+        else setTimeout(resolve, 0);
+      });
+      warmUpRenderer(app.renderer);
       const layer = createSceneLayer(app, SCENE_URLS);
       const display = new SceneDisplay({
         files: SCENE_FILES,
