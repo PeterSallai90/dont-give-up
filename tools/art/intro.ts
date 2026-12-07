@@ -1110,7 +1110,7 @@ function beat4(src: IntroSources): string {
     },
   });
   const wolves =
-    wolfPath("wolf_1", WOLF_LOPE, "translate(1061 602) scale(0.82 1.08)") +
+    wolfPath("wolf_1", WOLF_LOPE, "translate(1061 602) scale(0.82 1.15)") +
     wolfPath("wolf_2", WOLF_LOPE, "translate(1091 602) scale(0.8 0.96)");
   const straps =
     '<path d="M1040 806 C1080 798 1120 812 1160 804 C1190 798 1210 808 1230 812" fill="none" stroke="' +
