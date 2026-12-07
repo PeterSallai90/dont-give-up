@@ -62,6 +62,67 @@ const MIRA_PATCH_WORN = [
 ];
 const MIRA_CHEEKS_WORN = ['cx="771" cy="456" rx="9" ry="5"', 'cx="829" cy="456" rx="9" ry="5"'];
 
+// Lili (#74, after the Mira gate was approved 2026-12-07): the same rules as Mira. Her hands are the
+// green mittens (shared, no skin), her accent the green scarf (the same tone in every look).
+const LILI_COAT_WORN =
+  "M786 536 C774 538 764 542 760 552 C754 566 756 590 758 612 C756 640 750 676 746 704 C766 712 784 712 800 710 C816 712 834 712 854 704 C850 676 844 640 842 612 C844 590 846 566 840 552 C836 542 826 538 814 536 Z";
+// Gaunt: shoulders lower and sloping, the coat hangs a little lower and wider at the hem (looser).
+const LILI_COAT_GAUNT =
+  "M786 536 C772 540 763 547 759 558 C754 572 756 592 758 614 C755 642 748 680 743 709 C764 717 784 717 800 715 C816 717 836 717 857 709 C852 680 845 642 842 614 C844 592 846 572 841 558 C837 547 828 540 814 536 Z";
+// Mended: shoulders square and up, hem as worn.
+const LILI_COAT_MENDED =
+  "M786 536 C775 537 765 539 760 546 C753 557 755 586 758 612 C756 640 750 676 746 704 C766 712 784 712 800 710 C816 712 834 712 854 704 C850 676 844 640 842 612 C845 586 847 557 840 546 C835 539 825 537 814 536 Z";
+const LILI_EYE_SHADOW_WORN = "M772 489 C777 492 786 492 791 489 M809 489 C814 492 823 492 828 489";
+const LILI_STRAND_WORN = "M760 462 C754 474 758 486 752 498";
+const LILI_PATCH_WORN = [
+  "M764 668 L781 667 L782 684 L765 685 Z",
+  "M762 672 L767 671 M762 680 L767 679 M779 671 L784 670 M779 679 L784 678",
+];
+const LILI_BRAID_BANDS = "M737 586 L755 586 M845 586 L863 586";
+const LILI_CHEEKS_WORN = ['cx="774" cy="498" rx="8" ry="5"', 'cx="826" cy="498" rx="8" ry="5"'];
+// Looser sleeves in gaunt (Lili's thinner sleeve strokes, 4 units wider).
+const LILI_LOOSE_SLEEVE: [string, string][] = [
+  ['stroke-width="30"', 'stroke-width="34"'],
+  ['stroke-width="18"', 'stroke-width="22"'],
+];
+
+// Dani: his coat is a size too big already; his accent is the #FFD166 hat (shared, unchanged).
+const DANI_COAT_WORN =
+  "M786 638 C772 640 760 646 756 656 C748 676 744 710 742 740 C740 756 740 768 742 776 C760 782 780 784 800 782 C820 784 840 782 858 776 C860 768 860 756 858 740 C856 710 852 676 844 656 C840 646 828 640 814 638 Z";
+const DANI_COAT_GAUNT =
+  "M786 638 C771 642 760 650 757 661 C749 680 744 712 741 742 C739 758 739 770 741 779 C760 785 780 787 800 785 C820 787 840 785 859 779 C861 770 861 758 859 742 C856 712 851 680 843 661 C840 650 829 642 814 638 Z";
+const DANI_COAT_MENDED =
+  "M786 638 C774 639 762 641 757 649 C748 670 744 708 742 740 C740 756 740 768 742 776 C760 782 780 784 800 782 C820 784 840 782 858 776 C860 768 860 756 858 740 C856 708 852 670 843 649 C838 641 826 639 814 638 Z";
+const DANI_EYE_SHADOW_WORN = "M775 621 C779 624 787 624 791 621 M809 621 C813 624 821 624 825 621";
+const DANI_STRAND_WORN = "M769 582 C765 591 769 599 764 607";
+const DANI_PATCH_WORN = [
+  "M758 716 L775 715 L776 732 L759 733 Z",
+  "M756 720 L761 719 M756 728 L761 727 M773 719 L778 718 M773 727 L778 726",
+];
+const DANI_CHEEKS_WORN = ['cx="770" cy="620" rx="8" ry="5"', 'cx="830" cy="620" rx="8" ry="5"'];
+const DANI_LOOSE_SLEEVE: [string, string][] = [
+  ['stroke-width="36"', 'stroke-width="40"'],
+  ['stroke-width="24"', 'stroke-width="28"'],
+];
+// Mended: the sleeve ends higher, its rolled cuff (drawn before the hand) and the whole small hand.
+const DANI_MENDED_ARM = (
+  sleeveWorn: string,
+  sleeveMended: string,
+  cuffWorn: string,
+  cuff: string[],
+  fingersWorn: string,
+  hand: string,
+): PartEdit => ({
+  remove: [fingersWorn, cuffWorn],
+  replace: [[sleeveWorn, sleeveMended]],
+  add: [...cuff, hand],
+});
+// Gaunt: the hands pulled into the sleeves against the cold (the fingertips are gone), the cuffs wider.
+const DANI_GAUNT_ARM = (cuffWorn: string, cuffGaunt: string): PartEdit => ({
+  remove: ["{skin_worn}"],
+  replace: [...DANI_LOOSE_SLEEVE, [cuffWorn, cuffGaunt]],
+});
+
 export const LOOKS_BY_CHARACTER: Record<string, CharacterLooks> = {
   mira: {
     parts: ["arm_right", "arm_left", "body", "head", "accent"],
@@ -164,6 +225,171 @@ export const LOOKS_BY_CHARACTER: Record<string, CharacterLooks> = {
         },
         // the full brick-red scarf, neat as worn
         accent: { recolour: { scarf_muted: "scarf_full" } },
+      },
+    },
+  },
+  lili: {
+    parts: ["arm_right", "arm_left", "body", "head", "accent"],
+    edits: {
+      gaunt: {
+        arm_right: { replace: LILI_LOOSE_SLEEVE },
+        arm_left: { replace: LILI_LOOSE_SLEEVE },
+        body: {
+          replace: [
+            [LILI_COAT_WORN, LILI_COAT_GAUNT],
+            // the waist seam sags a little (looser)
+            [
+              "M770 604 C780 607 790 608 798 608 M802 608 C810 608 820 607 830 604",
+              "M769 611 C779 615 790 616 798 616 M802 616 C810 616 821 615 831 611",
+            ],
+          ],
+          // a second darned patch beside the worn one
+          add: [
+            '<path d="M819 668 L838 666 L840 688 L821 690 Z" fill="{cold_blue.shade}" stroke="{hair.shade}" stroke-width="3"/>',
+            '<path d="M817 673 L823 672 M817 683 L823 682 M836 671 L842 670 M837 682 L843 681 M827 664 L827 670" fill="none" stroke="{hair}" stroke-width="2.5"/>',
+          ],
+        },
+        head: {
+          recolour: SKIN_GAUNT,
+          remove: [LILI_EYE_SHADOW_WORN],
+          replace: [
+            [LILI_CHEEKS_WORN[0] as string, 'cx="774" cy="499" rx="6.5" ry="3.5"'],
+            [LILI_CHEEKS_WORN[1] as string, 'cx="826" cy="499" rx="6.5" ry="3.5"'],
+          ],
+          // a stronger shadow under the eyes, gentler than Mira's (a child), and two more strands
+          add: [
+            '<path d="M771 487 C776 496 787 496 792 487 C787 492 776 492 771 487 Z M808 487 C813 496 824 496 829 487 C824 492 813 492 808 487 Z" fill="{skin_gaunt.shade}" stroke="{skin_gaunt.shade}" stroke-width="2"/>',
+            '<path d="M840 462 C846 474 842 486 848 498 M768 456 C764 466 767 474 763 482" fill="none" stroke="{hair}" stroke-width="5"/>',
+          ],
+        },
+        accent: {
+          // the scarf wound looser, its end hanging longer
+          replace: [
+            [
+              "M768 540 C764 560 762 584 766 604 L787 602 C785 582 785 560 789 542 Z",
+              "M768 540 C763 566 761 594 765 616 L786 614 C784 592 784 562 789 542 Z",
+            ],
+            [
+              "M771 603 L771 612 M778 603 L778 612 M785 602 L785 611",
+              "M770 615 L770 624 M777 615 L777 624 M784 614 L784 623",
+            ],
+          ],
+        },
+      },
+      mended: {
+        arm_right: {},
+        arm_left: {},
+        body: {
+          // tidier: no patch to see, the coat buttoned, shoulders square
+          remove: LILI_PATCH_WORN,
+          replace: [[LILI_COAT_WORN, LILI_COAT_MENDED]],
+          add: [
+            '<circle cx="806" cy="570" r="4.5" fill="{snow}" stroke="{deep_shadow.shade}" stroke-width="2.5"/>',
+            '<circle cx="806" cy="630" r="4.5" fill="{snow}" stroke="{deep_shadow.shade}" stroke-width="2.5"/>',
+            '<circle cx="806" cy="676" r="4.5" fill="{snow}" stroke="{deep_shadow.shade}" stroke-width="2.5"/>',
+          ],
+        },
+        head: {
+          recolour: SKIN_MENDED,
+          // rested: no shadow under the eyes, the hair tidy, soft cheeks (Mira's approved step); the
+          // braids tied with small bows of her own green instead of the plain hair bands
+          remove: [LILI_EYE_SHADOW_WORN, LILI_STRAND_WORN, LILI_BRAID_BANDS],
+          replace: [
+            [LILI_CHEEKS_WORN[0] as string, 'cx="774" cy="498" rx="10" ry="6"'],
+            [LILI_CHEEKS_WORN[1] as string, 'cx="826" cy="498" rx="10" ry="6"'],
+          ],
+          add: [
+            '<path d="M746 587 C739 578 731 580 732 587 C731 594 739 596 746 587 C753 578 761 580 760 587 C761 594 753 596 746 587 Z M854 587 C847 578 839 580 840 587 C839 594 847 596 854 587 C861 578 869 580 868 587 C869 594 861 596 854 587 Z" fill="{friendly_green}" stroke="{friendly_green.shade}" stroke-width="3"/>',
+          ],
+        },
+        // the scarf wound neatly, its end tucked short
+        accent: {
+          replace: [
+            [
+              "M768 540 C764 560 762 584 766 604 L787 602 C785 582 785 560 789 542 Z",
+              "M768 540 C765 553 764 566 766 578 L787 577 C785 565 786 553 789 542 Z",
+            ],
+            [
+              "M771 603 L771 612 M778 603 L778 612 M785 602 L785 611",
+              "M771 578 L771 587 M778 578 L778 587 M785 577 L785 586",
+            ],
+          ],
+        },
+      },
+    },
+  },
+  dani: {
+    parts: ["arm_right", "arm_left", "body", "head"],
+    edits: {
+      gaunt: {
+        arm_right: DANI_GAUNT_ARM(
+          "M741 738 C741 743.5 733.4 748 724 748 C714.6 748 707 743.5 707 738 C707 732.5 714.6 728 724 728 C733.4 728 741 732.5 741 738 Z",
+          "M743 739 C743 745 734.5 750 724 750 C713.5 750 705 745 705 739 C705 733 713.5 728 724 728 C734.5 728 743 733 743 739 Z",
+        ),
+        arm_left: DANI_GAUNT_ARM(
+          "M859 738 C859 743.5 866.6 748 876 748 C885.4 748 893 743.5 893 738 C893 732.5 885.4 728 876 728 C866.6 728 859 732.5 859 738 Z",
+          "M857 739 C857 745 865.5 750 876 750 C886.5 750 895 745 895 739 C895 733 886.5 728 876 728 C865.5 728 857 733 857 739 Z",
+        ),
+        body: {
+          replace: [[DANI_COAT_WORN, DANI_COAT_GAUNT]],
+          add: [
+            '<path d="M818 734 L836 733 L837 751 L819 752 Z" fill="{cold_blue.shade}" stroke="{hair.shade}" stroke-width="3"/>',
+            '<path d="M816 738 L821 737 M816 746 L821 745 M834 737 L839 736 M834 745 L839 744" fill="none" stroke="{hair}" stroke-width="2.5"/>',
+          ],
+        },
+        head: {
+          recolour: SKIN_GAUNT,
+          remove: [DANI_EYE_SHADOW_WORN],
+          replace: [
+            [DANI_CHEEKS_WORN[0] as string, 'cx="770" cy="621" rx="6.5" ry="3.5"'],
+            [DANI_CHEEKS_WORN[1] as string, 'cx="830" cy="621" rx="6.5" ry="3.5"'],
+          ],
+          add: [
+            '<path d="M774 619 C778 627 788 627 792 619 C788 623 778 623 774 619 Z M808 619 C812 627 822 627 826 619 C822 623 812 623 808 619 Z" fill="{skin_gaunt.shade}" stroke="{skin_gaunt.shade}" stroke-width="2"/>',
+            '<path d="M831 582 C835 591 831 599 836 607" fill="none" stroke="{hair}" stroke-width="5"/>',
+          ],
+        },
+      },
+      mended: {
+        // the too-big sleeves rolled up neatly, the small hands out of them
+        arm_right: DANI_MENDED_ARM(
+          "M768 652 C744 672 726 700 724 730",
+          "M768 652 C748 670 733 692 729 716",
+          "M741 738 C741 743.5 733.4 748 724 748 C714.6 748 707 743.5 707 738 C707 732.5 714.6 728 724 728 C733.4 728 741 732.5 741 738 Z",
+          [
+            '<path d="M744 723 C744 730 736 735 728 735 C719 735 712 730 712 723 C712 716 719 711 728 711 C736 711 744 716 744 723 Z" fill="{cold_blue}" stroke="{cold_blue.shade}"/>',
+            '<path d="M714 721 C722 725 734 725 742 721" fill="none" stroke="{cold_blue.shade}" stroke-width="3"/>',
+          ],
+          "M713 748 C712 758 720 761 724 754 C727 761 735 759 735 749 Z",
+          '<path d="M718 735 C712 744 713 756 722 759 C731 761 739 754 738 744 C737 739 736 737 735 735 Z" fill="{skin_mended}" stroke="{skin_mended.shade}" stroke-width="4"/>',
+        ),
+        arm_left: DANI_MENDED_ARM(
+          "M832 652 C856 672 874 700 876 730",
+          "M832 652 C852 670 867 692 871 716",
+          "M859 738 C859 743.5 866.6 748 876 748 C885.4 748 893 743.5 893 738 C893 732.5 885.4 728 876 728 C866.6 728 859 732.5 859 738 Z",
+          [
+            '<path d="M856 723 C856 730 864 735 872 735 C881 735 888 730 888 723 C888 716 881 711 872 711 C864 711 856 716 856 723 Z" fill="{cold_blue}" stroke="{cold_blue.shade}"/>',
+            '<path d="M886 721 C878 725 866 725 858 721" fill="none" stroke="{cold_blue.shade}" stroke-width="3"/>',
+          ],
+          "M887 748 C888 758 880 761 876 754 C873 761 865 759 865 749 Z",
+          '<path d="M882 735 C888 744 887 756 878 759 C869 761 861 754 862 744 C863 739 864 737 865 735 Z" fill="{skin_mended}" stroke="{skin_mended.shade}" stroke-width="4"/>',
+        ),
+        body: {
+          remove: DANI_PATCH_WORN,
+          replace: [[DANI_COAT_WORN, DANI_COAT_MENDED]],
+          add: [
+            '<circle cx="806" cy="672" r="4" fill="{snow}" stroke="{deep_shadow.shade}" stroke-width="2.5"/>',
+            '<circle cx="806" cy="740" r="4" fill="{snow}" stroke="{deep_shadow.shade}" stroke-width="2.5"/>',
+          ],
+        },
+        head: {
+          recolour: SKIN_MENDED,
+          remove: [DANI_EYE_SHADOW_WORN, DANI_STRAND_WORN],
+          replace: [
+            [DANI_CHEEKS_WORN[0] as string, 'cx="770" cy="620" rx="10" ry="6"'],
+            [DANI_CHEEKS_WORN[1] as string, 'cx="830" cy="620" rx="10" ry="6"'],
+          ],
+        },
       },
     },
   },

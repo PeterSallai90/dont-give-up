@@ -177,6 +177,27 @@ only looks a per-look tone may appear in; "all" tones are the same in every look
   never clownish: owner answer of 2026-12-07, 4b), a soft smile in the neutral face, no shadow
   under the eyes, the hair tidy, square shoulders, tidy clothes (no patch to see, the coat
   buttoned), and for Mira the full brick-red scarf. Never fuller, never cheerful or glowing.
+- Lili and Dani (drawn after Mira was approved on 2026-12-07, owner round 3 answer on #74) follow
+  the same rules and the same table, adapted to each child, gentler than Mira's because they are
+  children:
+  - **Lili**: worn has the faint eye shadow, one loose strand at the temple and a small darned
+    patch (cold blue shade, brown stitches) on her blue coat. Gaunt: the stronger but smaller eye
+    shadow, three strands, a second patch, shoulders lower, the coat a little looser and lower at
+    the hem, the waist seam sagging, looser sleeves and the green scarf hanging longer. Mended: no
+    eye shadow, tidy hair, square shoulders, the coat buttoned (no patch to see), the scarf wound
+    neatly with its end tucked short, and the braids tied with small bows of her own green instead
+    of the plain hair bands. Her green mittens are shared and the same in every look.
+  - **Dani**: worn has the faint eye shadow, one loose strand under the hat and a small darned
+    patch on his too-big coat. Gaunt: the stronger but smaller eye shadow, a second strand, a second
+    patch, shoulders lower, the coat a little looser, wider sleeves and his hands pulled into them
+    against the cold (no fingertips showing). Mended: no eye shadow, tidy hair, square shoulders,
+    the coat buttoned (no patch to see), the too-big sleeves rolled up into neat cuffs with his
+    small hands out. His #FFD166 hat is shared and the same in every look (it is also the top of
+    his height, so it never moves).
+  - Their neutral faces have a level mouth (Dani's #20 neutral mouth was a small smile); the mended
+    smile is `look_mended_smile` as for Mira. Dani's `face_happy` lost its tongue: it was drawn in
+    the old #20 blush, and the shared face groups may hold no per-look tone, so the open grin is
+    deep shadow only.
 - The smile (owner answer of 2026-12-07 on #74, 1b): mended alone gets a soft smile in the neutral
   face; gaunt and worn keep the level mouth of `face_neutral`. The smile is the one look group
   that is not a part variant: `<g id="look_mended_smile" display="none">`, a direct child of
