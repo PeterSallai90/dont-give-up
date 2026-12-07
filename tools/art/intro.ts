@@ -27,7 +27,6 @@ import {
   parseTransform,
   type ArtNode,
   type Box,
-  type Matrix,
 } from "./lib";
 import { BLEAK_SET, CHARACTER_SET } from "./palette";
 import {
@@ -78,6 +77,8 @@ const C = {
   eye: B("frost"),
   pupil: B("night_slate"),
   rust: B("rust"),
+  rein: B("deep_slate"),
+  reinFar: shade(B("deep_slate")),
   rustLine: shade(B("rust")),
   buckle: B("storm_grey"),
   wolf: B("night_slate"),
@@ -573,42 +574,43 @@ const WOLF_HOWL = [
   limb([22, -112], [11, -136], 6.5, 3.5),
   ell(11, -136, 3.5, 3.5),
 ].join(" ");
-/** Standing, facing right, setting off: one foreleg lifted, tail streaming, ears up: box x -2 to 59, y -130 to 0. */
+/**
+ * Standing in three-quarter view, setting off to the right with the near foreleg lifted: short
+ * thick neck with a ruff, ears up, long snout, bushy tail; box x 0 to 59, y -106 to 0.
+ */
 const WOLF_STEP = [
-  limb([8, -56], [1, -36], 6.5, 3),
-  ell(1.5, -35, 3.5, 3),
-  limb([10, -46], [8, 0], 5, 4),
-  limb([17, -46], [19, 0], 4.5, 4),
-  ell(11, -52, 10, 12),
-  ell(20, -64, 16, 12, -12),
-  limb([33, -62], [33, 0], 5, 4),
-  limb([39, -64], [48, -50], 4.5, 4),
-  limb([48, -50], [47, -36], 4, 3.5),
-  ell(47.5, -35.5, 4, 3),
-  ell(33, -72, 14, 15),
+  ell(4, -38, 4.5, 13, 18),
+  ell(15, -48, 12, 11),
+  limb([12, -42], [11, 0], 4.5, 3.5),
+  limb([19, -42], [20, 0], 4, 3.5),
+  ell(30, -53, 15, 16),
+  limb([29, -44], [29, 0], 5, 4),
+  limb([38, -46], [47, -32], 4.5, 4),
+  limb([47, -32], [45, -20], 4, 3.5),
+  ell(45.5, -19, 4, 3),
   ring([
-    [20, -108],
-    [40, -112],
-    [45, -84],
-    [20, -80],
+    [21, -60],
+    [40, -64],
+    [44, -80],
+    [25, -84],
   ]),
-  tuft([20, -104], [12, -100], [19, -95]),
-  tuft([19, -96], [11, -90], [19, -87]),
-  tuft([43, -96], [49, -90], [43, -88]),
-  tuft([44, -88], [50, -80], [43, -79]),
+  tuft([23, -66], [14, -62], [22, -57]),
+  tuft([22, -58], [14, -51], [23, -49]),
+  tuft([24, -80], [15, -79], [22, -72]),
+  tuft([42, -72], [49, -66], [41, -64]),
   ring([
-    [26, -112],
-    [28, -130],
-    [34, -114],
+    [27, -92],
+    [28, -106],
+    [34, -94],
   ]),
   ring([
-    [32, -114],
-    [36, -128],
-    [40, -110],
+    [32, -94],
+    [37, -106],
+    [40, -90],
   ]),
-  ell(34, -106, 9.5, 9),
-  limb([36, -106], [56, -101], 6.2, 3.2),
-  ell(56, -101.4, 3.2, 3.2),
+  ell(34, -86, 9.5, 9),
+  limb([37, -86], [56, -82], 6, 3.2),
+  ell(56, -82.4, 3.2, 3.2),
 ].join(" ");
 /** One wolf: the outline path (wide stroke) under the fill path, as one group named wolf_n. */
 const wolf = (id: string, d: string, transform: string, near: boolean): string => {
@@ -750,9 +752,9 @@ const g = (id: string, inner: string, extra = ""): string =>
   '<g id="' + id + '"' + extra + ">" + inner + "</g>";
 
 // beat 1 and 2 share the cart in cart.svg's coordinates; riders sit in the bed (y 643 is the top of the side boards)
-const CART1 = "translate(-45 0)";
+export const CART1 = "translate(-45 0)";
 const CART2_PIVOT: [number, number] = [620, 875];
-const CART2 = "translate(50 48) rotate(-22 620 875)";
+export const CART2 = "translate(50 48) rotate(-22 620 875)";
 const SHAFT_PIVOT: [number, number] = [1018, 680];
 
 /** The family and John in the cart bed, in cart.svg coordinates (the beat adds the cart transform). */
@@ -767,6 +769,85 @@ function seatT(cartT: string, who: keyof typeof SEAT, deg: number): string {
   return tf(cartT, place(s.at[0], s.at[1], s.anchor[0], s.anchor[1], FIG, deg));
 }
 const DANI_HEAD_B1 = rot(-14, 800, 640);
+/** John's arm turns at the shoulder in beats 1 and 2 (degrees; the hands hold the reins). */
+export const JOHN_ARMS: Record<1 | 2, { right: number; left: number }> = {
+  1: { right: -104, left: -52 },
+  2: { right: -112, left: -84 },
+};
+/** The centre of John's hands in carter.svg (right, left). */
+const HAND = { right: [706, 690] as Pt, left: [906, 690] as Pt };
+/** The board point of a hand of John seated in the cart. */
+export function seatedHand(cartT: string, beat: 1 | 2, side: "right" | "left"): Pt {
+  const deg = beat === 1 ? 8 : -16;
+  const p = HAND[side];
+  const piv: Pt = side === "right" ? [738, 517.9] : [874, 517.9];
+  return at(
+    tf(seatT(cartT, "carter", deg), rot(JOHN_ARMS[beat][side], piv[0], piv[1])),
+    p[0],
+    p[1],
+  );
+}
+/**
+ * AC 21: two reins, one from each side of the horse's head (near side at the bit ring on the
+ * visible cheek, far side a little higher behind it) to John's two hands; slack in beat 1, taut in
+ * beat 2. Bleak-set leather tones, never the rust accent.
+ */
+function reins(pose: HorsePose, horseT: string, cartT: string, beat: 1 | 2): string {
+  const near = horsePoint(pose, horseT, 384, -198, "head");
+  const far = horsePoint(pose, horseT, 374, -212, "head");
+  const toL = seatedHand(cartT, beat, "left");
+  const toR = seatedHand(cartT, beat, "right");
+  const sag = beat === 1 ? 46 : 8;
+  const rein = (id: string, a: Pt, b: Pt, under: boolean): string => {
+    const c1: Pt = [a[0] + (b[0] - a[0]) * 0.3, a[1] + (b[1] - a[1]) * 0.3 + sag];
+    const c2: Pt = [a[0] + (b[0] - a[0]) * 0.7, a[1] + (b[1] - a[1]) * 0.7 + sag];
+    const d =
+      "M" +
+      f(a[0]) +
+      " " +
+      f(a[1]) +
+      " C" +
+      f(c1[0]) +
+      " " +
+      f(c1[1]) +
+      " " +
+      f(c2[0]) +
+      " " +
+      f(c2[1]) +
+      " " +
+      f(b[0]) +
+      " " +
+      f(b[1]);
+    return (
+      '<path id="' +
+      id +
+      '" d="' +
+      d +
+      '" fill="none" stroke="' +
+      (under ? C.reinFar : C.rein) +
+      '" stroke-width="5" stroke-linecap="round"/>'
+    );
+  };
+  return g("reins", rein("rein_far", far, toR, true) + rein("rein_near", near, toL, false));
+}
+/** The horse collar (rust, the one accent group outside the cart): an oval ring round the neck. */
+function collar(pose: HorsePose, horseT: string): string {
+  const c = horsePoint(pose, horseT, 262, -152, "body");
+  const deg = pose.neck * 0.5 - 8;
+  const ring = (col: string, w: number): string =>
+    '<ellipse cx="' +
+    f(c[0]) +
+    '" cy="' +
+    f(c[1]) +
+    '" rx="22" ry="46" transform="' +
+    rot(deg, c[0], c[1]) +
+    '" fill="none" stroke="' +
+    col +
+    '" stroke-width="' +
+    w +
+    '"/>';
+  return ring(C.rustLine, 20) + ring(C.rust, 12);
+}
 
 function riders(src: IntroSources, cartT: string, beat: 1 | 2): string[] {
   const surprised = beat === 2;
@@ -887,17 +968,19 @@ function riders(src: IntroSources, cartT: string, beat: 1 | 2): string[] {
     fig: "carter",
     transform: seatT(cartT, "carter", beat === 1 ? 8 : -16),
     parts: [
-      "arm_right",
-      "arm_left",
       "body",
       "head",
       "accent",
       "eyes_open",
       beat === 1 ? "face_neutral" : "face_worried",
+      "arm_right",
+      "arm_left",
     ],
     opts: {
-      arm_right: { transform: rot(beat === 1 ? -40 : -50, 738, 517.9) },
-      arm_left: { transform: rot(beat === 1 ? -50 : -30, 874, 517.9) },
+      // AC 21 / 22: both hands hold a rein in front of him; the arms are carter.svg's, turned at
+      // the shoulder only, so both are the same length (beat 1 slack, beat 2 pulled back)
+      arm_right: { transform: rot(JOHN_ARMS[beat].right, 738, 517.9) },
+      arm_left: { transform: rot(JOHN_ARMS[beat].left, 874, 517.9) },
       head: {
         transform: beat === 1 ? rot(8, 806, 526) : "",
         wrap: (i) => (i >= 19 ? (beat === 1 ? mv(0, 10) : capB2) : undefined),
@@ -927,9 +1010,6 @@ function beat1(src: IntroSources): string {
   const horseT = "translate(1064 872) scale(0.86)";
   const [dani, lili, mira, carter] = riders(src, CART1, 1);
   const nose = horsePoint(pose, horseT, 392, -205, "head");
-  const mouth = horsePoint(pose, horseT, 368, -200, "head");
-  const collar = horsePoint(pose, "translate(1064 872) scale(0.86)", 250, -150, "body");
-  const handR = riderPoint(CART1, "carter", 8, 760, 600);
   const snow =
     drift(
       "M880 878 C900 856 940 846 980 850 C1020 852 1060 862 1084 880 C1040 884 940 886 880 878 Z",
@@ -937,64 +1017,6 @@ function beat1(src: IntroSources): string {
     drift("M560 886 C600 874 660 872 700 884 C660 892 600 892 560 886 Z", true) +
     puff(nose[0] + 22, nose[1] - 4, 14) +
     flake(...riderPoint(CART1, "dani", -4, 806, 560, DANI_HEAD_B1), 7);
-  const harness =
-    '<path d="M' +
-    f(collar[0] - 10) +
-    " " +
-    f(collar[1] - 50) +
-    " C" +
-    f(collar[0] + 30) +
-    " " +
-    f(collar[1] - 40) +
-    " " +
-    f(collar[0] + 34) +
-    " " +
-    f(collar[1] + 30) +
-    " " +
-    f(collar[0] + 4) +
-    " " +
-    f(collar[1] + 50) +
-    '" fill="none" stroke="' +
-    C.rustLine +
-    '" stroke-width="22" stroke-linecap="round"/>' +
-    '<path d="M' +
-    f(collar[0] - 10) +
-    " " +
-    f(collar[1] - 50) +
-    " C" +
-    f(collar[0] + 30) +
-    " " +
-    f(collar[1] - 40) +
-    " " +
-    f(collar[0] + 34) +
-    " " +
-    f(collar[1] + 30) +
-    " " +
-    f(collar[0] + 4) +
-    " " +
-    f(collar[1] + 50) +
-    '" fill="none" stroke="' +
-    C.rust +
-    '" stroke-width="14" stroke-linecap="round"/>' +
-    '<path d="M' +
-    f(mouth[0]) +
-    " " +
-    f(mouth[1]) +
-    " C" +
-    f(mouth[0] - 80) +
-    " " +
-    f(mouth[1] + 90) +
-    " " +
-    f(handR[0] + 80) +
-    " " +
-    f(handR[1] + 60) +
-    " " +
-    f(handR[0]) +
-    " " +
-    f(handR[1]) +
-    '" fill="none" stroke="' +
-    C.rustLine +
-    '" stroke-width="4" stroke-linecap="round"/>';
   const cart = g(
     "cart",
     cartChild(src, "tarp") + cartChild(src, "rope"),
@@ -1020,7 +1042,8 @@ function beat1(src: IntroSources): string {
       carter,
       horse(pose, horseT),
       front,
-      g("harness", harness),
+      g("harness", collar(pose, horseT)),
+      reins(pose, horseT, CART1, 1),
     ].join("\n"),
   );
 }
@@ -1036,9 +1059,6 @@ function beat2(src: IntroSources): string {
   };
   const horseT = "translate(1058 872) scale(0.86)";
   const [dani, lili, mira, carter] = riders(src, CART2, 2);
-  const collar = horsePoint(pose, horseT, 250, -150, "body");
-  const mouth = horsePoint(pose, horseT, 368, -200, "head");
-  const hand = riderPoint(CART2, "carter", -16, 760, 600);
   const pv = ' data-pivot="' + CART2_PIVOT.join(" ") + '"';
   const cart = g(
     "cart",
@@ -1094,56 +1114,6 @@ function beat2(src: IntroSources): string {
     '" stroke="' +
     C.rockLine +
     '" stroke-width="4" stroke-linejoin="round"/>';
-  const harness =
-    '<path d="M' +
-    f(collar[0] - 10) +
-    " " +
-    f(collar[1] - 50) +
-    " C" +
-    f(collar[0] + 30) +
-    " " +
-    f(collar[1] - 40) +
-    " " +
-    f(collar[0] + 34) +
-    " " +
-    f(collar[1] + 30) +
-    " " +
-    f(collar[0] + 4) +
-    " " +
-    f(collar[1] + 50) +
-    '" fill="none" stroke="' +
-    C.rustLine +
-    '" stroke-width="22" stroke-linecap="round"/>' +
-    '<path d="M' +
-    f(collar[0] - 10) +
-    " " +
-    f(collar[1] - 50) +
-    " C" +
-    f(collar[0] + 30) +
-    " " +
-    f(collar[1] - 40) +
-    " " +
-    f(collar[0] + 34) +
-    " " +
-    f(collar[1] + 30) +
-    " " +
-    f(collar[0] + 4) +
-    " " +
-    f(collar[1] + 50) +
-    '" fill="none" stroke="' +
-    C.rust +
-    '" stroke-width="14" stroke-linecap="round"/>' +
-    '<path d="M' +
-    f(mouth[0]) +
-    " " +
-    f(mouth[1]) +
-    " L" +
-    f(hand[0]) +
-    " " +
-    f(hand[1]) +
-    '" fill="none" stroke="' +
-    C.rustLine +
-    '" stroke-width="4" stroke-linecap="round"/>';
   return svgFile(
     2,
     [
@@ -1156,190 +1126,339 @@ function beat2(src: IntroSources): string {
       horse(pose, horseT),
       front,
       g("rock_sliver", sliver),
-      g("harness", harness),
+      g("harness", collar(pose, horseT)),
+      reins(pose, horseT, CART2, 2),
     ].join("\n"),
   );
 }
 
-// ---- old John's arms in beat 3 (AC 19): a new hose from the shoulder (carter.svg's three arm
-// strokes and tones) in data-new, and carter.svg's own hand paths moved to the new wrist by a transform.
-const ARM = {
-  right: { shoulder: [738, 517.9] as Pt, wrist: [708, 664] as Pt, endDeg: 84.8 },
-  left: { shoulder: [874, 517.9] as Pt, wrist: [904, 664] as Pt, endDeg: 95.2 },
+// =====================================================================================
+// Beats 3 to 5 (round 3 of the style gate, owner answer of 2026-12-07): the family lies in beats 3
+// and 4 where it wakes in beat 5, on the ground line of the cart's rear wheel; the cart (cart_camp,
+// AC 11) is painted over it, so the hanging tarp sheet covers the figures it overlaps. A snow drift
+// heaped against the rear wheel (snow group, painted over the cart) takes the legs that would
+// otherwise pass behind the wheel, the same drift in all three beats.
+// =====================================================================================
+const G_LINE = 877.47; // the rear wheel's ground contact (AC 18, read from the files by the check)
+const boxIn = (n: number, body: string, id: string): Box => {
+  const b = groupBox(svgFile(n, body), id);
+  if (!b) throw new Error("beat " + n + ": " + id + " draws nothing");
+  return b;
 };
-const invert = (m: Matrix): Matrix => {
-  const [a, b, c, d, e, g2] = m;
-  const det = a * d - b * c;
-  return [d / det, -b / det, -c / det, a / det, (c * g2 - d * e) / det, (b * e - a * g2) / det];
-};
-/** A hose arm in figure coordinates whose wrist and two control points are given on the board. */
-function hoseArm(
-  figT: string,
-  side: keyof typeof ARM,
-  kind: string,
-  c1: Pt,
-  c2: Pt,
-  wrist: Pt,
-): { hose: string; hand: string } {
-  const inv = invert(parseTransform(figT));
-  const loc = (p: Pt): Pt => applyMatrix(inv, p[0], p[1]);
-  const a = ARM[side];
-  const [k1, k2, w] = [loc(c1), loc(c2), loc(wrist)];
-  const d =
-    "M" +
-    f(a.shoulder[0]) +
-    " " +
-    f(a.shoulder[1]) +
-    " C" +
-    f(k1[0]) +
-    " " +
-    f(k1[1]) +
-    " " +
-    f(k2[0]) +
-    " " +
-    f(k2[1]) +
-    " " +
-    f(w[0]) +
-    " " +
-    f(w[1]);
-  const hose = dataNew(
-    kind,
-    [
-      ["#FFD166", 44],
-      ["#211933", 38],
-      ["#2E2347", 26],
-    ]
-      .map(
-        ([c, sw]) =>
-          '<path d="' +
-          d +
-          '" fill="none" stroke="' +
-          c +
-          '" stroke-width="' +
-          sw +
-          '" stroke-linecap="round"/>',
-      )
-      .join(""),
-  );
-  const endDeg = (Math.atan2(w[1] - k2[1], w[0] - k2[0]) * 180) / Math.PI;
-  const hand = tf(
-    mv(w[0] - a.wrist[0], w[1] - a.wrist[1]),
-    rot(endDeg - a.endDeg, a.wrist[0], a.wrist[1]),
-  );
-  return { hose, hand };
+/**
+ * Builds a figure with transform T, measures it and moves it so that its box lands with the given
+ * left edge (or centre x) and bottom edge. Returns the figure markup and the final transform.
+ */
+function fitFigure(
+  build: (t: string) => string,
+  id: string,
+  t: string,
+  x: { left?: number; centre?: number; right?: number },
+  bottom: number,
+): { svg: string; t: string; box: Box } {
+  const b = boxIn(3, build(t), id);
+  const dx =
+    x.left !== undefined
+      ? x.left - b.x0
+      : x.right !== undefined
+        ? x.right - b.x1
+        : (x.centre ?? 0) - (b.x0 + b.x1) / 2;
+  const t2 = tf(mv(dx, bottom - b.y1), t);
+  const svg = build(t2);
+  return { svg, t: t2, box: boxIn(3, svg, id) };
 }
 
-const JOHN_B3 = place(800, 884, 806, 806, FIG, -4);
+/** A flat fog-grey bed under a thing (AC 18 (a)): its bottom edge sits inside the bed, no line below. */
+const bed = (b: Box, share = 0.9, below = 1.5): string => {
+  const cx = (b.x0 + b.x1) / 2;
+  const rx = ((b.x1 - b.x0) * share) / 2;
+  return '<path d="' + ell(cx, b.y1 + below - 5.5, rx, 5.5) + '" fill="' + C.bed + '"/>';
+};
+/** The drift heaped against the rear wheel (x 586 to 800), resting on its own flat bed. */
+const WHEEL_DRIFT =
+  "M592 884 C604 864 630 852 662 848 C700 844 742 846 770 858 C784 866 792 876 790 884 C730 888 650 888 592 884 Z";
+function wheelDrift(): string {
+  const d = drift(WHEEL_DRIFT, true);
+  return bed(boxIn(3, g("d", d), "d"), 0.94, 0.5) + d;
+}
+
+// ---- the family lying still (beats 3 and 4): stunned, not unconscious, never a closed-eye face
+type Lying = { svg: string; box: Box };
+/** Dani on his back, head to the left under the tarp's edge, yellow hat on, open dazed eyes. */
+function daniLying(src: IntroSources): Lying {
+  const build = (t: string): string =>
+    figure(src, {
+      fig: "dani",
+      transform: t,
+      parts: [
+        "leg_right",
+        "leg_left",
+        "arm_right",
+        "arm_left",
+        "body",
+        "head",
+        "accent",
+        "eyes_open",
+        "face_neutral",
+      ],
+      opts: {
+        leg_right: { transform: rot(6, 788, 750) },
+        leg_left: { transform: rot(-6, 812, 750) },
+        arm_right: { transform: rot(-16, 770, 652) },
+        arm_left: { transform: rot(16, 830, 652) },
+        eyes_open: { wrap: look(4, -3) },
+      },
+    });
+  const r = fitFigure(build, "dani", place(0, 0, 800, 700, FIG, -90), { left: 530 }, 888.5);
+  return { svg: r.svg, box: r.box };
+}
+/** Lili on her back in front, head to the right under the cart, open dazed eyes looking up. */
+function liliLying(src: IntroSources): Lying {
+  const build = (t: string): string =>
+    figure(src, {
+      fig: "lili",
+      transform: t,
+      parts: [
+        "leg_right",
+        "leg_left",
+        "arm_right",
+        "arm_left",
+        "body",
+        "head",
+        "accent",
+        "eyes_open",
+        "face_neutral",
+      ],
+      opts: {
+        leg_right: { transform: rot(4, 788, 690) },
+        leg_left: { transform: rot(-4, 812, 690) },
+        arm_right: { transform: rot(-12, 770, 548) },
+        arm_left: { transform: rot(12, 830, 548) },
+        eyes_open: { wrap: look(-4, -3) },
+      },
+    });
+  const r = fitFigure(build, "lili", place(0, 0, 800, 620, FIG, 90), { right: 926 }, 885);
+  return { svg: r.svg, box: r.box };
+}
+/**
+ * Mira behind Lili, turned toward the cart: we see the back of her head (hair and bun, a new shape
+ * the worn look lacks, data-new back_of_head) and her coat; her face is not shown (narrative BA).
+ */
+const MIRA_BACK_HAIR =
+  '<path d="M746 434 C746 400 770 376 800 376 C830 376 854 400 854 434 C854 468 830 490 800 490 C770 490 746 468 746 434 Z" fill="#8E4B2C" stroke="#663620" stroke-width="6" stroke-linejoin="round"/>' +
+  '<path d="M772 398 C784 428 786 456 778 482 M800 384 C808 420 808 454 802 488 M828 398 C818 428 816 456 824 482" fill="none" stroke="#663620" stroke-width="4" stroke-linecap="round"/>';
+function miraLying(src: IntroSources): Lying {
+  const build = (t: string): string =>
+    figure(src, {
+      fig: "mira",
+      transform: t,
+      parts: ["leg_right", "leg_left", "arm_right", "arm_left", "body", "accent", "head"],
+      opts: {
+        leg_right: { transform: rot(10, 782, 690) },
+        leg_left: { transform: rot(2, 818, 690) },
+        arm_right: { transform: rot(-8, 750, 522) },
+        arm_left: { transform: rot(18, 846, 524) },
+        // the back of her head: the bun, the back hair and the ears of the worn head, no face
+        head: { keep: (i) => i <= 4 },
+      },
+      after: { head: dataNew("back_of_head", MIRA_BACK_HAIR) },
+    });
+  const r = fitFigure(build, "mira", place(0, 0, 800, 620, FIG, -92), { right: 918 }, 868);
+  return { svg: r.svg, box: r.box };
+}
+function familyLying(src: IntroSources): { mira: Lying; lili: Lying; dani: Lying } {
+  return { mira: miraLying(src), lili: liliLying(src), dani: daniLying(src) };
+}
+/** The snow of beats 3 and 4: the wheel drift and a flat bed at every figure's bottom edge. */
+function familySnow(fam: { mira: Lying; lili: Lying; dani: Lying }): string {
+  return (
+    wheelDrift() +
+    bed(fam.mira.box, 0.9, 0.5) +
+    bed(fam.lili.box, 0.9, 0.5) +
+    bed(fam.dani.box, 0.9, 0.5)
+  );
+}
+const harnessStrap = (collarAt: Pt, c: string, w: number): string =>
+  '<path d="M' +
+  f(collarAt[0] - 10) +
+  " " +
+  f(collarAt[1] - 50) +
+  " C" +
+  f(collarAt[0] + 30) +
+  " " +
+  f(collarAt[1] - 40) +
+  " " +
+  f(collarAt[0] + 34) +
+  " " +
+  f(collarAt[1] + 30) +
+  " " +
+  f(collarAt[0] + 4) +
+  " " +
+  f(collarAt[1] + 50) +
+  '" fill="none" stroke="' +
+  c +
+  '" stroke-width="' +
+  w +
+  '" stroke-linecap="round"/>';
+
+// ---- beat 3: old John frozen in fear on the right, by the front wheel; the family lies still
 function beat3(src: IntroSources): string {
   const pose: HorsePose = { neck: 30, head: 14, ears: 46, legs: [4, -6, -4, 8], tail: -14 };
   const horseT = "translate(1062 872) scale(0.86)";
-  const collar = horsePoint(pose, horseT, 250, -150, "body");
-  // the right arm reaches up to the tarp, the left hand rests on the lower edge of the side board
-  const reach = hoseArm(JOHN_B3, "right", "arm_hand_reach", [738, 690], [722, 668], [706, 650]);
-  const rest = hoseArm(JOHN_B3, "left", "arm_hand_on_cart", [866, 726], [884, 742], [890, 752]);
-  const hands = (h: string): PartOpt => ({ keep: (i) => i >= 3, wrap: () => h });
-  const carter = figure(src, {
-    fig: "carter",
-    transform: JOHN_B3,
-    parts: [
-      "leg_right",
-      "leg_left",
-      "arm_right",
-      "arm_left",
-      "body",
-      "head",
-      "accent",
-      "eyes_open",
-      "face_worried",
-    ],
-    opts: {
-      leg_right: { transform: rot(10, 774, 700) },
-      leg_left: { transform: rot(-6, 838, 700) },
-      arm_right: hands(reach.hand),
-      arm_left: hands(rest.hand),
-      head: {
-        transform: rot(14, 806, 526),
-        wrap: (i) => (i >= 19 ? rot(12, 806, 440) : undefined),
+  const collarAt = horsePoint(pose, horseT, 250, -150, "body");
+  const headT = rot(10, 806, 526);
+  const build = (t: string): string =>
+    figure(src, {
+      fig: "carter",
+      transform: t,
+      parts: [
+        "leg_right",
+        "leg_left",
+        "body",
+        "accent",
+        "head",
+        "eyes_open",
+        "face_worried",
+        "arm_right",
+        "arm_left",
+      ],
+      opts: {
+        // stiff, feet a little apart, arms dropped at his sides with the hands open (AC 19)
+        leg_right: { transform: rot(4, 774, 700) },
+        leg_left: { transform: rot(-4, 838, 700) },
+        arm_right: { transform: rot(-10, 738, 517.9) },
+        arm_left: { transform: rot(10, 874, 517.9) },
+        // head turned toward the wolves on the right, eyes wide on them, cap knocked crooked
+        head: { transform: headT, wrap: (i) => (i >= 19 ? rot(10, 806, 440) : undefined) },
+        eyes_open: { transform: headT, wrap: look(6, -4) },
+        face_worried: { transform: headT },
+        accent: { transform: rot(3, 806, 526) },
       },
-      eyes_open: { transform: rot(14, 806, 526), wrap: look(5, -3) },
-      face_worried: { transform: rot(14, 806, 526) },
-      accent: { transform: rot(4, 806, 526) },
-    },
-    after: { leg_left: reach.hose, arm_right: rest.hose },
-  });
-  // the howler sits behind, mirrored so its head rises clear on the right; the near wolf stares at John
+    });
+  const john = fitFigure(build, "carter", place(0, 0, 806, 800, FIG, 0), { right: 1068 }, 906);
+  const fam = familyLying(src);
+  // the near wolf sits and stares at John; the howler behind, mirrored so its head rises clear
   const wolves =
     wolf("wolf_2", WOLF_HOWL, "translate(1137.5 600) scale(-0.8 0.84)", false) +
     wolf("wolf_1", WOLF_SIT, "translate(1059 600) scale(0.84 0.95)", true);
-  const strap = (c: string, w: number): string =>
-    '<path d="M' +
-    f(collar[0] - 10) +
-    " " +
-    f(collar[1] - 50) +
-    " C" +
-    f(collar[0] + 30) +
-    " " +
-    f(collar[1] - 40) +
-    " " +
-    f(collar[0] + 34) +
-    " " +
-    f(collar[1] + 30) +
-    " " +
-    f(collar[0] + 4) +
-    " " +
-    f(collar[1] + 50) +
-    '" fill="none" stroke="' +
-    c +
-    '" stroke-width="' +
-    w +
-    '" stroke-linecap="round"/>';
   return svgFile(
     3,
     [
       g("wolves", wolves),
+      g("snow", familySnow(fam)),
       horse(pose, horseT),
+      fam.mira.svg,
+      fam.lili.svg,
+      fam.dani.svg,
       campCart(src),
-      g("harness", strap(C.rustLine, 22) + strap(C.rust, 14)),
-      carter,
+      g("harness", harnessStrap(collarAt, C.rustLine, 22) + harnessStrap(collarAt, C.rust, 14)),
+      john.svg,
     ].join("\n"),
   );
 }
 
-// beat 4: the horse rides off by depth but stays a full-sized horse (AC 7: at least 70 percent of
-// its beat 3 box), old John bigger than the 0.64 figure scale, low on the horse, looking back
-const HORSE_B4: HorsePose = { neck: 6, head: -2, ears: 44, legs: [40, -34, 30, -46], tail: -38 };
-const HORSE_B4_T = "translate(879 858) scale(0.645)";
-const JOHN_B4_S = 0.4;
+// ---- beat 4: John rides the horse away ahead of the shafts, looking back at the pack
+const HORSE_B4: HorsePose = { neck: 2, head: -6, ears: 56, legs: [40, -34, 30, -46], tail: -38 };
+const HORSE_B4_S = 0.92;
+const JOHN_B4_S = 0.72;
 function beat4(src: IntroSources): string {
-  const seat = horsePoint(HORSE_B4, HORSE_B4_T, 186, -184, "body");
-  const carter = figure(src, {
-    fig: "carter",
-    transform: place(seat[0], seat[1], 806, 700, JOHN_B4_S, 28),
-    parts: [
-      "leg_right",
-      "arm_right",
-      "body",
-      "accent",
-      "head",
-      "eyes_open",
-      "face_worried",
-      "arm_left",
-      "leg_left",
-    ],
-    opts: {
-      leg_right: { transform: rot(46, 774, 700) },
-      leg_left: { transform: rot(-40, 838, 700) },
-      arm_right: { transform: rot(-58, 738, 517.9) },
-      arm_left: { transform: tf(mv(874, 517.9), "rotate(162)", "scale(0.6)", mv(-874, -517.9)) },
-      head: { transform: rot(-40, 806, 526) },
-      eyes_open: { transform: rot(-40, 806, 526), wrap: look(-6, 1) },
-      face_worried: { transform: rot(-40, 806, 526) },
-      accent: { transform: rot(-16, 806, 526) },
-    },
-  });
+  const fam = familyLying(src);
+  const camp = campCart(src);
+  // R: the right edge of cart_body, wheels and the hump's rock (AC 7); the horse starts 10 past it
+  const tmp = svgFile(4, camp);
+  const rockB = (() => {
+    const rock = findById(parseSvgTree(src.cartCamp), "rock");
+    let b: Box | null = null;
+    const walk = (e: ArtNode): void => {
+      if (e.name === "path") {
+        const s = groupBox(
+          svgFile(
+            4,
+            '<g id="p" transform="' +
+              chainT(e) +
+              '">' +
+              src.cartCamp.slice(e.start, e.end) +
+              "</g>",
+          ),
+          "p",
+        );
+        if (s)
+          b = b
+            ? {
+                x0: Math.min(b.x0, s.x0),
+                y0: Math.min(b.y0, s.y0),
+                x1: Math.max(b.x1, s.x1),
+                y1: Math.max(b.y1, s.y1),
+              }
+            : s;
+      }
+      e.children.forEach(walk);
+    };
+    if (rock) walk(rock);
+    return b as Box | null;
+  })();
+  const R = Math.max(
+    groupBox(tmp, "cart_body")?.x1 ?? 0,
+    groupBox(tmp, "wheels")?.x1 ?? 0,
+    rockB?.x1 ?? 0,
+  );
+  const h0 = groupBox(
+    svgFile(4, horse(HORSE_B4, "translate(0 880) scale(" + HORSE_B4_S + ")")),
+    "horse",
+  );
+  const horseT = "translate(" + f(R + 10 - (h0?.x0 ?? 0)) + " 895) scale(" + HORSE_B4_S + ")";
+  // John sits toward the horse's rear, leaning forward, one hand on his cap, looking back over his
+  // shoulder at the wolves (head turned back, eyes on the pack)
+  const seat = horsePoint(HORSE_B4, horseT, 100, -186, "body");
+  const headT = rot(-46, 806, 526);
+  const johnB = (t: string): string =>
+    figure(src, {
+      fig: "carter",
+      transform: t,
+      parts: [
+        "leg_right",
+        "arm_right",
+        "body",
+        "accent",
+        "head",
+        "eyes_open",
+        "face_worried",
+        "arm_left",
+        "leg_left",
+      ],
+      opts: {
+        leg_right: { transform: rot(-4, 774, 700) },
+        leg_left: { transform: rot(-34, 838, 700) },
+        arm_right: { transform: rot(-58, 738, 517.9) },
+        arm_left: { transform: tf(mv(874, 517.9), "rotate(162)", "scale(0.6)", mv(-874, -517.9)) },
+        // a three-quarter turn back over his left shoulder: the face slides to the left side of
+        // the head, the far ear tucks away behind it
+        head: {
+          transform: headT,
+          wrap: (i) =>
+            i === 3
+              ? mv(-6, 0)
+              : i >= 4 && i <= 18
+                ? mv(-16, 0)
+                : i === 0
+                  ? mv(16, 0)
+                  : i === 1
+                    ? mv(-10, 0)
+                    : undefined,
+        },
+        eyes_open: { transform: tf(headT, mv(-16, 0)), wrap: look(-8, -2) },
+        face_worried: { transform: tf(headT, mv(-16, 0)) },
+        accent: { transform: rot(-14, 806, 526) },
+      },
+    });
   const wolves =
-    wolf("wolf_2", WOLF_STEP, "translate(1093 604) scale(0.72 0.86)", false) +
-    wolf("wolf_1", WOLF_STEP, "translate(1061 600) scale(0.82 1)", true);
+    wolf("wolf_2", WOLF_STEP, "translate(1088 598.5) scale(0.8 0.92)", false) +
+    wolf("wolf_1", WOLF_STEP, "translate(1059.2 598.5) scale(0.8 0.92)", true);
+  // AC 6: the pack stays at least 40 units left of him, so he sits as far back as that allows
+  const packX1 = boxIn(4, g("wolves", wolves), "wolves").x1;
+  const t0 = place(seat[0], seat[1], 806, 700, JOHN_B4_S, 22);
+  const jb = boxIn(4, johnB(t0), "carter");
+  const carter = johnB(tf(mv(Math.max(0, packX1 + 44 - jb.x0), 0), t0));
   const strap = (d: string): string =>
     '<path d="' +
     d +
@@ -1352,140 +1471,130 @@ function beat4(src: IntroSources): string {
     C.rust +
     '" stroke-width="5" stroke-linecap="round"/>';
   const straps =
-    strap("M822 884 C860 874 900 892 944 884 C984 876 1012 890 1050 884") +
-    strap("M868 904 C904 896 940 910 986 902");
-  const hoof = horsePoint(HORSE_B4, HORSE_B4_T, 70, 0, "body");
-  const snow = puff(hoof[0] - 20, 852, 9) + puff(hoof[0] - 40, 846, 6);
+    strap("M822 896 C860 886 900 904 944 896 C984 888 1012 902 1050 896") +
+    strap("M868 912 C904 904 940 918 986 910");
   return svgFile(
     4,
     [
       g("wolves", wolves),
-      campCart(src),
+      g("snow", familySnow(fam)),
+      fam.mira.svg,
+      fam.lili.svg,
+      fam.dani.svg,
+      camp,
       g("harness", straps),
-      g("snow", snow),
-      horse(HORSE_B4, HORSE_B4_T),
+      horse(HORSE_B4, horseT),
       carter,
     ].join("\n"),
   );
 }
+/** The transform of a node relative to the root (its ancestors' and its own), as a string. */
+function chainT(e: ArtNode): string {
+  const parts: string[] = [];
+  for (let p: ArtNode | null = e.parent; p; p = p.parent)
+    if (p.attrs["transform"]) parts.unshift(p.attrs["transform"]);
+  return parts.join(" ");
+}
 
-/** A flat snow bed under a thing (AC 18): at most 14 units tall, wider than 70 percent of it, its bottom edge inside. */
-const bed = (b: Box, share = 0.86): string => {
-  const cx = (b.x0 + b.x1) / 2;
-  const rx = ((b.x1 - b.x0) * share) / 2;
-  return '<path d="' + ell(cx, b.y1 - 1, rx, 5.5) + '" fill="' + C.bed + '"/>';
-};
-/** A low snow cap on a hat or a shoulder: flat (at most 14 units tall), so it is no heap. */
-const cap = (x: number, y: number, w: number): string =>
-  '<path d="M' +
-  f(x - w / 2) +
-  " " +
-  f(y) +
-  " C" +
-  f(x - w / 2) +
-  " " +
-  f(y - 7) +
-  " " +
-  f(x - w / 6) +
-  " " +
-  f(y - 9) +
-  " " +
-  f(x) +
-  " " +
-  f(y - 7) +
-  " C" +
-  f(x + w / 6) +
-  " " +
-  f(y - 10) +
-  " " +
-  f(x + w / 2) +
-  " " +
-  f(y - 7) +
-  " " +
-  f(x + w / 2) +
-  " " +
-  f(y) +
-  ' Z" fill="' +
-  C.frost +
-  '" stroke="' +
-  C.snowLine +
-  '" stroke-width="3" stroke-linejoin="round"/>';
-const boxOf = (svg: string, id: string): Box => {
-  const b = groupBox(svgFile(5, svg), id);
-  if (!b) throw new Error("beat 5: " + id + " draws nothing");
-  return b;
-};
-
-const MIRA_B5 = place(740, 800, 800, 600, FIG, -84);
+// ---- beat 5: Mira wakes where the family lay; Lili kneels at her shoulder, Dani sits up
 function beat5(src: IntroSources): string {
+  const fam = familyLying(src);
+  const mid = (b: Box): number => (b.x0 + b.x1) / 2;
+  // Mira as in round 2 (arms, dazed face), on her back with her head to the left on a small drift
   const headT = rot(30, 800, 488);
-  const mira = figure(src, {
-    fig: "mira",
-    transform: MIRA_B5,
-    parts: [
-      "leg_right",
-      "leg_left",
-      "arm_right",
-      "body",
-      "head",
-      "accent",
-      "eyes_open",
-      "face_happy",
-      "arm_left",
-    ],
-    opts: {
-      leg_right: { transform: rot(-4, 782, 690) },
-      leg_left: { transform: rot(6, 818, 690) },
-      arm_right: { transform: rot(-24, 750, 522) },
-      arm_left: { transform: rot(-10, 846, 524) },
-      head: { transform: headT },
-      accent: { transform: rot(6, 800, 488) },
-      eyes_open: {
-        transform: headT,
-        wrap: (_i, l) =>
-          isPupil(l) || isGlint(l) ? (/cx="7/.test(l) ? mv(3, -4) : mv(-3, -4)) : undefined,
+  const miraB = (t: string): string =>
+    figure(src, {
+      fig: "mira",
+      transform: t,
+      parts: [
+        "leg_right",
+        "leg_left",
+        "arm_right",
+        "body",
+        "head",
+        "accent",
+        "eyes_open",
+        "face_happy",
+        "arm_left",
+      ],
+      opts: {
+        leg_right: { transform: rot(-4, 782, 690) },
+        leg_left: { transform: rot(6, 818, 690) },
+        arm_right: { transform: rot(-24, 750, 522) },
+        arm_left: { transform: rot(-10, 846, 524) },
+        head: { transform: headT },
+        accent: { transform: rot(6, 800, 488) },
+        eyes_open: {
+          transform: headT,
+          wrap: (_i, l) =>
+            isPupil(l) || isGlint(l) ? (/cx="7/.test(l) ? mv(3, -4) : mv(-3, -4)) : undefined,
+        },
+        face_happy: { transform: headT, keep: onlyBrows },
       },
-      face_happy: { transform: headT, keep: onlyBrows },
-    },
-    after: {
-      face_happy:
-        '<g transform="' +
-        headT +
-        '">' +
-        dataNew(
-          "dazed_mouth",
-          '<path d="M792 466 C795 461 799 462 801 466 C803 470 807 470 809 465" fill="none" stroke="' +
-            C.mouth +
-            '" stroke-width="4" stroke-linecap="round"/>',
-        ) +
-        "</g>",
-    },
-  });
-  const liliT = place(624, 708, 800, 640, FIG, 10);
-  const lili = figure(src, {
-    fig: "lili",
-    transform: liliT,
-    parts: ["arm_right", "body", "head", "accent", "eyes_open", "face_worried", "arm_left"],
-    opts: {
-      arm_right: { transform: rot(8, 770, 548) },
-      arm_left: { transform: rot(-34, 830, 548) },
-      eyes_open: { wrap: look(4, 4) },
-    },
-  });
-  const daniT = place(906, 730, 800, 700, FIG, -8);
+      after: {
+        face_happy:
+          '<g transform="' +
+          headT +
+          '">' +
+          dataNew(
+            "dazed_mouth",
+            '<path d="M792 466 C795 461 799 462 801 466 C803 470 807 470 809 465" fill="none" stroke="' +
+              C.mouth +
+              '" stroke-width="4" stroke-linecap="round"/>',
+          ) +
+          "</g>",
+      },
+    });
+  const mira = fitFigure(
+    miraB,
+    "mira",
+    place(0, 0, 800, 600, FIG, -84),
+    { centre: mid(fam.mira.box) },
+    fam.mira.box.y1 + 6,
+  );
+  // Dani sits up where he lay, at Mira's head, and looks down at her
   const hatT = tf(mv(-10, 4), rot(-18, 800, 560));
-  const dani = figure(src, {
-    fig: "dani",
-    transform: daniT,
-    parts: ["arm_right", "arm_left", "body", "head", "accent", "eyes_open", "face_neutral"],
-    opts: {
-      accent: { transform: hatT },
-      arm_right: { transform: rot(14, 770, 652) },
-      arm_left: { transform: rot(-14, 830, 652) },
-      eyes_open: { wrap: look(-4, 2) },
-    },
-  });
-  const head = at(tf(MIRA_B5, headT), 800, 400);
+  const daniB = (t: string): string =>
+    figure(src, {
+      fig: "dani",
+      transform: t,
+      parts: ["arm_right", "arm_left", "body", "head", "accent", "eyes_open", "face_neutral"],
+      opts: {
+        accent: { transform: hatT },
+        arm_right: { transform: rot(14, 770, 652) },
+        arm_left: { transform: rot(-14, 830, 652) },
+        eyes_open: { wrap: look(4, 4) },
+      },
+    });
+  const dani = fitFigure(
+    daniB,
+    "dani",
+    place(0, 0, 800, 700, FIG, 8),
+    { centre: mid(fam.dani.box) - 20 },
+    fam.dani.box.y1 - 4,
+  );
+  // Lili kneels behind Mira, worried, reaching toward her mother
+  const liliB = (t: string): string =>
+    figure(src, {
+      fig: "lili",
+      transform: t,
+      parts: ["arm_right", "body", "head", "accent", "eyes_open", "face_worried", "arm_left"],
+      opts: {
+        arm_right: { transform: rot(34, 770, 548) },
+        arm_left: { transform: rot(-8, 830, 548) },
+        eyes_open: { wrap: look(-5, 4) },
+      },
+    });
+  const lili = fitFigure(
+    liliB,
+    "lili",
+    place(0, 0, 800, 640, FIG, -10),
+    { centre: mid(fam.lili.box) + 10 },
+    fam.lili.box.y1 - 8,
+  );
+  // the stars circle round Mira's head
+  const miraHeadT = tf(mira.t, headT);
+  const head = at(miraHeadT, 800, 400);
   const stars = [0, 72, 144, 216, 288]
     .map((a, i) =>
       star(
@@ -1496,38 +1605,68 @@ function beat5(src: IntroSources): string {
       ),
     )
     .join("");
-  const hat = at(tf(daniT, hatT), 800, 512);
-  const driftA = drift(
-    "M548 834 C560 796 610 772 660 780 C700 786 720 806 732 834 C680 842 600 842 548 834 Z",
-    true,
-  );
-  const driftB = drift(
-    "M842 778 C858 750 904 740 948 748 C984 756 1000 772 990 784 C950 792 874 792 842 778 Z",
-  );
-  // AC 18: every figure and every heap rests on a flat snow bed (its bottom edge lies inside the bed)
-  const beds = [
-    boxOf(g("d", driftA), "d"),
-    boxOf(g("d", driftB), "d"),
-    boxOf(mira, "mira"),
-    boxOf(lili, "lili"),
-    boxOf(dani, "dani"),
-  ]
-    .map((b) => bed(b))
-    .join("");
+  // the drift that keeps her head a little raised, on its own bed, on the wheel's ground line
+  const nape = at(miraHeadT, 800, 500);
+  const x0 = nape[0] - 40;
+  const x1 = nape[0] + 110;
+  const top = Math.min(nape[1] + 6, G_LINE - 22);
+  const pillowD =
+    "M" +
+    f(x0) +
+    " " +
+    f(G_LINE + 4) +
+    " C" +
+    f(x0 + 6) +
+    " " +
+    f(top + 14) +
+    " " +
+    f(x0 + 40) +
+    " " +
+    f(top) +
+    " " +
+    f(nape[0]) +
+    " " +
+    f(top) +
+    " C" +
+    f(x1 - 40) +
+    " " +
+    f(top) +
+    " " +
+    f(x1 - 4) +
+    " " +
+    f(top + 14) +
+    " " +
+    f(x1) +
+    " " +
+    f(G_LINE + 4) +
+    " C" +
+    f(x1 - 40) +
+    " " +
+    f(G_LINE + 8) +
+    " " +
+    f(x0 + 40) +
+    " " +
+    f(G_LINE + 8) +
+    " " +
+    f(x0) +
+    " " +
+    f(G_LINE + 4) +
+    " Z";
+  const pillow = drift(pillowD, true);
   const snow =
-    beds +
-    driftA +
-    driftB +
-    cap(hat[0] + 2, hat[1] - 2, 30) +
-    cap(at(liliT, 760, 545)[0], at(liliT, 760, 545)[1] + 3, 18) +
-    cap(at(daniT, 750, 668)[0], at(daniT, 750, 668)[1] + 3, 16);
+    wheelDrift() +
+    bed(boxIn(5, g("d", pillow), "d"), 0.94, 0.5) +
+    bed(mira.box) +
+    bed(lili.box) +
+    bed(dani.box) +
+    pillow;
   return svgFile(
     5,
     [
-      lili,
-      dani,
       g("snow", snow),
-      mira,
+      lili.svg,
+      dani.svg,
+      mira.svg,
       g("stars", stars, ' data-pivot="' + f(head[0]) + " " + f(head[1] - 34) + '"'),
     ].join("\n"),
   );
