@@ -769,32 +769,112 @@ function seatT(cartT: string, who: keyof typeof SEAT, deg: number): string {
   return tf(cartT, place(s.at[0], s.at[1], s.anchor[0], s.anchor[1], FIG, deg));
 }
 const DANI_HEAD_B1 = rot(-14, 800, 640);
-/** John's arm turns at the shoulder in beats 1 and 2 (degrees; the hands hold the reins). */
-export const JOHN_ARMS: Record<1 | 2, { right: number; left: number }> = {
-  1: { right: -104, left: -52 },
-  2: { right: -112, left: -84 },
+/**
+ * John on the cart in beats 1 and 2 (round 4 of the style gate): his seat turn and a lift in cart
+ * coordinates (beat 1: he sits high on the box seat, so his hands clear the trunk lid).
+ */
+export const JOHN_SEAT: Record<1 | 2, { deg: number; lift: number }> = {
+  1: { deg: 4, lift: -66 },
+  2: { deg: 14, lift: 0 },
 };
+function johnT(cartT: string, beat: 1 | 2): string {
+  const s = SEAT.carter;
+  return tf(
+    cartT,
+    mv(0, JOHN_SEAT[beat].lift),
+    place(s.at[0], s.at[1], s.anchor[0], s.anchor[1], FIG, JOHN_SEAT[beat].deg),
+  );
+}
+/** Beat 2: John's arms turn at the shoulder only (degrees), one up on each side of his head. */
+export const JOHN_ARMS_B2 = { right: 176, left: -150 };
 /** The centre of John's hands in carter.svg (right, left). */
 const HAND = { right: [706, 690] as Pt, left: [906, 690] as Pt };
+/** carter.svg's arms: shoulder, wrist and the direction of the sleeve at the wrist (degrees). */
+const ARM = {
+  right: { shoulder: [738, 517.9] as Pt, wrist: [708, 664] as Pt, endDeg: 84.8 },
+  left: { shoulder: [874, 517.9] as Pt, wrist: [904, 664] as Pt, endDeg: 95.2 },
+};
+/** The transform that moves carter.svg's hand of one side to a new wrist (figure coordinates). */
+function hoseHandT(side: keyof typeof ARM, _c1: Pt, c2: Pt, w: Pt): string {
+  const a = ARM[side];
+  const endDeg = (Math.atan2(w[1] - c2[1], w[0] - c2[0]) * 180) / Math.PI;
+  return tf(
+    mv(w[0] - a.wrist[0], w[1] - a.wrist[1]),
+    rot(endDeg - a.endDeg, a.wrist[0], a.wrist[1]),
+  );
+}
+/**
+ * A new hose arm of John (data-new, figure coordinates): carter.svg's three sleeve strokes of that
+ * arm (tones and widths read from the source) on a new curve from the shoulder to the wrist.
+ */
+function hoseArm(
+  src: IntroSources,
+  side: keyof typeof ARM,
+  kind: string,
+  c1: Pt,
+  c2: Pt,
+  w: Pt,
+): string {
+  const node = findById(parseSvgTree(src.carter), "arm_" + side);
+  const a = ARM[side];
+  const d =
+    "M" +
+    f(a.shoulder[0]) +
+    " " +
+    f(a.shoulder[1]) +
+    " C" +
+    f(c1[0]) +
+    " " +
+    f(c1[1]) +
+    " " +
+    f(c2[0]) +
+    " " +
+    f(c2[1]) +
+    " " +
+    f(w[0]) +
+    " " +
+    f(w[1]);
+  const sleeves = (node?.children ?? [])
+    .slice(0, 3)
+    .map((c) => src.carter.slice(c.start, c.end).replace(/\sd="[^"]*"/, ' d="' + d + '"'))
+    .join("");
+  return dataNew(kind, sleeves);
+}
+/** Beat 1 (AC 22): one new hose arm from each shoulder, the hands in front of his chest. */
+const JOHN_B1_ARMS: Record<"right" | "left", [Pt, Pt, Pt]> = {
+  right: [
+    [670, 540],
+    [680, 610],
+    [734, 586],
+  ],
+  left: [
+    [942, 540],
+    [932, 610],
+    [878, 586],
+  ],
+};
 /** The board point of a hand of John seated in the cart. */
 export function seatedHand(cartT: string, beat: 1 | 2, side: "right" | "left"): Pt {
-  const deg = beat === 1 ? 8 : -16;
   const p = HAND[side];
+  if (beat === 1) {
+    const [c1, c2, w] = JOHN_B1_ARMS[side];
+    return at(tf(johnT(cartT, 1), hoseHandT(side, c1, c2, w)), p[0], p[1]);
+  }
   const piv: Pt = side === "right" ? [738, 517.9] : [874, 517.9];
-  return at(
-    tf(seatT(cartT, "carter", deg), rot(JOHN_ARMS[beat][side], piv[0], piv[1])),
-    p[0],
-    p[1],
-  );
+  return at(tf(johnT(cartT, 2), rot(JOHN_ARMS_B2[side], piv[0], piv[1])), p[0], p[1]);
 }
 /**
  * AC 21: two reins, one from each side of the horse's head (near side at the bit ring on the
  * visible cheek, far side a little higher behind it) to John's two hands; slack in beat 1, taut in
  * beat 2. Bleak-set leather tones, never the rust accent.
  */
+const FAR_REIN: Pt = [286, -262];
 function reins(pose: HorsePose, horseT: string, cartT: string, beat: 1 | 2): string {
+  // round 4: the near rein leaves the bit ring on the visible cheek and crosses the near side of the
+  // neck; the far rein comes from the far side, so it first shows behind the head at the poll and
+  // runs above the crest. Near rein to John's right hand (the lower line), far rein to his left.
   const near = horsePoint(pose, horseT, 384, -198, "head");
-  const far = horsePoint(pose, horseT, 374, -212, "head");
+  const far = horsePoint(pose, horseT, FAR_REIN[0], FAR_REIN[1], "head");
   const toL = seatedHand(cartT, beat, "left");
   const toR = seatedHand(cartT, beat, "right");
   const sag = beat === 1 ? 46 : 8;
@@ -828,7 +908,7 @@ function reins(pose: HorsePose, horseT: string, cartT: string, beat: 1 | 2): str
       '" stroke-width="5" stroke-linecap="round"/>'
     );
   };
-  return g("reins", rein("rein_far", far, toR, true) + rein("rein_near", near, toL, false));
+  return g("reins", rein("rein_far", far, toL, true) + rein("rein_near", near, toR, false));
 }
 /** The horse collar (rust, the one accent group outside the cart): an oval ring round the neck. */
 function collar(pose: HorsePose, horseT: string): string {
@@ -964,23 +1044,32 @@ function riders(src: IntroSources, cartT: string, beat: 1 | 2): string[] {
       : {},
   });
   const capB2 = tf(rot(-18, 806, 440), mv(-8, -12));
+  // AC 21 / 22, round 4: one arm from each shoulder, one rein in each hand. Beat 1: new hose arms
+  // (data-new), the hands in front of his chest over the trunk lid. Beat 2: carter.svg's arms turned
+  // at the shoulder only, one up on each side of his head, painted behind the head.
+  const handsOnly = (side: "right" | "left"): PartOpt => {
+    const [c1, c2, w] = JOHN_B1_ARMS[side];
+    return { keep: (i) => i >= 3, wrap: () => hoseHandT(side, c1, c2, w) };
+  };
   const carter = figure(src, {
     fig: "carter",
-    transform: seatT(cartT, "carter", beat === 1 ? 8 : -16),
-    parts: [
-      "body",
-      "head",
-      "accent",
-      "eyes_open",
-      beat === 1 ? "face_neutral" : "face_worried",
-      "arm_right",
-      "arm_left",
-    ],
+    transform: johnT(cartT, beat),
+    parts:
+      beat === 1
+        ? ["body", "head", "accent", "eyes_open", "face_neutral", "arm_right", "arm_left"]
+        : ["arm_right", "arm_left", "body", "head", "accent", "eyes_open", "face_worried"],
+    after:
+      beat === 1
+        ? {
+            face_neutral:
+              hoseArm(src, "right", "arm_hose_right", ...JOHN_B1_ARMS.right) +
+              hoseArm(src, "left", "arm_hose_left", ...JOHN_B1_ARMS.left),
+          }
+        : {},
     opts: {
-      // AC 21 / 22: both hands hold a rein in front of him; the arms are carter.svg's, turned at
-      // the shoulder only, so both are the same length (beat 1 slack, beat 2 pulled back)
-      arm_right: { transform: rot(JOHN_ARMS[beat].right, 738, 517.9) },
-      arm_left: { transform: rot(JOHN_ARMS[beat].left, 874, 517.9) },
+      arm_right:
+        beat === 1 ? handsOnly("right") : { transform: rot(JOHN_ARMS_B2.right, 738, 517.9) },
+      arm_left: beat === 1 ? handsOnly("left") : { transform: rot(JOHN_ARMS_B2.left, 874, 517.9) },
       head: {
         transform: beat === 1 ? rot(8, 806, 526) : "",
         wrap: (i) => (i >= 19 ? (beat === 1 ? mv(0, 10) : capB2) : undefined),
@@ -1347,10 +1436,10 @@ function beat3(src: IntroSources): string {
       g("wolves", wolves),
       g("snow", familySnow(fam)),
       horse(pose, horseT),
+      campCart(src),
       fam.mira.svg,
       fam.lili.svg,
       fam.dani.svg,
-      campCart(src),
       g("harness", harnessStrap(collarAt, C.rustLine, 22) + harnessStrap(collarAt, C.rust, 14)),
       john.svg,
     ].join("\n"),
@@ -1361,6 +1450,9 @@ function beat3(src: IntroSources): string {
 const HORSE_B4: HorsePose = { neck: 2, head: -6, ears: 56, legs: [40, -34, 30, -46], tail: -38 };
 const HORSE_B4_S = 0.92;
 const JOHN_B4_S = 0.72;
+const B4_LEG = -30;
+const B4_ARM = 6;
+const B4_SIT = 650; // carter.svg y that sits on the horse's back (the coat hem hangs over its side)
 function beat4(src: IntroSources): string {
   const fam = familyLying(src);
   const camp = campCart(src);
@@ -1415,8 +1507,9 @@ function beat4(src: IntroSources): string {
     figure(src, {
       fig: "carter",
       transform: t,
+      // round 4: astride, the far leg (leg_right) hidden behind the horse, so it is not drawn; the
+      // near leg hangs down the horse's side; the right hand braces on the horse's back behind him
       parts: [
-        "leg_right",
         "arm_right",
         "body",
         "accent",
@@ -1427,9 +1520,8 @@ function beat4(src: IntroSources): string {
         "leg_left",
       ],
       opts: {
-        leg_right: { transform: rot(-4, 774, 700) },
-        leg_left: { transform: rot(-34, 838, 700) },
-        arm_right: { transform: rot(-58, 738, 517.9) },
+        leg_left: { transform: rot(B4_LEG, 838, 700) },
+        arm_right: { transform: rot(B4_ARM, 738, 517.9) },
         arm_left: { transform: tf(mv(874, 517.9), "rotate(162)", "scale(0.6)", mv(-874, -517.9)) },
         // a three-quarter turn back over his left shoulder: the face slides to the left side of
         // the head, the far ear tucks away behind it
@@ -1456,7 +1548,7 @@ function beat4(src: IntroSources): string {
     wolf("wolf_1", WOLF_STEP, "translate(1059.2 598.5) scale(0.8 0.92)", true);
   // AC 6: the pack stays at least 40 units left of him, so he sits as far back as that allows
   const packX1 = boxIn(4, g("wolves", wolves), "wolves").x1;
-  const t0 = place(seat[0], seat[1], 806, 700, JOHN_B4_S, 22);
+  const t0 = place(seat[0], seat[1], 806, B4_SIT, JOHN_B4_S, 22);
   const jb = boxIn(4, johnB(t0), "carter");
   const carter = johnB(tf(mv(Math.max(0, packX1 + 44 - jb.x0), 0), t0));
   const strap = (d: string): string =>
@@ -1478,10 +1570,10 @@ function beat4(src: IntroSources): string {
     [
       g("wolves", wolves),
       g("snow", familySnow(fam)),
+      camp,
       fam.mira.svg,
       fam.lili.svg,
       fam.dani.svg,
-      camp,
       g("harness", straps),
       horse(HORSE_B4, horseT),
       carter,
@@ -1558,8 +1650,30 @@ function beat5(src: IntroSources): string {
     figure(src, {
       fig: "dani",
       transform: t,
-      parts: ["arm_right", "arm_left", "body", "head", "accent", "eyes_open", "face_neutral"],
+      parts: [
+        "leg_right",
+        "leg_left",
+        "arm_right",
+        "arm_left",
+        "body",
+        "head",
+        "accent",
+        "eyes_open",
+        "face_neutral",
+      ],
       opts: {
+        // kneeling, seen from his left: the left leg's trouser is the thigh down to the knee, the
+        // right leg is the shin lying on the snow behind him, the boot's sole turned up
+        // (his legs are short: the trousers are drawn 2.2 times longer, the boot moved down by that)
+        leg_left: {
+          keep: (i) => i < 3,
+          transform: "translate(812 750) scale(1 2.2) translate(-812 -750)",
+        },
+        leg_right: {
+          transform: tf(mv(814 - 788, 28 * 2.2), rot(90, 788, 750)),
+          wrap: (i) =>
+            i < 3 ? "translate(788 750) scale(1 2.2) translate(-788 -750)" : mv(0, 28 * 1.2),
+        },
         accent: { transform: hatT },
         arm_right: { transform: rot(14, 770, 652) },
         arm_left: { transform: rot(-14, 830, 652) },
@@ -1578,8 +1692,25 @@ function beat5(src: IntroSources): string {
     figure(src, {
       fig: "lili",
       transform: t,
-      parts: ["arm_right", "body", "head", "accent", "eyes_open", "face_worried", "arm_left"],
+      parts: [
+        "leg_left",
+        "leg_right",
+        "arm_right",
+        "body",
+        "head",
+        "accent",
+        "eyes_open",
+        "face_worried",
+        "arm_left",
+      ],
       opts: {
+        // kneeling, seen from her right: the right leg's trouser (shortened by the view) is the
+        // thigh down to the knee, the left leg is the shin lying on the snow behind her, sole up
+        leg_right: {
+          keep: (i) => i < 3,
+          transform: "translate(788 690) scale(1 0.75) translate(-788 -690)",
+        },
+        leg_left: { transform: tf(mv(786 - 812, 86 * 0.75), rot(-90, 812, 690)) },
         arm_right: { transform: rot(34, 770, 548) },
         arm_left: { transform: rot(-8, 830, 548) },
         eyes_open: { wrap: look(-5, 4) },
@@ -1664,9 +1795,9 @@ function beat5(src: IntroSources): string {
     5,
     [
       g("snow", snow),
-      lili.svg,
       dani.svg,
       mira.svg,
+      lili.svg,
       g("stars", stars, ' data-pivot="' + f(head[0]) + " " + f(head[1] - 34) + '"'),
     ].join("\n"),
   );

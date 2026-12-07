@@ -56,8 +56,24 @@ Notes
   their source data-pivot, written in the parent's user space. No `look_*` id, no display="none",
   no visibility. A cart.svg child carries an own transform (beats 1 and 2: shafts, lantern; beat 2
   also tarp, trunk, rope) only on a wrapper inside it, so the part keeps its id and paths.
-  Round 3 of the style gate (owner answer of 2026-12-07, BA decisions after it; checked by
-  intro-rules.ts, supersedes the round 2 numbers below where they differ):
+  Round 4 of the style gate (owner answer of 2026-12-07 and its addition; drawing only, the
+  rules below are unchanged except where the owner overrules them):
+  - Beat 1: John sits higher on the box seat (`JOHN_SEAT`), with one new hose arm from each
+    shoulder (`data-new="arm_hose_right"`, `"arm_hose_left"`, carter.svg's sleeve strokes) and
+    carter.svg's hands moved to the new wrists, in front of his chest over the trunk lid. Beat 2:
+    carter.svg's arms turned at the shoulder only, one up on each side of his head, painted behind it.
+  - Reins (beats 1 and 2): `rein_near` leaves the bit ring on the visible cheek and crosses the near
+    side of the neck to John's right hand; `rein_far` first shows behind the head at the poll
+    (`FAR_REIN`) and runs above the crest to his left hand.
+  - Beat 4: John sits astride; his far leg is hidden behind the horse (not drawn), his near leg hangs
+    down the horse's side, one hand holds his cap and the other braces on the horse's back.
+  - Beats 3 and 4: the family lies next to the cart, painted over it (owner addition; this
+    overrules "painted before cart" and the AC 20 (c) paint-order check until the AC is updated).
+  - Beat 5: Lili and Dani kneel (one leg's trousers as the thigh down to the knee, the other leg
+    as the shin lying behind, sole up; Dani's short trousers drawn longer by a scale), Lili in front
+    of Mira, who still lies.
+    Round 3 of the style gate (owner answer of 2026-12-07, BA decisions after it; checked by
+    intro-rules.ts, supersedes the round 2 numbers below where they differ):
   - Reins (AC 21, AC 22, beats 1 and 2): the top-level `reins` group holds exactly `rein_near` and
     `rein_far`; each starts within 12 of the `horse_head` box (starts at least 8 apart) and ends
     within 6 of one of John's two hands (carter.svg's #C68B5E hand paths, turned at the shoulder
