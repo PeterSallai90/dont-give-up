@@ -1,4 +1,5 @@
 // Pure helpers for the art tools (no I/O, testable in Node). See tools/art/README.md.
+import { LOOKS, lookGroupVisibility, type Look } from "../../src/game/character-look";
 import { gzipSync } from "node:zlib";
 
 export const PALETTE: Record<string, string> = {
@@ -333,9 +334,9 @@ export function svgFromDataUri(uri: string): string {
 // display="none". The face groups get no variants; the one exception is the mended smile
 // (LOOK_SMILE_ID) inside face_neutral. See docs/art-style.md "Character looks (#74)".
 
-/** The three character looks (#74). Replaced by Look and LOOKS of src/game/character-look.ts later. */
-export type ArtLook = "gaunt" | "worn" | "mended";
-export const ART_LOOKS: readonly ArtLook[] = Object.freeze(["gaunt", "worn", "mended"] as const);
+/** The three character looks (#74): the game's Look and LOOKS, one source. */
+export type ArtLook = Look;
+export const ART_LOOKS: readonly ArtLook[] = LOOKS;
 
 /** A tone of the post-#74 character table (CHARACTER_SET in palette.ts). */
 export type ToneEntry = { hex: string; looks?: readonly ArtLook[]; family?: boolean };
@@ -521,11 +522,13 @@ export function checkLooks(
  * same text.
  */
 export function applyLook(svg: string, look: ArtLook): string {
+  const ids = [...svg.matchAll(/<g\b[^>]*\bid\s*=\s*"([^"]*)"/gu)].map((m) => m[1] as string);
+  const hidden = new Set(lookGroupVisibility(ids, look).hide);
   return svg.replace(/<g\b[^>]*>/g, (tag) => {
-    const m = /\bid\s*=\s*"look_(gaunt|worn|mended)_[^"]*"/u.exec(tag);
-    if (!m) return tag;
+    const m = /\bid\s*=\s*"([^"]*)"/u.exec(tag);
+    if (!m || !/^look_(gaunt|worn|mended)_/u.test(m[1] as string)) return tag;
     const bare = tag.replace(/\s+display\s*=\s*"none"/u, "");
-    if (m[1] === look) return bare;
+    if (!hidden.has(m[1] as string)) return bare;
     return bare.replace(m[0], `${m[0]} display="none"`);
   });
 }

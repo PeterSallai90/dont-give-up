@@ -2,6 +2,7 @@ import { compileLanguage, containerNames, storyLanguages, STORY_DIR, variableNam
 import type { Story } from "inkjs";
 import { readInkFiles } from "./ink-source";
 import { exploreStories, type ExploreOptions, type LangStats } from "./story-explorer";
+import { checkLookReach } from "./look-reach";
 import { lintStory } from "./story-lint";
 import { parseBible, readBible } from "./bible";
 import { checkBible, checkTagParity } from "./story-bible-check";
@@ -19,7 +20,11 @@ export type CheckOptions = ExploreOptions & {
   bible?: string | null;
 };
 
-export function checkStory(options: CheckOptions = {}): { problems: string[]; stats: LangStats[] } {
+export function checkStory(options: CheckOptions = {}): {
+  problems: string[];
+  stats: LangStats[];
+  lookReach: string[];
+} {
   const storyDir = options.storyDir ?? STORY_DIR;
   const problems: string[] = [];
   const languages = storyLanguages(storyDir);
@@ -59,7 +64,9 @@ export function checkStory(options: CheckOptions = {}): { problems: string[]; st
   }
   const report = exploreStories(compiled, options);
   problems.push(...report.problems);
-  return { problems: [...new Set(problems)], stats: report.stats };
+  const reach = checkLookReach(report.roundStarts);
+  problems.push(...reach.problems);
+  return { problems: [...new Set(problems)], stats: report.stats, lookReach: reach.summary };
 }
 
 /** The first max problems, then "and N more" with the exact count of the rest. */
