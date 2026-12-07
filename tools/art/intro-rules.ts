@@ -143,7 +143,7 @@ export const LIMITS = Object.freeze({
   /** AC 18 (1): the bottom edge is within this of the ground line G (the rear wheel's contact) */
   groundTol: 12,
   /** AC 20: the family in beats 3 and 4 against beat 5 (the place); (c) is the drawn overlap with the cart, 0 */
-  family: Object.freeze({ sameY: 12, sameX: 24 }),
+  family: Object.freeze({ sameY: 12, sameX: 24, foot: 12 }),
   /** AC 19: no hand end of John within this of the cart_body outline in beat 3 */
   handToCart: 4,
   /** AC 21: rein starts near the head, apart, ends at a hand */
@@ -752,8 +752,7 @@ export function checkIntroBeat(file: string, svg: string, src: IntroSources): Pr
   // AC 20: the family lies in beats 3 and 4 where it wakes in beat 5, beside the cart (beat 5 too)
   if (n === 3 || n === 4) checkFamily(svg, tree, src, add);
   if (n === 5)
-    for (const fig of FIGURES)
-      if (findById(tree, fig)) checkBesideCart(svg, src.cartCamp, fig, add);
+    for (const fig of FIGURES) checkFrontOfCart(svg, tree, src.cartCamp, fig, false, add);
 
   // AC 21 / AC 22: beats 1 and 2, two reins from the horse's head to John's two hands
   if (n === 1 || n === 2) checkReins(svg, tree, add);
@@ -790,8 +789,8 @@ function checkFamily(
           `${fig} is ${dx.toFixed(1)} units in x and ${dy.toFixed(1)} in y from its beat 5 place (at most 24 and 12)`,
         );
     }
-    // (c) beside the cart: no drawn overlap with any cart shape
-    checkBesideCart(svg, svg, fig, add);
+    // (c) in front of the cart, not under it
+    checkFrontOfCart(svg, tree, svg, fig, true, add);
     // (d) no closed-eye face, no injury shape
     const srcTree = parseSvgTree(src[fig]);
     const openEl = findById(srcTree, "eyes_open");
@@ -826,8 +825,8 @@ function checkFamily(
   }
 }
 
-/** The cart groups a family figure must not overlap (AC 20 c; the tarp includes its hanging sheet). */
-export const BESIDE_CART_GROUPS: readonly string[] = Object.freeze([
+/** The cart groups of AC 20 (c) (the tarp includes its hanging sheet). */
+export const FRONT_CART_GROUPS: readonly string[] = Object.freeze([
   "cart_body",
   "wheels",
   "tarp",
@@ -835,24 +834,58 @@ export const BESIDE_CART_GROUPS: readonly string[] = Object.freeze([
 ]);
 
 /**
- * AC 20 (c): the drawn shapes of figure `fig` (in `svg`) overlap no drawn shape of the cart groups of
- * `cartSvg` (the beat file in beats 3 and 4, cart_camp.svg in beat 5): 0 percent.
+ * AC 20 (c): figure `fig` (in `svg`) lies in front of the cart, not under it. The cart is the one of
+ * `cartSvg` (the beat file in beats 3 and 4, cart_camp.svg in beat 5).
+ * (i) paint order (only when `paint`, beats 3 and 4): the figure starts after the end of every cart group;
+ * (ii) 0 percent drawn overlap with the tarp (overlap with cart_body, wheels and trunk is allowed);
+ * (iii) the foot point (bottom centre of the box) is at or below the wheels' lowest y minus 12;
+ * (iv) the figure box touches or overlaps a box of cart_body, wheels, tarp or trunk.
  */
-function checkBesideCart(
+function checkFrontOfCart(
   svg: string,
+  tree: ArtNode,
   cartSvg: string,
   fig: string,
+  paint: boolean,
   add: (rule: string, where: string, message: string) => void,
 ): void {
-  for (const grp of BESIDE_CART_GROUPS) {
-    const s = drawnOverlapShare(svg, fig, cartSvg, grp);
-    if (s > 0)
-      add(
-        "AC 20",
-        fig,
-        `${fig}: ${(s * 100).toFixed(1)} percent of its drawn shapes lie on the cart's ${grp} (0 percent: the family lies beside the cart)`,
-      );
-  }
+  const el = findById(tree, fig);
+  const b = groupBox(svg, fig);
+  if (!el || !b) return;
+  if (paint)
+    for (const grp of FRONT_CART_GROUPS) {
+      const c = findById(tree, grp);
+      if (c && el.start < c.end)
+        add(
+          "AC 20",
+          fig,
+          `${fig} is painted before the end of the cart's ${grp}: the family is painted after every cart group (in front of the cart)`,
+        );
+    }
+  const s = drawnOverlapShare(svg, fig, cartSvg, "tarp");
+  if (s > 0)
+    add(
+      "AC 20",
+      fig,
+      `${fig}: ${(s * 100).toFixed(1)} percent of its drawn shapes lie on the cart's tarp (0 percent: in front of the cart, not under it)`,
+    );
+  const wheels = groupBox(cartSvg, "wheels");
+  if (wheels && b.y1 < wheels.y1 - LIMITS.family.foot - EPS)
+    add(
+      "AC 20",
+      fig,
+      `${fig}: the foot point y ${b.y1.toFixed(1)} lies above the wheels' lowest y ${wheels.y1.toFixed(1)} minus ${LIMITS.family.foot} (behind the cart, not in front of it)`,
+    );
+  const touches = FRONT_CART_GROUPS.some((grp) => {
+    const c = groupBox(cartSvg, grp);
+    return !!c && b.x0 <= c.x1 && b.x1 >= c.x0 && b.y0 <= c.y1 && b.y1 >= c.y0;
+  });
+  if (!touches)
+    add(
+      "AC 20",
+      fig,
+      `${fig}: its box does not touch the box of ${FRONT_CART_GROUPS.join(", ")} (the family lies at the cart)`,
+    );
 }
 
 /** AC 21 / AC 22 for beats 1 and 2. */

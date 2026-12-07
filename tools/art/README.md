@@ -51,7 +51,7 @@ Notes
   | `cart`                 | cart.svg children behind the riders (beats 3 and 4: cart_camp's whole cart group)   | req | req | req | req | -   |
   | `cart_front`           | cart.svg children painted over the riders, same transform and pivot                 | opt | opt | opt | opt | -   |
   | `carter`               | old John                                                                            | req | req | req | req | -   |
-  | `mira`, `lili`, `dani` | one group each, never a `family` group; beats 3 to 5 beside the cart (AC 20 c)      | req | req | req | req | req |
+  | `mira`, `lili`, `dani` | one group each, never a `family` group; beats 3 to 5 in front of the cart (AC 20 c) | req | req | req | req | req |
   | `stars`                | round Mira's head, data-pivot at its centre                                         | -   | -   | -   | -   | req |
 
   Inside a figure every id is `<figure>_<part>` (`mira_head`, `carter_arm_left`); part ids keep
@@ -87,13 +87,17 @@ Notes
     (`FAR_REIN`) and runs above the crest to his left hand.
   - Beat 4: John sits astride; his far leg is hidden behind the horse (not drawn), his near leg hangs
     down the horse's side, one hand holds his cap and the other braces on the horse's back.
-  - Beats 3 and 4: the family lies next to the cart, painted over it (owner addition).
-  - Round 8 rules (BA decision after the owner addition): AC 20 (c) has no sheet rule and no
-    paint-order rule any more. In beats 3 and 4 (the beat's cart) and 5 (cart_camp's cart) each of
-    `mira`, `lili`, `dani` overlaps the drawn shapes of `cart_body`, `wheels`, `tarp` (hanging
-    sheet included) and `trunk` by 0 percent (`drawnOverlapShare`, 2-unit cells; where = the
-    figure, the message names the group). AC 9 (a): in beats 3 to 5 the family lies in x 462 to
-    1138 (box top above y 800); beats 1 and 2 keep the x 530 to 1070 core.
+  - Beats 3 and 4: the family lies in front of the cart, painted over it (owner addition).
+  - Round 9 rules (BA decision on #66, comment 7495269990, the owner's "2 OK"; replace the round 8
+    0-percent rule): AC 20 (c) "in front of the cart, not under it". The cart is the beat's own in
+    beats 3 and 4 and cart_camp's in beat 5; its groups are `cart_body`, `wheels`, `tarp`
+    (hanging sheet included) and `trunk`. For each of `mira`, `lili`, `dani`: (i) beats 3 and 4
+    only, the figure is painted after every cart group (message "paint"); (ii) its drawn shapes
+    overlap the tarp's by 0 percent (`drawnOverlapShare`, 2-unit cells; message "tarp"; overlap
+    with body, wheels and trunk is allowed); (iii) its foot point (box bottom) is at or below the
+    wheels' lowest y minus 12 (message "foot"); (iv) its box touches or overlaps a cart group box
+    (message "touch"). AC 9 (a): in beats 3 to 5 the family lies in x 462 to 1138 (box top above
+    y 800); beats 1 and 2 keep the x 530 to 1070 core.
   - Beat 5: Lili and Dani kneel (one leg's trousers as the thigh down to the knee, the other leg
     as the shin lying behind, sole up; Dani's short trousers drawn longer by a scale), Lili in front
     of Mira, who still lies.
@@ -121,7 +125,7 @@ Notes
   - Family (AC 20, beats 3 and 4): `mira`, `lili`, `dani` lie where they are in beat 5 (box centre
     within 24 in x, bottom within 12 in y), no closed-eye shapes and no injury shapes, and no
     overlap with John, the horse or the wolves (the round 3 sheet and paint-order rules are gone,
-    see round 8 above).
+    see round 9 above).
     Round 2 of the style gate (owner answer of 2026-12-07; checked by intro-rules.ts):
   - Wolves (AC 6): each `wolf_n` is a group of two paths with the same outline, a wide-stroke outline
     under a flat fill (one outline round the union, no inner lines), built in intro.ts from simple
