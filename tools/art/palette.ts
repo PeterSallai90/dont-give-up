@@ -1,6 +1,6 @@
 // The colour scopes of the art (ADR 0006, #65) and the palette shade script.
 //
-// Usage: npx tsx tools/art/palette.ts [--scope base|details|palette|characters] [--table] [#RRGGBB extra colours...] [svg files...]
+// Usage: npx tsx tools/art/palette.ts [--scope base|details|palette|characters|worn|carter_stills] [--table] [#RRGGBB extra colours...] [svg files...]
 //  - base (default): the bleak set of docs/art-style.md, each entry with its one darker shade. This
 //    is the only scope allowed outside the `details` group of a scene or prop file.
 //  - details: base plus the warm detail subset (old palette roles, #75), with their shades.
@@ -9,6 +9,9 @@
 //  - characters: the post-#74 character table (CHARACTER_SET) for mira.svg, lili.svg and dani.svg:
 //    the family tones with one shade each (the per-look rules are checked by checkLooks in lib.ts).
 //    --table prints the table as Markdown for docs/art-style.md "Character looks (#74)".
+//  - worn (#66): the family tones of the worn look only (the intro stills draw the family worn).
+//  - carter_stills (#66): old John in the intro stills, carter.svg's tones without #F77F00 and
+//    #B25B00, plus the muted muffler.
 // Extra #RRGGBB arguments get a shade too and count as allowed (for a proposal in a pull request).
 // With files, lists each hex found and flags any that is outside the scope or its shades (and any
 // pure black). The scopes are exported for the Vitest checks (tests/scene-art.test.ts).
@@ -115,7 +118,39 @@ const withShades = (hexes: string[]): string[] =>
   hexes.flatMap((h) => [h.toUpperCase(), darkerShade(h).toUpperCase()]);
 
 /** Hexes allowed in a scope: the entries and one darker shade of each. Never #000000. */
-export function allowedHexes(scope: "base" | "details" | "characters"): Set<string> {
+/**
+ * Old John's tones in the #66 intro stills: the #20 palette and character tones of carter.svg
+ * without the full orange muffler (#F77F00 and its shade #B25B00), plus `muffler_muted` (owner
+ * decision Q4 b on #74). Each with its one darker shade, as everywhere.
+ */
+export const JOHN_STILL_TONES: readonly string[] = Object.freeze([
+  PALETTE["deepShadow"] ?? "#2E2347",
+  PALETTE["snow"] ?? "#F4E9D8",
+  PALETTE["warmLight"] ?? "#FFD166",
+  PALETTE["coldBlue"] ?? "#4D9DE0",
+  PALETTE["skinJohn"] ?? "#C68B5E",
+  "#C4604C", // old John's blush (docs/art-style.md, Character tones)
+  CHARACTER_SET["muffler_muted"]?.hex ?? "#BF7340",
+]);
+
+export type Scope = "base" | "details" | "palette" | "characters" | "worn" | "carter_stills";
+
+/**
+ * Hexes allowed in a scope: the entries and one darker shade of each. Never #000000.
+ * - worn (#66): the family tones of the character table that are shared by every look or belong
+ *   to worn (no gaunt or mended skin, blush or scarf, no muffler).
+ * - carter_stills (#66): JOHN_STILL_TONES.
+ */
+export function allowedHexes(scope: Exclude<Scope, "palette">): Set<string> {
+  if (scope === "worn")
+    return new Set(
+      withShades(
+        Object.values(CHARACTER_SET)
+          .filter((t) => t.family !== false && (!t.looks || t.looks.includes("worn")))
+          .map((t) => t.hex),
+      ),
+    );
+  if (scope === "carter_stills") return new Set(withShades([...JOHN_STILL_TONES]));
   if (scope === "characters")
     return new Set(
       withShades(
@@ -133,8 +168,6 @@ export function allowedHexes(scope: "base" | "details" | "characters"): Set<stri
   });
   return new Set([...base, ...withShades(warm)]);
 }
-
-type Scope = "base" | "details" | "palette" | "characters";
 
 /** The character table as Markdown (docs/art-style.md "Character looks (#74)"). */
 export function characterTable(): string {
@@ -155,8 +188,8 @@ export function characterTable(): string {
 function main(args: string[]): void {
   const scopeAt = args.indexOf("--scope");
   const scope = (scopeAt >= 0 ? args[scopeAt + 1] : "base") as Scope;
-  if (!["base", "details", "palette", "characters"].includes(scope)) {
-    console.log("--scope must be base, details, palette or characters");
+  if (!["base", "details", "palette", "characters", "worn", "carter_stills"].includes(scope)) {
+    console.log("--scope must be base, details, palette, characters, worn or carter_stills");
     process.exit(1);
   }
   if (args.includes("--table")) {
@@ -166,24 +199,33 @@ function main(args: string[]): void {
   const rest = scopeAt < 0 ? args : args.filter((_, i) => i !== scopeAt && i !== scopeAt + 1);
   const isHex = (a: string): boolean => /^#[0-9a-f]{6}$/i.test(a);
   const named: [string, string][] =
-    scope === "palette"
-      ? Object.entries(PALETTE)
-      : scope === "characters"
-        ? Object.entries(CHARACTER_SET)
-            .filter(([, t]) => t.family !== false)
-            .map(([n, t]): [string, string] => [
-              t.looks ? `${n} (${t.looks.join(", ")})` : n,
-              t.hex,
-            ])
-        : [
-            ...Object.entries(BLEAK_SET).map(([n, h]): [string, string] => [
-              n === BLEAK_ACCENT ? n + " (accent)" : n,
-              h,
-            ]),
-            ...(scope === "details"
-              ? DETAIL_WARM.map((k): [string, string] => [k + " (details)", PALETTE[k] ?? ""])
-              : []),
-          ];
+    scope === "worn" || scope === "carter_stills"
+      ? [...allowedHexes(scope)]
+          .filter((h, i) => i % 2 === 0)
+          .map((h): [string, string] => [
+            Object.entries(CHARACTER_SET).find(([, t]) => t.hex.toUpperCase() === h)?.[0] ??
+              Object.entries(PALETTE).find(([, p]) => p.toUpperCase() === h)?.[0] ??
+              "john_blush",
+            h,
+          ])
+      : scope === "palette"
+        ? Object.entries(PALETTE)
+        : scope === "characters"
+          ? Object.entries(CHARACTER_SET)
+              .filter(([, t]) => t.family !== false)
+              .map(([n, t]): [string, string] => [
+                t.looks ? `${n} (${t.looks.join(", ")})` : n,
+                t.hex,
+              ])
+          : [
+              ...Object.entries(BLEAK_SET).map(([n, h]): [string, string] => [
+                n === BLEAK_ACCENT ? n + " (accent)" : n,
+                h,
+              ]),
+              ...(scope === "details"
+                ? DETAIL_WARM.map((k): [string, string] => [k + " (details)", PALETTE[k] ?? ""])
+                : []),
+            ];
   const entries: [string, string][] = [
     ...named,
     ...rest.filter(isHex).map((h, i): [string, string] => [`extra${i + 1}`, h.toUpperCase()]),

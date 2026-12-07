@@ -558,3 +558,559 @@ export function pixelDifference(
   }
   return union === 0 ? 0 : differ / union;
 }
+
+// ---- #66: geometry helpers (pure, no canvas): transforms, path flattening, group boxes, overlaps,
+// stroke coverage and leaf signatures. The binding measure for the intro-still checks (AC 6, 7, 9,
+// 11 to 13 of #66; tools/art/intro-rules.ts).
+
+/** An affine matrix [a, b, c, d, e, f] as in SVG: x' = a x + c y + e, y' = b x + d y + f. */
+export type Matrix = [number, number, number, number, number, number];
+/** An axis-aligned box in board units. */
+export type Box = { x0: number; y0: number; x1: number; y1: number };
+
+export const IDENTITY: Matrix = [1, 0, 0, 1, 0, 0];
+
+/** m1 then m2 in SVG order: the result of applying m2 first, then m1 (m1 x m2). */
+export function multiply(m1: Matrix, m2: Matrix): Matrix {
+  const [a, b, c, d, e, f] = m1;
+  const [A, B, C, D, E, F] = m2;
+  return [
+    a * A + c * B,
+    b * A + d * B,
+    a * C + c * D,
+    b * C + d * D,
+    a * E + c * F + e,
+    b * E + d * F + f,
+  ];
+}
+
+export function applyMatrix(m: Matrix, x: number, y: number): [number, number] {
+  return [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]];
+}
+
+const numbersIn = (s: string): number[] =>
+  (s.match(/[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?/g) ?? []).map(Number);
+
+/** Parses an SVG transform list (translate, rotate with or without a centre, scale, skewX, skewY, matrix). */
+export function parseTransform(attr: string | undefined): Matrix {
+  let m: Matrix = [...IDENTITY];
+  if (!attr) return m;
+  for (const t of attr.matchAll(/([a-zA-Z]+)\s*\(([^)]*)\)/g)) {
+    const fn = t[1] ?? "";
+    const n = numbersIn(t[2] ?? "");
+    let step: Matrix;
+    if (fn === "translate") step = [1, 0, 0, 1, n[0] ?? 0, n[1] ?? 0];
+    else if (fn === "scale") step = [n[0] ?? 1, 0, 0, n[1] ?? n[0] ?? 1, 0, 0];
+    else if (fn === "matrix")
+      step = [n[0] ?? 1, n[1] ?? 0, n[2] ?? 0, n[3] ?? 1, n[4] ?? 0, n[5] ?? 0];
+    else if (fn === "rotate") {
+      const r = ((n[0] ?? 0) * Math.PI) / 180;
+      const [cx, cy] = [n[1] ?? 0, n[2] ?? 0];
+      const cos = Math.cos(r);
+      const sin = Math.sin(r);
+      step = [cos, sin, -sin, cos, cx - cos * cx + sin * cy, cy - sin * cx - cos * cy];
+    } else if (fn === "skewX") step = [1, 0, Math.tan(((n[0] ?? 0) * Math.PI) / 180), 1, 0, 0];
+    else if (fn === "skewY") step = [1, Math.tan(((n[0] ?? 0) * Math.PI) / 180), 0, 1, 0, 0];
+    else throw new Error(`unknown transform function: ${fn}`);
+    m = multiply(m, step);
+  }
+  return m;
+}
+
+type Pt = [number, number];
+
+function cubicPoints(p0: Pt, p1: Pt, p2: Pt, p3: Pt, tol: number): Pt[] {
+  const len =
+    Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) +
+    Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) +
+    Math.hypot(p3[0] - p2[0], p3[1] - p2[1]);
+  const n = Math.min(256, Math.max(8, 2 * Math.ceil(Math.sqrt(len / Math.max(tol, 1e-3)))));
+  const out: Pt[] = [];
+  for (let i = 1; i < n; i++) {
+    const t = i / n;
+    const u = 1 - t;
+    out.push([
+      u * u * u * p0[0] + 3 * u * u * t * p1[0] + 3 * u * t * t * p2[0] + t * t * t * p3[0],
+      u * u * u * p0[1] + 3 * u * u * t * p1[1] + 3 * u * t * t * p2[1] + t * t * t * p3[1],
+    ]);
+  }
+  out.push([p3[0], p3[1]]);
+  return out;
+}
+
+function arcPoints(
+  p0: Pt,
+  rxIn: number,
+  ryIn: number,
+  phiDeg: number,
+  large: boolean,
+  sweep: boolean,
+  p1: Pt,
+  tol: number,
+): Pt[] {
+  let rx = Math.abs(rxIn);
+  let ry = Math.abs(ryIn);
+  if (rx === 0 || ry === 0 || (p0[0] === p1[0] && p0[1] === p1[1])) return [[p1[0], p1[1]]];
+  const phi = (phiDeg * Math.PI) / 180;
+  const cos = Math.cos(phi);
+  const sin = Math.sin(phi);
+  const dx = (p0[0] - p1[0]) / 2;
+  const dy = (p0[1] - p1[1]) / 2;
+  const x1 = cos * dx + sin * dy;
+  const y1 = -sin * dx + cos * dy;
+  const lambda = (x1 * x1) / (rx * rx) + (y1 * y1) / (ry * ry);
+  if (lambda > 1) {
+    rx *= Math.sqrt(lambda);
+    ry *= Math.sqrt(lambda);
+  }
+  const num = rx * rx * ry * ry - rx * rx * y1 * y1 - ry * ry * x1 * x1;
+  const den = rx * rx * y1 * y1 + ry * ry * x1 * x1;
+  let k = Math.sqrt(Math.max(0, num / den));
+  if (large === sweep) k = -k;
+  const cxp = (k * rx * y1) / ry;
+  const cyp = (-k * ry * x1) / rx;
+  const cx = cos * cxp - sin * cyp + (p0[0] + p1[0]) / 2;
+  const cy = sin * cxp + cos * cyp + (p0[1] + p1[1]) / 2;
+  const ang = (ux: number, uy: number, vx: number, vy: number): number => {
+    const a = Math.atan2(ux * vy - uy * vx, ux * vx + uy * vy);
+    return a;
+  };
+  const t1 = ang(1, 0, (x1 - cxp) / rx, (y1 - cyp) / ry);
+  let dt = ang((x1 - cxp) / rx, (y1 - cyp) / ry, (-x1 - cxp) / rx, (-y1 - cyp) / ry);
+  if (!sweep && dt > 0) dt -= 2 * Math.PI;
+  if (sweep && dt < 0) dt += 2 * Math.PI;
+  const r = Math.max(rx, ry);
+  const step = 2 * Math.acos(Math.max(-1, Math.min(1, 1 - Math.max(tol, 1e-3) / r)));
+  const n = Math.min(512, Math.max(8, Math.ceil(Math.abs(dt) / Math.max(step, 1e-3))));
+  const out: Pt[] = [];
+  for (let i = 1; i < n; i++) {
+    const t = t1 + (dt * i) / n;
+    const ex = rx * Math.cos(t);
+    const ey = ry * Math.sin(t);
+    out.push([cos * ex - sin * ey + cx, sin * ex + cos * ey + cy]);
+  }
+  out.push([p1[0], p1[1]]);
+  return out;
+}
+
+/**
+ * Flattens path data into polylines, one per subpath (M L H V C S Q T A Z, absolute and
+ * relative). Curves are split so the chord error stays near `tolerance` (board units); Z adds the
+ * start point again.
+ */
+export function flattenPath(d: string, tolerance = 0.5): [number, number][][] {
+  const tokens = d.match(/[MmLlHhVvCcSsQqTtAaZz]|[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?/g) ?? [];
+  const subs: Pt[][] = [];
+  let cur: Pt[] = [];
+  let x = 0;
+  let y = 0;
+  let sx = 0;
+  let sy = 0;
+  let cmd = "";
+  let lastCtrl: Pt | null = null;
+  let lastQ: Pt | null = null;
+  let i = 0;
+  const num = (): number => Number(tokens[i++]);
+  const isNum = (): boolean => i < tokens.length && !/^[A-Za-z]$/.test(tokens[i] ?? "");
+  const flag = (): boolean => {
+    // flags may be glued to the next number ("01" or "1 0"); take one digit
+    const t = tokens[i] ?? "0";
+    if (t.length > 1 && /^[01]/.test(t)) {
+      tokens[i] = t.slice(1);
+      return t[0] === "1";
+    }
+    i++;
+    return Number(t) !== 0;
+  };
+  const start = (): void => {
+    if (cur.length > 1) subs.push(cur);
+    cur = [[x, y]];
+  };
+  while (i < tokens.length) {
+    const t = tokens[i] ?? "";
+    if (/^[A-Za-z]$/.test(t)) {
+      cmd = t;
+      i++;
+    } else if (!cmd) {
+      i++;
+      continue;
+    }
+    const rel = cmd === cmd.toLowerCase();
+    const C = cmd.toUpperCase();
+    if (C === "Z") {
+      if (cur.length) cur.push([sx, sy]);
+      x = sx;
+      y = sy;
+      if (cur.length > 1) subs.push(cur);
+      cur = [];
+      lastCtrl = lastQ = null;
+      continue;
+    }
+    if (!isNum()) continue;
+    do {
+      if (C === "M") {
+        x = num() + (rel ? x : 0);
+        y = num() + (rel ? y : 0);
+        sx = x;
+        sy = y;
+        start();
+        cmd = rel ? "l" : "L";
+        lastCtrl = lastQ = null;
+        break;
+      }
+      if (!cur.length) cur = [[x, y]];
+      if (C === "L") {
+        x = num() + (rel ? x : 0);
+        y = num() + (rel ? y : 0);
+        cur.push([x, y]);
+        lastCtrl = lastQ = null;
+      } else if (C === "H") {
+        x = num() + (rel ? x : 0);
+        cur.push([x, y]);
+        lastCtrl = lastQ = null;
+      } else if (C === "V") {
+        y = num() + (rel ? y : 0);
+        cur.push([x, y]);
+        lastCtrl = lastQ = null;
+      } else if (C === "C" || C === "S") {
+        const p0: Pt = [x, y];
+        let p1: Pt;
+        if (C === "C") p1 = [num() + (rel ? x : 0), num() + (rel ? y : 0)];
+        else p1 = lastCtrl ? [2 * x - lastCtrl[0], 2 * y - lastCtrl[1]] : [x, y];
+        const p2: Pt = [num() + (rel ? x : 0), num() + (rel ? y : 0)];
+        const p3: Pt = [num() + (rel ? x : 0), num() + (rel ? y : 0)];
+        cur.push(...cubicPoints(p0, p1, p2, p3, tolerance));
+        [x, y] = p3;
+        lastCtrl = p2;
+        lastQ = null;
+      } else if (C === "Q" || C === "T") {
+        const p0: Pt = [x, y];
+        let q: Pt;
+        if (C === "Q") q = [num() + (rel ? x : 0), num() + (rel ? y : 0)];
+        else q = lastQ ? [2 * x - lastQ[0], 2 * y - lastQ[1]] : [x, y];
+        const p3: Pt = [num() + (rel ? x : 0), num() + (rel ? y : 0)];
+        const p1: Pt = [p0[0] + (2 / 3) * (q[0] - p0[0]), p0[1] + (2 / 3) * (q[1] - p0[1])];
+        const p2: Pt = [p3[0] + (2 / 3) * (q[0] - p3[0]), p3[1] + (2 / 3) * (q[1] - p3[1])];
+        cur.push(...cubicPoints(p0, p1, p2, p3, tolerance));
+        [x, y] = p3;
+        lastQ = q;
+        lastCtrl = null;
+      } else if (C === "A") {
+        const rx = num();
+        const ry = num();
+        const rot = num();
+        const large = flag();
+        const sweep = flag();
+        const p1: Pt = [num() + (rel ? x : 0), num() + (rel ? y : 0)];
+        cur.push(...arcPoints([x, y], rx, ry, rot, large, sweep, p1, tolerance));
+        [x, y] = p1;
+        lastCtrl = lastQ = null;
+      } else {
+        i++;
+      }
+    } while (isNum());
+  }
+  if (cur.length > 1) subs.push(cur);
+  return subs;
+}
+
+/** A parsed element: name, attributes, children and its offsets in the source text. */
+export type ArtNode = {
+  name: string;
+  attrs: Record<string, string>;
+  children: ArtNode[];
+  parent: ArtNode | null;
+  start: number;
+  openEnd: number;
+  closeStart: number;
+  end: number;
+};
+
+/** A small SVG tree parser (no DOM): elements with attributes and source offsets. Returns a #root node. */
+export function parseSvgTree(svg: string): ArtNode {
+  const root: ArtNode = {
+    name: "#root",
+    attrs: {},
+    children: [],
+    parent: null,
+    start: 0,
+    openEnd: 0,
+    closeStart: svg.length,
+    end: svg.length,
+  };
+  const stack: ArtNode[] = [root];
+  for (const m of svg.matchAll(/<!--[\s\S]*?-->|<\/?([A-Za-z][\w:-]*)\b([^>]*)>/g)) {
+    const name = m[1];
+    if (!name) continue;
+    const tag = m[0];
+    const start = m.index ?? 0;
+    const end = start + tag.length;
+    const top = stack[stack.length - 1] as ArtNode;
+    if (tag.startsWith("</")) {
+      const el = stack.length > 1 ? (stack.pop() as ArtNode) : top;
+      el.closeStart = start;
+      el.end = end;
+      continue;
+    }
+    const attrs: Record<string, string> = {};
+    for (const a of (m[2] ?? "").matchAll(/([\w:-]+)\s*=\s*"([^"]*)"/g))
+      attrs[a[1] as string] = a[2] as string;
+    const el: ArtNode = {
+      name,
+      attrs,
+      children: [],
+      parent: top,
+      start,
+      openEnd: end,
+      closeStart: end,
+      end,
+    };
+    top.children.push(el);
+    if (!tag.endsWith("/>")) stack.push(el);
+  }
+  return root;
+}
+
+export function svgNodes(el: ArtNode): ArtNode[] {
+  const out: ArtNode[] = [el];
+  for (const c of el.children) out.push(...svgNodes(c));
+  return out;
+}
+
+export function findById(root: ArtNode, id: string): ArtNode | undefined {
+  return svgNodes(root).find((e) => e.attrs["id"] === id);
+}
+
+const SHAPE_NAMES = new Set(["path", "rect", "circle", "ellipse", "line", "polyline", "polygon"]);
+
+/** A presentation property from the attribute or the style attribute (style wins). */
+function prop(el: ArtNode, name: string): string | undefined {
+  const st = el.attrs["style"];
+  if (st) {
+    const m = new RegExp("(?:^|;)\\s*" + name + "\\s*:\\s*([^;]+)").exec(st);
+    if (m?.[1]) return m[1].trim();
+  }
+  return el.attrs[name];
+}
+/** The inherited value of a presentation property (the element, then its ancestors). */
+function inherited(el: ArtNode, name: string): string | undefined {
+  for (let e: ArtNode | null = el; e; e = e.parent) {
+    const v = prop(e, name);
+    if (v !== undefined && v !== "inherit") return v;
+  }
+  return undefined;
+}
+const hiddenNode = (el: ArtNode): boolean => prop(el, "display") === "none";
+
+/** The transform from the element's own user space to the board (all ancestors and its own transform). */
+export function nodeMatrix(el: ArtNode): Matrix {
+  const chain: ArtNode[] = [];
+  for (let e: ArtNode | null = el; e && e.name !== "#root"; e = e.parent) chain.unshift(e);
+  return chain.reduce<Matrix>(
+    (m, e) => (e.name === "svg" ? m : multiply(m, parseTransform(e.attrs["transform"]))),
+    [...IDENTITY],
+  );
+}
+
+const ellipsePoints = (cx: number, cy: number, rx: number, ry: number): Pt[] => {
+  const out: Pt[] = [];
+  const n = 64;
+  for (let i = 0; i <= n; i++) {
+    const t = (i / n) * 2 * Math.PI;
+    out.push([cx + rx * Math.cos(t), cy + ry * Math.sin(t)]);
+  }
+  return out;
+};
+
+/** The outline of one shape element in its own user space, as polylines (closed shapes end at the start). */
+export function shapePolylines(el: ArtNode, tolerance = 0.5): Pt[][] {
+  const a = el.attrs;
+  const n = (k: string, d = 0): number => (a[k] === undefined ? d : Number(a[k]));
+  switch (el.name) {
+    case "path":
+      return flattenPath(a["d"] ?? "", tolerance);
+    case "rect": {
+      const [x, y, w, h] = [n("x"), n("y"), n("width"), n("height")];
+      return [
+        [
+          [x, y],
+          [x + w, y],
+          [x + w, y + h],
+          [x, y + h],
+          [x, y],
+        ],
+      ];
+    }
+    case "circle":
+      return [ellipsePoints(n("cx"), n("cy"), n("r"), n("r"))];
+    case "ellipse":
+      return [ellipsePoints(n("cx"), n("cy"), n("rx"), n("ry"))];
+    case "line":
+      return [
+        [
+          [n("x1"), n("y1")],
+          [n("x2"), n("y2")],
+        ],
+      ];
+    case "polyline":
+    case "polygon": {
+      const v = numbersIn(a["points"] ?? "");
+      const pts: Pt[] = [];
+      for (let i = 0; i + 1 < v.length; i += 2) pts.push([v[i] as number, v[i + 1] as number]);
+      if (el.name === "polygon" && pts.length) pts.push([...(pts[0] as Pt)]);
+      return [pts];
+    }
+    default:
+      return [];
+  }
+}
+
+/** Half the drawn stroke width of a shape in board units (0 when it has no stroke). */
+function halfStroke(el: ArtNode, m: Matrix): number {
+  const stroke = inherited(el, "stroke");
+  if (!stroke || stroke === "none") return 0;
+  const w = Number.parseFloat(inherited(el, "stroke-width") ?? "1");
+  const scale = Math.sqrt(Math.abs(m[0] * m[3] - m[1] * m[2]));
+  return ((Number.isFinite(w) ? w : 1) * scale) / 2;
+}
+
+/** The visible shape elements at or under a node (display="none" subtrees skipped). */
+function visibleShapes(el: ArtNode): ArtNode[] {
+  if (hiddenNode(el) || el.name === "defs") return [];
+  if (SHAPE_NAMES.has(el.name)) return [el];
+  return el.children.flatMap(visibleShapes);
+}
+
+function unionBox(a: Box | null, b: Box): Box {
+  return a
+    ? {
+        x0: Math.min(a.x0, b.x0),
+        y0: Math.min(a.y0, b.y0),
+        x1: Math.max(a.x1, b.x1),
+        y1: Math.max(a.y1, b.y1),
+      }
+    : b;
+}
+
+/** The board box of one shape element: its outline with every transform applied, plus half its stroke width. */
+export function shapeBox(el: ArtNode): Box | null {
+  const m = nodeMatrix(el);
+  let box: Box | null = null;
+  for (const line of shapePolylines(el))
+    for (const [x, y] of line) {
+      const [X, Y] = applyMatrix(m, x, y);
+      box = unionBox(box, { x0: X, y0: Y, x1: X, y1: Y });
+    }
+  if (!box) return null;
+  const h = halfStroke(el, m);
+  return { x0: box.x0 - h, y0: box.y0 - h, x1: box.x1 + h, y1: box.y1 + h };
+}
+
+/**
+ * The board box of an element (a group or a shape) by id: every visible descendant shape, all
+ * transforms from the root down, plus half the stroke width. Null for a missing id or nothing drawn.
+ */
+export function groupBox(svg: string, id: string): Box | null {
+  const el = findById(parseSvgTree(svg), id);
+  if (!el) return null;
+  let box: Box | null = null;
+  for (const s of visibleShapes(el)) {
+    const b = shapeBox(s);
+    if (b) box = unionBox(box, b);
+  }
+  return box;
+}
+
+const boxArea = (b: Box): number => Math.max(0, b.x1 - b.x0) * Math.max(0, b.y1 - b.y0);
+
+/** The share of a's area that lies inside b (0 to 1; 0 for an empty a). */
+export function overlapShare(a: Box, b: Box): number {
+  const A = boxArea(a);
+  if (A <= 0) return 0;
+  const w = Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0);
+  const h = Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0);
+  if (w <= 0 || h <= 0) return 0;
+  return Math.min(1, (w * h) / A);
+}
+
+const segDist = (
+  px: number,
+  py: number,
+  ax: number,
+  ay: number,
+  bx: number,
+  by: number,
+): number => {
+  const dx = bx - ax;
+  const dy = by - ay;
+  const l = dx * dx + dy * dy;
+  const t = l === 0 ? 0 : Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / l));
+  return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+};
+
+/**
+ * The share of a box's grid cells (cell size in board units) whose centre lies within half the
+ * stroke width of a stroked outline of the group: the drawn strokes, not their bounding box. Fills
+ * do not count.
+ */
+export function strokeCoverage(svg: string, id: string, box: Box, cell = 2): number {
+  const el = findById(parseSvgTree(svg), id);
+  if (!el) return 0;
+  type Seg = [number, number, number, number, number];
+  const segs: Seg[] = [];
+  for (const s of visibleShapes(el)) {
+    const m = nodeMatrix(s);
+    const h = halfStroke(s, m);
+    if (h <= 0) continue;
+    for (const line of shapePolylines(s, 0.25)) {
+      const pts = line.map(([x, y]) => applyMatrix(m, x, y));
+      for (let i = 1; i < pts.length; i++) {
+        const [a, b] = [pts[i - 1] as Pt, pts[i] as Pt];
+        if (Math.max(a[0], b[0]) + h < box.x0 || Math.min(a[0], b[0]) - h > box.x1) continue;
+        if (Math.max(a[1], b[1]) + h < box.y0 || Math.min(a[1], b[1]) - h > box.y1) continue;
+        segs.push([a[0], a[1], b[0], b[1], h]);
+      }
+    }
+  }
+  const nx = Math.max(1, Math.round((box.x1 - box.x0) / cell));
+  const ny = Math.max(1, Math.round((box.y1 - box.y0) / cell));
+  const cw = (box.x1 - box.x0) / nx;
+  const ch = (box.y1 - box.y0) / ny;
+  let hit = 0;
+  for (let j = 0; j < ny; j++)
+    for (let i = 0; i < nx; i++) {
+      const px = box.x0 + (i + 0.5) * cw;
+      const py = box.y0 + (j + 0.5) * ch;
+      if (segs.some(([ax, ay, bx, by, h]) => segDist(px, py, ax, ay, bx, by) <= h)) hit++;
+    }
+  return hit / (nx * ny);
+}
+
+/**
+ * The source text of each leaf element under an element (wrapper groups and their transforms
+ * ignored), with its id attribute removed and runs of whitespace collapsed: equal signatures mean
+ * the same drawing. Empty for a missing id.
+ */
+export function leafSignatures(svg: string, id: string): string[] {
+  const el = findById(parseSvgTree(svg), id);
+  if (!el) return [];
+  const out: string[] = [];
+  const go = (e: ArtNode): void => {
+    if (e.name !== "g" && e.children.length === 0) {
+      out.push(leafSignature(svg.slice(e.start, e.end)));
+      return;
+    }
+    e.children.forEach(go);
+  };
+  el.children.forEach(go);
+  return out;
+}
+
+/** One leaf's signature: id removed, whitespace collapsed. */
+export function leafSignature(markup: string): string {
+  return markup
+    .replace(/\s+id\s*=\s*"[^"]*"/g, "")
+    .replace(/\s+/g, " ")
+    .replace(/\s+(\/?>)$/, "$1")
+    .trim();
+}
