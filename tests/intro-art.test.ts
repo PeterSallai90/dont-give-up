@@ -18,8 +18,10 @@ import {
   area,
   beatFile,
   beatSvg,
+  contactGap,
   count,
   dataNewSigs,
+  drawnShareInside,
   find,
   introDir,
   leafBox,
@@ -30,6 +32,7 @@ import {
   palette,
   rel,
   rules,
+  snowParts,
   sources,
   squash,
   topIds,
@@ -240,7 +243,8 @@ describe.each(BEATS)("AC 4: beat_%i.svg size", (n) => {
 });
 
 describe.each([3, 4] as const)("AC 6: the wolves of beat_%i.svg", (n) => {
-  const cap = n === 4 ? 100 : 144;
+  const minH = 100;
+  const maxH = 144;
   const wolves = (svg: string): string[] =>
     (find(svg, "wolves")?.children ?? []).map((c) => c.attrs["id"] ?? "");
   it("is a pack of 2 or 3 wolves named wolf_1 to wolf_3", () => {
@@ -249,7 +253,7 @@ describe.each([3, 4] as const)("AC 6: the wolves of beat_%i.svg", (n) => {
     expect(ids.length).toBeLessThanOrEqual(3);
     for (const id of ids) expect(id).toMatch(/^wolf_[123]$/);
   });
-  it("every wolf is small, in the strip, in the far band and 300 units foot to foot from the cart", async () => {
+  it("every wolf is 100 to 144 units tall, in the strip, in the far band and 300 units foot to foot from the cart", async () => {
     const L = await lib();
     const svg = beatSvg(n);
     const cb = need(L, svg, "cart_body");
@@ -257,7 +261,8 @@ describe.each([3, 4] as const)("AC 6: the wolves of beat_%i.svg", (n) => {
     const foot = [(cb.x0 + cb.x1) / 2, wh.y1] as const;
     for (const id of wolves(svg)) {
       const b = need(L, svg, id);
-      expect(b.y1 - b.y0, `${id} height`).toBeLessThanOrEqual(cap);
+      expect(b.y1 - b.y0, `${id} height`).toBeLessThanOrEqual(maxH);
+      expect(b.y1 - b.y0, `${id} height`).toBeGreaterThanOrEqual(minH);
       expect(b.x0, `${id} x0`).toBeGreaterThanOrEqual(1056);
       expect(b.x1, `${id} x1`).toBeLessThanOrEqual(1138);
       expect(b.y0, `${id} top`).toBeGreaterThanOrEqual(240);
@@ -321,14 +326,21 @@ describe("AC 7 (boxes): beat 4 and the family-free beats 3 and 4", () => {
     const ids = topIds(beatSvg(n));
     for (const f of FIGURES) expect(ids).not.toContain(f);
   });
-  it("beat_4.svg: horse box x 960 to 1138, y 640 to 780, head tip x 1070 to 1138", async () => {
+  it("beat_4.svg: the horse box is at least 70 percent of the beat 3 horse box in width and height", async () => {
+    const L = await lib();
+    const h3 = need(L, beatSvg(3), "horse");
+    const h4 = need(L, beatSvg(4), "horse");
+    expect(h4.x1 - h4.x0, "width").toBeGreaterThanOrEqual(0.7 * (h3.x1 - h3.x0));
+    expect(h4.y1 - h4.y0, "height").toBeGreaterThanOrEqual(0.7 * (h3.y1 - h3.y0));
+  });
+  it("beat_4.svg: the horse lies in x 880 to 1138 and y 640 to 860, head tip x 1070 to 1138", async () => {
     const L = await lib();
     const svg = beatSvg(4);
     const h = need(L, svg, "horse");
-    expect(h.x0).toBeGreaterThanOrEqual(960);
+    expect(h.x0).toBeGreaterThanOrEqual(880);
     expect(h.x1).toBeLessThanOrEqual(1138);
     expect(h.y0).toBeGreaterThanOrEqual(640);
-    expect(h.y1).toBeLessThanOrEqual(780);
+    expect(h.y1).toBeLessThanOrEqual(860);
     const head = need(L, svg, "horse_head");
     expect(head.x1).toBeGreaterThanOrEqual(1070);
     expect(head.x1).toBeLessThanOrEqual(1138);
@@ -340,17 +352,48 @@ describe("AC 7 (boxes): beat 4 and the family-free beats 3 and 4", () => {
     expect(L.overlapShare(need(L, svg, "cart_body"), h)).toBeLessThanOrEqual(0.25);
     expect(L.overlapShare(need(L, svg, "trunk"), h)).toBe(0);
   });
-  it("beat_4.svg: John sits on the horse in x 880 to 1060 with his top at y 540 or more", async () => {
+  it("beat_4.svg: at most 25 percent of the drawn harness straps lie under the horse box", async () => {
     const L = await lib();
-    const j = need(L, beatSvg(4), "carter");
-    expect(j.x0).toBeGreaterThanOrEqual(880);
-    expect(j.x1).toBeLessThanOrEqual(1060);
-    expect(j.y0).toBeGreaterThanOrEqual(540);
+    const svg = beatSvg(4);
+    const share = drawnShareInside(L, svg, "harness", need(L, svg, "horse"));
+    expect(share, "share of the straps under the horse").toBeLessThanOrEqual(0.25);
   });
-  it("beat_4.svg: the loose harness straps lie at y 790 or more, or beyond x 1138", async () => {
+  it("beat_4.svg: John is at least 150 tall, in x 880 to 1070, top at y 560 or more, and overlaps the horse", async () => {
     const L = await lib();
-    const s = need(L, beatSvg(4), "harness");
-    expect(s.y0 >= 790 || s.x0 >= 1138, JSON.stringify(s)).toBe(true);
+    const svg = beatSvg(4);
+    const j = need(L, svg, "carter");
+    expect(j.y1 - j.y0, "John's height").toBeGreaterThanOrEqual(150);
+    expect(j.x0).toBeGreaterThanOrEqual(880);
+    expect(j.x1).toBeLessThanOrEqual(1070);
+    expect(j.y0).toBeGreaterThanOrEqual(560);
+    expect(L.overlapShare(j, need(L, svg, "horse")), "John overlaps the horse box").toBeGreaterThan(
+      0,
+    );
+  });
+});
+
+describe("AC 18: beat_5.svg ground contact (box check)", () => {
+  // Contract: snow-group leaves of at most 14 units height are flat contact shapes, taller ones are
+  // heaps; mira, lili, dani and every heap need a contact shape (>= 70 percent of the width, centre
+  // within 20 percent, bottom edge inside it) or must sit >= 8 units into a bigger heap (tests/helpers).
+  it("Mira, Lili and Dani each stand on a contact shape or a bigger heap", async () => {
+    const L = await lib();
+    const svg = beatSvg(5);
+    const parts = snowParts(L, svg);
+    for (const id of FIGURES) {
+      const b = need(L, svg, id);
+      expect(contactGap(b, parts), `${id} (box ${JSON.stringify(b)}) floats`).toBe("");
+    }
+  });
+  it("every snow heap in beat 5 has a contact shape under it or is sunk into a bigger heap", async () => {
+    const L = await lib();
+    const parts = snowParts(L, beatSvg(5));
+    const heaps = parts.filter((p) => p.box.y1 - p.box.y0 > 14);
+    for (const p of heaps)
+      expect(
+        contactGap(p.box, parts, p),
+        `heap ${p.id} (box ${JSON.stringify(p.box)}) floats`,
+      ).toBe("");
   });
 });
 
@@ -359,9 +402,11 @@ describe.each(BEATS)("AC 9 (a, a2, a3): beat_%i.svg boxes", (n) => {
     const L = await lib();
     const svg = beatSvg(n);
     for (const id of ["carter", "mira", "lili", "dani", "trunk"]) {
+      // beat 4: John is measured at x 880 to 1070 and the trunk is not required (AC 9 a)
+      if (n === 4 && id === "trunk") continue;
       const b = L.groupBox(svg, id);
       if (!b) continue;
-      expect(b.x0, `${id} x0`).toBeGreaterThanOrEqual(530);
+      expect(b.x0, `${id} x0`).toBeGreaterThanOrEqual(n === 4 && id === "carter" ? 880 : 530);
       expect(b.x1, `${id} x1`).toBeLessThanOrEqual(1070);
       expect(b.y0, `${id} top`).toBeLessThan(800);
     }

@@ -26,6 +26,8 @@ export type IntroSources = {
   mira: string;
   lili: string;
   dani: string;
+  /** beat_3.svg text: the reference for the beat 4 horse size (AC 7); optional, the real runner passes it. */
+  beat3?: string;
 };
 
 // The import contract for the technical-artist (names are binding, see the test report).
@@ -157,4 +159,74 @@ export function dataNewSigs(
   };
   root.children.forEach(go);
   return { sigs, kinds };
+}
+
+/**
+ * The share of a group's drawn stroke area that lies inside a box (AC 7: the loose harness straps
+ * under the horse box). Built on lib.strokeCoverage so the tool needs no new export.
+ */
+export function drawnShareInside(L: LibApi, svg: string, id: string, inner: Box): number {
+  const g = L.groupBox(svg, id);
+  if (!g) return 0;
+  const pad = 10;
+  const whole: Box = { x0: g.x0 - pad, y0: g.y0 - pad, x1: g.x1 + pad, y1: g.y1 + pad };
+  const total = L.strokeCoverage(svg, id, whole) * area(whole);
+  if (total === 0) return 0;
+  const cut: Box = {
+    x0: Math.max(whole.x0, inner.x0),
+    y0: Math.max(whole.y0, inner.y0),
+    x1: Math.min(whole.x1, inner.x1),
+    y1: Math.min(whole.y1, inner.y1),
+  };
+  if (cut.x1 <= cut.x0 || cut.y1 <= cut.y0) return 0;
+  return (L.strokeCoverage(svg, id, cut) * area(cut)) / total;
+}
+
+// ---- AC 18 (beat 5 ground contact). The measure, as the tests apply it (contract for the tool):
+// the leaves under the top-level `snow` group are the snow parts (transforms applied). A part at
+// most FLAT_MAX_HEIGHT tall is a flat contact shape (shadow, snow bed); a taller one is a heap.
+// Things: mira, lili, dani (group boxes) and every heap.
+export const FLAT_MAX_HEIGHT = 14;
+export type SnowPart = { id: string; box: Box };
+
+export function snowParts(L: LibApi, svg: string): SnowPart[] {
+  const out: SnowPart[] = [];
+  let k = 0;
+  for (const { el, chain } of withAncestors(svg)) {
+    if (chain[0]?.attrs["id"] !== "snow" || !SHAPES.has(el.name)) continue;
+    const box = leafBox(L, svg, el, chain);
+    k++;
+    if (box) out.push({ id: el.attrs["id"] ?? `snow leaf ${k}`, box });
+  }
+  return out;
+}
+export const isFlat = (p: SnowPart): boolean => p.box.y1 - p.box.y0 <= FLAT_MAX_HEIGHT;
+
+/** Why a thing has no ground contact, or "" when it has one. */
+export function contactGap(thing: Box, parts: SnowPart[], self?: SnowPart): string {
+  const w = thing.x1 - thing.x0;
+  const h = thing.y1 - thing.y0;
+  const cx = (thing.x0 + thing.x1) / 2;
+  for (const p of parts) {
+    if (p === self) continue;
+    const b = p.box;
+    const bottomInside = b.y0 <= thing.y1 && thing.y1 <= b.y1;
+    // (a) a contact shape: at least 70 percent of the width, centre within 20 percent, bottom edge inside
+    const shapeOk =
+      (self === undefined || isFlat(p)) &&
+      b.x1 - b.x0 >= 0.7 * w &&
+      Math.abs((b.x0 + b.x1) / 2 - cx) <= 0.2 * w &&
+      bottomInside &&
+      b.y1 >= thing.y1 - 0.15 * h;
+    // (b) sunk at least 8 units into a bigger heap or drift
+    const sunk =
+      area(b) > area(thing) &&
+      !isFlat(p) &&
+      cx >= b.x0 &&
+      cx <= b.x1 &&
+      thing.y1 >= b.y0 + 8 &&
+      thing.y1 <= b.y1;
+    if (shapeOk || sunk) return "";
+  }
+  return "no contact shape under it and not sunk into a bigger heap";
 }
