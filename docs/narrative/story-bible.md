@@ -893,8 +893,8 @@ simple motion (pan, fade, shake) within the 45 seconds.
 
 12+ limits: no blood, no injury shown (no bump drawn), no child lying unconscious on screen (in
 beats 3 and 4 the family lies still, stunned by the tumble, not unconscious: no closed-eye face is
-drawn, Mira's face is not shown before she opens her eyes in beat 5, the children's faces are turned
-away or show open, dazed eyes, and nothing lies over a face like a sheet), the
+drawn, Mira lies face up with open, dazed eyes and no head is seen from behind, the children's faces
+are turned away or show open, dazed eyes, and nothing lies over a face like a sheet), the
 wolves only at a distance and never attacking anyone (flat silhouettes with no eyes and no teeth; they stare by the
 turn of the head), and the camera never follows the horse, the
 carter or the pack.
@@ -1289,3 +1289,7 @@ All answers recorded verbatim on issue #11; rows D19 to D25 in docs/decisions.md
   in beat 5 the children are up first, Lili and Dani kneeling, Mira still lying (row 5); the 12+
   line says "nothing lies over a face like a sheet". Narration columns and ink unchanged. No
   variable, writer or tag row changed.
+- 2026-12-07: intro stills round 6 (#66, owner question in comment 7497767168): in beats 3 and 4
+  Mira lies face up with open, dazed eyes (the 12+ line no longer hides her face until beat 5);
+  row 5 keeps the children up first while Mira still lies. Narration columns and ink unchanged:
+  "Mira opens her eyes" reads as her coming round. No variable, writer or tag row changed.
