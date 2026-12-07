@@ -227,14 +227,14 @@ type HorsePose = {
   legs: [number, number, number, number]; // back far, front far, back near, front near
   tail: number;
   mouthOpen?: boolean;
-  /** the collar centre (body frame) and its tilt in degrees (beats 1 to 3) */
-  collar?: [number, number, number];
 };
 const LEG_BACK: [number, number] = [70, -118];
 const LEG_FRONT: [number, number] = [228, -118];
 const NECK: [number, number] = [236, -150];
 const HEAD: [number, number] = [300, -248];
 const EARS: [number, number] = [300, -272];
+/** The horse's scale on the board, the same in every beat (round 6, owner: same size in every frame). */
+const HORSE_S = 0.86;
 
 function horseLeg(id: string, [x, y]: [number, number], deg: number, far: boolean): string {
   const len = 104;
@@ -872,24 +872,36 @@ export function seatedHand(cartT: string, beat: 1 | 2, side: "right" | "left"): 
  * visible cheek, far side a little higher behind it) to John's two hands; slack in beat 1, taut in
  * beat 2. Bleak-set leather tones, never the rust accent.
  */
-const FAR_REIN: Pt = [286, -262];
+/** Round 6: the bit at the corner of the mouth (head frame); the far rein leaves its far-side ring. */
+const BIT: Pt = [364, -199];
+const FAR_REIN: Pt = [356, -209];
+/** Round 6: the rein runs back from the bit along the jaw line (head frame), well below the eye. */
+const JAW: Pt = [318, -206];
 function reins(pose: HorsePose, horseT: string, cartT: string, beat: 1 | 2): string {
-  // round 4: the near rein leaves the bit ring on the visible cheek and crosses the near side of the
-  // neck; the far rein comes from the far side, so it first shows behind the head at the poll and
-  // runs above the crest. Near rein to John's right hand (the lower line), far rein to his left.
-  const near = horsePoint(pose, horseT, 384, -198, "head");
+  // round 6 (owner: the far rein looked tied to the ear): both reins leave the bit at the corner of
+  // the mouth, the near one from the visible ring, the far one from the far-side ring just behind it.
+  // Near rein to John's right hand (the lower line), far rein to his left.
+  const near = horsePoint(pose, horseT, BIT[0], BIT[1], "head");
   const far = horsePoint(pose, horseT, FAR_REIN[0], FAR_REIN[1], "head");
   const toL = seatedHand(cartT, beat, "left");
   const toR = seatedHand(cartT, beat, "right");
   const sag = beat === 1 ? 46 : 8;
+  // round 6: each rein first runs back along the jaw (below the eye), then up to the hand
+  const jawNear = horsePoint(pose, horseT, JAW[0], JAW[1], "head");
+  const jawFar = horsePoint(pose, horseT, JAW[0] - 4, JAW[1] - 8, "head");
   const rein = (id: string, a: Pt, b: Pt, under: boolean): string => {
-    const c1: Pt = [a[0] + (b[0] - a[0]) * 0.3, a[1] + (b[1] - a[1]) * 0.3 + sag];
-    const c2: Pt = [a[0] + (b[0] - a[0]) * 0.7, a[1] + (b[1] - a[1]) * 0.7 + sag];
+    const jaw = under ? jawFar : jawNear;
+    const c1: Pt = [jaw[0] + (jaw[0] - a[0]) * 0.6, jaw[1] + (jaw[1] - a[1]) * 0.6];
+    const c2: Pt = [jaw[0] + (b[0] - jaw[0]) * 0.7, jaw[1] + (b[1] - jaw[1]) * 0.7 + sag];
     const d =
       "M" +
       f(a[0]) +
       " " +
       f(a[1]) +
+      " L" +
+      f(jaw[0]) +
+      " " +
+      f(jaw[1]) +
       " C" +
       f(c1[0]) +
       " " +
@@ -1049,18 +1061,57 @@ function shaftRig(
     "</g>";
   return { svg, near: nearCtl.map(([x, y]) => applyMatrix(cm, x, y)) };
 }
-/** The collar centre and tilt in the horse's body frame for a pose. */
+/**
+ * Round 6 of the style gate (owner: the collar must sit round the neck): the collar lives in the
+ * neck's own frame, centred on the neck's cross-section near its base (crest point at t 0.2 of the
+ * crest curve, throat point at t 0.8 of the throat curve), its long axis from crest to throat. Local
+ * +y runs from the crest to the throat, local +x along the neck toward the head.
+ */
+const COLLAR_C: Pt = [256, -184.5];
+const COLLAR_DEG = -59.8;
+/** half the long axis (the neck's depth plus the padding) and the near half's bulge (perspective) */
+const COLLAR_A = 45;
+const COLLAR_B = 15;
 function collarFrame(pose: HorsePose, horseT: string): string {
-  const [x, y, deg] = pose.collar ?? [250, -158, pose.neck * 0.5 - 10];
-  return tf(horseT, mv(x, y), rot(deg, 0, 0));
+  return tf(
+    horseT,
+    rot(pose.neck, NECK[0], NECK[1]),
+    mv(COLLAR_C[0], COLLAR_C[1]),
+    rot(COLLAR_DEG, 0, 0),
+  );
+}
+/** The hook on the collar's near half where the near shaft ends (a little below the middle). */
+const COLLAR_HOOK: Pt = [COLLAR_B * Math.sqrt(1 - 0.09) + 3, 0.3 * COLLAR_A];
+/**
+ * The near half of a ring round the neck as a closed band (polygon points): the half-ellipse of half
+ * axes a (crest to throat) and b (toward the viewer), hMid thick at the middle, hEnd at the two ends,
+ * where the ring turns away behind the neck. The far half is not drawn: the neck hides it.
+ */
+function nearHalf(a: number, b: number, hMid: number, hEnd: number, offX = 0, n = 24): string {
+  const pts: Pt[] = [];
+  for (let i = 0; i <= n; i++) {
+    const t = (Math.PI * i) / n;
+    pts.push([offX + (b + hMid) * Math.sin(t), -(a + hEnd) * Math.cos(t)]);
+  }
+  for (let i = n; i >= 0; i--) {
+    const t = (Math.PI * i) / n;
+    pts.push([offX + (b - hMid) * Math.sin(t), -(a - hEnd) * Math.cos(t)]);
+  }
+  return pts.map(([x, y]) => f(x) + "," + f(y)).join(" ");
 }
 /**
  * The harness of beats 1 to 3: the back band with its saddle pad and the tug loop round the near
  * shaft (bleak leather tones), then the collar (rust, the accent) over the shaft's end.
  */
 /** The board point where the near shaft ends: on the collar's near side, a little below its middle. */
-const shaftEnd = (pose: HorsePose, horseT: string): Pt => at(collarFrame(pose, horseT), -12, 32);
-function harnessRig(pose: HorsePose, horseT: string, nearShaft: Pt[]): string {
+const shaftEnd = (pose: HorsePose, horseT: string): Pt =>
+  at(collarFrame(pose, horseT), COLLAR_HOOK[0], COLLAR_HOOK[1]);
+function harnessRig(
+  pose: HorsePose,
+  horseT: string,
+  nearShaft: Pt[],
+  hookAt: Pt = COLLAR_HOOK,
+): string {
   // no path in the harness: a path end on the horse would lie in cart.svg's loose rope box (the
   // AC 21 check against a rope from the horse to the luggage), so the straps are rects and ellipses
   const band = horsePoint(pose, horseT, 176, -196, "body");
@@ -1114,30 +1165,44 @@ function harnessRig(pose: HorsePose, horseT: string, nearShaft: Pt[]): string {
     f(w * s) +
     '"/>';
   const loop = loopRect(C.reinFar, 9) + loopRect(C.rein, 4);
-  const ring = (col: string, w: number, rx = 21, ry = 50, cx = 0): string =>
-    '<ellipse cx="' +
-    cx +
-    '" cy="0" rx="' +
-    rx +
-    '" ry="' +
-    ry +
-    '" fill="none" stroke="' +
-    col +
-    '" stroke-width="' +
-    w +
-    '"/>';
+  // round 6: only the near half of the collar shows, over the neck; the far half lies behind it
+  const t0 = 0.45;
   const collarSvg =
     '<g transform="' +
     collarFrame(pose, horseT) +
     '">' +
-    ring(C.rustLine, 22) +
-    ring(C.rust, 13) +
-    ring(C.buckle, 3, 13, 42, 3) +
-    '<circle cx="2" cy="-60" r="6" fill="none" stroke="' +
+    '<polygon points="' +
+    nearHalf(COLLAR_A, COLLAR_B, 9, 5) +
+    '" fill="' +
+    C.rust +
+    '" stroke="' +
+    C.rustLine +
+    '" stroke-width="4" stroke-linejoin="round"/>' +
+    '<polygon points="' +
+    nearHalf(COLLAR_A - 8, COLLAR_B + 2, 1.6, 1.2) +
+    '" fill="' +
     C.buckle +
-    '" stroke-width="4"/>' +
+    '"/>' +
+    '<circle cx="' +
+    f((COLLAR_B + 2) * Math.sin(t0)) +
+    '" cy="' +
+    f(-(COLLAR_A - 8) * Math.cos(t0)) +
+    '" r="5" fill="none" stroke="' +
+    C.buckle +
+    '" stroke-width="3"/>' +
     "</g>";
-  const end = nearShaft[3] as Pt;
+  // round 6: the bit ring at the corner of the mouth, where both reins end
+  const bit =
+    '<g transform="' +
+    tf(horseT, rot(pose.neck, NECK[0], NECK[1]), rot(pose.head, HEAD[0], HEAD[1])) +
+    '"><circle cx="' +
+    BIT[0] +
+    '" cy="' +
+    BIT[1] +
+    '" r="6" fill="none" stroke="' +
+    C.buckle +
+    '" stroke-width="3"/></g>';
+  const end = at(collarFrame(pose, horseT), hookAt[0], hookAt[1]);
   const hook =
     '<circle cx="' +
     f(end[0]) +
@@ -1152,7 +1217,7 @@ function harnessRig(pose: HorsePose, horseT: string, nearShaft: Pt[]): string {
     '" stroke-width="' +
     f(3 * s) +
     '"/>';
-  return back + pad + loop + collarSvg + hook;
+  return back + pad + loop + collarSvg + hook + bit;
 }
 
 function riders(src: IntroSources, cartT: string, beat: 1 | 2): string[] {
@@ -1322,7 +1387,7 @@ const riderPoint = (
 
 function beat1(src: IntroSources): string {
   const pose: HorsePose = { neck: 34, head: 14, ears: 18, legs: [8, -10, -6, 16], tail: 6 };
-  const horseT = "translate(1064 872) scale(0.86)";
+  const horseT = "translate(1064 872) scale(" + HORSE_S + ")";
   const [dani, lili, mira, carter] = riders(src, CART1, 1);
   const nose = horsePoint(pose, horseT, 392, -205, "head");
   const snow =
@@ -1372,9 +1437,8 @@ function beat2(src: IntroSources): string {
     legs: [-6, 10, 4, -14],
     tail: -14,
     mouthOpen: true,
-    collar: [240, -174, -28],
   };
-  const horseT = "translate(1058 872) scale(0.86)";
+  const horseT = "translate(1058 872) scale(" + HORSE_S + ")";
   const [dani, lili, mira, carter] = riders(src, CART2, 2);
   const pv = ' data-pivot="' + CART2_PIVOT.join(" ") + '"';
   const cart = g(
@@ -1468,6 +1532,12 @@ const FAM_AT = { dani: 590, mira: 928, lili: 920 };
 const DANI_B5_TILT = -6;
 /** Round 6: Lili's mitten rests on Mira's arm, clear of her face (degrees at the shoulder). */
 const LILI_B5_ARM = 14;
+/**
+ * Round 6 (owner: the stars are Mira's symbol): five stars on a tight ring hugging her head (half axes
+ * and lift, board units), none toward Dani's face (upper left) or over her own face.
+ */
+const STAR_RING: [number, number, number] = [52, 40, 0];
+const STAR_ANGLES = [160, 215, 270, 325, 20];
 const FAM_B5_DX = { dani: -20, mira: 20, lili: 0 };
 const boxIn = (n: number, body: string, id: string): Box => {
   const b = groupBox(svgFile(n, body), id);
@@ -1570,29 +1640,43 @@ function liliLying(src: IntroSources): Lying {
   return { svg: r.svg, box: r.box };
 }
 /**
- * Mira behind Lili, turned toward the cart: we see the back of her head (hair and bun, a new shape
- * the worn look lacks, data-new back_of_head) and her coat; her face is not shown (narrative BA).
+ * Mira behind Lili, head to the left (round 6, owner: the back of her head read as a stranger's head
+ * with nobody under it): she lies face up like the children, eyes open and dazed, looking up, so all
+ * three faces read; no closed-eye face (AC 20 d).
  */
-const MIRA_BACK_HAIR =
-  '<path d="M746 434 C746 400 770 376 800 376 C830 376 854 400 854 434 C854 468 830 490 800 490 C770 490 746 468 746 434 Z" fill="#8E4B2C" stroke="#663620" stroke-width="6" stroke-linejoin="round"/>' +
-  '<path d="M772 398 C784 428 786 456 778 482 M800 384 C808 420 808 454 802 488 M828 398 C818 428 816 456 824 482" fill="none" stroke="#663620" stroke-width="4" stroke-linecap="round"/>';
+/** Round 6: her head end a little raised on the snow so her face shows above Dani's (degrees). */
+const MIRA_LIE_DEG = -80;
 function miraLying(src: IntroSources): Lying {
   const build = (t: string): string =>
     figure(src, {
       fig: "mira",
       transform: t,
-      parts: ["leg_right", "leg_left", "arm_right", "arm_left", "body", "accent", "head"],
+      parts: [
+        "leg_right",
+        "leg_left",
+        "arm_right",
+        "arm_left",
+        "body",
+        "accent",
+        "head",
+        "eyes_open",
+        "face_neutral",
+      ],
       opts: {
         leg_right: { transform: rot(10, 782, 690) },
         leg_left: { transform: rot(2, 818, 690) },
         arm_right: { transform: rot(-8, 750, 522) },
         arm_left: { transform: rot(18, 846, 524) },
-        // the back of her head: the bun, the back hair and the ears of the worn head, no face
-        head: { keep: (i) => i <= 4 },
+        eyes_open: { wrap: look(-3, -4) },
       },
-      after: { head: dataNew("back_of_head", MIRA_BACK_HAIR) },
     });
-  const r = fitFigure(build, "mira", place(0, 0, 800, 620, FIG, -92), { right: FAM_AT.mira }, 868);
+  const r = fitFigure(
+    build,
+    "mira",
+    place(0, 0, 800, 620, FIG, MIRA_LIE_DEG),
+    { right: FAM_AT.mira },
+    868,
+  );
   return { svg: r.svg, box: r.box };
 }
 function familyLying(src: IntroSources): { mira: Lying; lili: Lying; dani: Lying } {
@@ -1615,26 +1699,43 @@ function campShaft(src: IntroSources, which: "near" | "far"): Pt[] {
   const m = parseTransform(n?.attrs["transform"]);
   return SHAFT_SRC[which].map(([x, y]) => applyMatrix(m, x, y));
 }
-/** Beat 3: the horse's scale and where its collar sits (between cart_camp's two shaft tips). */
-const HORSE_B3_S = 1.06;
+/**
+ * Beat 3 (round 6: the horse keeps its beats 1 and 2 size, 0.86, in every beat): the near shaft of
+ * cart_camp runs along the horse's side to the collar's hook; the horse stands as far back as AC 9
+ * (a3) asks: the neck is carried lower and longer (pose), so the collar between the two shaft tips
+ * sits far enough ahead of the rump for the box to start at x 1060 or less.
+ */
+/**
+ * Beat 3: the shaft tips are fixed (cart_camp, AC 11) and the far one lies 22 above the near one, so
+ * the near shaft hooks onto the upper part of the collar (the hame's top) and the far tip passes above
+ * the crest instead of over the neck and head.
+ */
+const B3_HOOK_T = 1.4;
+const COLLAR_HOOK_B3: Pt = (() => {
+  const t = B3_HOOK_T;
+  return [(COLLAR_B + 2) * Math.sin(t) + 3, -(COLLAR_A - 8) * Math.cos(t)];
+})();
+/** where the collar's hook sits between cart_camp's near (0) and far (1) shaft tips */
+const HORSE_B3_HOOK = 0;
 /** Beat 3: the horse stands on the far slope of the hump, its body tilted with the shafts (degrees). */
-const HORSE_B3_TILT = 7.5;
+const HORSE_B3_TILT = 14;
 const HORSE_B3: HorsePose = {
-  neck: 30,
-  head: 10,
+  neck: 40,
+  head: 0,
   ears: 46,
   // the legs turn back by the tilt, so they stand upright
   legs: [4 - HORSE_B3_TILT, -6 - HORSE_B3_TILT, -4 - HORSE_B3_TILT, 8 - HORSE_B3_TILT],
   tail: -14,
-  collar: [250, -158, 0],
 };
 function beat3HorseT(src: IntroSources): string {
   const near = campShaft(src, "near")[3] as Pt;
   const far = campShaft(src, "far")[3] as Pt;
-  const c = HORSE_B3.collar ?? [250, -158, 0];
-  const [cx, cy] = [near[0] * 0.6 + far[0] * 0.4, (near[1] + far[1]) / 2 + 6];
-  const o = at(tf(rot(HORSE_B3_TILT, 0, 0), "scale(" + HORSE_B3_S + ")"), c[0], c[1]);
-  return tf(mv(cx - o[0], cy - o[1]), rot(HORSE_B3_TILT, 0, 0), "scale(" + HORSE_B3_S + ")");
+  const inner = tf(rot(HORSE_B3_TILT, 0, 0), "scale(" + HORSE_S + ")");
+  // the collar's hook between the two shaft tips (the far tip ends behind the collar band)
+  const hook0 = at(collarFrame(HORSE_B3, inner), COLLAR_HOOK_B3[0], COLLAR_HOOK_B3[1]);
+  const k = HORSE_B3_HOOK;
+  const hook: Pt = [near[0] + (far[0] - near[0]) * k, near[1] + (far[1] - near[1]) * k];
+  return tf(mv(hook[0] - hook0[0], hook[1] - hook0[1]), inner);
 }
 function beat3(src: IntroSources): string {
   const pose = HORSE_B3;
@@ -1684,16 +1785,17 @@ function beat3(src: IntroSources): string {
       fam.mira.svg,
       fam.lili.svg,
       fam.dani.svg,
-      g("harness", harnessRig(pose, horseT, campShaft(src, "near"))),
+      g("harness", harnessRig(pose, horseT, campShaft(src, "near"), COLLAR_HOOK_B3)),
       john.svg,
     ].join("\n"),
   );
 }
 
 // ---- beat 4: John rides the horse away ahead of the shafts, looking back at the pack
-const HORSE_B4: HorsePose = { neck: 10, head: -8, ears: 56, legs: [52, -46, 42, -58], tail: -44 };
-const HORSE_B4_S = 1.05;
-const JOHN_B4_S = 0.72;
+const HORSE_B4: HorsePose = { neck: 10, head: -8, ears: 56, legs: [56, -50, 46, -62], tail: -44 };
+/** Round 6: the horse and John keep their size of the other beats (owner: same size in every frame). */
+const HORSE_B4_S = HORSE_S;
+const JOHN_B4_S = FIG;
 /** Round 6: the near leg bends at the knee: the thigh (leg_right's trouser strokes, its boot left out)
  * runs forward and down from the hip under the coat, the shin (leg_left with its boot) hangs from the knee. */
 const B4_THIGH = -85;
@@ -2098,17 +2200,16 @@ function beat5(src: IntroSources): string {
   );
   // the stars circle round Mira's head
   const miraHeadT = tf(mira.t, headT);
-  const head = at(miraHeadT, 800, 400);
-  const stars = [0, 72, 144, 216, 288]
-    .map((a, i) =>
-      star(
-        head[0] + Math.cos(((a + 20) * Math.PI) / 180) * 72,
-        head[1] + Math.sin(((a + 20) * Math.PI) / 180) * 26 - 34,
-        i % 2 ? 10 : 13,
-        a,
-      ),
-    )
-    .join("");
+  const head = at(miraHeadT, 800, 434); // the centre of the worn head
+  // round 6 (owner: the stars are her symbol): a tight ring just round her head
+  const stars = STAR_ANGLES.map((a, i) =>
+    star(
+      head[0] + Math.cos((a * Math.PI) / 180) * STAR_RING[0],
+      head[1] + Math.sin((a * Math.PI) / 180) * STAR_RING[1] + STAR_RING[2],
+      i % 2 ? 9 : 11,
+      a,
+    ),
+  ).join("");
   // the drift that keeps her head a little raised, on its own bed, on the wheel's ground line
   const nape = at(miraHeadT, 800, 500);
   const x0 = nape[0] - 40;
@@ -2171,7 +2272,7 @@ function beat5(src: IntroSources): string {
       dani.svg,
       mira.svg,
       lili.svg,
-      g("stars", stars, ' data-pivot="' + f(head[0]) + " " + f(head[1] - 34) + '"'),
+      g("stars", stars, ' data-pivot="' + f(head[0]) + " " + f(head[1]) + '"'),
     ].join("\n"),
   );
 }

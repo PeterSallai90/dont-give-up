@@ -58,7 +58,25 @@ Notes
   their source data-pivot, written in the parent's user space. No `look_*` id, no display="none",
   no visibility. A cart.svg child carries an own transform (beats 1 and 2: shafts, lantern; beat 2
   also tarp, trunk, rope) only on a wrapper inside it, so the part keeps its id and paths.
-  Round 5 of the style gate (owner answer to round 4, 2026-12-07; drawing only):
+  Round 6 of the style gate (owner answer to round 5, 2026-12-07; drawing only):
+  - Sizes: the horse is drawn at `HORSE_S` (0.86) and every person at `FIG` (0.64) in every beat;
+    the round 5 horse scales (1.06 in beat 3, 1.05 in beat 4) and John's 0.72 in beat 4 are gone.
+  - Collar (beats 1 to 3): it lives in the neck's frame (`collarFrame`, centred on the neck's
+    cross-section near its base, long axis crest to throat) and only its near half is drawn, as a
+    closed band (`nearHalf`, a `<polygon>` in rust with a buckle-grey hame and a terret ring);
+    the far half is hidden by the neck, so the ring reads as round the neck, not beside it. The near
+    shaft ends at the hook on the hame (`COLLAR_HOOK`).
+  - Beat 3: the horse at normal size stands tilted 14 degrees with the neck carried higher; the
+    near shaft tip hooks on the upper part of the hame (`COLLAR_HOOK_B3`) so the far tip, fixed 22
+    higher by cart_camp, passes above the crest instead of over the head; the box starts at x 1060
+    or less (AC 9 a3). Beat 4: the gallop is a little longer so the box stays at least beat 3's.
+  - Reins (beats 1 and 2): both leave the bit at the corner of the mouth (`BIT`, a buckle-grey ring
+    in the harness group; `rein_far` from the far-side ring just behind it), run back along the jaw
+    below the eye (`JAW`), then up to John's hands.
+  - Beats 3 and 4: Mira lies face up with open, dazed eyes (`eyes_open`, `face_neutral`); the
+    back-of-head shape (`data-new="back_of_head"`) is gone: it read as a stranger's head.
+  - Beat 5: the five stars sit on a tight ring round Mira's head (`STAR_RING`, `STAR_ANGLES`).
+    Round 5 of the style gate (owner answer to round 4, 2026-12-07; drawing only):
   - Shaft rig, beats 1 and 2: cart.svg's `shafts` part keeps its leaves and order, each shaft on its
     own wrapper (`shaftRig`): the near shaft keeps its start at the cart and ends on the collar at
     the horse's shoulder (a similarity transform), the far shaft starts 26 higher at the cart and
@@ -106,7 +124,7 @@ Notes
   - Reins (AC 21, AC 22, beats 1 and 2): the top-level `reins` group holds exactly `rein_near` and
     `rein_far`; each starts within 12 of the `horse_head` box (starts at least 8 apart) and ends
     within 6 of one of John's two hands (carter.svg's #C68B5E hand paths, turned at the shoulder
-    only); no end in the trunk or tag box; bleak tones, never rust. The collar is two ellipses (no
+    only); no end in the trunk or tag box; bleak tones, never rust. The collar has no path (no
     path ends near the luggage).
   - Wolves (AC 6): beat 3 strip from x 1056, beat 4 from x 904 and each wolf at least 40 left of
     John; in beat 4 no overlap with horse or carter; in every beat no overlap with a family figure
