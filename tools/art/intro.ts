@@ -882,6 +882,10 @@ const FAR_REIN: Pt = [356, -209];
 /** Round 6: the rein runs back from the bit along the jaw line (head frame), well below the eye. */
 const JAW: Pt = [318, -206];
 /** Round 7: the far rein passes just under the jaw on the far side (head frame), where it shows. */
+/** Round 8: beat 2's far rein bends this far along the line from the far bit to the hand. */
+const B2_FAR_DIP = 0.12;
+/** ...and this much lower, so it comes out from behind the upper neck, not at the ear. */
+const B2_FAR_DROP = 18;
 const FAR_JAW: Pt = [304, -176];
 function reinCurve(a: Pt, jaw: Pt, b: Pt, sag: number): Pt[] {
   const c1: Pt = [jaw[0] + (jaw[0] - a[0]) * 0.6, jaw[1] + (jaw[1] - a[1]) * 0.6];
@@ -963,12 +967,22 @@ function reins(
       return [c1, c2, toR].map(([x, y]) => f(x) + " " + f(y)).join(" ");
     })();
   // the far rein: behind the head, neck and harness, so only its showing pieces are drawn
-  const farRuns = visibleRuns(
-    reinCurve(far, jawFar, toL, sag),
-    beat,
-    horse(pose, horseT) + harness,
-    2,
-  );
+  // round 8 (owner, beat 2 only): no piece under the jaw; the far rein runs from the far bit straight
+  // back behind the head, so its one visible line comes out from behind the head and upper neck
+  const farRoute =
+    beat === 2
+      ? reinCurve(
+          far,
+          [
+            far[0] + (toL[0] - far[0]) * B2_FAR_DIP,
+            far[1] + (toL[1] - far[1]) * B2_FAR_DIP + B2_FAR_DROP,
+          ],
+          toL,
+          sag,
+        )
+      : reinCurve(far, jawFar, toL, sag);
+  const allRuns = visibleRuns(farRoute, beat, horse(pose, horseT) + harness, 2);
+  const farRuns = beat === 2 ? allRuns.slice(-1) : allRuns;
   return g(
     "reins",
     '<path id="rein_far" d="' +
