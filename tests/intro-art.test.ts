@@ -6,6 +6,11 @@ import {
   hexToRgb,
   relativeLuminance,
   darkerShade,
+  findById,
+  leafSignature,
+  parseSvgTree,
+  shapeBox,
+  type ArtNode,
 } from "../tools/art/lib";
 import {
   BEATS,
@@ -364,8 +369,39 @@ describe.each(BEATS)("AC 9 (a, a2, a3): beat_%i.svg boxes", (n) => {
   it("cart_body and tarp lie inside x 462 to 1138", async () => {
     const L = await lib();
     const svg = beatSvg(n);
+    // Beats 3 and 4 copy cart_camp's whole tarp (AC 11), whose extra hanging sheet reaches x 356:
+    // there the tarp is measured on the leaves cart.svg's tarp also has (decision on #66).
+    const narrow = n === 3 || n === 4;
+    const tarpBox = (): Box | null => {
+      const cartSrc = sources().cart;
+      const tarp = findById(parseSvgTree(svg), "tarp");
+      const srcTarp = findById(parseSvgTree(cartSrc), "tarp");
+      if (!tarp || !srcTarp) return null;
+      const leaves = (e: ArtNode): ArtNode[] =>
+        e.name !== "g" && e.children.length === 0 ? [e] : e.children.flatMap(leaves);
+      const want = new Set(
+        leaves(srcTarp).map((l) => leafSignature(cartSrc.slice(l.start, l.end))),
+      );
+      const found = leaves(tarp).filter((l) => want.has(leafSignature(svg.slice(l.start, l.end))));
+      expect(found.length, "all of cart.svg's tarp leaves are found").toBe(want.size);
+      expect(want.size).toBeGreaterThan(0);
+      let box: Box | null = null;
+      for (const l of found) {
+        const b = shapeBox(l);
+        if (!b) continue;
+        box = box
+          ? {
+              x0: Math.min(box.x0, b.x0),
+              y0: Math.min(box.y0, b.y0),
+              x1: Math.max(box.x1, b.x1),
+              y1: Math.max(box.y1, b.y1),
+            }
+          : b;
+      }
+      return box;
+    };
     for (const id of ["cart_body", "tarp"]) {
-      const b = L.groupBox(svg, id);
+      const b = id === "tarp" && narrow ? tarpBox() : L.groupBox(svg, id);
       if (!b) continue;
       expect(b.x0, id).toBeGreaterThanOrEqual(462);
       expect(b.x1, id).toBeLessThanOrEqual(1138);
@@ -512,7 +548,16 @@ describe("AC 12: the family is the worn look", () => {
         const file = src[fig];
         const sigs = (ids: string[]): string[] => ids.flatMap((id) => L.leafSignatures(file, id));
         const smile = L.leafSignatures(file, "look_mended_smile");
-        const wornPool = sigs(WORN).filter((s) => !smile.includes(s));
+        // Shared accent leaves outside any look_* subgroup (Dani's hat) are worn-look paths too.
+        const accent = findById(parseSvgTree(file), "accent");
+        const sharedAccent: string[] = [];
+        const walk = (e: ArtNode): void => {
+          if (e.name !== "g" && e.children.length === 0)
+            sharedAccent.push(leafSignature(file.slice(e.start, e.end)));
+          else if (!/^look_/.test(e.attrs["id"] ?? "")) e.children.forEach(walk);
+        };
+        accent?.children.forEach(walk);
+        const wornPool = [...sigs(WORN), ...sharedAccent].filter((s) => !smile.includes(s));
         const newSet = dataNewSigs(L, svg, fig);
         const own = notIn(L.leafSignatures(svg, fig), newSet.sigs);
         expect(own.length, `${fig} has drawn paths`).toBeGreaterThan(0);
