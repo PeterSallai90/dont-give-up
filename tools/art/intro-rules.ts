@@ -7,6 +7,7 @@ import {
   extractHexes,
   findById,
   groupBox,
+  drawnOverlapShare,
   gzipBytes,
   hexToRgb,
   leafSignature,
@@ -141,8 +142,8 @@ export const LIMITS = Object.freeze({
   }),
   /** AC 18 (1): the bottom edge is within this of the ground line G (the rear wheel's contact) */
   groundTol: 12,
-  /** AC 20: the family in beats 3 and 4 against beat 5, and under the hanging tarp sheet */
-  family: Object.freeze({ sameY: 12, sameX: 24, sheetMin: 0.3, sheetMax: 0.7 }),
+  /** AC 20: the family in beats 3 and 4 against beat 5 (the place); (c) is the drawn overlap with the cart, 0 */
+  family: Object.freeze({ sameY: 12, sameX: 24 }),
   /** AC 19: no hand end of John within this of the cart_body outline in beat 3 */
   handToCart: 4,
   /** AC 21: rein starts near the head, apart, ends at a hand */
@@ -628,9 +629,12 @@ export function checkIntroBeat(file: string, svg: string, src: IntroSources): Pr
     if (n === 4 && (id === "trunk" || id === "carter")) continue;
     const b = groupBox(svg, id);
     if (!b) continue;
-    const x0 = LIMITS.core.x0;
-    if (b.x0 < x0 || b.x1 > LIMITS.core.x1 || b.y0 >= LIMITS.core.maxTop)
-      add("AC 9", id, `${id} (${fmt(b)}) must lie in x ${x0} to 1070 and start above y 800`);
+    // beats 3 to 5: the family lies beside the cart, anywhere in the 9:16 visible band
+    const wide = n >= 3 && (FIGURES as readonly string[]).includes(id);
+    const x0 = wide ? LIMITS.visible916.x0 : LIMITS.core.x0;
+    const x1 = wide ? LIMITS.visible916.x1 : LIMITS.core.x1;
+    if (b.x0 < x0 || b.x1 > x1 || b.y0 >= LIMITS.core.maxTop)
+      add("AC 9", id, `${id} (${fmt(b)}) must lie in x ${x0} to ${x1} and start above y 800`);
   }
   for (const id of ["cart_body", "tarp"]) {
     const b = id === "tarp" && (n === 3 || n === 4) ? cartSvgTarpBox(svg, src) : groupBox(svg, id);
@@ -745,8 +749,11 @@ export function checkIntroBeat(file: string, svg: string, src: IntroSources): Pr
     }
   }
 
-  // AC 20: the family lies in beats 3 and 4 where it wakes in beat 5, half under the tarp sheet
-  if (n === 3 || n === 4) checkFamily(svg, tree, src, top, add);
+  // AC 20: the family lies in beats 3 and 4 where it wakes in beat 5, beside the cart (beat 5 too)
+  if (n === 3 || n === 4) checkFamily(svg, tree, src, add);
+  if (n === 5)
+    for (const fig of FIGURES)
+      if (findById(tree, fig)) checkBesideCart(svg, src.cartCamp, fig, add);
 
   // AC 21 / AC 22: beats 1 and 2, two reins from the horse's head to John's two hands
   if (n === 1 || n === 2) checkReins(svg, tree, add);
@@ -758,14 +765,9 @@ function checkFamily(
   svg: string,
   tree: ArtNode,
   src: IntroSources,
-  top: ArtNode[],
   add: (rule: string, where: string, message: string) => void,
 ): void {
   const F = LIMITS.family;
-  const order = top.map((g) => g.attrs["id"] ?? "");
-  const cartAt = order.indexOf("cart");
-  const sheet = tarpSheetBox(tree);
-  const shares: number[] = [];
   for (const fig of FIGURES) {
     const b = groupBox(svg, fig);
     if (!b) {
@@ -788,19 +790,8 @@ function checkFamily(
           `${fig} is ${dx.toFixed(1)} units in x and ${dy.toFixed(1)} in y from its beat 5 place (at most 24 and 12)`,
         );
     }
-    // (c) under the hanging sheet, never more than 70 percent; drawn under the cart
-    if (sheet) {
-      const s = overlapShare(b, sheet);
-      shares.push(s);
-      if (s > F.sheetMax + EPS)
-        add(
-          "AC 20",
-          fig,
-          `${fig} lies ${(s * 100).toFixed(0)} percent under the tarp sheet, at most 70`,
-        );
-    }
-    if (cartAt >= 0 && order.indexOf(fig) > cartAt)
-      add("AC 20", fig, `${fig} is painted over the cart: the tarp sheet covers the family`);
+    // (c) beside the cart: no drawn overlap with any cart shape
+    checkBesideCart(svg, svg, fig, add);
     // (d) no closed-eye face, no injury shape
     const srcTree = parseSvgTree(src[fig]);
     const openEl = findById(srcTree, "eyes_open");
@@ -833,13 +824,35 @@ function checkFamily(
         add("AC 20", `${other} ${fig}`, `${other} overlaps ${fig} (0 percent)`);
     }
   }
-  if (!sheet) add("AC 20", "tarp", "the cart has no hanging tarp sheet");
-  else if (shares.length && Math.max(...shares) < F.sheetMin - EPS)
-    add(
-      "AC 20",
-      "tarp sheet",
-      `no family figure lies at least 30 percent under the tarp sheet (most: ${(Math.max(...shares) * 100).toFixed(0)})`,
-    );
+}
+
+/** The cart groups a family figure must not overlap (AC 20 c; the tarp includes its hanging sheet). */
+export const BESIDE_CART_GROUPS: readonly string[] = Object.freeze([
+  "cart_body",
+  "wheels",
+  "tarp",
+  "trunk",
+]);
+
+/**
+ * AC 20 (c): the drawn shapes of figure `fig` (in `svg`) overlap no drawn shape of the cart groups of
+ * `cartSvg` (the beat file in beats 3 and 4, cart_camp.svg in beat 5): 0 percent.
+ */
+function checkBesideCart(
+  svg: string,
+  cartSvg: string,
+  fig: string,
+  add: (rule: string, where: string, message: string) => void,
+): void {
+  for (const grp of BESIDE_CART_GROUPS) {
+    const s = drawnOverlapShare(svg, fig, cartSvg, grp);
+    if (s > 0)
+      add(
+        "AC 20",
+        fig,
+        `${fig}: ${(s * 100).toFixed(1)} percent of its drawn shapes lie on the cart's ${grp} (0 percent: the family lies beside the cart)`,
+      );
+  }
 }
 
 /** AC 21 / AC 22 for beats 1 and 2. */

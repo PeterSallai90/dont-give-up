@@ -1086,6 +1086,187 @@ export function strokeCoverage(svg: string, id: string, box: Box, cell = 2): num
   return hit / (nx * ny);
 }
 
+/** A raster of drawn cells on a grid aligned to multiples of `cell` (cell centres at (i + 0.5) * cell). */
+type Grid = { i0: number; j0: number; nx: number; ny: number; cell: number };
+
+/** The fill of a shape is painted unless fill is "none" (or a zero opacity); SVG's default fill is black. */
+function paintsFill(el: ArtNode): boolean {
+  const f = inherited(el, "fill");
+  if (f === "none" || f === "transparent") return false;
+  const op = Number.parseFloat(inherited(el, "fill-opacity") ?? "1");
+  return !(Number.isFinite(op) && op <= 0);
+}
+function paintsNothing(el: ArtNode): boolean {
+  for (let e: ArtNode | null = el; e; e = e.parent) {
+    const op = prop(e, "opacity");
+    if (op !== undefined && Number.parseFloat(op) <= 0) return true;
+    if (prop(e, "visibility") === "hidden" && e === el) return true;
+  }
+  return false;
+}
+
+/** Marks the grid cells whose centre lies in a shape's painted fill or stroke. */
+function rasterShape(el: ArtNode, g: Grid, out: Uint8Array): void {
+  if (paintsNothing(el)) return;
+  const m = nodeMatrix(el);
+  const lines = shapePolylines(el, 0.25).map((l) => l.map(([x, y]) => applyMatrix(m, x, y)));
+  const { i0, j0, nx, ny, cell } = g;
+  if (paintsFill(el) && el.name !== "line" && el.name !== "polyline") {
+    const evenOdd = inherited(el, "fill-rule") === "evenodd";
+    type Edge = [number, number, number, number, number];
+    const edges: Edge[] = [];
+    for (const l of lines) {
+      if (l.length < 3) continue;
+      for (let k = 0; k < l.length; k++) {
+        const a = l[k] as Pt;
+        const b = l[(k + 1) % l.length] as Pt;
+        if (a[1] === b[1]) continue;
+        edges.push(a[1] < b[1] ? [a[0], a[1], b[0], b[1], 1] : [b[0], b[1], a[0], a[1], -1]);
+      }
+    }
+    if (edges.length) {
+      let ylo = Infinity;
+      let yhi = -Infinity;
+      for (const e of edges) {
+        ylo = Math.min(ylo, e[1]);
+        yhi = Math.max(yhi, e[3]);
+      }
+      const ja = Math.max(0, Math.ceil(ylo / cell - 0.5) - j0);
+      const jb = Math.min(ny - 1, Math.floor(yhi / cell - 0.5) - j0);
+      for (let j = ja; j <= jb; j++) {
+        const y = (j0 + j + 0.5) * cell;
+        const xs: [number, number][] = [];
+        for (const [ax, ay, bx, by, w] of edges)
+          if (y >= ay && y < by) xs.push([ax + ((y - ay) / (by - ay)) * (bx - ax), w]);
+        xs.sort((p, q) => p[0] - q[0]);
+        let wind = 0;
+        for (let k = 0; k + 1 < xs.length; k++) {
+          wind = evenOdd ? wind ^ 1 : wind + (xs[k] as [number, number])[1];
+          if (wind === 0) continue;
+          const xa = (xs[k] as [number, number])[0];
+          const xb = (xs[k + 1] as [number, number])[0];
+          const ia = Math.max(0, Math.ceil(xa / cell - 0.5) - i0);
+          const ib = Math.min(nx - 1, Math.ceil(xb / cell - 0.5) - 1 - i0);
+          for (let i = ia; i <= ib; i++) out[j * nx + i] = 1;
+        }
+      }
+    }
+  }
+  const h = halfStroke(el, m);
+  if (h <= 0) return;
+  const op = Number.parseFloat(inherited(el, "stroke-opacity") ?? "1");
+  if (Number.isFinite(op) && op <= 0) return;
+  for (const l of lines)
+    for (let k = 1; k < l.length; k++) {
+      const [ax, ay] = l[k - 1] as Pt;
+      const [bx, by] = l[k] as Pt;
+      const ia = Math.max(0, Math.ceil((Math.min(ax, bx) - h) / cell - 0.5) - i0);
+      const ib = Math.min(nx - 1, Math.floor((Math.max(ax, bx) + h) / cell - 0.5) - i0);
+      const ja = Math.max(0, Math.ceil((Math.min(ay, by) - h) / cell - 0.5) - j0);
+      const jb = Math.min(ny - 1, Math.floor((Math.max(ay, by) + h) / cell - 0.5) - j0);
+      for (let j = ja; j <= jb; j++)
+        for (let i = ia; i <= ib; i++) {
+          if (out[j * nx + i]) continue;
+          const px = (i0 + i + 0.5) * cell;
+          const py = (j0 + j + 0.5) * cell;
+          if (segDist(px, py, ax, ay, bx, by) < h) out[j * nx + i] = 1;
+        }
+    }
+}
+
+/** The drawn cells of the visible shapes under an element on a grid (shapes whose box misses the grid are skipped). */
+function rasterElement(el: ArtNode, g: Grid): Uint8Array {
+  const out = new Uint8Array(g.nx * g.ny);
+  const gx0 = g.i0 * g.cell;
+  const gy0 = g.j0 * g.cell;
+  const gx1 = (g.i0 + g.nx) * g.cell;
+  const gy1 = (g.j0 + g.ny) * g.cell;
+  for (const s of visibleShapes(el)) {
+    const b = shapeBox(s);
+    if (!b || b.x1 < gx0 || b.x0 > gx1 || b.y1 < gy0 || b.y0 > gy1) continue;
+    rasterShape(s, g, out);
+  }
+  return out;
+}
+const gridOf = (b: Box, cell: number): Grid => {
+  const i0 = Math.floor(b.x0 / cell);
+  const j0 = Math.floor(b.y0 / cell);
+  return {
+    i0,
+    j0,
+    nx: Math.max(1, Math.ceil(b.x1 / cell) - i0),
+    ny: Math.max(1, Math.ceil(b.y1 / cell) - j0),
+    cell,
+  };
+};
+
+/**
+ * The drawn cells of group `id` of `svg` on the `cell`-unit grid that covers `box` (row-major, 1 =
+ * drawn): the same raster as drawnOverlapShare, for placing figures and for reports. Null for a missing id.
+ */
+export function drawnMask(
+  svg: string,
+  id: string,
+  box: Box,
+  cell = 2,
+): { x0: number; y0: number; nx: number; ny: number; cell: number; data: Uint8Array } | null {
+  const el = findById(parseSvgTree(svg), id);
+  if (!el) return null;
+  const g = gridOf(box, cell);
+  return { x0: g.i0 * cell, y0: g.j0 * cell, nx: g.nx, ny: g.ny, cell, data: rasterElement(el, g) };
+}
+
+/**
+ * The share (0 to 1) of group `idA` of `svgA` whose drawn area (the fills and strokes of its visible
+ * shapes, every transform applied, sampled at the centres of `cell`-unit grid cells) lies on the drawn
+ * area of group `idB` of `svgB` (the two files may differ). 0 when a group is missing or draws
+ * nothing. Only the part of A's box that meets B's box is rasterised for B (bounding-box cull).
+ */
+export function drawnOverlapShare(
+  svgA: string,
+  idA: string,
+  svgB: string,
+  idB: string,
+  cell = 2,
+): number {
+  const a = findById(parseSvgTree(svgA), idA);
+  const b = findById(parseSvgTree(svgB), idB);
+  if (!a || !b) return 0;
+  const boxOf = (el: ArtNode): Box | null => {
+    let box: Box | null = null;
+    for (const s of visibleShapes(el)) {
+      const sb = shapeBox(s);
+      if (sb) box = unionBox(box, sb);
+    }
+    return box;
+  };
+  const ba = boxOf(a);
+  const bb = boxOf(b);
+  if (!ba || !bb) return 0;
+  const ga = gridOf(ba, cell);
+  const ra = rasterElement(a, ga);
+  let drawn = 0;
+  for (const v of ra) drawn += v;
+  if (drawn === 0) return 0;
+  const ix0 = Math.max(ba.x0, bb.x0);
+  const iy0 = Math.max(ba.y0, bb.y0);
+  const ix1 = Math.min(ba.x1, bb.x1);
+  const iy1 = Math.min(ba.y1, bb.y1);
+  if (ix1 <= ix0 || iy1 <= iy0) return 0;
+  const gb = gridOf({ x0: ix0, y0: iy0, x1: ix1, y1: iy1 }, cell);
+  const rb = rasterElement(b, gb);
+  let both = 0;
+  for (let j = 0; j < gb.ny; j++)
+    for (let i = 0; i < gb.nx; i++) {
+      if (!rb[j * gb.nx + i]) continue;
+      const ai = gb.i0 + i - ga.i0;
+      const aj = gb.j0 + j - ga.j0;
+      if (ai < 0 || aj < 0 || ai >= ga.nx || aj >= ga.ny) continue;
+      both += ra[aj * ga.nx + ai] as number;
+    }
+  return both / drawn;
+}
+
 /**
  * The source text of each leaf element under an element (wrapper groups and their transforms
  * ignored), with its id attribute removed and runs of whitespace collapsed: equal signatures mean
