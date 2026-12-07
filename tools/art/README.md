@@ -43,19 +43,45 @@ Notes
   | `snow`                 | drifts, the beat 1 drift over the rock base, puffs, the one flake (no falling snow) | opt | opt | opt | opt | opt |
   | `rock_sliver`          | the grey sliver the wheel scrapes free                                              | -   | req | -   | -   | -   |
   | `wolves`               | `wolf_1` to `wolf_3` only                                                           | -   | -   | req | req | -   |
-  | `harness`              | collar, reins, the loose straps of beat 4; the one rust group outside the cart      | req | req | req | req | -   |
+  | `reins`                | `rein_near` and `rein_far` only, horse's head to John's hands (bleak tones)         | req | req | -   | -   | -   |
+  | `harness`              | the collar, the loose straps of beats 3 and 4; the one rust group outside the cart  | req | req | req | req | -   |
   | `horse`                | `horse_*` parts, `horse_head` with data-pivot                                       | req | req | req | req | -   |
   | `cart`                 | cart.svg children behind the riders (beats 3 and 4: cart_camp's whole cart group)   | req | req | req | req | -   |
   | `cart_front`           | cart.svg children painted over the riders, same transform and pivot                 | opt | opt | opt | opt | -   |
   | `carter`               | old John                                                                            | req | req | req | req | -   |
-  | `mira`, `lili`, `dani` | one group each, never a `family` group                                              | req | req | -   | -   | req |
+  | `mira`, `lili`, `dani` | one group each, never a `family` group; beats 3 and 4 painted before `cart`         | req | req | req | req | req |
   | `stars`                | round Mira's head, data-pivot at its centre                                         | -   | -   | -   | -   | req |
 
   Inside a figure every id is `<figure>_<part>` (`mira_head`, `carter_arm_left`); part ids keep
   their source data-pivot, written in the parent's user space. No `look_*` id, no display="none",
   no visibility. A cart.svg child carries an own transform (beats 1 and 2: shafts, lantern; beat 2
   also tarp, trunk, rope) only on a wrapper inside it, so the part keeps its id and paths.
-  Round 2 of the style gate (owner answer of 2026-12-07; checked by intro-rules.ts):
+  Round 3 of the style gate (owner answer of 2026-12-07, BA decisions after it; checked by
+  intro-rules.ts, supersedes the round 2 numbers below where they differ):
+  - Reins (AC 21, AC 22, beats 1 and 2): the top-level `reins` group holds exactly `rein_near` and
+    `rein_far`; each starts within 12 of the `horse_head` box (starts at least 8 apart) and ends
+    within 6 of one of John's two hands (carter.svg's #C68B5E hand paths, turned at the shoulder
+    only); no end in the trunk or tag box; bleak tones, never rust. The collar is two ellipses (no
+    path ends near the luggage).
+  - Wolves (AC 6): beat 3 strip from x 1056, beat 4 from x 904 and each wolf at least 40 left of
+    John; in beat 4 no overlap with horse or carter; in every beat no overlap with a family figure
+    and at least 300 from wolf foot to family foot. Two wolves overlap by at most 50 percent of the
+    smaller box.
+  - Beat 4 (AC 7): R is the right edge of cart_body, wheels and cart_camp's `rock` path leaves; the
+    horse starts between R and R + 25, overlaps none of cart_body, wheels, tarp, trunk and the rock,
+    stays on the board with its hooves in y 640 to 880, and is at least beat 3's horse in width and
+    height; John too is at least his beat 3 size and at least 50 percent over the horse; at most 25
+    percent of the strap drawing lies inside the horse box.
+  - Ground contact (AC 18, beats 3 to 5): G is the bottom of the `wheels` group. Every figure and
+    every heap needs a flat contact shape (a heap or a figure sunk into a heap no longer counts,
+    code-review finding) and its bottom edge within 12 of G, or resting on a bed or heap whose
+    bottom is.
+  - Beat 3 hands (AC 19): no hand of John within 4 of the cart_body outline.
+  - Family (AC 20, beats 3 and 4): `mira`, `lili`, `dani` lie where they are in beat 5 (box centre
+    within 24 in x, bottom within 12 in y), are painted before `cart`, at most 70 percent of each and
+    at least 30 percent of one lies under the hanging tarp sheet, no closed-eye shapes and no injury
+    shapes, and no overlap with John, the horse or the wolves.
+    Round 2 of the style gate (owner answer of 2026-12-07; checked by intro-rules.ts):
   - Wolves (AC 6): each `wolf_n` is a group of two paths with the same outline, a wide-stroke outline
     under a flat fill (one outline round the union, no inner lines), built in intro.ts from simple
     parts (ellipses, tapered limbs, ruff tufts): beat 3 a sitting wolf staring at John and a howler,

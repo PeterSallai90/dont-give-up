@@ -10,6 +10,9 @@ import {
   gzipBytes,
   hexToRgb,
   leafSignature,
+  applyMatrix,
+  flattenPath,
+  nodeMatrix,
   overlapShare,
   parseSvgTree,
   parseTransform,
@@ -32,8 +35,10 @@ export type IntroSources = {
   mira: string;
   lili: string;
   dani: string;
-  /** beat_3.svg text: the reference for the beat 4 horse size (AC 7); the runner passes it. */
+  /** beat_3.svg text: the reference for the beat 4 horse and John sizes (AC 7); the runner passes it. */
   beat3?: string;
+  /** beat_5.svg text: the reference place of the family in beats 3 and 4 (AC 20); the runner passes it. */
+  beat5?: string;
 };
 
 export const INTRO_FILES: readonly string[] = Object.freeze(
@@ -43,6 +48,7 @@ export const INTRO_FILES: readonly string[] = Object.freeze(
 /** The fixed top-level group set (ADR 0007): one meaning in every file. */
 export const INTRO_GROUPS: readonly string[] = Object.freeze([
   "snow",
+  "reins",
   "rock_sliver",
   "wolves",
   "harness",
@@ -67,15 +73,21 @@ export const BEAT_GROUPS: Readonly<
   Record<string, { required: readonly string[]; optional: readonly string[] }>
 > = Object.freeze({
   "beat_1.svg": grp(
-    ["harness", "horse", "cart", "carter", "mira", "lili", "dani"],
+    ["reins", "harness", "horse", "cart", "carter", "mira", "lili", "dani"],
     ["snow", "cart_front"],
   ),
   "beat_2.svg": grp(
-    ["rock_sliver", "harness", "horse", "cart", "carter", "mira", "lili", "dani"],
+    ["reins", "rock_sliver", "harness", "horse", "cart", "carter", "mira", "lili", "dani"],
     ["snow", "cart_front"],
   ),
-  "beat_3.svg": grp(["wolves", "harness", "horse", "cart", "carter"], ["snow", "cart_front"]),
-  "beat_4.svg": grp(["wolves", "harness", "horse", "cart", "carter"], ["snow", "cart_front"]),
+  "beat_3.svg": grp(
+    ["wolves", "harness", "horse", "cart", "carter", "mira", "lili", "dani"],
+    ["snow", "cart_front"],
+  ),
+  "beat_4.svg": grp(
+    ["wolves", "harness", "horse", "cart", "carter", "mira", "lili", "dani"],
+    ["snow", "cart_front"],
+  ),
   "beat_5.svg": grp(["mira", "lili", "dani", "stars"], ["snow"]),
 });
 
@@ -88,6 +100,9 @@ export const LIMITS = Object.freeze({
     maxHeight: 144,
     stripX0: 1056,
     stripX1: 1138,
+    /** beat 4 (round 5): the strip starts at x 904 and every wolf ends at least 40 left of John */
+    beat4StripX0: 904,
+    beat4JohnGap: 40,
     visibleX0: 462,
     visibleX1: 1138,
     minTop: 240,
@@ -113,14 +128,25 @@ export const LIMITS = Object.freeze({
   horseX0Beats1to3: 1060,
   horseTopBeat3: 600,
   beat4: Object.freeze({
-    horse: Object.freeze({ x0: 880, x1: 1138, y0: 640, y1: 860 }),
-    /** the beat 4 horse box is at least this share of the beat 3 horse box, in width and in height */
-    horseShareOfBeat3: 0.7,
-    headTip: Object.freeze({ x0: 1070, x1: 1138 }),
-    carter: Object.freeze({ x0: 880, x1: 1070, y0: 560, minHeight: 150 }),
+    /** the horse box starts between R and R + 25 (R: right edge of cart_body, wheels and the rock) */
+    horseAheadOfR: 25,
+    hoofY0: 640,
+    hoofY1: 880,
+    boardX1: 1600,
+    /** the horse and John are at least this share of their beat 3 boxes, in width and in height */
+    shareOfBeat3: 1,
+    /** John's box lies over the horse box by at least this share of his own area */
+    riderOnHorse: 0.5,
     maxStrapsUnderHorse: 0.25,
-    maxCartBodyCover: 0.25,
   }),
+  /** AC 18 (1): the bottom edge is within this of the ground line G (the rear wheel's contact) */
+  groundTol: 12,
+  /** AC 20: the family in beats 3 and 4 against beat 5, and under the hanging tarp sheet */
+  family: Object.freeze({ sameY: 12, sameX: 24, sheetMin: 0.3, sheetMax: 0.7 }),
+  /** AC 19: no hand end of John within this of the cart_body outline in beat 3 */
+  handToCart: 4,
+  /** AC 21: rein starts near the head, apart, ends at a hand */
+  reins: Object.freeze({ startNear: 12, minApart: 8, endNear: 6 }),
   cart: Object.freeze({
     beat1X: [-60, -30] as const,
     beat1TarpX0: 496,
@@ -447,8 +473,39 @@ export function checkIntroBeat(file: string, svg: string, src: IntroSources): Pr
           id,
           `${id} is ${h.toFixed(0)} units tall, not ${W.minHeight} to ${W.maxHeight}`,
         );
-      if (b.x0 < W.stripX0 || b.x1 > W.stripX1)
-        add("AC 6", id, `${id} (${fmt(b)}) is outside the strip x ${W.stripX0} to ${W.stripX1}`);
+      const sx0 = n === 4 ? W.beat4StripX0 : W.stripX0;
+      if (b.x0 < sx0 || b.x1 > W.stripX1)
+        add("AC 6", id, `${id} (${fmt(b)}) is outside the strip x ${sx0} to ${W.stripX1}`);
+      if (n === 4) {
+        // round 5: the pack comes out of the trees behind John, 40 units clear of him, and never
+        // touches him or the horse
+        const j = groupBox(svg, "carter");
+        if (j && b.x1 > j.x0 - W.beat4JohnGap + EPS)
+          add(
+            "AC 6",
+            id,
+            `${id} ends at x ${b.x1.toFixed(1)}, less than ${W.beat4JohnGap} units left of John (x ${j.x0.toFixed(1)})`,
+          );
+        for (const other of ["horse", "carter"]) {
+          const o = groupBox(svg, other);
+          if (o && overlapShare(b, o) > 0)
+            add("AC 6", id, `${id} overlaps ${other}: in beat 4 the pack never touches it`);
+        }
+      }
+      // (iii) far from the family: no overlap, 300 units foot to foot
+      for (const fig of FIGURES) {
+        const fb = groupBox(svg, fig);
+        if (!fb) continue;
+        if (overlapShare(b, fb) > 0)
+          add("AC 6", id, `${id} overlaps ${fig} (the pack never touches the family)`);
+        const d = Math.hypot((b.x0 + b.x1) / 2 - (fb.x0 + fb.x1) / 2, b.y1 - fb.y1);
+        if (d < W.minFootDistance)
+          add(
+            "AC 6",
+            id,
+            `${id} foot is ${d.toFixed(0)} units from ${fig}'s foot, under ${W.minFootDistance}`,
+          );
+      }
       if (b.y0 < W.minTop) add("AC 6", id, `${id} top ${b.y0.toFixed(0)} is above y ${W.minTop}`);
       if (b.y1 < W.feetY0 || b.y1 > W.feetY1)
         add("AC 6", id, `${id} feet at y ${b.y1.toFixed(0)}, not in y ${W.feetY0} to ${W.feetY1}`);
@@ -501,50 +558,61 @@ export function checkIntroBeat(file: string, svg: string, src: IntroSources): Pr
     add("AC 6", "wolves", "wolves appear only in beats 3 and 4");
   }
 
-  // AC 7: beat 4 boxes (round 4: no dwarfs)
+  // AC 7 (round 5): beat 4, the horse and John ahead of the shafts, at least their beat 3 size
   if (n === 4) {
     const B = LIMITS.beat4;
     const h = groupBox(svg, "horse");
-    if (
-      h &&
-      (h.x0 < B.horse.x0 - EPS ||
-        h.x1 > B.horse.x1 + EPS ||
-        h.y0 < B.horse.y0 - EPS ||
-        h.y1 > B.horse.y1 + EPS)
-    )
-      add("AC 7", "horse", `horse (${fmt(h)}) is outside x 880 to 1138, y 640 to 860`);
-    const h3 = src.beat3 ? groupBox(src.beat3, "horse") : null;
-    if (h && h3) {
-      const [w, hh] = [h.x1 - h.x0, h.y1 - h.y0];
-      const [w3, hh3] = [h3.x1 - h3.x0, h3.y1 - h3.y0];
-      if (w < B.horseShareOfBeat3 * w3 - EPS || hh < B.horseShareOfBeat3 * hh3 - EPS)
+    const j = groupBox(svg, "carter");
+    const r = rightEdgeR(svg, src);
+    if (h && r !== null) {
+      if (h.x0 < r - EPS || h.x0 > r + B.horseAheadOfR + EPS)
         add(
           "AC 7",
           "horse",
-          `horse is ${w.toFixed(0)} x ${hh.toFixed(0)}, under 70 percent of the beat 3 horse (${w3.toFixed(0)} x ${hh3.toFixed(0)}): a dwarf`,
+          `horse starts at x ${h.x0.toFixed(1)}, not between R ${r.toFixed(1)} and R + ${B.horseAheadOfR} (ahead of the shafts)`,
         );
     }
-    const head = groupBox(svg, "horse_head");
-    if (head && (head.x1 < B.headTip.x0 || head.x1 > B.headTip.x1))
-      add("AC 7", "horse_head", `horse head tip at x ${head.x1.toFixed(0)}, not in 1070 to 1138`);
-    const cb = groupBox(svg, "cart_body");
-    const tr = groupBox(svg, "trunk");
-    if (h && cb && overlapShare(cb, h) > B.maxCartBodyCover)
+    if (h) {
+      const boxes: [string, Box | null][] = [
+        ["cart_body", groupBox(svg, "cart_body")],
+        ["wheels", groupBox(svg, "wheels")],
+        ["tarp", groupBox(svg, "tarp")],
+        ["trunk", groupBox(svg, "trunk")],
+        ["rock", rockBox(src.cartCamp)],
+      ];
+      for (const [id, o] of boxes)
+        if (o && overlapShare(h, o) > 0)
+          add("AC 7", "horse", `horse overlaps ${id} (${fmt(o)}): it stands ahead of the cart`);
+      if (h.x1 > B.boardX1 + EPS)
+        add("AC 7", "horse", `horse leaves the board (x ${h.x1.toFixed(0)})`);
+      if (h.y1 < B.hoofY0 - EPS || h.y1 > B.hoofY1 + EPS)
+        add(
+          "AC 7",
+          "horse",
+          `horse hooves at y ${h.y1.toFixed(0)}, not on the road (y 640 to 880)`,
+        );
+    }
+    const ref = src.beat3;
+    for (const [id, b] of [
+      ["horse", h],
+      ["carter", j],
+    ] as const) {
+      const b3 = ref ? groupBox(ref, id) : null;
+      if (!b || !b3) continue;
+      const [w, hh, w3, hh3] = [b.x1 - b.x0, b.y1 - b.y0, b3.x1 - b3.x0, b3.y1 - b3.y0];
+      if (w < B.shareOfBeat3 * w3 - EPS || hh < B.shareOfBeat3 * hh3 - EPS)
+        add(
+          "AC 7",
+          id,
+          `${id} is ${w.toFixed(0)} x ${hh.toFixed(0)}, smaller than in beat 3 (${w3.toFixed(0)} x ${hh3.toFixed(0)})`,
+        );
+    }
+    if (j && h && overlapShare(j, h) < B.riderOnHorse - EPS)
       add(
         "AC 7",
-        "horse",
-        `horse covers ${(overlapShare(cb, h) * 100).toFixed(0)} percent of cart_body (at most 25)`,
+        "carter",
+        `carter lies ${(overlapShare(j, h) * 100).toFixed(0)} percent over the horse box, at least 50 (he rides it)`,
       );
-    if (h && tr && overlapShare(tr, h) > 0) add("AC 7", "horse", "horse touches the trunk box");
-    const j = groupBox(svg, "carter");
-    if (j) {
-      if (j.x0 < B.carter.x0 - EPS || j.x1 > B.carter.x1 + EPS || j.y0 < B.carter.y0 - EPS)
-        add("AC 7", "carter", `carter (${fmt(j)}) is outside x 880 to 1070 or above y 560`);
-      if (j.y1 - j.y0 < B.carter.minHeight - EPS)
-        add("AC 7", "carter", `carter is ${(j.y1 - j.y0).toFixed(0)} units tall, at least 150`);
-      if (h && overlapShare(j, h) <= 0)
-        add("AC 7", "carter", "carter does not overlap the horse box (one rider on one horse)");
-    }
     const straps = h ? drawnShare(svg, "harness", h) : 0;
     if (straps > B.maxStrapsUnderHorse)
       add(
@@ -556,11 +624,11 @@ export function checkIntroBeat(file: string, svg: string, src: IntroSources): Pr
 
   // AC 9: a, a2, a3
   for (const id of ["carter", "mira", "lili", "dani", "trunk"]) {
-    // beat 4: John is measured at x 880 to 1070 (AC 7) and the trunk is not required
-    if (n === 4 && id === "trunk") continue;
+    // beat 4: John rides ahead of the shafts and is measured by AC 7; the trunk is not required
+    if (n === 4 && (id === "trunk" || id === "carter")) continue;
     const b = groupBox(svg, id);
     if (!b) continue;
-    const x0 = n === 4 && id === "carter" ? LIMITS.beat4.carter.x0 : LIMITS.core.x0;
+    const x0 = LIMITS.core.x0;
     if (b.x0 < x0 || b.x1 > LIMITS.core.x1 || b.y0 >= LIMITS.core.maxTop)
       add("AC 9", id, `${id} (${fmt(b)}) must lie in x ${x0} to 1070 and start above y 800`);
   }
@@ -625,31 +693,359 @@ export function checkIntroBeat(file: string, svg: string, src: IntroSources): Pr
         `carter ${idOf(l)}`,
         `carter: a path that is not carter.svg's with the muted muffler, or one drawn twice (new faces and hands go in data-new): ${sigOf(svg, l).slice(0, 60)}`,
       );
-    // AC 19: in beat 3 only, new arm shapes are allowed too
-    const kinds = n === 3 ? /face|eye|mouth|hand|arm/ : /face|eye|mouth|hand/;
-    for (const f of fresh)
-      if (!kinds.test(f.attrs["data-new"] ?? ""))
+    // AC 19 / AC 22: new arm shapes are allowed in beats 1 and 3 only; faces and hands everywhere
+    const armOk = n === 1 || n === 3;
+    for (const f of fresh) {
+      const k = f.attrs["data-new"] ?? "";
+      const ok = armOk
+        ? /face|eye|mouth|hand|arm/.test(k)
+        : /face|eye|mouth|hand/.test(k) && !/arm/.test(k);
+      if (!ok)
         add(
           "AC 13",
-          `carter ${f.attrs["data-new"] ?? ""}`,
-          `carter: data-new "${f.attrs["data-new"] ?? ""}" is for faces and hands only (arms in beat 3)`,
+          `carter ${k}`,
+          `carter: data-new "${k}" is for faces and hands only (new arms in beats 1 and 3)`,
         );
+    }
   }
 
-  // AC 18: beat 5 ground contact
-  if (n === 5) {
+  // AC 18: beats 3 to 5 stand on the ground, on the ground line G of the cart's rear wheel
+  if (n >= 3 && n <= 5) {
     const parts = snowParts(svg);
+    const G = groundY(n === 5 ? src.cartCamp : svg);
     for (const id of FIGURES) {
       const b = groupBox(svg, id);
-      if (b && contactGap(b, parts))
-        add("AC 18", id, `${id} (${fmt(b)}) floats: ${contactGap(b, parts)}`);
+      if (!b) continue;
+      const gap = contactGap(b, parts);
+      if (gap) add("AC 18", id, `${id} (${fmt(b)}) floats: ${gap}`);
+      const line = G === null ? "" : groundGap(b, parts, G);
+      if (line) add("AC 18", id, `${id}: ${line}`);
     }
-    for (const p of parts)
-      if (!isFlat(p) && contactGap(p.box, parts, p))
-        add("AC 18", p.id, `heap ${p.id} (${fmt(p.box)}) floats: ${contactGap(p.box, parts, p)}`);
+    for (const p of parts) {
+      if (isFlat(p)) continue;
+      const gap = contactGap(p.box, parts, p);
+      if (gap) add("AC 18", p.id, `heap ${p.id} (${fmt(p.box)}) floats: ${gap}`);
+      const line = G === null ? "" : groundGap(p.box, parts, G, p);
+      if (line) add("AC 18", p.id, `heap ${p.id}: ${line}`);
+    }
+  }
+
+  // AC 19: beat 3, no hand end of John on the cart body
+  if (n === 3) {
+    const outline = cartBodyOutline(tree);
+    for (const h of handBoxes(tree)) {
+      let d = Infinity;
+      for (const p of outline) d = Math.min(d, distBoxPt(h.box, p));
+      if (d <= LIMITS.handToCart)
+        add(
+          "AC 19",
+          `carter ${h.where}`,
+          `carter: a hand (${h.where}) lies ${d.toFixed(1)} units from the cart_body outline (frozen, no hand on the cart)`,
+        );
+    }
+  }
+
+  // AC 20: the family lies in beats 3 and 4 where it wakes in beat 5, half under the tarp sheet
+  if (n === 3 || n === 4) checkFamily(svg, tree, src, top, add);
+
+  // AC 21 / AC 22: beats 1 and 2, two reins from the horse's head to John's two hands
+  if (n === 1 || n === 2) checkReins(svg, tree, add);
+  return out;
+}
+
+/** AC 20 for beats 3 and 4. */
+function checkFamily(
+  svg: string,
+  tree: ArtNode,
+  src: IntroSources,
+  top: ArtNode[],
+  add: (rule: string, where: string, message: string) => void,
+): void {
+  const F = LIMITS.family;
+  const order = top.map((g) => g.attrs["id"] ?? "");
+  const cartAt = order.indexOf("cart");
+  const sheet = tarpSheetBox(tree);
+  const shares: number[] = [];
+  for (const fig of FIGURES) {
+    const b = groupBox(svg, fig);
+    if (!b) {
+      add(
+        "AC 20",
+        fig,
+        `${fig} is missing: the family lies in beats 3 and 4 where it wakes in beat 5`,
+      );
+      continue;
+    }
+    // (b) same place as in beat 5
+    const r = src.beat5 ? groupBox(src.beat5, fig) : null;
+    if (r) {
+      const dy = Math.abs(b.y1 - r.y1);
+      const dx = Math.abs((b.x0 + b.x1) / 2 - (r.x0 + r.x1) / 2);
+      if (dy > F.sameY + EPS || dx > F.sameX + EPS)
+        add(
+          "AC 20",
+          fig,
+          `${fig} is ${dx.toFixed(1)} units in x and ${dy.toFixed(1)} in y from its beat 5 place (at most 24 and 12)`,
+        );
+    }
+    // (c) under the hanging sheet, never more than 70 percent; drawn under the cart
+    if (sheet) {
+      const s = overlapShare(b, sheet);
+      shares.push(s);
+      if (s > F.sheetMax + EPS)
+        add(
+          "AC 20",
+          fig,
+          `${fig} lies ${(s * 100).toFixed(0)} percent under the tarp sheet, at most 70`,
+        );
+    }
+    if (cartAt >= 0 && order.indexOf(fig) > cartAt)
+      add("AC 20", fig, `${fig} is painted over the cart: the tarp sheet covers the family`);
+    // (d) no closed-eye face, no injury shape
+    const srcTree = parseSvgTree(src[fig]);
+    const openEl = findById(srcTree, "eyes_open");
+    const closedEl = findById(srcTree, "eyes_closed");
+    const open = new Set(openEl ? leafNodes(openEl).map((l) => sigOf(src[fig], l)) : []);
+    const closed = new Set(
+      (closedEl ? leafNodes(closedEl).map((l) => sigOf(src[fig], l)) : []).filter(
+        (s) => !open.has(s),
+      ),
+    );
+    const g = findById(tree, fig);
+    if (g) {
+      const { own, fresh } = figureLeaves(svg, g);
+      if (own.some((l) => closed.has(sigOf(svg, l))))
+        add("AC 20", fig, `${fig} shows a closed-eye face (stunned, not unconscious)`);
+      for (const f of fresh)
+        if (
+          /closed|shut|sleep|tear|blood|wound|bump|dirt|limp|bent/.test(f.attrs["data-new"] ?? "")
+        )
+          add(
+            "AC 20",
+            `${fig} ${f.attrs["data-new"] ?? ""}`,
+            `${fig}: data-new "${f.attrs["data-new"] ?? ""}" is not allowed (no injury, no closed eyes)`,
+          );
+    }
+    // (f) John, the horse and the wolves keep off the family
+    for (const other of ["carter", "horse", "wolves"]) {
+      const o = groupBox(svg, other);
+      if (o && overlapShare(b, o) > 0)
+        add("AC 20", `${other} ${fig}`, `${other} overlaps ${fig} (0 percent)`);
+    }
+  }
+  if (!sheet) add("AC 20", "tarp", "the cart has no hanging tarp sheet");
+  else if (shares.length && Math.max(...shares) < F.sheetMin - EPS)
+    add(
+      "AC 20",
+      "tarp sheet",
+      `no family figure lies at least 30 percent under the tarp sheet (most: ${(Math.max(...shares) * 100).toFixed(0)})`,
+    );
+}
+
+/** AC 21 / AC 22 for beats 1 and 2. */
+function checkReins(
+  svg: string,
+  tree: ArtNode,
+  add: (rule: string, where: string, message: string) => void,
+): void {
+  const K = LIMITS.reins;
+  const reins = reinStrokes(tree);
+  if (!findById(tree, "reins")) return; // AC 2 names the missing group
+  if (reins.length !== 2)
+    add("AC 21", "reins", `reins holds ${reins.length} strokes: exactly two (near and far side)`);
+  const head = groupBox(svg, "horse_head");
+  const hands = handBoxes(tree);
+  const luggage = ["trunk", "tag"].flatMap((id) => {
+    const b = groupBox(svg, id);
+    return b ? [[id, b] as const] : [];
+  });
+  const used = new Set<number>();
+  for (const r of reins) {
+    const where = `reins ${r.id}`;
+    if (head && distBoxPt(head, r.start) > K.startNear)
+      add(
+        "AC 21",
+        where,
+        `${r.id} starts ${distBoxPt(head, r.start).toFixed(0)} units from the horse's head (at most 12)`,
+      );
+    let best = -1;
+    let bestD = Infinity;
+    hands.forEach((h, i) => {
+      const d = distBoxPt(h.box, r.end);
+      if (d < bestD && !used.has(i)) {
+        bestD = d;
+        best = i;
+      }
+    });
+    if (bestD > K.endNear)
+      add(
+        "AC 21",
+        where,
+        `${r.id} ends ${bestD.toFixed(0)} units from a free hand of John (at most 6, one rein per hand)`,
+      );
+    else used.add(best);
+    for (const [id, b] of luggage)
+      for (const p of [r.start, r.end])
+        if (distBoxPt(b, p) <= 0)
+          add("AC 21", where, `${r.id} has an end in the ${id} box (no rein to the luggage)`);
+    for (const hx of r.hexes)
+      if (RUST.includes(hx) || !allowedHexes("base").has(hx))
+        add("AC 21", where, `${r.id} uses ${hx}: reins are bleak-set tones, not the rust accent`);
+  }
+  if (reins.length === 2) {
+    const [p, q] = reins as [Rein, Rein];
+    if (Math.hypot(p.start[0] - q.start[0], p.start[1] - q.start[1]) < K.minApart)
+      add(
+        "AC 21",
+        "reins",
+        "the two reins start on the same side of the head (at least 8 units apart)",
+      );
+  }
+  // nothing in the harness runs from the horse to the luggage
+  const harness = findById(tree, "harness");
+  for (const el of harness ? svgNodes(harness).filter((e) => e.name === "path") : []) {
+    const ends = pathEnds(el);
+    for (const [id, b] of luggage)
+      for (const p of ends)
+        if (distBoxPt(b, p) <= 0)
+          add(
+            "AC 21",
+            "harness",
+            `a harness stroke ends in the ${id} box (no rope from the horse to the luggage)`,
+          );
+  }
+}
+
+type Pt = [number, number];
+type Rein = { id: string; start: Pt; end: Pt; hexes: string[] };
+const distBoxPt = (b: Box, p: Pt): number =>
+  Math.hypot(Math.max(b.x0 - p[0], 0, p[0] - b.x1), Math.max(b.y0 - p[1], 0, p[1] - b.y1));
+/** The board start and end point of a path (first point of its first subpath, last of its last). */
+function pathEnds(el: ArtNode): Pt[] {
+  const lines = flattenPath(el.attrs["d"] ?? "").filter((l) => l.length > 0);
+  const first = lines[0]?.[0];
+  const lastLine = lines[lines.length - 1];
+  const last = lastLine?.[lastLine.length - 1];
+  if (!first || !last) return [];
+  const m = nodeMatrix(el);
+  return [applyMatrix(m, first[0], first[1]), applyMatrix(m, last[0], last[1])];
+}
+/** AC 21: the strokes directly in the top-level reins group, ends on the board. */
+export function reinStrokes(tree: ArtNode): Rein[] {
+  const reins = findById(tree, "reins");
+  const out: Rein[] = [];
+  for (const el of reins?.children ?? []) {
+    if (!SHAPES.has(el.name)) continue;
+    const [start, end] = pathEnds(el);
+    if (!start || !end) continue;
+    out.push({
+      id: el.attrs["id"] ?? "",
+      start,
+      end,
+      hexes: [el.attrs["stroke"], el.attrs["fill"]].flatMap((v) =>
+        v && /^#[0-9a-f]{6}$/i.test(v) ? [v.toUpperCase()] : [],
+      ),
+    });
   }
   return out;
 }
+/**
+ * AC 19, 21, 22: John's hands = the shapes filled with carter.svg's skin tone #C68B5E under carter,
+ * inside carter_arm_left, carter_arm_right or a data-new wrapper whose kind names an arm or hand.
+ */
+export function handBoxes(tree: ArtNode): { where: string; box: Box }[] {
+  const john = findById(tree, "carter");
+  const out: { where: string; box: Box }[] = [];
+  for (const el of john ? svgNodes(john) : []) {
+    if (!SHAPES.has(el.name) || !/^#c68b5e$/i.test(el.attrs["fill"] ?? "")) continue;
+    let arm: ArtNode | null = null;
+    for (let p = el.parent; p && p !== john; p = p.parent)
+      if (
+        p.attrs["id"] === "carter_arm_left" ||
+        p.attrs["id"] === "carter_arm_right" ||
+        /arm|hand/.test(p.attrs["data-new"] ?? "")
+      ) {
+        arm = p;
+        break;
+      }
+    if (!arm) continue;
+    const box = shapeBox(el);
+    if (box) out.push({ where: arm.attrs["id"] ?? arm.attrs["data-new"] ?? "arm", box });
+  }
+  return out;
+}
+/** AC 19: points every 2 units on the outline of the filled paths of cart_body, on the board. */
+export function cartBodyOutline(tree: ArtNode): Pt[] {
+  const body = findById(tree, "cart_body");
+  const pts: Pt[] = [];
+  for (const el of body ? svgNodes(body) : []) {
+    if (el.name !== "path") continue;
+    const fill = el.attrs["fill"] ?? "";
+    if (fill === "" || fill === "none") continue;
+    const m = nodeMatrix(el);
+    for (const line of flattenPath(el.attrs["d"] ?? ""))
+      for (let i = 0; i < line.length; i++) {
+        const a = line[i] as Pt;
+        const b = (line[i + 1] ?? a) as Pt;
+        const steps = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 2));
+        for (let s = 0; s <= steps; s++)
+          pts.push(
+            applyMatrix(m, a[0] + ((b[0] - a[0]) * s) / steps, a[1] + ((b[1] - a[1]) * s) / steps),
+          );
+      }
+  }
+  return pts;
+}
+/** AC 20: the hanging tarp sheet = the unnamed subgroup of the cart's tarp (cart_camp), all shapes. */
+export function tarpSheetBox(tree: ArtNode): Box | null {
+  const tarp = findById(tree, "tarp");
+  const sheet = tarp?.children.find((c) => c.name === "g" && !c.attrs["id"]);
+  if (!sheet) return null;
+  return unionOf(
+    svgNodes(sheet)
+      .filter((e) => SHAPES.has(e.name))
+      .map(shapeBox),
+  );
+}
+/** AC 7: the hump's rock box = the path leaves of the group rock of cart_camp.svg (not its shadow). */
+export function rockBox(camp: string): Box | null {
+  const rock = findById(parseSvgTree(camp), "rock");
+  return unionOf((rock ? svgNodes(rock) : []).filter((e) => e.name === "path").map(shapeBox));
+}
+/** AC 7: R = the largest right edge of the cart_body box, the wheels box and the rock box. */
+export function rightEdgeR(svg: string, src: IntroSources): number | null {
+  const xs = [groupBox(svg, "cart_body"), groupBox(svg, "wheels"), rockBox(src.cartCamp)].flatMap(
+    (b) => (b ? [b.x1] : []),
+  );
+  return xs.length ? Math.max(...xs) : null;
+}
+/** AC 18: the ground line G = the lowest y of the transformed wheels group. */
+export function groundY(svg: string): number | null {
+  return groupBox(svg, "wheels")?.y1 ?? null;
+}
+/** AC 18 (1): "" when the bottom edge is within 12 of G or the thing rests on a bed or heap that is. */
+export function groundGap(thing: Box, parts: SnowPart[], G: number, self?: SnowPart): string {
+  const T = LIMITS.groundTol;
+  if (Math.abs(thing.y1 - G) <= T) return "";
+  const beds = parts.filter((p) => Math.abs(p.box.y1 - G) <= T);
+  return contactGap(thing, beds, self) === ""
+    ? ""
+    : `bottom edge ${thing.y1.toFixed(1)} is more than ${T} from the ground line ${G.toFixed(1)} and rests on no bed or heap that is`;
+}
+const unionOf = (bs: (Box | null)[]): Box | null => {
+  let box: Box | null = null;
+  for (const b of bs)
+    if (b)
+      box = box
+        ? {
+            x0: Math.min(box.x0, b.x0),
+            y0: Math.min(box.y0, b.y0),
+            x1: Math.max(box.x1, b.x1),
+            y1: Math.max(box.y1, b.y1),
+          }
+        : b;
+  return box;
+};
 
 /**
  * The share of a group's drawn stroke area that lies inside a box (AC 7: the loose harness straps
@@ -708,8 +1104,9 @@ export function contactGap(thing: Box, parts: SnowPart[], self?: SnowPart): stri
     if (p === self) continue;
     const b = p.box;
     const bottomInside = b.y0 <= thing.y1 && thing.y1 <= b.y1;
+    // (a) a flat contact shape, for figures and heaps alike (code review of 2026-12-07)
     const shapeOk =
-      (self === undefined || isFlat(p)) &&
+      isFlat(p) &&
       b.x1 - b.x0 >= K.minWidth * w &&
       Math.abs((b.x0 + b.x1) / 2 - cx) <= K.maxCentreOff * w &&
       bottomInside &&
