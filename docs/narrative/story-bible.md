@@ -15,10 +15,11 @@ Change log.
 ## Premise
 
 In the middle of winter, Mira and her two children, Lili and Dani, ride a hired horse cart through
-a snowy wood. The cart hits a rock hidden under the snow and tips over. All three hit their heads
-and wake up with bumps, headaches and no memory of their past. The carter, old John, gets up and
-calls to them, but a pack of wolves howls close by. Out of fear he unties the horse and rides
-away, and the wolves rush after him, away from the family.
+a snowy wood. The cart hits a rock hidden under the snow and tips. All three hit their heads and
+wake up with headaches and no memory of their past. The carter, old John, gets up and calls to
+them, but a pack of wolves howls far off between the trees. Out of fear he unties the horse and
+rides away down the road, and the wolves, far off at the tree line, run after him, away from the
+family.
 
 The family did not lose a home. They lost their past: where they came from, where they were going
 and why. They walk through the wood to Lark Hill's old hunting lodge, and from there to Lark Hill,
@@ -124,9 +125,9 @@ looks (#74)" table is the source for the family rows. Each has at most one darke
   together (#20 final previews).
 
 Where characters are drawn in M1 (owner decision 2 a on #20): only in the intro stills (#66) and
-the minigame rounds (#21). Every other M1 scene is text over a background. Mira: intro beats 1
-and 5, the fire and patch rounds. Lili: intro beats 1 and 5, a round only if #21 shows her. Dani:
-intro beats 1 and 5. Old John: intro beats 3 and 4. Patch: nowhere in M1 (see The dog).
+the minigame rounds (#21). Every other M1 scene is text over a background. Mira: intro beats 1,
+2 and 5, the fire and patch rounds. Lili: intro beats 1, 2 and 5, a round only if #21 shows her.
+Dani: intro beats 1, 2 and 5. Old John: intro beats 1 to 4. Patch: nowhere in M1 (see The dog).
 
 ### Mira (`mira`)
 
@@ -138,8 +139,9 @@ intro beats 1 and 5. Old John: intro beats 3 and 4. Patch: nowhere in M1 (see Th
 - Fear: that without a past she has nothing to lean on.
 - Colours: a deep-shadow coat, a cold-blue skirt and a scarf: the brick-red #D62828 in the mended
   look only; in the worn and gaunt looks the muted, faded red #B3504D of docs/art-style.md
-  (`scarf_muted`, not the bleak rust #9A4B3C; owner Q4 b on #74, kept at the Mira gate). Skin, hair
-  and blush: the family tones per look (Characters, above).
+  (`scarf_muted`, not the bleak rust #9A4B3C; owner Q4 b on #74, kept at the Mira gate). The intro
+  stills (#66) always show the worn look, so her scarf there is the muted red. Skin, hair and
+  blush: the family tones per look (Characters, above).
 - Sample lines:
   - EN: "My hands remember what I don't." / "Roof first. Then we can worry, if there's time."
   - HU: „A kezem emlékszik arra, amire én nem.” / „Előbb a tető. Aztán ráérünk aggódni, ha
@@ -208,6 +210,8 @@ intro beats 1 and 5. Old John: intro beats 3 and 4. Patch: nowhere in M1 (see Th
     I'm not proud of it, missus."
   - HU: „Visszamentünk magukért, amint járható lett az út.” / „A ló futott, én meg vele. Nem vagyok
     rá büszke, asszonyom.”
+- "The horse ran, and I ran with him" is his own softened account; the intro shows him untie the
+  horse (beat 4), and "not proud of it" shows he knows.
 
 ### Miss Agnes (`heir`)
 
@@ -877,16 +881,17 @@ fallback narration is in the ink either way; if the animation exists it replaces
 the lines carry the intro. Maximum 45 seconds. Fallback for the art: a still-image sequence with
 simple motion (pan, fade, shake) within the 45 seconds.
 
-| Beat | Picture                                                                                | Fallback narration EN                                                               | Fallback narration HU                                                      |
-| ---- | -------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| 1    | A horse cart on a snowy road through the wood, the family under the tarp               | Snow falls on a narrow road through the wood. A horse cart creaks along.            | Hó hull a keskeny erdei útra. Egy lovas szekér nyikorog előre.             |
-| 2    | The wheel hits a rock under the snow; a cartoon tumble, cut to white before the impact | A rock waits under the snow. The cart tips, and everything goes white.              | A hó alatt egy szikla lapul. A szekér felborul, és minden elfehéredik.     |
-| 3    | The carter on his feet; wolves as rubber-hose silhouettes far between the trees        | Far off, between the trees, wolves howl. The carter freezes.                        | Messze, a fák között farkasok üvöltenek. A kocsis megdermed.               |
-| 4    | He unties the horse and rides away; the pack runs after him, off-screen                | He unties the horse and rides away. The pack runs after him, and the howling fades. | Kifogja a lovat, és elvágtat. A falka utána iramodik, az üvöltés elhalkul. |
-| 5    | Mira opens her eyes in the snow, the children beside her, stars and a bump             | Mira opens her eyes. Lili. Dani. She knows their names. She knows nothing else.     | Mira kinyitja a szemét. Lili. Dani. Tudja a nevüket. Mást semmit.          |
+| Beat | Picture                                                                                                                                                                                                                                | Fallback narration EN                                                               | Fallback narration HU                                                      |
+| ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| 1    | A horse cart on a snowy road through the wood: old John on the seat, the family under the tarp with their heads out; the snow hump ahead looks like any drift                                                                          | Snow falls on a narrow road through the wood. A horse cart creaks along.            | Hó hull a keskeny erdei útra. Egy lovas szekér nyikorog előre.             |
+| 2    | The wheel rides up a snow-covered hump with a rock under it; a cartoon tumble with John and the family on the cart, cut to white before the impact (the still shows the moment before the impact; the cut to white is the animation's) | A rock waits under the snow. The cart tips, and everything goes white.              | A hó alatt egy szikla lapul. A szekér felborul, és minden elfehéredik.     |
+| 3    | The tipped cart at the hump; the carter on his feet, his call cut off, frozen; wolves as small flat silhouettes far between the trees. No family on screen                                                                             | Far off, between the trees, wolves howl. The carter freezes.                        | Messze, a fák között farkasok üvöltenek. A kocsis megdermed.               |
+| 4    | He unties the horse and rides away down the road toward the frame edge, smaller; the pack, far off at the tree line, runs after him, away from the cart. No family on screen                                                           | He unties the horse and rides away. The pack runs after him, and the howling fades. | Kifogja a lovat, és elvágtat. A falka utána iramodik, az üvöltés elhalkul. |
+| 5    | Mira lies in the snow with her eyes open, cartoon stars round her head and no bump; Lili and Dani sit awake beside her                                                                                                                 | Mira opens her eyes. Lili. Dani. She knows their names. She knows nothing else.     | Mira kinyitja a szemét. Lili. Dani. Tudja a nevüket. Mást semmit.          |
 
-12+ limits: no blood, no injury shown, no child lying unconscious on screen, the wolves only at a
-distance and never attacking anyone, and the camera never follows the horse, the carter or the pack.
+12+ limits: no blood, no injury shown (no bump drawn), no child lying unconscious on screen, the
+wolves only at a distance and never attacking anyone, and the camera never follows the horse, the
+carter or the pack.
 
 ## Miss Agnes, old John and the lodge
 
@@ -1252,3 +1257,11 @@ All answers recorded verbatim on issue #11; rows D19 to D25 in docs/decisions.md
   look in Read by; Reachability gets the round-start scores, shares and the review 11 result;
   Honesty check gets the character look line; Follow-up issues names #82. No ink variable, writer
   or tag changed.
+- 2026-12-07: intro stills (#66): the Intro storyboard Picture column matches the five stills
+  (old John on the seat in beats 1 and 2, the moment before the impact in beat 2, no family on
+  screen in beats 3 and 4, the cart in the `cart_camp` pose, no bump in beat 5); the 12+ line
+  says "no bump drawn"; the Premise loses "bumps", the cart "tips" and the wolves howl "far off
+  between the trees"; Where characters are drawn in M1 (the family in beats 1, 2 and 5, old John
+  in beats 1 to 4); Mira's Colours line names the worn look of the stills; old John gets a note on
+  his softened account. Narration columns and ink unchanged. No variable, writer or tag row
+  changed.
