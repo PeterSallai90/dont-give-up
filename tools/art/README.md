@@ -70,9 +70,14 @@ Notes
     near shaft tip hooks on the upper part of the hame (`COLLAR_HOOK_B3`) so the far tip, fixed 22
     higher by cart_camp, passes above the crest instead of over the head; the box starts at x 1060
     or less (AC 9 a3). Beat 4: the gallop is a little longer so the box stays at least beat 3's.
-  - Reins (beats 1 and 2): both leave the bit at the corner of the mouth (`BIT`, a buckle-grey ring
-    in the harness group; `rein_far` from the far-side ring just behind it), run back along the jaw
-    below the eye (`JAW`), then up to John's hands.
+  - Reins (beats 1 and 2, rounds 6 to 8): `rein_near` leaves the buckle-grey bit ring at the corner
+    of the mouth (`BIT`, in the harness group), runs back along the jaw below the eye (`JAW`) and
+    over the near side of the neck to John's right hand. `rein_far` runs from the far-side bit ring
+    (`FAR_REIN`) along the far side of the horse to his left hand and is drawn only where it shows
+    outside the horse and the harness (`visibleRuns`, one stroke of one or more pieces), because both
+    reins stay in the one `reins` group painted after the horse. Beat 1: a short piece under the jaw
+    (`FAR_JAW`) and the line from behind the horse's back. Beat 2: a single line, no jaw piece, that
+    comes out from behind the upper neck just below the ears (`B2_FAR_DIP`, `B2_FAR_DROP`).
   - Beats 3 and 4: Mira lies face up with open, dazed eyes (`eyes_open`, `face_neutral`); the
     back-of-head shape (`data-new="back_of_head"`) is gone: it read as a stranger's head.
   - Beat 5: the five stars sit on a tight ring round Mira's head (`STAR_RING`, `STAR_ANGLES`).
@@ -82,8 +87,9 @@ Notes
     the horse's shoulder (a similarity transform), the far shaft starts 26 higher at the cart and
     joins the near one before the rump (least-squares affine), so the horse stands between them.
     The harness (`harnessRig`, beats 1 to 3) is the back band with its saddle pad and the tug loop
-    round the near shaft (bleak leather tones) and the collar ring (rust) round the neck, with a hook
-    at the shaft end; no harness path (a path end on the horse lies in cart.svg's loose rope box).
+    round the near shaft (bleak leather tones) and the collar (rust) round the neck, with a hook at
+    the shaft end. No harness shape reaches the luggage (AC 21 d): an open stroke has no end in the
+    trunk or tag box, a closed shape has no drawn overlap with the trunk or tag.
   - Beat 3: the horse (scale 1.06, tilted 7.5 degrees with the shafts, legs turned back upright)
     stands on the far slope of the hump with the collar between cart_camp's two shaft tips; the far
     shaft lies above its back, the near shaft along its flank. Beat 4: horse scale 1.05 and a longer
@@ -101,8 +107,8 @@ Notes
     carter.svg's hands moved to the new wrists, in front of his chest over the trunk lid. Beat 2:
     carter.svg's arms turned at the shoulder only, one up on each side of his head, painted behind it.
   - Reins (beats 1 and 2): `rein_near` leaves the bit ring on the visible cheek and crosses the near
-    side of the neck to John's right hand; `rein_far` first shows behind the head at the poll
-    (`FAR_REIN`) and runs above the crest to his left hand.
+    side of the neck to John's right hand; `rein_far` first showed behind the head at the poll (round
+    4; replaced in rounds 6 to 8, see above).
   - Beat 4: John sits astride; his far leg is hidden behind the horse (not drawn), his near leg hangs
     down the horse's side, one hand holds his cap and the other braces on the horse's back.
   - Beats 3 and 4: the family lies in front of the cart, painted over it (owner addition).
@@ -124,8 +130,9 @@ Notes
   - Reins (AC 21, AC 22, beats 1 and 2): the top-level `reins` group holds exactly `rein_near` and
     `rein_far`; each starts within 12 of the `horse_head` box (starts at least 8 apart) and ends
     within 6 of one of John's two hands (carter.svg's #C68B5E hand paths, turned at the shoulder
-    only); no end in the trunk or tag box; bleak tones, never rust. The collar has no path (no
-    path ends near the luggage).
+    only); no end in the trunk or tag box; bleak tones, never rust. Harness (AC 21 d, any shape): a
+    line, polyline or open path has no end in the trunk or tag box; a rect, circle, ellipse, polygon
+    or closed path has no drawn overlap with the trunk or tag.
   - Wolves (AC 6): beat 3 strip from x 1056, beat 4 from x 904 and each wolf at least 40 left of
     John; in beat 4 no overlap with horse or carter; in every beat no overlap with a family figure
     and at least 300 from wolf foot to family foot. Two wolves overlap by at most 50 percent of the

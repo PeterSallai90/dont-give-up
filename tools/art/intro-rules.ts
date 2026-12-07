@@ -947,19 +947,67 @@ function checkReins(
         "the two reins start on the same side of the head (at least 8 units apart)",
       );
   }
-  // nothing in the harness runs from the horse to the luggage
+  // AC 21 (d): nothing in the harness runs from the horse to the luggage, whatever its shape. An open
+  // stroke (line, polyline, open path) fails with an end in the trunk or tag box; a closed shape (rect,
+  // circle, ellipse, polygon, a path closed with Z) fails with any drawn overlap with the trunk or tag.
   const harness = findById(tree, "harness");
-  for (const el of harness ? svgNodes(harness).filter((e) => e.name === "path") : []) {
-    const ends = pathEnds(el);
-    for (const [id, b] of luggage)
-      for (const p of ends)
-        if (distBoxPt(b, p) <= 0)
+  for (const el of harness ? svgNodes(harness).filter((e) => SHAPES.has(e.name)) : []) {
+    const open = strapEnds(el);
+    if (open)
+      for (const [id, box] of luggage)
+        for (const p of open)
+          if (distBoxPt(box, p) <= 0)
+            add(
+              "AC 21",
+              "harness",
+              `a harness <${el.name}> ends in the ${id} box (no strap from the horse to the luggage)`,
+            );
+    if (!open)
+      for (const [id] of luggage) {
+        const share = drawnOverlapShare(strapSvg(svg, el), STRAP_ID, svg, id);
+        if (share > 0)
           add(
             "AC 21",
             "harness",
-            `a harness stroke ends in the ${id} box (no rope from the horse to the luggage)`,
+            `a harness <${el.name}> is drawn over the ${id} (${(share * 100).toFixed(1)} percent; no strap to the luggage)`,
           );
+      }
   }
+}
+
+const STRAP_ID = "__harness_strap";
+/** One harness shape alone on the board (its ancestors' transforms applied), for a drawn-overlap test. */
+function strapSvg(svg: string, el: ArtNode): string {
+  const m = el.parent ? nodeMatrix(el.parent) : ([1, 0, 0, 1, 0, 0] as Matrix);
+  return (
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1200"><g id="' +
+    STRAP_ID +
+    '" transform="matrix(' +
+    m.join(" ") +
+    ')">' +
+    svg.slice(el.start, el.end) +
+    "</g></svg>"
+  );
+}
+/** The board end points of an open harness stroke (line, polyline, open path); null for a closed shape. */
+function strapEnds(el: ArtNode): Pt[] | null {
+  const m = nodeMatrix(el);
+  const num = (k: string): number => Number(el.attrs[k] ?? 0);
+  if (el.name === "line")
+    return [applyMatrix(m, num("x1"), num("y1")), applyMatrix(m, num("x2"), num("y2"))];
+  if (el.name === "polyline") {
+    const v = (el.attrs["points"] ?? "")
+      .trim()
+      .split(/[\s,]+/)
+      .map(Number);
+    if (v.length < 4) return [];
+    return [
+      applyMatrix(m, v[0] as number, v[1] as number),
+      applyMatrix(m, v[v.length - 2] as number, v[v.length - 1] as number),
+    ];
+  }
+  if (el.name === "path" && !/z\s*$/i.test((el.attrs["d"] ?? "").trim())) return pathEnds(el);
+  return null;
 }
 
 type Pt = [number, number];

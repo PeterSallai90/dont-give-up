@@ -874,18 +874,19 @@ export function seatedHand(cartT: string, beat: 1 | 2, side: "right" | "left"): 
  * Round 7 (owner: one rein on each side of the horse): the near rein leaves the visible bit ring at the
  * corner of the mouth and lies over the near side of the head and neck. The far rein runs from the
  * far-side bit ring along the far side, so the head, neck and harness cover it: it is drawn only where
- * it shows (under the jaw and above the crest), as one stroke of several pieces.
+ * it shows outside the horse and the harness, as one stroke of one or more pieces (beat 1: under the
+ * jaw and from behind the back; beat 2, round 8: one line from behind the upper neck).
  */
 /** Round 6: the bit at the corner of the mouth (head frame); the far rein leaves its far-side ring. */
 const BIT: Pt = [364, -199];
 const FAR_REIN: Pt = [356, -209];
 /** Round 6: the rein runs back from the bit along the jaw line (head frame), well below the eye. */
 const JAW: Pt = [318, -206];
-/** Round 7: the far rein passes just under the jaw on the far side (head frame), where it shows. */
 /** Round 8: beat 2's far rein bends this far along the line from the far bit to the hand. */
 const B2_FAR_DIP = 0.12;
 /** ...and this much lower, so it comes out from behind the upper neck, not at the ear. */
 const B2_FAR_DROP = 18;
+/** Round 7: the far rein passes just under the jaw on the far side (head frame), where it shows. */
 const FAR_JAW: Pt = [304, -176];
 function reinCurve(a: Pt, jaw: Pt, b: Pt, sag: number): Pt[] {
   const c1: Pt = [jaw[0] + (jaw[0] - a[0]) * 0.6, jaw[1] + (jaw[1] - a[1]) * 0.6];
