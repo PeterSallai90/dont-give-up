@@ -24,9 +24,11 @@ Eerie is never horror content: no gore, no blood or injury, no eyes in the dark,
 trees, no figure that could read as a person or a wolf (12+, docs/vision.md).
 
 Exception (owner decision of 2026-12-05 on #66): the intro stills, beats 3 and 4 only, may show a
-pack of two or three wolf silhouettes: flat, no eyes or teeth, at most 144 units tall (100 in beat
-4), feet at the far tree line (y 600 to 700), at least 300 units from the cart measured foot to
-foot; nowhere else (checked by tools/art/intro-rules.ts).
+pack of two or three wolf silhouettes: flat, no eyes or teeth, 100 to 144 units tall in both beats
+(owner answer of 2026-12-07: recognisable wolves with pointed ears, a long snout and a ruff, never
+cat-like; staring is shown by the turn of the head), feet at the far tree line (y 600 to 700), at
+least 300 units from the cart measured foot to foot; nowhere else (checked by
+tools/art/intro-rules.ts).
 
 Original characters only. Never copy, trace or closely imitate existing cartoon characters,
 studios' signature designs or other games.

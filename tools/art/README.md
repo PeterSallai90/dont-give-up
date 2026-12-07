@@ -15,7 +15,7 @@ build and add no dependency. Run from the repository root with Node 24 and tsx.
 | looks.ts           | `npx tsx tools/art/looks.ts mira.svg [lili.svg dani.svg]`                                                                                | Character looks check (#74 AC 1 to 4, 17): gzip size against 60 KB, `checkLooks` problems, each look's height as % of worn (limit 1 %), and the pixel difference of each pair of looks at 360 px height over the union of the non-transparent pixels (minimum 3 %, channel tolerance 8, alpha 64). The limits are constants at the top of the script. Exit 1 on any limit.                                                                                                                                                                                                                                                                                          |
 | character-looks.ts | `npx tsx tools/art/character-looks.ts mira [lili dani]`                                                                                  | Builds the gaunt and mended look variants of a family character from its worn variant (`LOOKS_BY_CHARACTER`: recolour by tone name, moves, dropped lines, exact replacements, added elements). The first run moves each listed part's content into `look_worn_<part>`. Edit the worn art in the SVG and the differences in the script, then re-run; an edit whose anchor is missing stops the script.                                                                                                                                                                                                                                                               |
 | intro.ts           | `npx tsx tools/art/intro.ts` / `--check`                                                                                                 | Generates the five #66 intro still layers (src/assets/intro/beat_1.svg to beat_5.svg, ADR 0007) from cart.svg, cart_camp.svg's cart group, carter.svg (muffler muted to `muffler_muted`) and the worn look of mira.svg, lili.svg and dani.svg, by transforms only; draws the horse, harness, wolves, snow, rock sliver and stars (palette.ts colours only); new figure shapes sit in `<g data-new="...">`. `--check` checks the files on disk and prints group boxes, wolf foot distances and overlaps, gzip sizes and the data-new list (exit 1 on any problem). Edit the script and re-run; a change in a source file is one re-run.                              |
-| intro-rules.ts     | (library)                                                                                                                                | The #66 rules, pure: `INTRO_FILES`, `INTRO_GROUPS`, `BEAT_GROUPS`, `LIMITS`, `checkIntroDir` (AC 1) and `checkIntroBeat` (AC 1 to 4, 6, 7, 9, 11 to 13); every problem names the file, the rule and the element, path or colour. Used by intro.ts and the Vitest checks.                                                                                                                                                                                                                                                                                                                                                                                            |
+| intro-rules.ts     | (library)                                                                                                                                | The #66 rules, pure: `INTRO_FILES`, `INTRO_GROUPS`, `BEAT_GROUPS`, `LIMITS`, `checkIntroDir` (AC 1) and `checkIntroBeat` (AC 1 to 4, 6, 7, 9, 11 to 13, 18, 19 arms); every problem names the file, the rule and the element, path or colour. Used by intro.ts and the Vitest checks.                                                                                                                                                                                                                                                                                                                                                                               |
 | raster.ts          | (library)                                                                                                                                | Shared rendering helpers for looks.ts and preview.ts: figure bounding box, crop to a viewBox, RGBA pixels at a given height.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 
 Notes
@@ -55,9 +55,32 @@ Notes
   their source data-pivot, written in the parent's user space. No `look_*` id, no display="none",
   no visibility. A cart.svg child carries an own transform (beats 1 and 2: shafts, lantern; beat 2
   also tarp, trunk, rope) only on a wrapper inside it, so the part keeps its id and paths.
-  Pan for #19: layer and backdrop share the board and one cover fit; move, shake and scale them
-  together (one container), never one alone in beats 2 to 4 (the wheel stands on the backdrop's
-  rock), and pan only inside the part of the board the current aspect crops away.
+  Round 2 of the style gate (owner answer of 2026-12-07; checked by intro-rules.ts):
+  - Wolves (AC 6): each `wolf_n` is a group of two paths with the same outline, a wide-stroke outline
+    under a flat fill (one outline round the union, no inner lines), built in intro.ts from simple
+    parts (ellipses, tapered limbs, ruff tufts): beat 3 a sitting wolf staring at John and a howler,
+    beat 4 two standing wolves setting off to the right. 100 to 144 units tall, strip x 1056 to 1138,
+    feet y 600; the far shaft (y about 578 to 600) hides their paws.
+  - Beat 4 (AC 7): the horse box is at least 70 percent of beat 3's horse box in width and height
+    (the runner passes beat_3.svg as `IntroSources.beat3`), inside x 880 to 1138 and y 640 to 860,
+    head tip x 1070 to 1138; John is at least 150 tall, inside x 880 to 1070, top at y 560 or more,
+    and overlaps the horse box; at most 25 percent of the drawn strap area (strokeCoverage, group box
+    padded by 10) lies inside the horse box. Box limits allow 0.01 units of rounding slack.
+  - Beat 3 arms (AC 19): John's arms are a new hose in `data-new="arm_hand_*"` (carter.svg's three
+    arm strokes and tones, from carter.svg's shoulder point) with carter.svg's own hand paths moved
+    to the new wrist by a transform. Arm shapes are allowed in beat 3 only.
+  - Ground contact (AC 18, beat 5): every shape directly or deeper under the top-level `snow`
+    group is a snow part, with its board box (transforms and half the stroke applied). A part at most
+    14 units tall is a flat contact shape (a snow bed or shadow); a taller one is a heap. `mira`,
+    `lili`, `dani` (whole group boxes) and every heap need (a) a contact shape (for a heap: a flat
+    one) at least 70 percent of their width, its centre x within 20 percent of their width of
+    theirs, their bottom edge inside it and the shape reaching their lowest 15 percent, or (b) to sit
+    with their centre x over a bigger, non-flat heap and their bottom edge at least 8 units below
+    its top and not below its bottom. Snow on a hat or a shoulder is therefore kept flat (14 units
+    or less), so it is not a heap. Same measure as tests/helpers/intro.ts (contactGap, snowParts).
+    Pan for #19: layer and backdrop share the board and one cover fit; move, shake and scale them
+    together (one container), never one alone in beats 2 to 4 (the wheel stands on the backdrop's
+    rock), and pan only inside the part of the board the current aspect crops away.
 
 - Pure logic (shade, ratio, difference, group check, look rules, applyLook, pixelDifference) is in
   lib.ts and tested in tests/art-tools.test.ts and tests/art-looks-tools.test.ts.

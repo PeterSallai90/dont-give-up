@@ -32,6 +32,8 @@ export type IntroSources = {
   mira: string;
   lili: string;
   dani: string;
+  /** beat_3.svg text: the reference for the beat 4 horse size (AC 7); the runner passes it. */
+  beat3?: string;
 };
 
 export const INTRO_FILES: readonly string[] = Object.freeze(
@@ -82,8 +84,8 @@ export const LIMITS = Object.freeze({
   gzipBytes: 150 * 1024,
   boardShare: 0.95,
   wolf: Object.freeze({
+    minHeight: 100,
     maxHeight: 144,
-    maxHeightBeat4: 100,
     stripX0: 1056,
     stripX1: 1138,
     visibleX0: 462,
@@ -99,15 +101,24 @@ export const LIMITS = Object.freeze({
     count: [2, 3] as const,
   }),
   core: Object.freeze({ x0: 530, x1: 1070, maxTop: 800 }),
+  /** AC 18: a snow-group leaf at most this tall is a flat contact shape (shadow, snow bed); a taller one is a heap. */
+  contact: Object.freeze({
+    flatMaxHeight: 14,
+    minWidth: 0.7,
+    maxCentreOff: 0.2,
+    lowShare: 0.15,
+    minSunk: 8,
+  }),
   visible916: Object.freeze({ x0: 462, x1: 1138 }),
   horseX0Beats1to3: 1060,
   horseTopBeat3: 600,
   beat4: Object.freeze({
-    horse: Object.freeze({ x0: 960, x1: 1138, y0: 640, y1: 780 }),
+    horse: Object.freeze({ x0: 880, x1: 1138, y0: 640, y1: 860 }),
+    /** the beat 4 horse box is at least this share of the beat 3 horse box, in width and in height */
+    horseShareOfBeat3: 0.7,
     headTip: Object.freeze({ x0: 1070, x1: 1138 }),
-    carter: Object.freeze({ x0: 880, x1: 1060, y0: 540 }),
-    strapsY0: 790,
-    strapsX0: 1138,
+    carter: Object.freeze({ x0: 880, x1: 1070, y0: 560, minHeight: 150 }),
+    maxStrapsUnderHorse: 0.25,
     maxCartBodyCover: 0.25,
   }),
   cart: Object.freeze({
@@ -123,6 +134,11 @@ export const LIMITS = Object.freeze({
 });
 
 const FIGURES = ["mira", "lili", "dani"] as const;
+/**
+ * Rounding slack for the AC 7 box limits, in board units: transforms written with two decimals and
+ * float noise put a box edge a few thousandths off (559.996 for a top at 560); far below one pixel.
+ */
+const EPS = 0.01;
 const PREFIXED = ["mira", "lili", "dani", "carter", "horse"] as const;
 const CART_GROUPS = new Set(["cart", "cart_front"]);
 const FORBIDDEN = ["#000000", "#D62828", "#F77F00", "#B25B00"];
@@ -398,7 +414,6 @@ export function checkIntroBeat(file: string, svg: string, src: IntroSources): Pr
   const wolvesG = byId("wolves");
   if (wolvesG && (n === 3 || n === 4)) {
     const W = LIMITS.wolf;
-    const cap = n === 4 ? W.maxHeightBeat4 : W.maxHeight;
     const kids = wolvesG.children;
     if (kids.length < W.count[0] || kids.length > W.count[1])
       add("AC 6", "wolves", `a pack is 2 or 3 wolves, found ${kids.length}`);
@@ -426,7 +441,12 @@ export function checkIntroBeat(file: string, svg: string, src: IntroSources): Pr
       }
       boxes.push([id, b]);
       const h = b.y1 - b.y0;
-      if (h > cap) add("AC 6", id, `${id} is ${h.toFixed(0)} units tall, at most ${cap}`);
+      if (h > W.maxHeight || h < W.minHeight)
+        add(
+          "AC 6",
+          id,
+          `${id} is ${h.toFixed(0)} units tall, not ${W.minHeight} to ${W.maxHeight}`,
+        );
       if (b.x0 < W.stripX0 || b.x1 > W.stripX1)
         add("AC 6", id, `${id} (${fmt(b)}) is outside the strip x ${W.stripX0} to ${W.stripX1}`);
       if (b.y0 < W.minTop) add("AC 6", id, `${id} top ${b.y0.toFixed(0)} is above y ${W.minTop}`);
@@ -481,12 +501,29 @@ export function checkIntroBeat(file: string, svg: string, src: IntroSources): Pr
     add("AC 6", "wolves", "wolves appear only in beats 3 and 4");
   }
 
-  // AC 7: beat 4 boxes
+  // AC 7: beat 4 boxes (round 4: no dwarfs)
   if (n === 4) {
     const B = LIMITS.beat4;
     const h = groupBox(svg, "horse");
-    if (h && (h.x0 < B.horse.x0 || h.x1 > B.horse.x1 || h.y0 < B.horse.y0 || h.y1 > B.horse.y1))
-      add("AC 7", "horse", `horse (${fmt(h)}) is outside x 960 to 1138, y 640 to 780`);
+    if (
+      h &&
+      (h.x0 < B.horse.x0 - EPS ||
+        h.x1 > B.horse.x1 + EPS ||
+        h.y0 < B.horse.y0 - EPS ||
+        h.y1 > B.horse.y1 + EPS)
+    )
+      add("AC 7", "horse", `horse (${fmt(h)}) is outside x 880 to 1138, y 640 to 860`);
+    const h3 = src.beat3 ? groupBox(src.beat3, "horse") : null;
+    if (h && h3) {
+      const [w, hh] = [h.x1 - h.x0, h.y1 - h.y0];
+      const [w3, hh3] = [h3.x1 - h3.x0, h3.y1 - h3.y0];
+      if (w < B.horseShareOfBeat3 * w3 - EPS || hh < B.horseShareOfBeat3 * hh3 - EPS)
+        add(
+          "AC 7",
+          "horse",
+          `horse is ${w.toFixed(0)} x ${hh.toFixed(0)}, under 70 percent of the beat 3 horse (${w3.toFixed(0)} x ${hh3.toFixed(0)}): a dwarf`,
+        );
+    }
     const head = groupBox(svg, "horse_head");
     if (head && (head.x1 < B.headTip.x0 || head.x1 > B.headTip.x1))
       add("AC 7", "horse_head", `horse head tip at x ${head.x1.toFixed(0)}, not in 1070 to 1138`);
@@ -500,23 +537,32 @@ export function checkIntroBeat(file: string, svg: string, src: IntroSources): Pr
       );
     if (h && tr && overlapShare(tr, h) > 0) add("AC 7", "horse", "horse touches the trunk box");
     const j = groupBox(svg, "carter");
-    if (j && (j.x0 < B.carter.x0 || j.x1 > B.carter.x1 || j.y0 < B.carter.y0))
-      add("AC 7", "carter", `carter (${fmt(j)}) is outside x 880 to 1060 or above y 540`);
-    const s = groupBox(svg, "harness");
-    if (s && !(s.y0 >= B.strapsY0 || s.x0 >= B.strapsX0))
+    if (j) {
+      if (j.x0 < B.carter.x0 - EPS || j.x1 > B.carter.x1 + EPS || j.y0 < B.carter.y0 - EPS)
+        add("AC 7", "carter", `carter (${fmt(j)}) is outside x 880 to 1070 or above y 560`);
+      if (j.y1 - j.y0 < B.carter.minHeight - EPS)
+        add("AC 7", "carter", `carter is ${(j.y1 - j.y0).toFixed(0)} units tall, at least 150`);
+      if (h && overlapShare(j, h) <= 0)
+        add("AC 7", "carter", "carter does not overlap the horse box (one rider on one horse)");
+    }
+    const straps = h ? drawnShare(svg, "harness", h) : 0;
+    if (straps > B.maxStrapsUnderHorse)
       add(
         "AC 7",
         "harness",
-        `the loose straps (${fmt(s)}) must lie at y 790 or more, or beyond x 1138`,
+        `${(straps * 100).toFixed(0)} percent of the loose straps lie under the horse box (at most 25)`,
       );
   }
 
   // AC 9: a, a2, a3
   for (const id of ["carter", "mira", "lili", "dani", "trunk"]) {
+    // beat 4: John is measured at x 880 to 1070 (AC 7) and the trunk is not required
+    if (n === 4 && id === "trunk") continue;
     const b = groupBox(svg, id);
     if (!b) continue;
-    if (b.x0 < LIMITS.core.x0 || b.x1 > LIMITS.core.x1 || b.y0 >= LIMITS.core.maxTop)
-      add("AC 9", id, `${id} (${fmt(b)}) must lie in x 530 to 1070 and start above y 800`);
+    const x0 = n === 4 && id === "carter" ? LIMITS.beat4.carter.x0 : LIMITS.core.x0;
+    if (b.x0 < x0 || b.x1 > LIMITS.core.x1 || b.y0 >= LIMITS.core.maxTop)
+      add("AC 9", id, `${id} (${fmt(b)}) must lie in x ${x0} to 1070 and start above y 800`);
   }
   for (const id of ["cart_body", "tarp"]) {
     const b = id === "tarp" && (n === 3 || n === 4) ? cartSvgTarpBox(svg, src) : groupBox(svg, id);
@@ -579,15 +625,105 @@ export function checkIntroBeat(file: string, svg: string, src: IntroSources): Pr
         `carter ${idOf(l)}`,
         `carter: a path that is not carter.svg's with the muted muffler, or one drawn twice (new faces and hands go in data-new): ${sigOf(svg, l).slice(0, 60)}`,
       );
+    // AC 19: in beat 3 only, new arm shapes are allowed too
+    const kinds = n === 3 ? /face|eye|mouth|hand|arm/ : /face|eye|mouth|hand/;
     for (const f of fresh)
-      if (!/face|eye|mouth|hand/.test(f.attrs["data-new"] ?? ""))
+      if (!kinds.test(f.attrs["data-new"] ?? ""))
         add(
           "AC 13",
           `carter ${f.attrs["data-new"] ?? ""}`,
-          `carter: data-new "${f.attrs["data-new"] ?? ""}" is for faces and hands only`,
+          `carter: data-new "${f.attrs["data-new"] ?? ""}" is for faces and hands only (arms in beat 3)`,
         );
   }
+
+  // AC 18: beat 5 ground contact
+  if (n === 5) {
+    const parts = snowParts(svg);
+    for (const id of FIGURES) {
+      const b = groupBox(svg, id);
+      if (b && contactGap(b, parts))
+        add("AC 18", id, `${id} (${fmt(b)}) floats: ${contactGap(b, parts)}`);
+    }
+    for (const p of parts)
+      if (!isFlat(p) && contactGap(p.box, parts, p))
+        add("AC 18", p.id, `heap ${p.id} (${fmt(p.box)}) floats: ${contactGap(p.box, parts, p)}`);
+  }
   return out;
+}
+
+/**
+ * The share of a group's drawn stroke area that lies inside a box (AC 7: the loose harness straps
+ * under the horse box), measured with strokeCoverage on the group box padded by 10.
+ */
+export function drawnShare(svg: string, id: string, inner: Box): number {
+  const g = groupBox(svg, id);
+  if (!g) return 0;
+  const whole: Box = { x0: g.x0 - 10, y0: g.y0 - 10, x1: g.x1 + 10, y1: g.y1 + 10 };
+  const area = (b: Box): number => Math.max(0, b.x1 - b.x0) * Math.max(0, b.y1 - b.y0);
+  const total = strokeCoverage(svg, id, whole) * area(whole);
+  if (total === 0) return 0;
+  const cut: Box = {
+    x0: Math.max(whole.x0, inner.x0),
+    y0: Math.max(whole.y0, inner.y0),
+    x1: Math.min(whole.x1, inner.x1),
+    y1: Math.min(whole.y1, inner.y1),
+  };
+  if (cut.x1 <= cut.x0 || cut.y1 <= cut.y0) return 0;
+  return (strokeCoverage(svg, id, cut) * area(cut)) / total;
+}
+
+/** AC 18: one shape of the top-level snow group with its board box (transforms and stroke applied). */
+export type SnowPart = { id: string; box: Box };
+/** Every shape under the top-level snow group; unnamed ones are "snow leaf k" in document order. */
+export function snowParts(svg: string): SnowPart[] {
+  const root = parseSvgTree(svg).children.find((c) => c.name === "svg");
+  const snow = root?.children.find((c) => c.attrs["id"] === "snow");
+  if (!snow) return [];
+  const out: SnowPart[] = [];
+  let k = 0;
+  for (const el of svgNodes(snow)) {
+    if (el === snow || !SHAPES.has(el.name)) continue;
+    k++;
+    const box = shapeBox(el);
+    if (box) out.push({ id: el.attrs["id"] ?? `snow leaf ${k}`, box });
+  }
+  return out;
+}
+/** A snow part at most 14 units tall is a flat contact shape; a taller one is a heap. */
+export const isFlat = (p: SnowPart): boolean => p.box.y1 - p.box.y0 <= LIMITS.contact.flatMaxHeight;
+
+/**
+ * Why a thing (a figure box, or a heap when self is given) has no ground contact, or "" when it has
+ * one: (a) a contact shape (for a heap: a flat one) at least 70 percent of its width, centre x within
+ * 20 percent of its width, its bottom edge inside the shape and the shape reaching its lowest 15
+ * percent; or (b) sunk at least 8 units into a bigger heap.
+ */
+export function contactGap(thing: Box, parts: SnowPart[], self?: SnowPart): string {
+  const K = LIMITS.contact;
+  const w = thing.x1 - thing.x0;
+  const h = thing.y1 - thing.y0;
+  const cx = (thing.x0 + thing.x1) / 2;
+  const area = (b: Box): number => Math.max(0, b.x1 - b.x0) * Math.max(0, b.y1 - b.y0);
+  for (const p of parts) {
+    if (p === self) continue;
+    const b = p.box;
+    const bottomInside = b.y0 <= thing.y1 && thing.y1 <= b.y1;
+    const shapeOk =
+      (self === undefined || isFlat(p)) &&
+      b.x1 - b.x0 >= K.minWidth * w &&
+      Math.abs((b.x0 + b.x1) / 2 - cx) <= K.maxCentreOff * w &&
+      bottomInside &&
+      b.y1 >= thing.y1 - K.lowShare * h;
+    const sunk =
+      area(b) > area(thing) &&
+      !isFlat(p) &&
+      cx >= b.x0 &&
+      cx <= b.x1 &&
+      thing.y1 >= b.y0 + K.minSunk &&
+      thing.y1 <= b.y1;
+    if (shapeOk || sunk) return "";
+  }
+  return "no contact shape under it and not sunk into a bigger heap";
 }
 
 /**
