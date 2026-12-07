@@ -10,6 +10,7 @@ const ADVICE = "retune LOOK_THRESHOLDS and re-run the reach table";
 
 type Thresholds = { readonly gauntMax: number; readonly mendedMin: number };
 
+// Mirrors characterLook in src/game/character-look.ts.
 function lookOf(score: number, t: Thresholds): Look {
   if (score <= t.gauntMax) return "gaunt";
   if (score >= t.mendedMin) return "mended";
