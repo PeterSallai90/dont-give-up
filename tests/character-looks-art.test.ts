@@ -172,8 +172,7 @@ describe.each(FILES)("AC 1: %s.svg keeps every pre-#74 id and carries three look
 
   it("owner 1b: only mended has a smile: exactly look_mended_smile in face_neutral, hidden, never in gaunt or worn", () => {
     const smiles = smileEls(root);
-    if (name === "mira") expect(smiles.map((s) => s.attrs["id"])).toEqual([SMILE_ID]);
-    expect(smiles.length).toBeLessThanOrEqual(1);
+    expect(smiles.map((s) => s.attrs["id"])).toEqual([SMILE_ID]);
     for (const s of smiles) {
       expect(s.attrs["id"]).toBe(SMILE_ID);
       expect(s.name).toBe("g");
