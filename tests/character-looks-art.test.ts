@@ -60,13 +60,21 @@ const FILES = Object.keys(BASE_GROUPS);
 const LOOK_ID = /^look_(gaunt|worn|mended)_(.+)$/u;
 
 const read = (name: string): string => readFileSync(`src/assets/characters/${name}.svg`, "utf8");
-const lookEls = (root: El): El[] => all(root).filter((e) => LOOK_ID.test(e.attrs["id"] ?? ""));
+const allLookEls = (root: El): El[] => all(root).filter((e) => LOOK_ID.test(e.attrs["id"] ?? ""));
+// Owner decision 2026-12-07 (round 2, 1b): mended alone gets a soft smile. The ONE allowed look group
+// that is not a variant of a pre-existing part: id look_mended_smile, a direct child of face_neutral.
+const SMILE_ID = "look_mended_smile";
+const IS_SMILE = /^look_(gaunt|worn|mended)_(smile|mouth|mouth_.+|smile_.+)$/u;
+const lookEls = (root: El): El[] =>
+  allLookEls(root).filter((e) => !IS_SMILE.test(e.attrs["id"] ?? ""));
+const smileEls = (root: El): El[] =>
+  allLookEls(root).filter((e) => IS_SMILE.test(e.attrs["id"] ?? ""));
 const lookOf = (e: El): string => LOOK_ID.exec(e.attrs["id"] ?? "")?.[1] ?? "";
 const partOf = (e: El): string => LOOK_ID.exec(e.attrs["id"] ?? "")?.[2] ?? "";
 
 /** The svg text without the variants of the given looks. */
 function without(svg: string, root: El, looks: string[]): string {
-  const spans = lookEls(root)
+  const spans = allLookEls(root)
     .filter((e) => looks.includes(lookOf(e)))
     .map((e) => [e.start, e.end] as const)
     .sort((a, b) => b[0] - a[0]);
@@ -76,7 +84,7 @@ function without(svg: string, root: El, looks: string[]): string {
 }
 
 function variantText(svg: string, root: El, look: string): string {
-  return lookEls(root)
+  return allLookEls(root)
     .filter((e) => lookOf(e) === look)
     .map((e) => svg.slice(e.start, e.end))
     .join("\n");
@@ -162,6 +170,29 @@ describe.each(FILES)("AC 1: %s.svg keeps every pre-#74 id and carries three look
     }
   });
 
+  it("owner 1b: only mended has a smile: exactly look_mended_smile in face_neutral, hidden, never in gaunt or worn", () => {
+    const smiles = smileEls(root);
+    if (name === "mira") expect(smiles.map((s) => s.attrs["id"])).toEqual([SMILE_ID]);
+    expect(smiles.length).toBeLessThanOrEqual(1);
+    for (const s of smiles) {
+      expect(s.attrs["id"]).toBe(SMILE_ID);
+      expect(s.name).toBe("g");
+      expect(s.attrs["display"]).toBe("none");
+      expect(s.attrs["data-pivot"]).toBeUndefined();
+      expect(s.attrs["transform"]).toBeUndefined();
+      const parent = all(root).find((e) => e.children.includes(s)) as El;
+      expect(parent.attrs["id"]).toBe("face_neutral");
+      expect(allLookEls(s).filter((x) => x !== s)).toEqual([]);
+      // applyLook: shown in mended only
+      for (const look of LOOKS) {
+        const shown = (byId(parseSvg(applyLook(svg, look)), SMILE_ID) as El).attrs["display"];
+        if (look === "mended") expect(shown).toBeUndefined();
+        else expect(shown).toBe("none");
+      }
+    }
+    for (const id of ids) expect(id, id).not.toMatch(/^look_(gaunt|worn)_(smile|mouth)/u);
+  });
+
   it("checkLooks finds no problem", () => {
     expect(checkLooks(svg, CHARACTER_SET).problems).toEqual([]);
   });
@@ -240,9 +271,14 @@ describe("AC 2: the palette of the three family files", () => {
     }
   });
 
-  it("#E8B98F is skin_worn and #E8877A is blush_worn", () => {
-    expect(CHARACTER_SET["skin_worn"]?.hex.toUpperCase()).toBe("#E8B98F");
-    expect(CHARACTER_SET["blush_worn"]?.hex.toUpperCase()).toBe("#E8877A");
+  it("owner 5a: the worn tones are #E1C2A8 skin and #D7A49D blush; the #20 tones #E8B98F and #E8877A left the worn look", () => {
+    expect(CHARACTER_SET["skin_worn"]?.hex.toUpperCase()).toBe("#E1C2A8");
+    expect(CHARACTER_SET["blush_worn"]?.hex.toUpperCase()).toBe("#D7A49D");
+    for (const hex of ["#E8B98F", "#E8877A"])
+      expect(Object.values(CHARACTER_SET).map((x) => x.hex.toUpperCase())).not.toContain(hex);
+    for (const n of FILES)
+      for (const hex of ["#E8B98F", "#E8877A"])
+        expect(extractHexes(read(n)), n + hex).not.toContain(hex);
     expect(CHARACTER_SET["skin_worn"]?.looks).toEqual(["worn"]);
     expect(CHARACTER_SET["scarf_full"]?.hex.toUpperCase()).toBe("#D62828");
     expect(CHARACTER_SET["scarf_full"]?.looks).toEqual(["mended"]);

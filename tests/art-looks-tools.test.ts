@@ -4,9 +4,10 @@ import { CHARACTER_SET } from "../tools/art/palette";
 
 // #74 AC 1, 2, 4, 18 (pure tool functions on synthetic input).
 
+const WORN = CHARACTER_SET["skin_worn"]?.hex ?? "#E1C2A8";
 const GOOD = `<svg viewBox="0 0 1600 1200">
-<g id="body"><g id="look_worn_body"><path fill="#E8B98F"/></g><g id="look_gaunt_body" display="none"><path fill="#2E2347"/></g><g id="look_mended_body" display="none"><path fill="#2E2347"/></g></g>
-<g id="head" data-pivot="800 488"><g id="look_worn_head"><path fill="#E8B98F"/></g><g id="look_gaunt_head" display="none"><path fill="#2E2347"/></g><g id="look_mended_head" display="none"><path fill="#2E2347"/></g></g>
+<g id="body"><g id="look_worn_body"><path fill="${WORN}"/></g><g id="look_gaunt_body" display="none"><path fill="#2E2347"/></g><g id="look_mended_body" display="none"><path fill="#2E2347"/></g></g>
+<g id="head" data-pivot="800 488"><g id="look_worn_head"><path fill="${WORN}"/></g><g id="look_gaunt_head" display="none"><path fill="#2E2347"/></g><g id="look_mended_head" display="none"><path fill="#2E2347"/></g></g>
 <g id="eyes_open"><path fill="#2E2347"/></g>
 </svg>`;
 
@@ -62,10 +63,37 @@ describe("AC 1: checkLooks rules", () => {
   });
   it("rejects a nested look group", () => {
     const bad = GOOD.replace(
-      '<g id="look_worn_body"><path fill="#E8B98F"/></g>',
+      `<g id="look_worn_body"><path fill="${WORN}"/></g>`,
       '<g id="look_worn_body"><g id="look_worn_head"/></g>',
     );
     expect(checkLooks(bad, CHARACTER_SET).problems.length).toBeGreaterThan(0);
+  });
+});
+
+describe("owner 1b: the mended-only smile", () => {
+  const SMILE = (id: string, display = ' display="none"'): string =>
+    `<g id="face_neutral"><path fill="#2E2347"/><g id="${id}"${display}><path fill="#2E2347"/></g></g>`;
+  const withFace = (face: string): string => GOOD.replace("</svg>", face + "\n</svg>");
+  it("accepts look_mended_smile hidden inside face_neutral", () => {
+    expect(checkLooks(withFace(SMILE("look_mended_smile")), CHARACTER_SET).problems).toEqual([]);
+  });
+  it("rejects a smile for gaunt or worn, a visible mended smile, and a smile outside face_neutral", () => {
+    for (const id of ["look_gaunt_smile", "look_worn_smile"])
+      expect(checkLooks(withFace(SMILE(id)), CHARACTER_SET).problems.length, id).toBeGreaterThan(0);
+    expect(
+      checkLooks(withFace(SMILE("look_mended_smile", "")), CHARACTER_SET).problems.length,
+    ).toBeGreaterThan(0);
+    const outside = GOOD.replace(
+      "</svg>",
+      '<g id="eyes_open"><g id="look_mended_smile" display="none"/></g></svg>',
+    );
+    expect(checkLooks(outside, CHARACTER_SET).problems.length).toBeGreaterThan(0);
+  });
+  it("applyLook shows the smile in mended only", () => {
+    const svg = withFace(SMILE("look_mended_smile"));
+    expect(applyLook(svg, "mended")).not.toMatch(/id="look_mended_smile" display="none"/u);
+    for (const look of ["gaunt", "worn"] as const)
+      expect(applyLook(svg, look)).toMatch(/id="look_mended_smile" display="none"/u);
   });
 });
 
@@ -73,7 +101,7 @@ describe("AC 2: checkLooks palette rules", () => {
   it("rejects a per-look tone in the wrong look and black anywhere", () => {
     const wrong = GOOD.replace(
       '<g id="look_gaunt_body" display="none"><path fill="#2E2347"/>',
-      '<g id="look_gaunt_body" display="none"><path fill="#E8B98F"/>',
+      `<g id="look_gaunt_body" display="none"><path fill="${WORN}"/>`,
     );
     expect(checkLooks(wrong, CHARACTER_SET).problems.length).toBeGreaterThan(0);
     expect(
