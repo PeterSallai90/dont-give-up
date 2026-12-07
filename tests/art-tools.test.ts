@@ -19,6 +19,13 @@ import {
   type Mask,
 } from "../tools/art/lib";
 import * as libAll from "../tools/art/lib";
+import { spawnSync } from "node:child_process";
+import { randomBytes } from "node:crypto";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { apply, lib, palette, sources, type Box } from "./helpers/intro";
 
 const brightShare = (...args: [Uint8ClampedArray, number?]): number =>
   (
@@ -342,5 +349,307 @@ describe("bleak palette sets (#65 AC 20)", () => {
       expect(set.has("#000000")).toBe(false);
       expect(set.has("#123457")).toBe(false);
     }
+  });
+});
+
+// ---- #66: geometry helpers of tools/art/lib.ts (parse, flatten, boxes, overlap, strokes, signatures)
+const near = (a: number, b: number, tol = 0.5): void =>
+  expect(Math.abs(a - b)).toBeLessThanOrEqual(tol);
+const nearBox = (b: Box | null, e: Box, tol = 0.5): void => {
+  expect(b).not.toBeNull();
+  if (!b) return;
+  near(b.x0, e.x0, tol);
+  near(b.y0, e.y0, tol);
+  near(b.x1, e.x1, tol);
+  near(b.y1, e.y1, tol);
+};
+const wrap = (inner: string): string =>
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1200">${inner}</svg>`;
+
+describe("#66 parseTransform", () => {
+  it("is the identity for nothing", async () => {
+    const L = await lib();
+    expect(L.parseTransform(undefined)).toEqual([1, 0, 0, 1, 0, 0]);
+    expect(L.parseTransform("")).toEqual([1, 0, 0, 1, 0, 0]);
+  });
+  it("reads translate with one or two numbers, spaces or commas", async () => {
+    const L = await lib();
+    expect(L.parseTransform("translate(50 0)")).toEqual([1, 0, 0, 1, 50, 0]);
+    expect(L.parseTransform("translate(5,7)")).toEqual([1, 0, 0, 1, 5, 7]);
+    expect(L.parseTransform("translate(5)")).toEqual([1, 0, 0, 1, 5, 0]);
+  });
+  it("reads scale and matrix", async () => {
+    const L = await lib();
+    expect(L.parseTransform("scale(2)")).toEqual([2, 0, 0, 2, 0, 0]);
+    expect(L.parseTransform("scale(2 3)")).toEqual([2, 0, 0, 3, 0, 0]);
+    expect(L.parseTransform("matrix(1 2 3 4 5 6)")).toEqual([1, 2, 3, 4, 5, 6]);
+  });
+  it("reads rotate about the origin and about a centre", async () => {
+    const L = await lib();
+    const r = L.parseTransform("rotate(90)");
+    near(apply(r, 1, 0)[0], 0, 1e-9);
+    near(apply(r, 1, 0)[1], 1, 1e-9);
+    const c = L.parseTransform("rotate(-16 650 880)");
+    near(apply(c, 650, 880)[0], 650, 1e-6);
+    near(apply(c, 650, 880)[1], 880, 1e-6);
+    near(apply(c, 651, 880)[0], 650 + Math.cos((-16 * Math.PI) / 180), 1e-6);
+    near(apply(c, 651, 880)[1], 880 + Math.sin((-16 * Math.PI) / 180), 1e-6);
+  });
+  it("applies a list right to left, as SVG does (the cart_camp transform)", async () => {
+    const L = await lib();
+    const m = L.parseTransform("translate(50 0) rotate(-16 650 880)");
+    const [x, y] = apply(m, 650, 880);
+    near(x, 700, 1e-6);
+    near(y, 880, 1e-6);
+  });
+});
+
+describe("#66 flattenPath", () => {
+  const bbox = (pts: [number, number][]): Box => ({
+    x0: Math.min(...pts.map((p) => p[0])),
+    y0: Math.min(...pts.map((p) => p[1])),
+    x1: Math.max(...pts.map((p) => p[0])),
+    y1: Math.max(...pts.map((p) => p[1])),
+  });
+  it("keeps straight segments and splits subpaths at M", async () => {
+    const L = await lib();
+    const sub = L.flattenPath("M0 0 L10 0 L10 10 M5 5 L6 6");
+    expect(sub.length).toBe(2);
+    expect(sub[0]).toEqual([
+      [0, 0],
+      [10, 0],
+      [10, 10],
+    ]);
+    expect(sub[1]).toEqual([
+      [5, 5],
+      [6, 6],
+    ]);
+  });
+  it("reads H, V, relative commands and Z", async () => {
+    const L = await lib();
+    const sub = L.flattenPath("m10 10 h20 v20 h-20 z");
+    expect(sub.length).toBe(1);
+    nearBox(bbox(sub[0] ?? []) as Box, { x0: 10, y0: 10, x1: 30, y1: 30 }, 1e-9);
+  });
+  it("flattens a cubic within the tolerance (absolute and relative agree)", async () => {
+    const L = await lib();
+    const a = L.flattenPath("M0 0 C0 10 10 10 10 0", 0.1)[0] ?? [];
+    const r = L.flattenPath("m0 0 c0 10 10 10 10 0", 0.1)[0] ?? [];
+    expect(a[0]).toEqual([0, 0]);
+    expect(a[a.length - 1]).toEqual([10, 0]);
+    near(bbox(a).y1, 7.5, 0.15);
+    near(bbox(r).y1, 7.5, 0.15);
+    expect(a.length).toBeGreaterThan(4);
+  });
+  it("flattens a quadratic", async () => {
+    const L = await lib();
+    near(bbox(L.flattenPath("M0 0 Q5 10 10 0", 0.1)[0] ?? []).y1, 5, 0.15);
+  });
+  it("flattens an arc (cart.svg uses them): a half circle over the top", async () => {
+    const L = await lib();
+    const b = bbox(L.flattenPath("M0 0 A10 10 0 0 1 20 0", 0.1)[0] ?? []);
+    near(b.y0, -10, 0.3);
+    near(b.y1, 0, 0.3);
+    near(b.x0, 0, 0.3);
+    near(b.x1, 20, 0.3);
+  });
+});
+
+describe("#66 groupBox", () => {
+  it("is null for a missing id", async () => {
+    const L = await lib();
+    expect(L.groupBox(wrap('<g id="a"><rect width="1" height="1"/></g>'), "b")).toBeNull();
+  });
+  it("applies the group's own transform to every shape type", async () => {
+    const L = await lib();
+    const svg = wrap(
+      '<g id="a" transform="translate(100 50)"><rect x="0" y="0" width="10" height="20"/><circle cx="50" cy="50" r="5"/></g>',
+    );
+    nearBox(L.groupBox(svg, "a"), { x0: 100, y0: 50, x1: 155, y1: 105 });
+  });
+  it("applies the transforms of the ancestors above the group too", async () => {
+    const L = await lib();
+    const svg = wrap(
+      '<g transform="translate(10 0)"><g id="n" transform="translate(5 0)"><rect x="0" y="0" width="10" height="20"/></g></g>',
+    );
+    nearBox(L.groupBox(svg, "n"), { x0: 15, y0: 0, x1: 25, y1: 20 });
+  });
+  it("rotates (90 degrees turns x, y into -y, x)", async () => {
+    const L = await lib();
+    const svg = wrap(
+      '<g id="r" transform="rotate(90)"><rect x="0" y="0" width="10" height="20"/></g>',
+    );
+    nearBox(L.groupBox(svg, "r"), { x0: -20, y0: 0, x1: 0, y1: 10 });
+  });
+  it("adds half the stroke width", async () => {
+    const L = await lib();
+    const svg = wrap(
+      '<g id="s"><path d="M0 0 L10 0" stroke="#111111" stroke-width="4" fill="none"/></g>',
+    );
+    nearBox(L.groupBox(svg, "s"), { x0: -2, y0: -2, x1: 12, y1: 2 });
+  });
+  it("reads paths with curves and skips display none", async () => {
+    const L = await lib();
+    const svg = wrap(
+      '<g id="p"><path d="M0 0 C0 10 10 10 10 0" fill="#111111"/><rect x="500" y="500" width="9" height="9" display="none"/></g>',
+    );
+    nearBox(L.groupBox(svg, "p"), { x0: 0, y0: 0, x1: 10, y1: 7.5 }, 0.3);
+  });
+  it("is the box of the real cart_body under the cart_camp transform (about x 512 to 1068, within 20)", async () => {
+    const L = await lib();
+    const camp = sources().cartCamp;
+    const b = L.groupBox(camp, "cart_body");
+    expect(b).not.toBeNull();
+    near(b?.x0 ?? 0, 512, 20);
+    near(b?.x1 ?? 0, 1068, 20);
+  });
+});
+
+describe("#66 overlapShare", () => {
+  it("is the share of a's area inside b", async () => {
+    const L = await lib();
+    const a: Box = { x0: 0, y0: 0, x1: 10, y1: 10 };
+    expect(L.overlapShare(a, { x0: 5, y0: 0, x1: 15, y1: 10 })).toBeCloseTo(0.5, 9);
+    expect(L.overlapShare(a, { x0: 20, y0: 0, x1: 30, y1: 10 })).toBe(0);
+    expect(L.overlapShare(a, { x0: -5, y0: -5, x1: 20, y1: 20 })).toBe(1);
+    expect(L.overlapShare({ x0: 2, y0: 2, x1: 4, y1: 4 }, a)).toBe(1);
+    expect(L.overlapShare(a, { x0: 2, y0: 2, x1: 4, y1: 4 })).toBeCloseTo(0.04, 9);
+  });
+  it("touching edges share nothing; an empty box shares 0", async () => {
+    const L = await lib();
+    expect(
+      L.overlapShare({ x0: 0, y0: 0, x1: 10, y1: 10 }, { x0: 10, y0: 0, x1: 20, y1: 10 }),
+    ).toBe(0);
+    expect(L.overlapShare({ x0: 3, y0: 3, x1: 3, y1: 9 }, { x0: 0, y0: 0, x1: 10, y1: 10 })).toBe(
+      0,
+    );
+  });
+});
+
+describe("#66 strokeCoverage", () => {
+  const band = wrap(
+    '<g id="s"><path d="M0 0 L100 0" fill="none" stroke="#111111" stroke-width="20"/></g><g id="other"><rect x="0" y="0" width="100" height="100"/></g>',
+  );
+  it("is the share of the box's cells within half the stroke width of the strokes", async () => {
+    const L = await lib();
+    near(L.strokeCoverage(band, "s", { x0: 0, y0: -50, x1: 100, y1: 50 }, 2), 0.2, 0.05);
+  });
+  it("is 0 away from the strokes and about 1 inside the band", async () => {
+    const L = await lib();
+    expect(L.strokeCoverage(band, "s", { x0: 0, y0: 30, x1: 100, y1: 60 }, 2)).toBe(0);
+    expect(L.strokeCoverage(band, "s", { x0: 5, y0: -5, x1: 95, y1: 5 }, 2)).toBeGreaterThanOrEqual(
+      0.95,
+    );
+  });
+  it("counts only the strokes of the named group (a fill is not a stroke)", async () => {
+    const L = await lib();
+    expect(L.strokeCoverage(band, "other", { x0: 0, y0: 0, x1: 100, y1: 100 }, 5)).toBe(0);
+  });
+});
+
+describe("#66 leafSignatures", () => {
+  const svg = wrap(
+    '<g id="a"><g transform="rotate(5)"><path id="x" d="M0 0"   fill="#ffffff"/></g><circle id="y" cx="1" cy="2" r="3"/><g id="n"><rect width="1" height="2"/></g></g><g id="b"><path d="M9 9"/></g>',
+  );
+  it("lists the source of each leaf under the id, id removed, whitespace collapsed, wrappers ignored", async () => {
+    const L = await lib();
+    expect(L.leafSignatures(svg, "a")).toEqual([
+      '<path d="M0 0" fill="#ffffff"/>',
+      '<circle cx="1" cy="2" r="3"/>',
+      '<rect width="1" height="2"/>',
+    ]);
+  });
+  it("is the same for the same shape under another wrapper or transform", async () => {
+    const L = await lib();
+    const other = wrap(
+      '<g id="q" transform="translate(9 9)"><path id="z" d="M0 0" fill="#ffffff"/></g>',
+    );
+    expect(L.leafSignatures(other, "q")).toEqual(['<path d="M0 0" fill="#ffffff"/>']);
+  });
+  it("is empty for a missing id and sees a change of one digit", async () => {
+    const L = await lib();
+    expect(L.leafSignatures(svg, "nope")).toEqual([]);
+    expect(L.leafSignatures(svg, "b")).not.toEqual(
+      L.leafSignatures(svg.replace("M9 9", "M9 8"), "b"),
+    );
+  });
+});
+
+describe("#66 palette scopes", () => {
+  const up = (s: Set<string>): Set<string> => new Set([...s].map((h) => h.toUpperCase()));
+  it("worn: the worn family tones and shades only (no gaunt, mended, #20 or full-red tone)", async () => {
+    const P = await palette();
+    const w = up(P.allowedHexes("worn"));
+    for (const h of [
+      "#E1C2A8",
+      "#D7A49D",
+      "#B3504D",
+      "#2E2347",
+      "#F4E9D8",
+      "#FFD166",
+      "#4D9DE0",
+      "#5FAD56",
+      "#8E4B2C",
+    ])
+      expect(w.has(h), h).toBe(true);
+    expect(w.has(darkerShade("#E1C2A8").toUpperCase())).toBe(true);
+    for (const h of [
+      "#D9CCBF",
+      "#CFB4B0",
+      "#F0B98F",
+      "#EE9382",
+      "#E8B98F",
+      "#E8877A",
+      "#D62828",
+      "#BF7340",
+      "#000000",
+    ])
+      expect(w.has(h), h).toBe(false);
+  });
+  it("carter_stills: carter.svg's tones without #F77F00 and #B25B00, plus the muffler and its shade", async () => {
+    const P = await palette();
+    const c = up(P.allowedHexes("carter_stills"));
+    const carter = extractHexes(sources().carter).filter(
+      (h) => !["#F77F00", "#B25B00"].includes(h),
+    );
+    for (const h of carter) expect(c.has(h), h).toBe(true);
+    expect(c.has("#BF7340")).toBe(true);
+    expect(c.has(darkerShade("#BF7340").toUpperCase())).toBe(true);
+    for (const h of ["#F77F00", "#B25B00", "#D62828", "#000000"]) expect(c.has(h), h).toBe(false);
+  });
+  it("the existing scopes are unchanged (base has no character tone, characters has no muffler)", async () => {
+    const P = await palette();
+    expect(up(P.allowedHexes("base")).has("#E1C2A8")).toBe(false);
+    expect(up(P.allowedHexes("characters")).has("#BF7340")).toBe(false);
+  });
+});
+
+describe("#66 gzip budget of the CLI", () => {
+  const run = (dir: string): { status: number | null; out: string } => {
+    const root = mkdtempSync(join(tmpdir(), "intro-gzip-"));
+    try {
+      mkdirSync(join(root, dir), { recursive: true });
+      // incompressible enough to land between the 60 KB character and the 150 KB scene budget
+      const body = randomBytes(120_000).toString("hex");
+      const file = join(root, dir, "big.svg");
+      writeFileSync(file, `<svg><!-- ${body} --></svg>`);
+      const r = spawnSync(process.execPath, ["--import", "tsx", "tools/art/gzip.ts", file], {
+        cwd: fileURLToPath(new URL("..", import.meta.url)),
+        encoding: "utf8",
+      });
+      return { status: r.status, out: r.stdout + r.stderr };
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  };
+  it("a file under intro/ gets the 150 KB scene budget, not the 60 KB one", () => {
+    const r = run("intro");
+    expect(r.out).toMatch(/budget 150 KB/);
+    expect(r.status).toBe(0);
+  });
+  it("the same file elsewhere stays over the 60 KB budget", () => {
+    const r = run("characters");
+    expect(r.out).toMatch(/OVER BUDGET/);
+    expect(r.status).toBe(1);
   });
 });
