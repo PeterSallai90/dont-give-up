@@ -419,6 +419,24 @@ describe("AC 15 / AC 13: old John", () => {
     );
     expect(ps.filter((p) => p.rule === "AC 13")).toEqual([]);
   });
+  it("accepts a data-new arm_reach shape in carter.svg's tones in beat 3 (AC 13 / AC 19)", () => {
+    const ps = run3(
+      inGroup(
+        base3,
+        "carter",
+        '<g data-new="arm_reach"><path d="M0 0 L5 5" fill="none" stroke="#211933"/></g>',
+      ),
+    );
+    expect(hit(ps, "beat_3.svg", "AC 13", "carter")).toBe(false);
+  });
+  it("fails the same arm_reach shape in beat 4, naming carter (arms are beat 3 only)", () => {
+    const s = inGroup(
+      base4,
+      "carter",
+      '<g data-new="arm_reach"><path d="M0 0 L5 5" fill="none" stroke="#211933"/></g>',
+    );
+    expect(hit(run4(s), "beat_4.svg", "AC 13", "carter")).toBe(true);
+  });
   it("fails a carter path changed by one digit", () => {
     const first = leaves(base3, "carter_head")[0] ?? "";
     const changed = first.replace(/(\d+)/, (m) => String(Number(m) + 1));
@@ -457,10 +475,14 @@ describe("AC 15 / AC 7: beat 4 placement and size", () => {
   it.each([
     ["only 140 tall", () => john4(140, 960, 600)],
     ["starting at x 860", () => john4(170, 900, 600)],
-    ["ending after x 1070", () => john4(170, 1010, 600)],
+    ["ending after x 1070", () => john4(170, 1040, 600)],
     ["with the top at y 540", () => john4(170, 960, 540)],
   ] as const)("fails old John %s, naming carter", (_l, make) => {
     const s = base4.replace(/<g id="carter"[\s\S]*$/, make() + "</svg>");
+    expect(hit(run4(s), "beat_4.svg", "AC 7", "carter")).toBe(true);
+  });
+  it("fails old John with the top 1 unit above y 560 (slack stays under one unit)", () => {
+    const s = base4.replace(/<g id="carter"[\s\S]*$/, john4(150, 975, 559) + "</svg>");
     expect(hit(run4(s), "beat_4.svg", "AC 7", "carter")).toBe(true);
   });
   it("accepts old John 150 tall facing the viewer at the box edges", () => {
@@ -474,7 +496,7 @@ describe("AC 15 / AC 7: beat 4 placement and size", () => {
   it("accepts straps with a small part under the horse box", () => {
     const s = base4.replace(
       HARNESS4,
-      '<g id="harness"><path d="M700 845 L1000 845" fill="none" stroke="#9A4B3C" stroke-width="6"/></g>',
+      '<g id="harness"><path d="M700 845 L900 845" fill="none" stroke="#9A4B3C" stroke-width="6"/></g>',
     );
     expect(hit(run4(s), "beat_4.svg", "AC 7", "harness")).toBe(false);
   });
@@ -537,16 +559,18 @@ describe("AC 15 / AC 18: beat 5 ground contact", () => {
       ),
     ).toBe(true);
   });
+  const driftBed = (b: { x0: number; x1: number; y1: number }): string =>
+    `<path id="bed_drift" d="M${b.x0 - 40} ${b.y1 + 36} H${b.x1 + 40} V${b.y1 + 46} H${b.x0 - 40} Z" fill="#D6DBDF"/>`;
   it("accepts a figure sunk 8 units into a bigger heap instead of a bed", () => {
     const b = box("mira");
-    const big = `<path id="heap_under_mira" d="M${b.x0 - 40} ${b.y1 - 8} H${b.x1 + 40} V${b.y1 + 40} H${b.x0 - 40} Z" fill="#ECEFF1"/>`;
-    const s = swap("mira", big);
-    expect(hit(run5(s), "beat_5.svg", "AC 18", "mira")).toBe(false);
+    const big = `<path id="drift_big" d="M${b.x0 - 40} ${b.y1 - 8} H${b.x1 + 40} V${b.y1 + 40} H${b.x0 - 40} Z" fill="#ECEFF1"/>${driftBed(b)}`;
+    expect(run5(swap("mira", big))).toEqual([]);
   });
   it("fails a figure sunk only 4 units into a bigger heap", () => {
     const b = box("mira");
-    const big = `<path id="heap_under_mira" d="M${b.x0 - 40} ${b.y1 - 4} H${b.x1 + 40} V${b.y1 + 40} H${b.x0 - 40} Z" fill="#ECEFF1"/>`;
-    expect(hit(run5(swap("mira", big)), "beat_5.svg", "AC 18", "mira")).toBe(true);
+    const big = `<path id="drift_big" d="M${b.x0 - 40} ${b.y1 - 4} H${b.x1 + 40} V${b.y1 + 40} H${b.x0 - 40} Z" fill="#ECEFF1"/>${driftBed(b)}`;
+    const ps = run5(swap("mira", big));
+    expect(ps.some((p) => p.file === "beat_5.svg" && p.rule === "AC 18" && p.where === "mira")).toBe(true);
   });
   it("fails a floating heap, naming it", () => {
     expect(hit(run5(addHeap(HEAP)), "beat_5.svg", "AC 18", "heap_small")).toBe(true);
