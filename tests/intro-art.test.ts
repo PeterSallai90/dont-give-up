@@ -17,12 +17,22 @@ import {
   apply,
   area,
   beatFile,
+  EPS,
+  FIG_NAMES,
+  GROUND_TOL,
   beatSvg,
+  cartBodyOutline,
+  chainMatrix,
   contactGap,
   count,
   dataNewSigs,
   drawnShareInside,
+  distBoxPt,
   find,
+  footOf,
+  groundGap,
+  groundY,
+  handBoxes,
   introDir,
   leafBox,
   lib,
@@ -30,11 +40,14 @@ import {
   notIn,
   outer,
   palette,
+  reinStrokes,
   rel,
+  rightEdgeR,
   rules,
   snowParts,
   sources,
   squash,
+  tarpSheetBox,
   topIds,
   topLevel,
   withAncestors,
@@ -49,25 +62,36 @@ import { all, parseSvg } from "./helpers/svg-art";
 
 const TABLE: Record<number, { required: string[]; optional: string[] }> = {
   1: {
-    required: ["harness", "horse", "cart", "carter", "mira", "lili", "dani"],
+    required: ["reins", "harness", "horse", "cart", "carter", "mira", "lili", "dani"],
     optional: ["snow", "cart_front"],
   },
   2: {
-    required: ["rock_sliver", "harness", "horse", "cart", "carter", "mira", "lili", "dani"],
+    required: [
+      "reins",
+      "rock_sliver",
+      "harness",
+      "horse",
+      "cart",
+      "carter",
+      "mira",
+      "lili",
+      "dani",
+    ],
     optional: ["snow", "cart_front"],
   },
   3: {
-    required: ["wolves", "harness", "horse", "cart", "carter"],
+    required: ["wolves", "harness", "horse", "cart", "carter", "mira", "lili", "dani"],
     optional: ["snow", "cart_front"],
   },
   4: {
-    required: ["wolves", "harness", "horse", "cart", "carter"],
+    required: ["wolves", "harness", "horse", "cart", "carter", "mira", "lili", "dani"],
     optional: ["snow", "cart_front"],
   },
   5: { required: ["mira", "lili", "dani", "stars"], optional: ["snow"] },
 };
 const GROUP_SET = [
   "snow",
+  "reins",
   "rock_sliver",
   "wolves",
   "harness",
@@ -93,7 +117,7 @@ describe("AC 1: the files (real directory)", () => {
     expect(svg, beatFile(n)).toMatch(/<svg\b[^>]*viewBox="0 0 1600 1200"/);
     expect(parseSvg(svg).attrs["id"], beatFile(n)).toBe(`beat_${n}`);
   });
-  it("the rules module names the files, the 12 groups and the group set per beat (contract)", async () => {
+  it("the rules module names the files, the 13 groups (reins is new) and the group set per beat (contract)", async () => {
     const R = await rules();
     expect([...R.INTRO_FILES]).toEqual(BEATS.map(beatFile));
     expect([...R.INTRO_GROUPS].sort()).toEqual([...GROUP_SET].sort());
@@ -253,7 +277,7 @@ describe.each([3, 4] as const)("AC 6: the wolves of beat_%i.svg", (n) => {
     expect(ids.length).toBeLessThanOrEqual(3);
     for (const id of ids) expect(id).toMatch(/^wolf_[123]$/);
   });
-  it("every wolf is 100 to 144 units tall, in the strip, in the far band and 300 units foot to foot from the cart", async () => {
+  it("every wolf is 100 to 144 units tall, in the far band and 300 units foot to foot from the cart", async () => {
     const L = await lib();
     const svg = beatSvg(n);
     const cb = need(L, svg, "cart_body");
@@ -263,8 +287,6 @@ describe.each([3, 4] as const)("AC 6: the wolves of beat_%i.svg", (n) => {
       const b = need(L, svg, id);
       expect(b.y1 - b.y0, `${id} height`).toBeLessThanOrEqual(maxH);
       expect(b.y1 - b.y0, `${id} height`).toBeGreaterThanOrEqual(minH);
-      expect(b.x0, `${id} x0`).toBeGreaterThanOrEqual(1056);
-      expect(b.x1, `${id} x1`).toBeLessThanOrEqual(1138);
       expect(b.y0, `${id} top`).toBeGreaterThanOrEqual(240);
       expect(b.y1, `${id} feet`).toBeGreaterThanOrEqual(600);
       expect(b.y1, `${id} feet`).toBeLessThanOrEqual(700);
@@ -272,6 +294,22 @@ describe.each([3, 4] as const)("AC 6: the wolves of beat_%i.svg", (n) => {
       expect(d, `${id} foot distance`).toBeGreaterThanOrEqual(300);
     }
   });
+  it(
+    n === 3
+      ? "beat 3: every wolf lies in the strip x 1056 to 1138"
+      : "beat 4 (round 5): every wolf lies in x 904 to 1138 and ends at least 40 units left of John's box",
+    async () => {
+      const L = await lib();
+      const svg = beatSvg(n);
+      for (const id of wolves(svg)) {
+        const b = need(L, svg, id);
+        expect(b.x0, `${id} x0`).toBeGreaterThanOrEqual(n === 3 ? 1056 : 904);
+        expect(b.x1, `${id} x1`).toBeLessThanOrEqual(1138);
+        if (n === 4)
+          expect(b.x1, `${id} gap to John`).toBeLessThanOrEqual(need(L, svg, "carter").x0 - 40);
+      }
+    },
+  );
   it("no wolf overlaps horse, carter, cart_body, tarp or trunk by more than 25 percent, nor the shaft strokes", async () => {
     const L = await lib();
     const svg = beatSvg(n);
@@ -290,6 +328,35 @@ describe.each([3, 4] as const)("AC 6: the wolves of beat_%i.svg", (n) => {
       ).toBeLessThanOrEqual(0.25);
     }
   });
+  it("(iii) no wolf box overlaps a family figure (0 percent) and every wolf foot is 300 from every family foot", async () => {
+    const L = await lib();
+    const svg = beatSvg(n);
+    for (const id of wolves(svg)) {
+      const w = need(L, svg, id);
+      const wf = footOf(w);
+      for (const f of FIG_NAMES) {
+        const fb = need(L, svg, f);
+        expect(L.overlapShare(w, fb), `${id} over ${f}`).toBe(0);
+        const ff = footOf(fb);
+        expect(
+          Math.hypot(wf[0] - ff[0], wf[1] - ff[1]),
+          `${id} to ${f} foot to foot`,
+        ).toBeGreaterThanOrEqual(300);
+      }
+    }
+  });
+  it.skipIf(n === 3)(
+    "beat 4 (round 5): a wolf overlaps horse and carter by 0 percent",
+    async () => {
+      const L = await lib();
+      const svg = beatSvg(4);
+      for (const id of wolves(svg))
+        for (const other of ["horse", "carter"])
+          expect(L.overlapShare(need(L, svg, id), need(L, svg, other)), `${id} over ${other}`).toBe(
+            0,
+          );
+    },
+  );
   it("wolves overlap each other by at most 50 percent of the smaller box", async () => {
     const L = await lib();
     const svg = beatSvg(n);
@@ -321,79 +388,280 @@ describe("AC 6: no wolf in beats 1, 2 and 5", () => {
   });
 });
 
-describe("AC 7 (boxes): beat 4 and the family-free beats 3 and 4", () => {
-  it.each([3, 4])("beat_%i.svg shows no family member", (n) => {
-    const ids = topIds(beatSvg(n));
-    for (const f of FIGURES) expect(ids).not.toContain(f);
-  });
-  it("beat_4.svg: the horse box is at least 70 percent of the beat 3 horse box in width and height", async () => {
-    const L = await lib();
-    const h3 = need(L, beatSvg(3), "horse");
-    const h4 = need(L, beatSvg(4), "horse");
-    expect(h4.x1 - h4.x0, "width").toBeGreaterThanOrEqual(0.7 * (h3.x1 - h3.x0));
-    expect(h4.y1 - h4.y0, "height").toBeGreaterThanOrEqual(0.7 * (h3.y1 - h3.y0));
-  });
-  it("beat_4.svg: the horse lies in x 880 to 1138 and y 640 to 860, head tip x 1070 to 1138", async () => {
+describe("AC 7 (round 5): beat 4, horse and John ahead of the shafts", () => {
+  // R = the largest right edge of the cart_body box, the wheels box and the rock path box (read from the files).
+  const R = async (): Promise<number> => rightEdgeR(await lib(), beatSvg(4), sources().cartCamp);
+  it("(a) the horse box starts between R and R + 25 and overlaps cart_body, wheels, tarp, trunk and the rock by 0 percent", async () => {
     const L = await lib();
     const svg = beatSvg(4);
+    const r = await R();
     const h = need(L, svg, "horse");
-    expect(h.x0).toBeGreaterThanOrEqual(880);
-    expect(h.x1).toBeLessThanOrEqual(1138);
-    expect(h.y0).toBeGreaterThanOrEqual(640);
-    expect(h.y1).toBeLessThanOrEqual(860);
-    const head = need(L, svg, "horse_head");
-    expect(head.x1).toBeGreaterThanOrEqual(1070);
-    expect(head.x1).toBeLessThanOrEqual(1138);
+    expect(h.x0, "horse left edge").toBeGreaterThanOrEqual(r - EPS);
+    expect(h.x0, "horse left edge").toBeLessThanOrEqual(r + 25 + EPS);
+    for (const id of ["cart_body", "wheels", "tarp", "trunk"])
+      expect(L.overlapShare(h, need(L, svg, id)), `horse over ${id}`).toBe(0);
+    const camp = sources().cartCamp;
+    expect(find(camp, "rock"), "cart_camp.svg has the rock").toBeTruthy();
   });
-  it("beat_4.svg: the horse covers at most 25 percent of cart_body and does not touch the trunk", async () => {
+  it("(a) the horse lies inside the board with its hooves on the road, y 640 to 880", async () => {
+    const L = await lib();
+    const h = need(L, beatSvg(4), "horse");
+    expect(h.x1).toBeLessThanOrEqual(1600);
+    expect(h.y1, "hooves").toBeGreaterThanOrEqual(640);
+    expect(h.y1, "hooves").toBeLessThanOrEqual(880);
+  });
+  it("(b) the horse and old John are at least 100 percent of their beat 3 boxes in width and height", async () => {
+    const L = await lib();
+    for (const id of ["horse", "carter"]) {
+      const b3 = need(L, beatSvg(3), id);
+      const b4 = need(L, beatSvg(4), id);
+      expect(b4.x1 - b4.x0, `${id} width`).toBeGreaterThanOrEqual(b3.x1 - b3.x0 - EPS);
+      expect(b4.y1 - b4.y0, `${id} height`).toBeGreaterThanOrEqual(b3.y1 - b3.y0 - EPS);
+    }
+  });
+  it("(c) John sits on the horse: at least 50 percent of his box over the horse box, half his width in x 462 to 1138", async () => {
     const L = await lib();
     const svg = beatSvg(4);
-    const h = need(L, svg, "horse");
-    expect(L.overlapShare(need(L, svg, "cart_body"), h)).toBeLessThanOrEqual(0.25);
-    expect(L.overlapShare(need(L, svg, "trunk"), h)).toBe(0);
+    const j = need(L, svg, "carter");
+    expect(L.overlapShare(j, need(L, svg, "horse")), "John over the horse").toBeGreaterThanOrEqual(
+      0.5,
+    );
+    const inside = Math.max(0, Math.min(j.x1, 1138) - Math.max(j.x0, 462));
+    expect(inside, "width of John inside x 462 to 1138").toBeGreaterThanOrEqual(
+      (j.x1 - j.x0) / 2 - EPS,
+    );
   });
-  it("beat_4.svg: at most 25 percent of the drawn harness straps lie under the horse box", async () => {
+  it("(d) at most 25 percent of the drawn harness straps lie under the horse box", async () => {
     const L = await lib();
     const svg = beatSvg(4);
     const share = drawnShareInside(L, svg, "harness", need(L, svg, "horse"));
     expect(share, "share of the straps under the horse").toBeLessThanOrEqual(0.25);
   });
-  it("beat_4.svg: John is at least 150 tall, in x 880 to 1070, top at y 560 or more, and overlaps the horse", async () => {
+});
+
+describe.each([3, 4, 5] as const)(
+  "AC 18: beat_%i.svg ground contact (box check, same ground as the rear wheel)",
+  (n) => {
+    // Contract: G = lowest y of the transformed wheels group (beat 5: the cart of cart_camp.svg).
+    // Snow-group leaves of at most 14 units height are flat contact shapes, taller ones are heaps;
+    // mira, lili, dani and every heap have their bottom edge within 12 units of G, or rest on a bed or
+    // heap that does, and a contact shape (>= 70 percent of the width, centre within 20 percent,
+    // bottom edge inside it) or sit >= 8 units into a bigger heap (tests/helpers).
+    const G = async (): Promise<number> =>
+      groundY(await lib(), n === 5 ? sources().cartCamp : beatSvg(n));
+    it("Mira, Lili and Dani each stand on a contact shape or a bigger heap", async () => {
+      const L = await lib();
+      const svg = beatSvg(n);
+      const parts = snowParts(L, svg);
+      for (const id of FIGURES) {
+        const b = need(L, svg, id);
+        expect(contactGap(b, parts), `${id} (box ${JSON.stringify(b)}) floats`).toBe("");
+      }
+    });
+    it("every snow heap has a contact shape under it or is sunk into a bigger heap", async () => {
+      const L = await lib();
+      const parts = snowParts(L, beatSvg(n));
+      const heaps = parts.filter((p) => p.box.y1 - p.box.y0 > 14);
+      for (const p of heaps)
+        expect(
+          contactGap(p.box, parts, p),
+          `heap ${p.id} (box ${JSON.stringify(p.box)}) floats`,
+        ).toBe("");
+    });
+    it("(1) the bottom edge of every figure and heap is within 12 units of the rear wheel's ground contact", async () => {
+      const L = await lib();
+      const svg = beatSvg(n);
+      const g = await G();
+      const parts = snowParts(L, svg);
+      for (const id of FIGURES)
+        expect(groundGap(need(L, svg, id), parts, g), `${id} (G = ${g.toFixed(1)})`).toBe("");
+      for (const p of parts.filter((q) => q.box.y1 - q.box.y0 > 14))
+        expect(groundGap(p.box, parts, g, p), `heap ${p.id} (G = ${g.toFixed(1)})`).toBe("");
+      expect(GROUND_TOL).toBe(12);
+    });
+  },
+);
+
+describe("AC 19: beat_3.svg, old John frozen, no hand on the cart", () => {
+  it("no hand end of John lies within 4 units of the cart_body outline (filled leaf paths of cart_body, hands = #C68B5E leaves in his arm groups)", async () => {
     const L = await lib();
-    const svg = beatSvg(4);
-    const j = need(L, svg, "carter");
-    expect(j.y1 - j.y0, "John's height").toBeGreaterThanOrEqual(150);
-    expect(j.x0).toBeGreaterThanOrEqual(880);
-    expect(j.x1).toBeLessThanOrEqual(1070);
-    expect(j.y0).toBeGreaterThanOrEqual(560);
-    expect(L.overlapShare(j, need(L, svg, "horse")), "John overlaps the horse box").toBeGreaterThan(
-      0,
-    );
+    const svg = beatSvg(3);
+    const outline = cartBodyOutline(L, svg);
+    expect(outline.length, "the cart body has an outline").toBeGreaterThan(50);
+    const hands = handBoxes(L, svg);
+    expect(hands.length, "John has hands").toBeGreaterThanOrEqual(2);
+    for (const h of hands) {
+      const d = Math.min(...outline.map((p) => distBoxPt(h.box, p)));
+      expect(d, `hand ${h.where} against the cart_body outline`).toBeGreaterThan(4);
+    }
   });
 });
 
-describe("AC 18: beat_5.svg ground contact (box check)", () => {
-  // Contract: snow-group leaves of at most 14 units height are flat contact shapes, taller ones are
-  // heaps; mira, lili, dani and every heap need a contact shape (>= 70 percent of the width, centre
-  // within 20 percent, bottom edge inside it) or must sit >= 8 units into a bigger heap (tests/helpers).
-  it("Mira, Lili and Dani each stand on a contact shape or a bigger heap", async () => {
+describe.each([3, 4] as const)(
+  "AC 20: the family in beat_%i.svg lies where it wakes in beat 5",
+  (n) => {
+    it("(a, b) mira, lili and dani are drawn with the beat 5 ids, within 12 units in y and 24 in x of their beat 5 boxes", async () => {
+      const L = await lib();
+      const svg = beatSvg(n);
+      expect(topIds(svg)).toEqual(expect.arrayContaining([...FIG_NAMES]));
+      for (const f of FIG_NAMES) {
+        const b = need(L, svg, f);
+        const r = need(L, beatSvg(5), f);
+        expect(Math.abs(b.y1 - r.y1), `${f} bottom edge against beat 5`).toBeLessThanOrEqual(
+          12 + EPS,
+        );
+        expect(
+          Math.abs((b.x0 + b.x1) / 2 - (r.x0 + r.x1) / 2),
+          `${f} centre x against beat 5`,
+        ).toBeLessThanOrEqual(24 + EPS);
+      }
+    });
+    it("(c) each figure's box overlaps the hanging tarp sheet by 30 to 70 percent of its own area, and is drawn under the cart", async () => {
+      const L = await lib();
+      const svg = beatSvg(n);
+      const sheet = tarpSheetBox(L, svg);
+      expect(sheet, "the cart has a hanging tarp sheet").toBeTruthy();
+      const ids = topIds(svg);
+      for (const f of FIG_NAMES) {
+        const share = L.overlapShare(need(L, svg, f), sheet as Box);
+        expect(share, `${f} under the sheet`).toBeGreaterThanOrEqual(0.3 - EPS);
+        expect(share, `${f} under the sheet`).toBeLessThanOrEqual(0.7 + EPS);
+        expect(ids.indexOf(f), `${f} is painted before (under) the cart`).toBeLessThan(
+          ids.indexOf("cart"),
+        );
+      }
+    });
+    it("(d) no closed-eye face, and no injury shape: no closed-eyes, tear, blood, wound, bump or dirt in a data-new kind", async () => {
+      const L = await lib();
+      const svg = beatSvg(n);
+      for (const f of FIG_NAMES) {
+        const src = sources()[f];
+        const open = new Set(L.leafSignatures(src, "eyes_open"));
+        const closed = L.leafSignatures(src, "eyes_closed").filter((s) => !open.has(s));
+        expect(closed.length, `${f}: the source has closed-eye shapes to forbid`).toBeGreaterThan(
+          0,
+        );
+        const mine = new Set(L.leafSignatures(svg, f));
+        expect(
+          closed.filter((s) => mine.has(s)),
+          `${f} shows a closed-eye face`,
+        ).toEqual([]);
+        for (const k of dataNewSigs(L, svg, f).kinds)
+          expect(k, `${f} data-new`).not.toMatch(
+            /closed|shut|sleep|tear|blood|wound|bump|dirt|limp|bent/,
+          );
+      }
+    });
+    it("(f) John, the horse and the wolves overlap no family figure (0 percent)", async () => {
+      const L = await lib();
+      const svg = beatSvg(n);
+      for (const f of FIG_NAMES)
+        for (const other of ["carter", "horse", "wolves"])
+          expect(L.overlapShare(need(L, svg, f), need(L, svg, other)), `${f} over ${other}`).toBe(
+            0,
+          );
+    });
+  },
+);
+
+describe("AC 8 / AC 20 (e): beat_5.svg, nobody has closed eyes", () => {
+  it("mira, lili and dani show no closed-eye face", async () => {
     const L = await lib();
     const svg = beatSvg(5);
-    const parts = snowParts(L, svg);
-    for (const id of FIGURES) {
-      const b = need(L, svg, id);
-      expect(contactGap(b, parts), `${id} (box ${JSON.stringify(b)}) floats`).toBe("");
+    for (const f of FIG_NAMES) {
+      const src = sources()[f];
+      const open = new Set(L.leafSignatures(src, "eyes_open"));
+      const closed = L.leafSignatures(src, "eyes_closed").filter((s) => !open.has(s));
+      const mine = new Set(L.leafSignatures(svg, f));
+      expect(
+        closed.filter((s) => mine.has(s)),
+        `${f} shows a closed-eye face`,
+      ).toEqual([]);
     }
   });
-  it("every snow heap in beat 5 has a contact shape under it or is sunk into a bigger heap", async () => {
+});
+
+describe.each([1, 2] as const)("AC 21 / AC 22: beat_%i.svg, two reins held by old John", (n) => {
+  // Contract: a top-level group `reins` holds exactly two stroke paths with the ids rein_near and
+  // rein_far (a near-side and a far-side rein). A hand of John is a leaf filled #C68B5E inside
+  // carter_arm_left, carter_arm_right or a data-new arm or hand wrapper (helpers: handBoxes).
+  const strokes = async (): Promise<ReturnType<typeof reinStrokes>> =>
+    reinStrokes(await lib(), beatSvg(n));
+  it("(a) exactly two strokes, rein_near and rein_far", async () => {
+    const s = await strokes();
+    expect(s.map((r) => r.id).sort()).toEqual(["rein_far", "rein_near"]);
+  });
+  it("(b) each starts within 12 units of the horse head box, and the two starts are at least 8 units apart", async () => {
     const L = await lib();
-    const parts = snowParts(L, beatSvg(5));
-    const heaps = parts.filter((p) => p.box.y1 - p.box.y0 > 14);
-    for (const p of heaps)
-      expect(
-        contactGap(p.box, parts, p),
-        `heap ${p.id} (box ${JSON.stringify(p.box)}) floats`,
-      ).toBe("");
+    const svg = beatSvg(n);
+    const head = need(L, svg, "horse_head");
+    const s = await strokes();
+    for (const r of s) expect(distBoxPt(head, r.start), `${r.id} start`).toBeLessThanOrEqual(12);
+    const [p, q] = s;
+    expect(
+      Math.hypot((p?.start[0] ?? 0) - (q?.start[0] ?? 0), (p?.start[1] ?? 0) - (q?.start[1] ?? 0)),
+    ).toBeGreaterThanOrEqual(8);
+  });
+  it("(c) each ends within 6 units of a hand of old John, one rein per hand (AC 22: his left hand holds one)", async () => {
+    const L = await lib();
+    const svg = beatSvg(n);
+    const hands = handBoxes(L, svg);
+    expect(hands.length, "John has two hands").toBeGreaterThanOrEqual(2);
+    const s = await strokes();
+    const used = new Set<number>();
+    for (const r of s) {
+      let best = -1;
+      let bestD = Infinity;
+      hands.forEach((h, i) => {
+        const d = distBoxPt(h.box, r.end);
+        if (d < bestD && !used.has(i)) {
+          bestD = d;
+          best = i;
+        }
+      });
+      expect(bestD, `${r.id} end to the nearest free hand`).toBeLessThanOrEqual(6);
+      used.add(best);
+    }
+    expect(used.size).toBe(2);
+  });
+  it("(d) no rein starts or ends in the trunk, rope or tag box", async () => {
+    const L = await lib();
+    const svg = beatSvg(n);
+    for (const r of await strokes())
+      for (const id of ["trunk", "rope", "tag"]) {
+        const b = need(L, svg, id);
+        expect(distBoxPt(b, r.start), `${r.id} start in ${id}`).toBeGreaterThan(0);
+        expect(distBoxPt(b, r.end), `${r.id} end in ${id}`).toBeGreaterThan(0);
+      }
+  });
+  it("(e) the reins use bleak-set tones and not the rust accent", async () => {
+    const P = await palette();
+    const base = new Set([...P.allowedHexes("base")].map((h) => h.toUpperCase()));
+    for (const r of await strokes())
+      for (const hx of r.hexes) {
+        expect(base.has(hx), `${r.id} ${hx} is a bleak-set tone`).toBe(true);
+        expect(["#9A4B3C", "#6F362B"]).not.toContain(hx);
+      }
+  });
+  it("the harness has no stroke that runs from the horse to the trunk or rope (no red rope to the luggage)", async () => {
+    const L = await lib();
+    const svg = beatSvg(n);
+    const g = find(svg, "harness");
+    expect(g).toBeTruthy();
+    for (const { el, chain } of withAncestors(svg)) {
+      if (el.name !== "path" || chain[0]?.attrs["id"] !== "harness") continue;
+      const lines = L.flattenPath(el.attrs["d"] ?? "").filter((l) => l.length > 0);
+      const lastLine = lines[lines.length - 1] ?? [];
+      const m = chainMatrix(L, chain, el);
+      const ends = [lines[0]?.[0], lastLine[lastLine.length - 1]].flatMap((p) =>
+        p ? [apply(m, p[0], p[1])] : [],
+      );
+      for (const id of ["trunk", "rope"]) {
+        const b = need(L, svg, id);
+        for (const e of ends)
+          expect(distBoxPt(b, e), `a harness stroke ends in the ${id} box`).toBeGreaterThan(0);
+      }
+    }
   });
 });
 
@@ -402,12 +670,14 @@ describe.each(BEATS)("AC 9 (a, a2, a3): beat_%i.svg boxes", (n) => {
     const L = await lib();
     const svg = beatSvg(n);
     for (const id of ["carter", "mira", "lili", "dani", "trunk"]) {
-      // beat 4: John is measured at x 880 to 1070 and the trunk is not required (AC 9 a)
+      // beat 4: John is exempt from the core (AC 7 measures him, he is ahead of the shafts) and the trunk is not required (AC 9 a)
       if (n === 4 && id === "trunk") continue;
       const b = L.groupBox(svg, id);
       if (!b) continue;
-      expect(b.x0, `${id} x0`).toBeGreaterThanOrEqual(n === 4 && id === "carter" ? 880 : 530);
-      expect(b.x1, `${id} x1`).toBeLessThanOrEqual(1070);
+      if (!(n === 4 && id === "carter")) {
+        expect(b.x0, `${id} x0`).toBeGreaterThanOrEqual(530);
+        expect(b.x1, `${id} x1`).toBeLessThanOrEqual(1070);
+      }
       expect(b.y0, `${id} top`).toBeLessThan(800);
     }
   });
@@ -583,7 +853,7 @@ describe("AC 12: the family is the worn look", () => {
     "look_mended_accent",
     "look_mended_smile",
   ];
-  it.each([1, 2, 5])(
+  it.each([1, 2, 3, 4, 5])(
     "beat_%i.svg: head and body paths are the worn paths of mira, lili and dani",
     async (n) => {
       const L = await lib();
@@ -619,7 +889,7 @@ describe("AC 12: the family is the worn look", () => {
       }
     },
   );
-  it.each([1, 2, 5])(
+  it.each([1, 2, 3, 4, 5])(
     "beat_%i.svg: every data-new wrapper in a figure is named and stays in worn tones",
     async (n) => {
       const L = await lib();
@@ -683,8 +953,13 @@ describe("AC 13: old John", () => {
         notIn(own, pool),
         "paths that are not carter.svg's (new faces and hands go in data-new)",
       ).toEqual([]);
+      // AC 13 / AC 19 / AC 22: faces and hands everywhere; new arm shapes only in beat 3 (AC 19) and beat 1 (AC 22)
       for (const k of newSet.kinds)
-        expect(k, "data-new on John is for faces and hands only").toMatch(/face|eye|mouth|hand/);
+        if (n === 1 || n === 3) expect(k, "data-new on John").toMatch(/face|eye|mouth|hand|arm/);
+        else
+          expect(k, "data-new on John is for faces and hands only (no arm)").toMatch(
+            /^(?!.*arm).*(face|eye|mouth|hand)/,
+          );
     },
   );
   it.each([1, 2, 3, 4])(

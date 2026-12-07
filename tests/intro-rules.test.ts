@@ -2,11 +2,17 @@ import { randomBytes } from "node:crypto";
 import { darkerShade } from "../tools/art/lib";
 import { beforeAll, describe, expect, it } from "vitest";
 import {
+  FIG_NAMES,
+  cartBodyOutline,
   find,
+  groundY,
+  handBoxes,
   lib,
   outer,
+  rightEdgeR,
   rules,
   sources,
+  tarpSheetBox,
   SHAPES,
   type IntroSources,
   type LibApi,
@@ -21,13 +27,14 @@ import { all } from "./helpers/svg-art";
 // Contract: checkIntroBeat reports every problem it finds (it does not stop at the first), and
 // its Problem is { file, rule: "AC n", where: element id, path or colour, message }.
 
-let R: RulesApi;
-let L: LibApi;
-let src: IntroSources;
-let base3 = "";
-let base4 = "";
-let base5 = "";
-let beds: { fig: string; box: { x0: number; y0: number; x1: number; y1: number } }[] = [];
+// Round 3 (owner answers of 2026-12-07) contract additions for the tool (see the test report):
+// - INTRO_GROUPS gains `reins` (13 ids); BEAT_GROUPS: reins required in beats 1 and 2; mira, lili,
+//   dani required in beats 3 and 4.
+// - IntroSources gains `beat5` (the reference place of the family in beats 3 and 4; AC 20).
+// - Problem.where for the new rules is the group or element id (`mira`, `wolf_2`, `horse`, `carter`,
+//   `reins`, a heap id); a family-related AC 6 problem names the figure in where or message.
+// - The AC 7 (c) problem (half of John inside x 462 to 1138) has rule "AC 7", where "carter" and a
+//   message containing "half".
 
 const svgOf = (n: number, body: string): string =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1200" id="beat_${n}">${body}</svg>`;
@@ -42,8 +49,8 @@ const leaves = (svg: string, id: string): string[] => {
 };
 const recolour = (s: string): string =>
   s.replace(/#F77F00/gi, "#BF7340").replace(/#B25B00/gi, darkerShade("#BF7340").toUpperCase());
-const figure = (name: string, file: string, dx: number): string =>
-  `<g id="${name}" transform="translate(${dx} 0)"><g id="${name}_body">${leaves(file, "look_worn_body").join("")}</g><g id="${name}_head">${leaves(file, "look_worn_head").join("")}</g></g>`;
+const figureTf = (name: string, file: string, tf: string): string =>
+  `<g id="${name}" transform="${tf}"><g id="${name}_body">${leaves(file, "look_worn_body").join("")}</g><g id="${name}_head">${leaves(file, "look_worn_head").join("")}</g></g>`;
 const WOLVES =
   '<g id="wolves"><path id="wolf_1" d="M1056 600 H1108 V490 H1056 Z" fill="#1D222B"/><path id="wolf_2" d="M1086 600 H1138 V480 H1086 Z" fill="#1D222B"/></g>';
 const HARNESS =
@@ -59,10 +66,24 @@ const carterGroup = (dx: number, tf = `translate(${dx} 0)`): string =>
   `<g id="carter" transform="${tf}">${["body", "head", "accent"]
     .map((id) => `<g id="carter_${id}">${leaves(src.carter, id).map(recolour).join("")}</g>`)
     .join("")}</g>`;
+/** Old John unscaled, with both arms (the hands are the #C68B5E leaves); arm wrappers may move by dx dy. */
+const carterArms = (
+  dx: number,
+  right: [number, number] = [0, 0],
+  left: [number, number] = [0, 0],
+): string =>
+  `<g id="carter" transform="translate(${dx} 0)">${(["right", "left"] as const)
+    .map((s) => {
+      const [mx, my] = s === "right" ? right : left;
+      return `<g id="carter_arm_${s}" transform="translate(${mx} ${my})">${leaves(src.carter, "arm_" + s).join("")}</g>`;
+    })
+    .join("")}${["body", "head", "accent"]
+    .map((id) => `<g id="carter_${id}">${leaves(src.carter, id).map(recolour).join("")}</g>`)
+    .join("")}</g>`;
 
 const HARNESS4 =
   '<g id="harness"><path d="M700 840 L780 850" fill="none" stroke="#9A4B3C" stroke-width="6"/></g>';
-/** Old John for beat 4: scaled to a box of the given height, centred at x, top at y. */
+/** Old John scaled to a box of the given height, centred at x, top at y. */
 let johnNatural: { x0: number; y0: number; x1: number; y1: number } | null = null;
 const john4 = (height: number, cx: number, top: number): string => {
   if (!johnNatural) {
@@ -74,37 +95,156 @@ const john4 = (height: number, cx: number, top: number): string => {
   const ty = top - s * johnNatural.y0;
   return carterGroup(0, `translate(${tx.toFixed(2)} ${ty.toFixed(2)}) scale(${s.toFixed(4)})`);
 };
+/** The width of john4(height, ...) */
+const john4Width = (height: number): number => {
+  john4(height, 0, 0);
+  const n = johnNatural as { x0: number; y0: number; x1: number; y1: number };
+  return (n.x1 - n.x0) * (height / (n.y1 - n.y0));
+};
 const bed = (x0: number, x1: number, y: number, id: string): string =>
   `<path id="${id}" d="M${x0.toFixed(1)} ${(y - 4).toFixed(1)} H${x1.toFixed(1)} V${(y + 6).toFixed(1)} H${x0.toFixed(1)} Z" fill="#D6DBDF"/>`;
-const snowBeds = (bs: typeof beds): string =>
-  `<g id="snow">${bs.map((b) => bed(b.box.x0, b.box.x1, b.box.y1, "bed_" + b.fig)).join("")}</g>`;
+
+// ---- the family sample (AC 18, 20): each figure scaled to a box about 144 wide with its bottom edge
+// on the ground line G of the cart's rear wheel and its left edge x0 inside the core, so that it
+// lies about half under the hanging tarp sheet (x 356 to 603). Same place in beats 3, 4 and 5.
+let G = 0;
+let sheetBox: { x0: number; y0: number; x1: number; y1: number } | null = null;
+let rockR = 0;
+type Place = {
+  tx: number;
+  ty: number;
+  s: number;
+  box: { x0: number; y0: number; x1: number; y1: number };
+};
+const place: Record<string, Place> = {};
+type Adj = Record<string, [number, number]>;
+const famTf = (f: string, adj: Adj = {}): string => {
+  const p = place[f] as Place;
+  const [dx, dy] = adj[f] ?? [0, 0];
+  return `translate(${(p.tx + dx).toFixed(3)} ${(p.ty + dy).toFixed(3)}) scale(${p.s.toFixed(5)})`;
+};
+const famBox = (f: string, adj: Adj = {}): { x0: number; y0: number; x1: number; y1: number } => {
+  const b = (place[f] as Place).box;
+  const [dx, dy] = adj[f] ?? [0, 0];
+  return { x0: b.x0 + dx, y0: b.y0 + dy, x1: b.x1 + dx, y1: b.y1 + dy };
+};
+const FAMILY = (adj: Adj = {}): string =>
+  [
+    ["mira", src.mira],
+    ["lili", src.lili],
+    ["dani", src.dani],
+  ]
+    .map(([n, f]) => figureTf(n as string, f as string, famTf(n as string, adj)))
+    .join("");
+const bedFor = (f: string, adj: Adj = {}): string => {
+  const b = famBox(f, adj);
+  return bed(b.x0, b.x1, b.y1, "bed_" + f);
+};
+const SNOW = (adj: Adj = {}): string =>
+  `<g id="snow">${FIG_NAMES.map((f) => bedFor(f, adj)).join("")}</g>`;
+
+let CART_CAMP_CART = "";
+let CART1 = "";
+let John3 = "";
+let johnX4 = 0;
+let rains: { ends: [number, number][] } = { ends: [] };
+const build3 = (adj: Adj = {}, john = John3): string =>
+  svgOf(3, WOLVES + HARNESS + HORSE + FAMILY(adj) + CART_CAMP_CART + john + SNOW(adj));
+type B4 = { adj?: Adj; horse?: [number, number, number, number]; john?: string; wolves?: string };
+const build4 = (o: B4 = {}): string =>
+  svgOf(
+    4,
+    (o.wolves ?? WOLVES) +
+      HARNESS4 +
+      horse4(...(o.horse ?? [rockR + 10, 600, rockR + 10 + 350, 868])) +
+      FAMILY(o.adj) +
+      CART_CAMP_CART +
+      (o.john ?? john4(268, johnX4, 600)) +
+      SNOW(o.adj),
+  );
+const build5 = (adj: Adj = {}): string => svgOf(5, FAMILY(adj) + STARS + SNOW(adj));
+
+// ---- the beat 1 sample (AC 21, 22): reins from the horse head to John's two hands.
+const reinPath = (id: string, s: [number, number], e: [number, number]): string =>
+  `<path id="${id}" d="M${s[0].toFixed(1)} ${s[1].toFixed(1)} C1200 780 1000 780 ${e[0].toFixed(1)} ${e[1].toFixed(1)}" fill="none" stroke="#2E3642" stroke-width="5" stroke-linecap="round"/>`;
+const NEAR_START: [number, number] = [1370, 655];
+const FAR_START: [number, number] = [1395, 655];
+const reinsOf = (...paths: string[]): string => `<g id="reins">${paths.join("")}</g>`;
+const build1 = (o: { reins?: string; harness?: string; john?: string } = {}): string =>
+  svgOf(
+    1,
+    (o.reins ??
+      reinsOf(
+        reinPath("rein_near", NEAR_START, rains.ends[0] as [number, number]),
+        reinPath("rein_far", FAR_START, rains.ends[1] as [number, number]),
+      )) +
+      (o.harness ?? HARNESS) +
+      HORSE +
+      FAMILY() +
+      CART1 +
+      (o.john ?? JOHN1),
+  );
+let JOHN1 = "";
+
+let R: RulesApi;
+let L: LibApi;
+let src: IntroSources;
+let base1 = "";
+let base3 = "";
+let base4 = "";
+let base5 = "";
 
 beforeAll(async () => {
   R = await rules();
   L = await lib();
   src = sources();
-  const probe = svgOf(3, carterGroup(0));
-  const b = L.groupBox(probe, "carter");
-  if (!b) throw new Error("carter sample has no box");
-  const dx = Math.round(900 - (b.x0 + b.x1) / 2);
-  base3 = svgOf(3, WOLVES + HARNESS + HORSE + outer(src.cartCamp, "cart") + carterGroup(dx));
-  base4 = svgOf(
-    4,
-    WOLVES +
-      HARNESS4 +
-      horse4(880, 640, 1138, 860) +
-      outer(src.cartCamp, "cart") +
-      john4(170, 960, 600),
+  CART_CAMP_CART = outer(src.cartCamp, "cart");
+  CART1 = outer(src.cart, "cart").replace(
+    '<g id="cart"',
+    () => '<g id="cart" transform="translate(-45 0)"',
   );
-  const figs =
-    figure("mira", src.mira, 0) + figure("lili", src.lili, 0) + figure("dani", src.dani, 0);
-  const noSnow = svgOf(5, figs + STARS);
-  beds = ["mira", "lili", "dani"].map((fig) => {
-    const box = L.groupBox(noSnow, fig);
-    if (!box) throw new Error(fig + " sample has no box");
-    return { fig, box };
+  const camp = svgOf(3, CART_CAMP_CART);
+  G = groundY(L, camp);
+  sheetBox = tarpSheetBox(L, camp);
+  if (!sheetBox) throw new Error("cart_camp's cart has no hanging tarp sheet");
+  rockR = rightEdgeR(L, camp, src.cartCamp);
+  [
+    ["mira", src.mira],
+    ["lili", src.lili],
+    ["dani", src.dani],
+  ].forEach(([name, file], i) => {
+    const nb = L.groupBox(
+      svgOf(5, figureTf(name as string, file as string, "translate(0 0)")),
+      name as string,
+    );
+    if (!nb || !sheetBox) throw new Error(name + " sample has no box");
+    const x0 = 531 + 6 * i;
+    const w = 2 * (sheetBox.x1 - x0);
+    const s = w / (nb.x1 - nb.x0);
+    const tx = x0 - s * nb.x0;
+    // bottoms 10 units apart (G, G - 10, G + 10, all within the 12 of AC 18) so that a neighbour's bed never serves a figure
+    const gy = G + ([0, -10, 10][i] ?? 0);
+    const ty = gy - s * nb.y1;
+    const box = { x0, y0: gy - s * (nb.y1 - nb.y0), x1: x0 + w, y1: gy };
+    place[name as string] = { tx, ty, s, box };
+    const share = L.overlapShare(box, sheetBox);
+    if (share < 0.35 || share > 0.65)
+      throw new Error(`${name} sample overlaps the tarp sheet by ${share.toFixed(2)}`);
   });
-  base5 = svgOf(5, figs + STARS + snowBeds(beds));
+  John3 = john4(268, 800, 618);
+  johnX4 = 1138 + 40 + john4Width(268) / 2 + 0.5;
+  base3 = build3();
+  base4 = build4();
+  base5 = build5();
+  JOHN1 = carterArms(94);
+  const hands = handBoxes(L, svgOf(1, JOHN1));
+  if (hands.length < 2) throw new Error("John sample has no hands");
+  rains = {
+    ends: hands
+      .slice(0, 2)
+      .map((h) => [(h.box.x0 + h.box.x1) / 2, (h.box.y0 + h.box.y1) / 2] as [number, number]),
+  };
+  base1 = build1();
 });
 
 const hit = (ps: Problem[], file: string, rule: string, needle: string): boolean =>
@@ -114,10 +254,23 @@ const hit = (ps: Problem[], file: string, rule: string, needle: string): boolean
       p.rule === rule &&
       `${p.where} ${p.message}`.toLowerCase().includes(needle.toLowerCase()),
   );
-const run3 = (svg: string): Problem[] => R.checkIntroBeat("beat_3.svg", svg, src);
-const run4 = (svg: string): Problem[] =>
-  R.checkIntroBeat("beat_4.svg", svg, { ...src, beat3: base3 });
+const run1 = (svg: string): Problem[] => R.checkIntroBeat("beat_1.svg", svg, src);
+const run3 = (svg: string, ref5 = base5): Problem[] =>
+  R.checkIntroBeat("beat_3.svg", svg, { ...src, beat5: ref5 });
+const run4raw = (svg: string, ref5 = base5): Problem[] =>
+  R.checkIntroBeat("beat_4.svg", svg, { ...src, beat3: base3, beat5: ref5 });
+/** The beat 4 baseline cannot satisfy AC 7 (c) and AC 6 together (see the report): the half-width problem is set aside. */
+const known4 = (p: Problem): boolean =>
+  p.rule === "AC 7" && p.where === "carter" && /half/i.test(p.message);
+const run4 = (svg: string, ref5 = base5): Problem[] => run4raw(svg, ref5).filter((p) => !known4(p));
 const run5 = (svg: string): Problem[] => R.checkIntroBeat("beat_5.svg", svg, src);
+const hitAny = (ps: Problem[], file: string, rules: string[], needle: string): boolean =>
+  ps.some(
+    (p) =>
+      p.file === file &&
+      rules.includes(p.rule) &&
+      `${p.where} ${p.message}`.toLowerCase().includes(needle.toLowerCase()),
+  );
 const inGroup = (svg: string, id: string, add: string): string => {
   const e = find(svg, id);
   if (!e) throw new Error("no " + id);
@@ -135,8 +288,16 @@ describe("the samples are sound (so each failure below is the one broken thing)"
 });
 
 describe("the beat 4 sample is sound", () => {
-  it("the beat 4 sample has no problem", () => {
+  it("the beat 4 sample has no problem (apart from the AC 7 (c) half-width conflict, see the report)", () => {
     expect(run4(base4)).toEqual([]);
+  });
+  it("the beat 4 sample is flagged only for the AC 7 (c) half-width rule that cannot hold together with the pack rules", () => {
+    expect(run4raw(base4).filter(known4).length).toBeGreaterThan(0);
+  });
+});
+describe("the beat 1 sample is sound", () => {
+  it("the beat 1 sample has no problem", () => {
+    expect(run1(base1)).toEqual([]);
   });
 });
 
@@ -175,7 +336,7 @@ describe("AC 15 / AC 1: the directory", () => {
 
 describe("AC 15 / AC 2: layers, groups, banned elements", () => {
   const snow = (inner: string): string =>
-    base3.replace("</svg>", `<g id="snow">${inner}</g></svg>`);
+    base3.replace('<g id="snow">', () => `<g id="snow">${inner}`);
   it("fails an element that covers the board (a backdrop) with its id", () => {
     const ps = run3(
       snow('<rect id="backdrop" x="0" y="0" width="1600" height="1200" fill="#1D222B"/>'),
@@ -222,15 +383,24 @@ describe("AC 15 / AC 2: layers, groups, banned elements", () => {
     );
     expect(hit(ps, "beat_3.svg", "AC 2", "tree")).toBe(true);
   });
-  it("fails a group that does not belong to the beat (a mira in beat 3) and a missing required group", () => {
-    const withMira = base3.replace("</svg>", figure("mira", src.mira, 0) + "</svg>");
-    expect(
-      run3(withMira).some(
-        (p) => p.file === "beat_3.svg" && `${p.where} ${p.message}`.includes("mira"),
-      ),
-    ).toBe(true);
+  it("fails a group that does not belong to the beat (stars in beat 3, reins in beat 3) and a missing required group", () => {
+    const withStars = base3.replace("</svg>", STARS + "</svg>");
+    expect(hit(run3(withStars), "beat_3.svg", "AC 2", "stars")).toBe(true);
+    const withReins = base3.replace(
+      "</svg>",
+      '<g id="reins"><path d="M1 1 L2 2" fill="none" stroke="#2E3642"/></g></svg>',
+    );
+    expect(hit(run3(withReins), "beat_3.svg", "AC 2", "reins")).toBe(true);
     const noStars = base5.replace(STARS, "");
     expect(hit(run5(noStars), "beat_5.svg", "AC 2", "stars")).toBe(true);
+  });
+  it("fails a beat 3 without Lili and a beat 1 without reins, naming the group", () => {
+    const noLili = base3.replace(/<g id="lili"[\s\S]*?<\/g><\/g>/, "");
+    expect(noLili).not.toBe(base3);
+    expect(hitAny(run3(noLili), "beat_3.svg", ["AC 2", "AC 20"], "lili")).toBe(true);
+    const noReins = base1.replace(/<g id="reins">[\s\S]*?<\/g>/, "");
+    expect(noReins).not.toBe(base1);
+    expect(hit(run1(noReins), "beat_1.svg", "AC 2", "reins")).toBe(true);
   });
 });
 
@@ -269,8 +439,8 @@ describe("AC 15 / AC 3: colours", () => {
       ),
     ).toBe(true);
     const two = base3.replace(
-      "</svg>",
-      '<g id="snow"><path d="M1 1 L2 2" fill="#6F362B"/></g></svg>',
+      '<g id="snow">',
+      () => '<g id="snow"><path d="M1 1 L2 2" fill="#6F362B"/>',
     );
     expect(hit(run3(two), "beat_3.svg", "AC 3", "snow")).toBe(true);
   });
@@ -341,6 +511,46 @@ describe("AC 15 / AC 6: the wolves", () => {
   it("fails a wolf covering the horse or John by more than 25 percent", () => {
     const onHorse = withWolf("M1100 700 H1150 V620 H1100 Z");
     expect(run3(onHorse).some((p) => p.file === "beat_3.svg" && p.rule === "AC 6")).toBe(true);
+  });
+  it("(iii) fails a wolf box that overlaps a family figure, naming the figure, in beats 3 and 4", () => {
+    const mira = famBox("mira");
+    const on = `M${mira.x0 + 10} ${mira.y0 + 10} H${mira.x0 + 60} V${mira.y0 - 90} H${mira.x0 + 10} Z`;
+    expect(hitAny(run3(withWolf(on)), "beat_3.svg", ["AC 6"], "mira")).toBe(true);
+    const on4 = base4.replace(/(<path id="wolf_1" d=")[^"]*/, `$1${on}`);
+    expect(hitAny(run4(on4), "beat_4.svg", ["AC 6"], "mira")).toBe(true);
+  });
+  it("(iii) fails a wolf foot closer than 300 units to a family foot, naming the figure", () => {
+    const adj: Adj = { dani: [380, 0] };
+    const s = build3(adj);
+    const ps = run3(s, build5(adj));
+    expect(hitAny(ps, "beat_3.svg", ["AC 6"], "dani")).toBe(true);
+  });
+  it("accepts a family foot 300 or more from the wolves (the baselines)", () => {
+    expect(run3(base3)).toEqual([]);
+  });
+  const wolf4 = (d1: string, d2 = "M1086 600 H1138 V480 H1086 Z"): string =>
+    `<g id="wolves"><path id="wolf_1" d="${d1}" fill="#1D222B"/><path id="wolf_2" d="${d2}" fill="#1D222B"/></g>`;
+  it("beat 4 (round 5): fails a wolf left of the strip x 904, naming the wolf", () => {
+    const s = build4({ wolves: wolf4("M880 600 H932 V500 H880 Z") });
+    expect(hit(run4(s), "beat_4.svg", "AC 6", "wolf_1")).toBe(true);
+  });
+  it("beat 4 (round 5): fails a pack that ends less than 40 units left of John, and accepts exactly 40", () => {
+    const w = john4Width(268);
+    const near = build4({ john: john4(268, 1138 + 30 + w / 2, 600) });
+    expect(hitAny(run4(near), "beat_4.svg", ["AC 6", "AC 7"], "wolf_2")).toBe(true);
+    const exact = build4({ john: john4(268, 1138 + 40 + w / 2 + 0.01, 600) });
+    expect(hitAny(run4(exact), "beat_4.svg", ["AC 6"], "wolf_")).toBe(false);
+  });
+  it("beat 4 (round 5): fails a wolf that overlaps John or the horse by even a little (0 percent rule)", () => {
+    const w = john4Width(268);
+    const onJohn = build4({ john: john4(268, 1100 + w / 2, 560) });
+    expect(hit(run4(onJohn), "beat_4.svg", "AC 6", "wolf_2")).toBe(true);
+    const onHorse = build4({ horse: [rockR + 10, 590, rockR + 10 + 350, 868] });
+    expect(hit(run4(onHorse), "beat_4.svg", "AC 6", "wolf_2")).toBe(true);
+  });
+  it("beat 4 (round 5): wolves on the cart's side with a 25 percent overlap on the cart_body box are still rejected", () => {
+    const s = build4({ wolves: wolf4("M940 600 H992 V490 H940 Z", "M980 600 H1032 V480 H980 Z") });
+    expect(hit(run4(s), "beat_4.svg", "AC 6", "wolf_1")).toBe(true);
   });
 });
 
@@ -453,145 +663,382 @@ describe("AC 15 / AC 13: old John", () => {
   });
 });
 
-describe("AC 15 / AC 7: beat 4 placement and size", () => {
-  const horse = base4Horse;
-  function base4Horse(x0: number, y0: number, x1: number, y1: number): string {
-    return base4.replace(/<g id="horse">[\s\S]*?<\/g><\/g>/, horse4(x0, y0, x1, y1));
-  }
-  it.each([
-    ["too narrow (198 wide, under 70 percent of 350)", [940, 640, 1138, 860]],
-    ["too short (150 tall, under 70 percent of 268)", [880, 700, 1138, 850]],
-    ["the withdrawn round 3 box (x 960 to 1138, y 640 to 780)", [960, 640, 1138, 780]],
-    ["lower than y 860", [880, 660, 1138, 880]],
-    ["higher than y 640", [880, 620, 1138, 840]],
-    ["starting left of x 880", [870, 640, 1138, 860]],
-    ["past x 1138", [900, 640, 1160, 860]],
-  ] as const)("fails a horse that is %s, naming the horse", (_l, [a, b, c, d]) => {
-    expect(hit(run4(horse(a, b, c, d)), "beat_4.svg", "AC 7", "horse")).toBe(true);
-  });
-  it("accepts the horse exactly at 70 percent of the beat 3 box", () => {
-    expect(run4(horse(893, 640, 1138, 828))).toEqual([]);
+describe("AC 15 / AC 7: beat 4 placement and size (round 5)", () => {
+  const H4 = (x0: number, y0: number, x1: number, y1: number): string =>
+    build4({ horse: [x0, y0, x1, y1] });
+  it("the baseline horse starts at R + 10 with the beat 3 size", () => {
+    expect(run4(base4)).toEqual([]);
   });
   it.each([
-    ["only 140 tall", () => john4(140, 960, 600)],
-    ["starting at x 860", () => john4(170, 900, 600)],
-    ["ending after x 1070", () => john4(170, 1040, 600)],
-    ["with the top at y 540", () => john4(170, 960, 540)],
-  ] as const)("fails old John %s, naming carter", (_l, make) => {
-    const s = base4.replace(/<g id="carter"[\s\S]*$/, make() + "</svg>");
+    ["the horse starts left of R (on the hump)", () => H4(rockR - 5, 600, rockR - 5 + 350, 868)],
+    [
+      "the horse starts more than 25 units right of R",
+      () => H4(rockR + 40, 600, rockR + 40 + 350, 868),
+    ],
+    ["the horse is narrower than beat 3 (300 wide)", () => H4(rockR + 10, 600, rockR + 310, 868)],
+    ["the horse is lower than beat 3 (250 tall)", () => H4(rockR + 10, 618, rockR + 360, 868)],
+    ["the horse hooves are below y 880", () => H4(rockR + 10, 620, rockR + 360, 888)],
+    ["the horse hooves are above y 640", () => H4(rockR + 10, 340, rockR + 360, 630)],
+    ["the horse leaves the board (x past 1600)", () => H4(rockR + 10, 600, 1611, 868)],
+  ])("fails %s, naming the horse", (_l, make) => {
+    expect(hit(run4(make()), "beat_4.svg", "AC 7", "horse")).toBe(true);
+  });
+  it("accepts a horse bigger than beat 3 and a left edge exactly at R + 25", () => {
+    expect(run4(H4(rockR + 25 - 0.005, 590, rockR + 25 + 380, 868))).toEqual([]);
+  });
+  it("fails a horse that covers the cart's wheels or the trunk (0 percent rule)", () => {
+    const s = build4({ horse: [900, 600, 1250, 868] });
+    expect(hit(run4(s), "beat_4.svg", "AC 7", "horse")).toBe(true);
+  });
+  it.each([
+    ["narrower than beat 3 (width 120)", (w: number) => john4(268 * (120 / w), 1210, 600)],
+    ["shorter than beat 3 (260 tall)", () => john4(260, 1245, 608)],
+  ])("fails old John %s, naming carter", (_l, make) => {
+    const s = build4({ john: make(john4Width(268)) });
     expect(hit(run4(s), "beat_4.svg", "AC 7", "carter")).toBe(true);
   });
-  it("fails old John with the top 1 unit above y 560 (slack stays under one unit)", () => {
-    const s = base4.replace(/<g id="carter"[\s\S]*$/, john4(150, 975, 559) + "</svg>");
+  it("fails old John who overlaps the horse by less than 50 percent, naming carter", () => {
+    const s = build4({
+      john: john4(268, 1500, 600),
+      horse: [rockR + 10, 600, rockR + 10 + 350, 868],
+    });
     expect(hit(run4(s), "beat_4.svg", "AC 7", "carter")).toBe(true);
   });
-  it("accepts old John 150 tall facing the viewer at the box edges", () => {
-    const s = base4.replace(/<g id="carter"[\s\S]*$/, john4(150, 975, 560) + "</svg>");
-    expect(run4(s)).toEqual([]);
+  it("(c) fails old John with less than half of his width inside x 462 to 1138 (the half rule, measured on its own)", () => {
+    const w = john4Width(268);
+    expect(
+      hit(run4raw(build4({ john: john4(268, 1160 + w / 2, 600) })), "beat_4.svg", "AC 7", "half"),
+    ).toBe(true);
+    const ok = build4({ john: john4(268, 1138 - w / 2 + 3, 600) });
+    expect(run4raw(ok).filter(known4)).toEqual([]);
   });
   it("fails the loose straps lying under the horse box (more than 25 percent)", () => {
-    const s = base4.replace(HARNESS4, () => HARNESS);
+    const s = base4.replace(
+      HARNESS4,
+      () =>
+        '<g id="harness"><path d="M' +
+        (rockR + 20) +
+        " 845 L" +
+        (rockR + 330) +
+        ' 845" fill="none" stroke="#9A4B3C" stroke-width="6"/></g>',
+    );
     expect(hit(run4(s), "beat_4.svg", "AC 7", "harness")).toBe(true);
   });
   it("accepts straps with a small part under the horse box", () => {
     const s = base4.replace(
       HARNESS4,
-      '<g id="harness"><path d="M700 845 L900 845" fill="none" stroke="#9A4B3C" stroke-width="6"/></g>',
+      `<g id="harness"><path d="M${rockR - 300} 845 L${rockR + 30} 845" fill="none" stroke="#9A4B3C" stroke-width="6"/></g>`,
     );
     expect(hit(run4(s), "beat_4.svg", "AC 7", "harness")).toBe(false);
   });
 });
 
-describe("AC 15 / AC 18: beat 5 ground contact", () => {
-  const bedOf = (fig: string): string => {
-    const b = beds.find((x) => x.fig === fig);
-    if (!b) throw new Error(fig);
-    return bed(b.box.x0, b.box.x1, b.box.y1, "bed_" + fig);
-  };
-  const without = (fig: string): string => base5.replace(bedOf(fig), () => "");
-  const swap = (fig: string, shape: string): string => base5.replace(bedOf(fig), () => shape);
-  const box = (fig: string): { x0: number; y0: number; x1: number; y1: number } => {
-    const b = beds.find((x) => x.fig === fig);
-    if (!b) throw new Error(fig);
-    return b.box;
-  };
-  const addHeap = (inner: string): string =>
-    base5.replace('<g id="snow">', () => `<g id="snow">${inner}`);
-  const HEAP_BED = '<path id="bed_heap" d="M598 736 H642 V746 H598 Z" fill="#D6DBDF"/>';
-  const HEAP =
-    '<path id="heap_small" d="M600 740 L640 740 L630 710 L610 710 Z" fill="#ECEFF1" stroke="#919FA9" stroke-width="3"/>';
+describe.each([3, 4, 5] as const)(
+  "AC 15 / AC 18: beat %i ground contact (same ground as the rear wheel)",
+  (n) => {
+    const file = `beat_${n}.svg`;
+    const mk = (adj: Adj = {}, extra = ""): string => {
+      const s = n === 3 ? build3(adj) : n === 4 ? build4({ adj }) : build5(adj);
+      return extra ? s.replace('<g id="snow">', () => `<g id="snow">${extra}`) : s;
+    };
+    const run = (s: string, adj: Adj = {}): Problem[] =>
+      n === 3 ? run3(s, build5(adj)) : n === 4 ? run4(s, build5(adj)) : run5(s);
+    const bedOf = (fig: string): string => bedFor(fig);
+    const box = (fig: string): { x0: number; y0: number; x1: number; y1: number } => famBox(fig);
+    const without = (fig: string): string => mk().replace(bedOf(fig), () => "");
+    const swap = (fig: string, shape: string): string => mk().replace(bedOf(fig), () => shape);
+    const heapBed = (x: number): string =>
+      `<path id="bed_heap" d="M${x - 2} ${G - 4} H${x + 42} V${G + 6} H${x - 2} Z" fill="#D6DBDF"/>`;
+    const heap = (x: number, bottom = G): string =>
+      `<path id="heap_small" d="M${x} ${bottom} L${x + 40} ${bottom} L${x + 30} ${bottom - 30} L${x + 10} ${bottom - 30} Z" fill="#ECEFF1" stroke="#919FA9" stroke-width="3"/>`;
 
-  it.each(["mira", "lili", "dani"])("fails %s with no contact shape, naming the figure", (fig) => {
-    expect(hit(run5(without(fig)), "beat_5.svg", "AC 18", fig)).toBe(true);
-  });
-  it("fails a contact shape narrower than 70 percent of the figure", () => {
-    const b = box("mira");
-    const w = b.x1 - b.x0;
-    expect(
-      hit(
-        run5(swap("mira", bed(b.x0 + 0.3 * w, b.x1 - 0.4 * w + 0.1 * w, b.y1, "bed_mira"))),
-        "beat_5.svg",
-        "AC 18",
-        "mira",
-      ),
-    ).toBe(true);
-  });
-  it("fails a contact shape whose centre is off by more than 20 percent of the width", () => {
-    const b = box("lili");
-    const w = b.x1 - b.x0;
-    expect(
-      hit(
-        run5(swap("lili", bed(b.x0 + 0.5 * w, b.x1 + 0.5 * w, b.y1, "bed_lili"))),
-        "beat_5.svg",
-        "AC 18",
-        "lili",
-      ),
-    ).toBe(true);
-  });
-  it("fails a gap: the contact shape lies below the figure's bottom edge", () => {
-    const b = box("dani");
-    expect(
-      hit(
-        run5(swap("dani", bed(b.x0, b.x1, b.y1 + 20, "bed_dani"))),
-        "beat_5.svg",
-        "AC 18",
-        "dani",
-      ),
-    ).toBe(true);
-  });
-  const driftBed = (b: { x0: number; x1: number; y1: number }): string =>
-    `<path id="bed_drift" d="M${b.x0 - 40} ${b.y1 + 36} H${b.x1 + 40} V${b.y1 + 46} H${b.x0 - 40} Z" fill="#D6DBDF"/>`;
-  it("accepts a figure sunk 8 units into a bigger heap instead of a bed", () => {
-    const b = box("mira");
-    const big = `<path id="drift_big" d="M${b.x0 - 40} ${b.y1 - 8} H${b.x1 + 40} V${b.y1 + 40} H${b.x0 - 40} Z" fill="#ECEFF1"/>${driftBed(b)}`;
-    expect(run5(swap("mira", big))).toEqual([]);
-  });
-  it("fails a figure sunk only 4 units into a bigger heap", () => {
-    const b = box("mira");
-    const big = `<path id="drift_big" d="M${b.x0 - 40} ${b.y1 - 4} H${b.x1 + 40} V${b.y1 + 40} H${b.x0 - 40} Z" fill="#ECEFF1"/>${driftBed(b)}`;
-    const ps = run5(swap("mira", big));
-    expect(
-      ps.some((p) => p.file === "beat_5.svg" && p.rule === "AC 18" && p.where === "mira"),
-    ).toBe(true);
-  });
-  it("fails a floating heap, naming it", () => {
-    expect(hit(run5(addHeap(HEAP)), "beat_5.svg", "AC 18", "heap_small")).toBe(true);
-  });
-  it("accepts a heap with a contact shape under it", () => {
-    expect(run5(addHeap(HEAP + HEAP_BED))).toEqual([]);
-  });
-  it("accepts a heap sunk 8 units into a bigger heap that has its own contact shape", () => {
-    const big = '<path id="heap_big" d="M500 700 H700 V760 H500 Z" fill="#ECEFF1"/>';
-    const bigBed = '<path id="bed_big" d="M500 756 H700 V766 H500 Z" fill="#D6DBDF"/>';
-    expect(run5(addHeap(big + bigBed + HEAP))).toEqual([]);
-  });
-  it("fails a heap sunk only 4 units into a bigger heap", () => {
-    const big = '<path id="heap_big" d="M500 700 H700 V760 H500 Z" fill="#ECEFF1"/>';
-    const bigBed = '<path id="bed_big" d="M500 756 H700 V766 H500 Z" fill="#D6DBDF"/>';
-    const shallow =
-      '<path id="heap_small" d="M600 704 L640 704 L630 674 L610 674 Z" fill="#ECEFF1" stroke="#919FA9" stroke-width="3"/>';
-    expect(hit(run5(addHeap(big + bigBed + shallow)), "beat_5.svg", "AC 18", "heap_small")).toBe(
-      true,
+    it("the baseline has no problem", () => {
+      expect(run(mk())).toEqual([]);
+    });
+    it.each(["mira", "lili", "dani"])(
+      "fails %s with no contact shape, naming the figure",
+      (fig) => {
+        expect(hit(run(without(fig)), file, "AC 18", fig)).toBe(true);
+      },
     );
+    it("fails a contact shape narrower than 70 percent of the figure", () => {
+      const b = box("mira");
+      const w = b.x1 - b.x0;
+      expect(
+        hit(
+          run(swap("mira", bed(b.x0 + 0.3 * w, b.x1 - 0.4 * w + 0.1 * w, b.y1, "bed_mira"))),
+          file,
+          "AC 18",
+          "mira",
+        ),
+      ).toBe(true);
+    });
+    it("fails a contact shape whose centre is off by more than 20 percent of the width", () => {
+      const b = box("lili");
+      const w = b.x1 - b.x0;
+      expect(
+        hit(
+          run(swap("lili", bed(b.x0 + 0.5 * w, b.x1 + 0.5 * w, b.y1, "bed_lili"))),
+          file,
+          "AC 18",
+          "lili",
+        ),
+      ).toBe(true);
+    });
+    it("fails a gap: the contact shape lies below the figure's bottom edge", () => {
+      const b = box("dani");
+      expect(
+        hit(run(swap("dani", bed(b.x0, b.x1, b.y1 + 20, "bed_dani"))), file, "AC 18", "dani"),
+      ).toBe(true);
+    });
+    // a real heap (more than 14 tall) around a figure, its bottom 10 below the figure's, on its own flat bed
+    const driftFor = (b: { x0: number; x1: number; y1: number }, sunk: number): string =>
+      `<path id="drift_big" d="M${b.x0 - 40} ${b.y1 - sunk} H${b.x1 + 40} V${b.y1 + 10} H${b.x0 - 40} Z" fill="#ECEFF1"/><path id="bed_drift" d="M${b.x0 - 40} ${b.y1 + 6} H${b.x1 + 40} V${b.y1 + 16} H${b.x0 - 40} Z" fill="#D6DBDF"/>`;
+    it("accepts a figure sunk 9 units into a bigger heap instead of a bed", () => {
+      expect(run(swap("mira", driftFor(box("mira"), 9)))).toEqual([]);
+    });
+    it("fails a figure sunk only 4 units into a bigger heap", () => {
+      const ps = run(swap("mira", driftFor(box("mira"), 4)));
+      expect(ps.some((p) => p.file === file && p.rule === "AC 18" && p.where === "mira")).toBe(
+        true,
+      );
+    });
+    it("(1) fails a figure whose bottom edge is 14 units above the ground line (bed moved with it), accepts 10", () => {
+      const up14: Adj = { mira: [0, -14] };
+      expect(hit(run(mk(up14), up14), file, "AC 18", "mira")).toBe(true);
+      const up10: Adj = { mira: [0, -10] };
+      expect(run(mk(up10), up10)).toEqual([]);
+    });
+    it("(1) fails a figure 14 units below the ground line (Dani sits 10 below G), accepts one that lands on it", () => {
+      const dn14: Adj = { dani: [0, 14] };
+      expect(hit(run(mk(dn14), dn14), file, "AC 18", "dani")).toBe(true);
+      const onG: Adj = { lili: [0, 10] };
+      expect(run(mk(onG), onG)).toEqual([]);
+    });
+    it("fails a floating heap, naming it", () => {
+      expect(hit(run(mk({}, heap(1250))), file, "AC 18", "heap_small")).toBe(true);
+    });
+    it("(1) fails a heap whose bottom edge is 20 units above the ground line even with a bed under it", () => {
+      const high = `<path id="bed_heap" d="M1248 ${G - 24} H1292 V${G - 14} H1248 Z" fill="#D6DBDF"/>`;
+      expect(hit(run(mk({}, heap(1250, G - 20) + high)), file, "AC 18", "heap_small")).toBe(true);
+    });
+    it("accepts a heap with a contact shape under it on the ground line", () => {
+      expect(run(mk({}, heap(1250) + heapBed(1250)))).toEqual([]);
+    });
+    const big = (): string =>
+      `<path id="heap_big" d="M1200 ${G - 60} H1400 V${G} H1200 Z" fill="#ECEFF1"/>`;
+    const bigBed = (): string =>
+      `<path id="bed_big" d="M1200 ${G - 4} H1400 V${G + 6} H1200 Z" fill="#D6DBDF"/>`;
+    it("accepts a heap sunk 8 units into a bigger heap that has its own contact shape on the ground line", () => {
+      expect(run(mk({}, big() + bigBed() + heap(1250, G - 20)))).toEqual([]);
+    });
+    it("fails a heap sunk only 4 units into a bigger heap", () => {
+      const shallow = heap(1250, G - 56);
+      expect(hit(run(mk({}, big() + bigBed() + shallow)), file, "AC 18", "heap_small")).toBe(true);
+    });
+  },
+);
+
+describe("AC 15 / AC 19: beat 3, John frozen, no hand on the cart", () => {
+  const withArms = (right: [number, number], left: [number, number]): string =>
+    build3({}, carterArms(94, right, left));
+  const onOutline = (): [number, number] => {
+    const pts = cartBodyOutline(L, svgOf(3, CART_CAMP_CART)).filter(
+      (p) => p[0] > 700 && p[0] < 800,
+    );
+    const p = pts[Math.floor(pts.length / 2)] as [number, number];
+    return p;
+  };
+  const handCentre = (arms: string): [number, number] => {
+    const h = handBoxes(L, svgOf(3, arms))[0];
+    if (!h) throw new Error("no hand");
+    return [(h.box.x0 + h.box.x1) / 2, (h.box.y0 + h.box.y1) / 2];
+  };
+  it("fails a hand that lies on the cart_body outline, naming carter", () => {
+    const natural = handCentre(carterArms(94));
+    const target = onOutline();
+    const s = withArms([target[0] - natural[0], target[1] - natural[1]], [0, 400]);
+    expect(hit(run3(s), "beat_3.svg", "AC 19", "carter")).toBe(true);
+  });
+  it("accepts arms that hang far from the cart_body outline", () => {
+    const s = withArms([0, 300], [0, 300]);
+    expect(hit(run3(s), "beat_3.svg", "AC 19", "carter")).toBe(false);
+  });
+});
+
+describe("AC 15 / AC 20: the family in beats 3 and 4", () => {
+  const files = { 3: "beat_3.svg", 4: "beat_4.svg" } as const;
+  const mk = (n: 3 | 4, adj: Adj = {}): string => (n === 3 ? build3(adj) : build4({ adj }));
+  const run = (n: 3 | 4, s: string, adj: Adj = {}): Problem[] =>
+    n === 3 ? run3(s, build5(adj)) : run4(s, build5(adj));
+  it.each([3, 4] as const)(
+    "beat %i: fails a figure moved more than 12 units in y from beat 5, naming it",
+    (n) => {
+      const adj: Adj = { lili: [0, -14] };
+      expect(hit(run(n, mk(n, adj)), files[n], "AC 20", "lili")).toBe(true);
+    },
+  );
+  it.each([3, 4] as const)(
+    "beat %i: fails a figure moved more than 24 units in x from beat 5, accepts 20",
+    (n) => {
+      expect(hit(run(n, mk(n, { dani: [30, 0] })), files[n], "AC 20", "dani")).toBe(true);
+      expect(run(n, mk(n, { dani: [20, 0] }))).toEqual([]);
+    },
+  );
+  it.each([3, 4] as const)(
+    "beat %i: fails a figure under 30 percent of its area under the tarp sheet, naming it",
+    (n) => {
+      const adj: Adj = { mira: [60, 0] };
+      expect(hit(run(n, mk(n, adj), adj), files[n], "AC 20", "mira")).toBe(true);
+    },
+  );
+  it.each([3, 4] as const)(
+    "beat %i: fails a figure over 70 percent under the tarp sheet, naming it",
+    (n) => {
+      const adj: Adj = { mira: [-52, 0] };
+      expect(hit(run(n, mk(n, adj), adj), files[n], "AC 20", "mira")).toBe(true);
+    },
+  );
+  it.each([3, 4] as const)(
+    "beat %i: fails a figure drawn over the cart instead of under it, naming it",
+    (n) => {
+      const s = mk(n);
+      const m = find(s, "mira");
+      const one = s.slice(m?.start ?? 0, m?.end ?? 0);
+      const moved = s.replace(one, () => "").replace("</svg>", () => one + "</svg>");
+      expect(moved).not.toBe(s);
+      expect(hit(run(n, moved), files[n], "AC 20", "mira")).toBe(true);
+    },
+  );
+  it.each([3, 4] as const)("beat %i: fails a closed-eye face on a figure, naming it", (n) => {
+    const closed = leaves(src.dani, "eyes_closed").join("");
+    expect(closed).not.toBe("");
+    const s = inGroup(mk(n), "dani", closed);
+    expect(hit(run(n, s), files[n], "AC 20", "dani")).toBe(true);
+  });
+  it.each([3, 4] as const)("beat %i: fails a missing figure, naming it", (n) => {
+    const s = mk(n).replace(/<g id="dani"[\s\S]*?<\/g><\/g>/, "");
+    expect(hitAny(run(n, s), files[n], ["AC 2", "AC 20"], "dani")).toBe(true);
+  });
+  it("beat 3: fails John standing on a family figure (0 percent rule)", () => {
+    const m = famBox("mira");
+    const s = build3({}, john4(268, (m.x0 + m.x1) / 2, m.y1 - 268));
+    expect(hitAny(run3(s), "beat_3.svg", ["AC 20"], "carter")).toBe(true);
+  });
+  it("the beat 3 and 4 baselines have no problem", () => {
+    expect(run3(base3)).toEqual([]);
+    expect(run4(base4)).toEqual([]);
+  });
+});
+
+describe("AC 15 / AC 21 and AC 22: two reins held by old John (beat 1)", () => {
+  const ends = (): [number, number][] => rains.ends;
+  const two = (s1 = NEAR_START, s2 = FAR_START, e1 = ends()[0], e2 = ends()[1]): string =>
+    reinsOf(
+      reinPath("rein_near", s1, e1 as [number, number]),
+      reinPath("rein_far", s2, e2 as [number, number]),
+    );
+  const bad = (reins: string): Problem[] => run1(build1({ reins }));
+  const trunk = (): { x0: number; y0: number; x1: number; y1: number } => {
+    const b = L.groupBox(base1, "trunk");
+    if (!b) throw new Error("no trunk");
+    return b;
+  };
+  it("fails one rein, naming reins", () => {
+    expect(
+      hit(
+        bad(reinsOf(reinPath("rein_near", NEAR_START, ends()[0] as [number, number]))),
+        "beat_1.svg",
+        "AC 21",
+        "reins",
+      ),
+    ).toBe(true);
+  });
+  it("fails three reins, naming reins", () => {
+    const three = reinsOf(
+      reinPath("rein_near", NEAR_START, ends()[0] as [number, number]),
+      reinPath("rein_far", FAR_START, ends()[1] as [number, number]),
+      reinPath("rein_extra", FAR_START, ends()[1] as [number, number]),
+    );
+    expect(hit(bad(three), "beat_1.svg", "AC 21", "reins")).toBe(true);
+  });
+  it("fails a rein that ends in the air, 30 units from the hand", () => {
+    const e = ends()[0] as [number, number];
+    expect(
+      hit(
+        bad(two(NEAR_START, FAR_START, [e[0] - 30, e[1] - 30], ends()[1])),
+        "beat_1.svg",
+        "AC 21",
+        "reins",
+      ),
+    ).toBe(true);
+  });
+  it("accepts a rein that ends 5 units from the hand", () => {
+    const e = ends()[0] as [number, number];
+    expect(
+      hit(
+        bad(two(NEAR_START, FAR_START, [e[0] + 3, e[1] + 4], ends()[1])),
+        "beat_1.svg",
+        "AC 21",
+        "reins",
+      ),
+    ).toBe(false);
+  });
+  it("fails a rein that ends in the luggage (the trunk box)", () => {
+    const t = trunk();
+    expect(
+      hit(
+        bad(two(NEAR_START, FAR_START, [(t.x0 + t.x1) / 2, (t.y0 + t.y1) / 2], ends()[1])),
+        "beat_1.svg",
+        "AC 21",
+        "reins",
+      ),
+    ).toBe(true);
+  });
+  it("fails two reins that end on the same hand (one rein per hand)", () => {
+    expect(
+      hit(bad(two(NEAR_START, FAR_START, ends()[0], ends()[0])), "beat_1.svg", "AC 21", "reins"),
+    ).toBe(true);
+  });
+  it("fails a rein that starts 40 units from the horse's head", () => {
+    expect(
+      hit(
+        bad(two([NEAR_START[0] - 60, NEAR_START[1] + 20], FAR_START)),
+        "beat_1.svg",
+        "AC 21",
+        "reins",
+      ),
+    ).toBe(true);
+  });
+  it("fails two reins that start on the same spot (the same side of the head)", () => {
+    expect(
+      hit(bad(two(NEAR_START, [NEAR_START[0] + 3, NEAR_START[1]])), "beat_1.svg", "AC 21", "reins"),
+    ).toBe(true);
+  });
+  it("fails a rein in the rust accent, naming reins", () => {
+    const rust = two().replaceAll("#2E3642", "#9A4B3C");
+    expect(hitAny(bad(rust), "beat_1.svg", ["AC 3", "AC 21"], "reins")).toBe(true);
+  });
+  it("fails a rope from the horse's mouth to the luggage kept in the harness", () => {
+    const t = trunk();
+    const rope = `<g id="harness"><path d="M1370 655 L${(t.x0 + t.x1) / 2} ${(t.y0 + t.y1) / 2}" fill="none" stroke="#9A4B3C" stroke-width="6"/></g>`;
+    expect(hit(run1(build1({ harness: rope })), "beat_1.svg", "AC 21", "")).toBe(true);
+  });
+  it("AC 22: fails a left hand that holds no rein (both reins on the right hand)", () => {
+    const r = ends()[0] as [number, number];
+    expect(
+      hit(bad(two(NEAR_START, FAR_START, r, [r[0] + 1, r[1]])), "beat_1.svg", "AC 21", "reins"),
+    ).toBe(true);
+  });
+  it("AC 13 / AC 22: a data-new arm shape on John passes in beat 1 (and still fails in beat 4)", () => {
+    const arm = '<g data-new="arm_reins"><path d="M0 0 L5 5" fill="none" stroke="#211933"/></g>';
+    expect(
+      hit(
+        run1(build1({ john: carterArms(94).replace("</g></g>", () => "</g>" + arm + "</g>") })),
+        "beat_1.svg",
+        "AC 13",
+        "carter",
+      ),
+    ).toBe(false);
   });
 });

@@ -28,6 +28,8 @@ export type IntroSources = {
   dani: string;
   /** beat_3.svg text: the reference for the beat 4 horse size (AC 7); optional, the real runner passes it. */
   beat3?: string;
+  /** beat_5.svg text: the reference place of the family figures in beats 3 and 4 (AC 20); optional, the real runner passes it. */
+  beat5?: string;
 };
 
 // The import contract for the technical-artist (names are binding, see the test report).
@@ -229,4 +231,161 @@ export function contactGap(thing: Box, parts: SnowPart[], self?: SnowPart): stri
     if (shapeOk || sunk) return "";
   }
   return "no contact shape under it and not sunk into a bigger heap";
+}
+
+// ---- Round 3 (owner answers of 2026-12-07). The measures below are the contract for the tool.
+export const EPS = 0.01;
+export const GROUND_TOL = 12; // AC 18: 1 percent of the board height
+export const FIG_NAMES = ["mira", "lili", "dani"] as const;
+export type Pt = [number, number];
+
+export const unionBox = (bs: Box[]): Box | null =>
+  bs.length === 0
+    ? null
+    : {
+        x0: Math.min(...bs.map((b) => b.x0)),
+        y0: Math.min(...bs.map((b) => b.y0)),
+        x1: Math.max(...bs.map((b) => b.x1)),
+        y1: Math.max(...bs.map((b) => b.y1)),
+      };
+export const footOf = (b: Box): Pt => [(b.x0 + b.x1) / 2, b.y1];
+export const distBoxPt = (b: Box, p: Pt): number =>
+  Math.hypot(Math.max(b.x0 - p[0], 0, p[0] - b.x1), Math.max(b.y0 - p[1], 0, p[1] - b.y1));
+
+/** a after b (apply b first). */
+export const mul = (a: Matrix, b: Matrix): Matrix => [
+  a[0] * b[0] + a[2] * b[1],
+  a[1] * b[0] + a[3] * b[1],
+  a[0] * b[2] + a[2] * b[3],
+  a[1] * b[2] + a[3] * b[3],
+  a[0] * b[4] + a[2] * b[5] + a[4],
+  a[1] * b[4] + a[3] * b[5] + a[5],
+];
+/** The matrix of an element: every ancestor transform from the root down, then its own. */
+export function chainMatrix(L: LibApi, chain: El[], el: El): Matrix {
+  let m: Matrix = [1, 0, 0, 1, 0, 0];
+  for (const c of [...chain.filter((c) => c !== el), el])
+    m = mul(m, L.parseTransform(c.attrs["transform"]));
+  return m;
+}
+
+/**
+ * AC 20 "the hanging tarp sheet": the transformed subgroup of the `tarp` group of the cart that has
+ * no id (cart_camp.svg: the `g` with transform="rotate(16 650 880) translate(-50 0)", which the cart
+ * transform undoes, so the sheet lies at raw x 356 to about 600). Its box is the union of all its
+ * shapes with every transform applied.
+ */
+export function tarpSheetBox(L: LibApi, svg: string): Box | null {
+  const tarp = find(svg, "tarp");
+  const sheet = tarp?.children.find((c) => c.name === "g" && !c.attrs["id"]);
+  if (!sheet) return null;
+  const boxes: Box[] = [];
+  for (const { el, chain } of withAncestors(svg)) {
+    if (!SHAPES.has(el.name) || !chain.some((c) => c.start === sheet.start)) continue;
+    const b = leafBox(L, svg, el, chain);
+    if (b) boxes.push(b);
+  }
+  return unionBox(boxes);
+}
+
+/** AC 7: the hump's rock box = union of the path leaves of the group `rock` (not its shadow ellipse). */
+export function rockBox(L: LibApi, sceneSvg: string): Box | null {
+  const boxes: Box[] = [];
+  for (const { el, chain } of withAncestors(sceneSvg)) {
+    if (el.name !== "path" || !chain.some((c) => c.attrs["id"] === "rock")) continue;
+    const b = leafBox(L, sceneSvg, el, chain);
+    if (b) boxes.push(b);
+  }
+  return unionBox(boxes);
+}
+
+/** AC 7: R = the largest right edge of the cart_body box, the wheels box and the rock box. */
+export function rightEdgeR(L: LibApi, svg: string, camp: string): number {
+  const rock = rockBox(L, camp);
+  if (!rock) throw new Error("no rock in cart_camp.svg");
+  return Math.max(need(L, svg, "cart_body").x1, need(L, svg, "wheels").x1, rock.x1);
+}
+
+/** AC 18: the ground contact y of the cart's rear wheel = the lowest y of the transformed `wheels` group. */
+export const groundY = (L: LibApi, svg: string): number => need(L, svg, "wheels").y1;
+
+/** AC 18 (1): the bottom edge is within 12 of G, or the thing rests on a bed or heap whose own bottom is. */
+export function groundGap(thing: Box, parts: SnowPart[], G: number, self?: SnowPart): string {
+  if (Math.abs(thing.y1 - G) <= GROUND_TOL) return "";
+  const beds = parts.filter((p) => Math.abs(p.box.y1 - G) <= GROUND_TOL);
+  return contactGap(thing, beds, self) === ""
+    ? ""
+    : `bottom edge ${thing.y1.toFixed(1)} is more than 12 from the ground line ${G.toFixed(1)} and rests on no bed that is`;
+}
+
+/**
+ * AC 19 / 21 / 22: John's hand shapes = the leaves filled with carter.svg's skin tone #C68B5E that
+ * sit under `carter` inside a `carter_arm_left` or `carter_arm_right` group or a data-new wrapper
+ * whose kind names an arm or a hand (the head keeps the same tone and is not a hand).
+ */
+export function handBoxes(L: LibApi, svg: string): { where: string; box: Box }[] {
+  const out: { where: string; box: Box }[] = [];
+  for (const { el, chain } of withAncestors(svg)) {
+    if (!SHAPES.has(el.name) || !/^#c68b5e$/i.test(el.attrs["fill"] ?? "")) continue;
+    if (!chain.some((c) => c.attrs["id"] === "carter")) continue;
+    const arm = chain.find(
+      (c) =>
+        c.attrs["id"] === "carter_arm_left" ||
+        c.attrs["id"] === "carter_arm_right" ||
+        /arm|hand/.test(c.attrs["data-new"] ?? ""),
+    );
+    if (!arm) continue;
+    const box = leafBox(L, svg, el, chain);
+    if (box) out.push({ where: arm.attrs["id"] ?? arm.attrs["data-new"] ?? "arm", box });
+  }
+  return out;
+}
+
+/** AC 21: the strokes of the top-level `reins` group: start and end of each, transforms applied. */
+export function reinStrokes(
+  L: LibApi,
+  svg: string,
+): { id: string; start: Pt; end: Pt; hexes: string[] }[] {
+  const out: { id: string; start: Pt; end: Pt; hexes: string[] }[] = [];
+  for (const { el, chain } of withAncestors(svg)) {
+    if (chain.length !== 1 || chain[0]?.attrs["id"] !== "reins" || !SHAPES.has(el.name)) continue;
+    const lines = L.flattenPath(el.attrs["d"] ?? "").filter((l) => l.length > 0);
+    const first = lines[0]?.[0];
+    const lastLine = lines[lines.length - 1];
+    const last = lastLine?.[lastLine.length - 1];
+    if (!first || !last) continue;
+    const m = chainMatrix(L, chain, el);
+    out.push({
+      id: el.attrs["id"] ?? "",
+      start: apply(m, first[0], first[1]),
+      end: apply(m, last[0], last[1]),
+      hexes: [el.attrs["stroke"], el.attrs["fill"]].flatMap((v) =>
+        v && /^#[0-9a-f]{6}$/i.test(v) ? [v.toUpperCase()] : [],
+      ),
+    });
+  }
+  return out;
+}
+
+/** AC 19: sample points on the outline of the cart body = the filled leaf paths of `cart_body`, transforms applied. */
+export function cartBodyOutline(L: LibApi, svg: string): Pt[] {
+  const pts: Pt[] = [];
+  for (const { el, chain } of withAncestors(svg)) {
+    if (el.name !== "path" || !chain.some((c) => c.attrs["id"] === "cart_body")) continue;
+    const fill = el.attrs["fill"] ?? "";
+    if (fill === "" || fill === "none") continue;
+    const m = chainMatrix(L, chain, el);
+    for (const line of L.flattenPath(el.attrs["d"] ?? ""))
+      for (let i = 0; i < line.length; i++) {
+        const a = line[i];
+        const b = line[i + 1] ?? a;
+        if (!a || !b) continue;
+        const steps = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 2));
+        for (let s = 0; s <= steps; s++)
+          pts.push(
+            apply(m, a[0] + ((b[0] - a[0]) * s) / steps, a[1] + ((b[1] - a[1]) * s) / steps),
+          );
+      }
+  }
+  return pts;
 }
