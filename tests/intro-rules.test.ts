@@ -36,8 +36,14 @@ import { all } from "./helpers/svg-art";
 // - IntroSources gains `beat5` (the reference place of the family in beats 3 and 4; AC 20).
 // - Problem.where for the new rules is the group or element id (`mira`, `wolf_2`, `horse`, `carter`,
 //   `reins`, a heap id); a family-related AC 6 problem names the figure in where or message.
-// - Round 4: AC 7 (c) has no half-width rule any more (only "John overlaps the horse box by 50 percent");
-//   AC 20 (c): at least one figure is at least 30 percent under the sheet, none more than 70 percent.
+// - Round 4: AC 7 (c) has no half-width rule any more (only "John overlaps the horse box by 50 percent").
+//   (The round 4 AC 20 (c) sheet-share rule is gone; the current AC 20 (c) is "in front of the cart, not under
+//   it", parts (i) to (iv), see round 9 below.)
+// - AC 21 (d), harness: no harness strap runs to the luggage (trunk or tag), whatever its shape. Contract: a
+//   <line>, <polyline> or open <path> is checked by its end points (an end inside the trunk or tag box fails);
+//   a closed shape (<rect>, <circle>, <ellipse>, <polygon>, a <path> closed with Z) is checked by its drawn
+//   overlap with the drawn trunk and tag (any overlap fails). The cart rope is measured by its drawn shape,
+//   not by its loose group box. Failing: rule "AC 21", where "harness".
 // Round 9 (BA decision on #66, comment 7495269990, the owner's "2 OK"), replaces the round 8 0-percent rule:
 // - lib.ts exports drawnOverlapShare(svgA, idA, svgB, idB, cell?): the share (0 to 1) of group A's drawn
 //   area (fills and strokes of visible shapes, transforms applied, rasterised) that lies on group B's drawn area.
@@ -923,7 +929,7 @@ describe("AC 15 / AC 20: the family in beats 3 and 4", () => {
       expect(run(n, mk(n, { dani: [20, 0] }))).toEqual([]);
     },
   );
-  // Round 8: AC 20 (c), the drawn shapes of the family never overlap the cart's drawn shapes (0 percent).
+  // AC 20 (c) (ii) and (iv): the box is not the measure; only a drawn overlap with the tarp counts, and the figure may lie over the wheels box.
   it.each([3, 4] as const)(
     "beat %i: accepts a figure whose box lies over the wheels box and whose drawn shapes touch no cart shape (boxes are not the measure)",
     (n) => {
@@ -1377,6 +1383,47 @@ describe("AC 15 / AC 21 and AC 22: two reins held by old John (beat 1)", () => {
     const t = trunk();
     const rope = `<g id="harness"><path d="M1370 655 L${(t.x0 + t.x1) / 2} ${(t.y0 + t.y1) / 2}" fill="none" stroke="#9A4B3C" stroke-width="6"/></g>`;
     expect(hit(run1(build1({ harness: rope })), "beat_1.svg", "AC 21", "")).toBe(true);
+  });
+  describe("AC 21 (d): a harness strap of any shape never runs to the luggage (trunk or tag)", () => {
+    const harnessOf = (shape: string): string => `<g id="harness">${shape}</g>`;
+    const aim = (id: "trunk" | "tag"): { cx: number; cy: number; w: number; h: number } => {
+      const b = L.groupBox(base1, id);
+      if (!b) throw new Error(`no ${id}`);
+      return { cx: (b.x0 + b.x1) / 2, cy: (b.y0 + b.y1) / 2, w: b.x1 - b.x0, h: b.y1 - b.y0 };
+    };
+    const ac21 = (shape: string): Problem[] =>
+      run1(build1({ harness: harnessOf(shape) })).filter((p) => p.rule === "AC 21");
+    const strapAt = (kind: string, cx: number, cy: number, w: number, h: number): string => {
+      const f = 'fill="#9A4B3C"';
+      if (kind === "polygon")
+        return `<polygon ${f} points="${cx - w / 2},${cy - h / 2} ${cx + w / 2},${cy - h / 2} ${cx + w / 2},${cy + h / 2} ${cx - w / 2},${cy + h / 2}"/>`;
+      if (kind === "rect")
+        return `<rect ${f} x="${cx - w / 2}" y="${cy - h / 2}" width="${w}" height="${h}"/>`;
+      return `<line x1="1000" y1="840" x2="${cx}" y2="${cy}" stroke="#9A4B3C" stroke-width="6"/>`;
+    };
+    it.each(["polygon", "rect", "line"])("fails a %s strap that reaches the trunk", (kind) => {
+      const t = aim("trunk");
+      const ps = ac21(strapAt(kind, t.cx, t.cy, Math.max(t.w / 2, 20), Math.max(t.h / 2, 20)));
+      expect(ps.length, `${kind} strap on the trunk`).toBeGreaterThan(0);
+      expect(ps.every((p) => p.file === "beat_1.svg" && p.where === "harness")).toBe(true);
+    });
+    it.each(["polygon", "rect", "line"])("fails a %s strap that reaches the tag", (kind) => {
+      const t = aim("tag");
+      const ps = ac21(strapAt(kind, t.cx, t.cy, Math.max(t.w / 2, 8), Math.max(t.h / 2, 8)));
+      expect(ps.length, `${kind} strap on the tag`).toBeGreaterThan(0);
+      expect(ps.every((p) => p.file === "beat_1.svg" && p.where === "harness")).toBe(true);
+    });
+    it("fails a closed <path> strap (with Z) drawn over the trunk", () => {
+      const t = aim("trunk");
+      const d = `M${t.cx - 15} ${t.cy - 15} H${t.cx + 15} V${t.cy + 15} H${t.cx - 15} Z`;
+      expect(ac21(`<path d="${d}" fill="#9A4B3C"/>`).length).toBeGreaterThan(0);
+    });
+    it.each(["polygon", "rect", "line"])(
+      "accepts a %s strap that ends away from the luggage",
+      (kind) => {
+        expect(ac21(strapAt(kind, 1010, 845, 30, 12))).toEqual([]);
+      },
+    );
   });
   it("AC 22: fails a left hand that holds no rein (both reins on the right hand)", () => {
     const r = ends()[0] as [number, number];

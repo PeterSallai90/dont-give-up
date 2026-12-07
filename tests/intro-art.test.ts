@@ -48,6 +48,7 @@ import {
   snowParts,
   sources,
   squash,
+  SHAPES,
   topIds,
   topLevel,
   withAncestors,
@@ -697,25 +698,61 @@ describe.each([1, 2] as const)("AC 21 / AC 22: beat_%i.svg, two reins held by ol
         expect(["#9A4B3C", "#6F362B"]).not.toContain(hx);
       }
   });
-  it("the harness has no stroke that runs from the horse to the trunk or rope (no red rope to the luggage)", async () => {
+  it("AC 21 (d): no harness strap of any shape (path, line, polyline, rect, circle, ellipse, polygon) runs to the trunk or tag", async () => {
     const L = await lib();
     const svg = beatSvg(n);
-    const g = find(svg, "harness");
-    expect(g).toBeTruthy();
+    expect(find(svg, "harness")).toBeTruthy();
+    const luggage = ["trunk", "tag"] as const;
+    const boxes = luggage.map((id) => [id, need(L, svg, id)] as const);
+    let shapes = 0;
     for (const { el, chain } of withAncestors(svg)) {
-      if (el.name !== "path" || chain[0]?.attrs["id"] !== "harness") continue;
-      const lines = L.flattenPath(el.attrs["d"] ?? "").filter((l) => l.length > 0);
-      const lastLine = lines[lines.length - 1] ?? [];
+      if (!SHAPES.has(el.name) || !chain.some((c) => c.attrs["id"] === "harness")) continue;
+      shapes++;
+      const open = chain
+        .map((c) => (c.attrs["transform"] ? `<g transform="${c.attrs["transform"]}">` : "<g>"))
+        .join("");
+      const probe = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1200">${open}<g id="probe">${svg.slice(el.start, el.end)}</g>${"</g>".repeat(chain.length)}</svg>`;
       const m = chainMatrix(L, chain, el);
-      const ends = [lines[0]?.[0], lastLine[lastLine.length - 1]].flatMap((p) =>
-        p ? [apply(m, p[0], p[1])] : [],
-      );
-      for (const id of ["trunk", "rope"]) {
-        const b = need(L, svg, id);
-        for (const e of ends)
-          expect(distBoxPt(b, e), `a harness stroke ends in the ${id} box`).toBeGreaterThan(0);
+      const num = (k: string): number => Number(el.attrs[k] ?? 0);
+      let ends: [number, number][] = [];
+      let closed = true;
+      if (el.name === "line") {
+        closed = false;
+        ends = [apply(m, num("x1"), num("y1")), apply(m, num("x2"), num("y2"))];
+      } else if (el.name === "polyline") {
+        closed = false;
+        const pts = (el.attrs["points"] ?? "")
+          .trim()
+          .split(/[\s,]+/)
+          .map(Number);
+        const pairs: [number, number][] = [];
+        for (let i = 0; i + 1 < pts.length; i += 2)
+          pairs.push([pts[i] as number, pts[i + 1] as number]);
+        const a = pairs[0];
+        const z = pairs[pairs.length - 1];
+        ends = [a, z].flatMap((p) => (p ? [apply(m, p[0], p[1])] : []));
+      } else if (el.name === "path" && !/z/i.test(el.attrs["d"] ?? "")) {
+        closed = false;
+        const lines = L.flattenPath(el.attrs["d"] ?? "").filter((l) => l.length > 0);
+        const lastLine = lines[lines.length - 1] ?? [];
+        ends = [lines[0]?.[0], lastLine[lastLine.length - 1]].flatMap((p) =>
+          p ? [apply(m, p[0], p[1])] : [],
+        );
+      }
+      const label = `${el.name} ${el.attrs["id"] ?? ""}`.trim();
+      if (!closed) {
+        for (const [id, b] of boxes)
+          for (const p of ends)
+            expect(distBoxPt(b, p), `open ${label} ends in the ${id} box`).toBeGreaterThan(0);
+      } else {
+        for (const id of luggage)
+          expect(
+            L.drawnOverlapShare(probe, "probe", svg, id),
+            `closed ${label} is drawn over the ${id}`,
+          ).toBe(0);
       }
     }
+    expect(shapes, "the harness has shapes").toBeGreaterThan(0);
   });
 });
 
