@@ -34,6 +34,27 @@ tests/                    Vitest tests.
 - The game reacts to ink tags (`# scene: ...`, `# minigame: ...`); every tag is listed in
   docs/narrative/story-bible.md.
 
+## Character looks
+
+A character shows one of three looks (gaunt, worn, mended). src/game/character-look.ts is a pure
+function module with no pixi or inkjs: `LOOKS`, `LOOK_THRESHOLDS` (the single source: score up to 7
+is gaunt, 14 or more is mended, otherwise worn) and `characterLook(warmth, hope, trust)`. The score
+is warmth + hope + trust, each rounded and clamped to 0 to 10; an invalid value falls back to
+`LOOK_START`. At the start of a round the caller reads the three variables through the story
+runner and applies `lookGroupVisibility(ids, look)` to the loaded picture: it returns the
+`look_<look>_<part>` group ids to show and to hide (ids that are not look groups are in neither
+list). That includes `look_mended_smile`, which is shown in mended only. Nothing is stored; the look
+is derived again at every round start.
+
+tools/look-reach.ts (`checkLookReach`, called from tools/story-check.ts) guards the reach: from the
+exhaustive playthrough's round starts it prints the score range and look per round and language,
+requires round 1 to be worn on every path, and fails when gaunt or mended is unreachable.
+Retune `LOOK_THRESHOLDS` when it fails. tools/art uses the game's `Look`, `LOOKS` and
+`lookGroupVisibility`.
+
+Deferred to #21: the GraphicsContext route does not honour `display="none"` on look groups, so the
+scene that draws the characters must hide groups itself using `lookGroupVisibility`.
+
 ## Minigame contract
 
 A minigame receives a typed input (from a tag and variables) and resolves a typed result with at
