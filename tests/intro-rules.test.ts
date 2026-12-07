@@ -570,7 +570,9 @@ describe("AC 15 / AC 18: beat 5 ground contact", () => {
     const b = box("mira");
     const big = `<path id="drift_big" d="M${b.x0 - 40} ${b.y1 - 4} H${b.x1 + 40} V${b.y1 + 40} H${b.x0 - 40} Z" fill="#ECEFF1"/>${driftBed(b)}`;
     const ps = run5(swap("mira", big));
-    expect(ps.some((p) => p.file === "beat_5.svg" && p.rule === "AC 18" && p.where === "mira")).toBe(true);
+    expect(
+      ps.some((p) => p.file === "beat_5.svg" && p.rule === "AC 18" && p.where === "mira"),
+    ).toBe(true);
   });
   it("fails a floating heap, naming it", () => {
     expect(hit(run5(addHeap(HEAP)), "beat_5.svg", "AC 18", "heap_small")).toBe(true);
