@@ -1,4 +1,5 @@
 // Pure helpers for the art tools (no I/O, testable in Node). See tools/art/README.md.
+import { LOOKS, lookGroupVisibility, type Look } from "../../src/game/character-look";
 import { gzipSync } from "node:zlib";
 
 export const PALETTE: Record<string, string> = {
@@ -269,15 +270,16 @@ export function silhouetteDifference(a: Mask, b: Mask): number {
 /**
  * The SVG with only one group drawn: the root svg element (viewBox kept), any root defs, the
  * ancestors of the group (their own attributes, such as a limb's transform, stay) and the group
- * with everything inside it. Siblings go. A display="none" on the group or its ancestors is
- * dropped, so a hidden group is shown. Throws on an unknown id.
+ * with everything inside it. Siblings go. A display="none" on the group's own opening tag or on its
+ * ancestors is dropped, so a hidden group is shown; hidden descendants (the gaunt and mended look
+ * variants of #74 inside a part) stay hidden. Throws on an unknown id.
  */
 export function isolateGroup(svg: string, id: string): string {
   type Open = { name: string; start: number; tag: string; id: string | null; defs: boolean };
   const stack: Open[] = [];
   const defs: string[] = [];
   let rootOpen = "";
-  let found: { ancestors: Open[]; start: number; end: number } | null = null;
+  let found: { ancestors: Open[]; start: number; openEnd: number; end: number } | null = null;
   const re = /<!--[\s\S]*?-->|<\/?([A-Za-z][\w:-]*)\b[^>]*>/g;
   for (const m of svg.matchAll(re)) {
     const tag = m[0];
@@ -296,7 +298,7 @@ export function isolateGroup(svg: string, id: string): string {
     const selfClosing = tag.endsWith("/>");
     if (!rootOpen && name === "svg") rootOpen = tag;
     if (!found && elId === id && stack.length > 0) {
-      found = { ancestors: stack.slice(1), start, end: selfClosing ? end : 0 };
+      found = { ancestors: stack.slice(1), start, openEnd: end, end: selfClosing ? end : 0 };
     }
     if (!selfClosing) stack.push({ name, start, tag, id: elId, defs: name === "defs" });
   }
@@ -307,9 +309,8 @@ export function isolateGroup(svg: string, id: string): string {
     .reverse()
     .map((a) => `</${a.name}>`)
     .join("");
-  return [rootOpen, ...defs, open + show(svg.slice(found.start, found.end)) + close, "</svg>"].join(
-    "\n",
-  );
+  const own = show(svg.slice(found.start, found.openEnd)) + svg.slice(found.openEnd, found.end);
+  return [rootOpen, ...defs, open + own + close, "</svg>"].join("\n");
 }
 
 /** SVG text as a base64 data URI. */
@@ -325,4 +326,235 @@ export function svgFromDataUri(uri: string): string {
   return /;base64$/i.test(uri.slice(0, comma))
     ? Buffer.from(body, "base64").toString("utf8")
     : decodeURIComponent(body);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Character looks (#74). A look variant is <g id="look_<look>_<part>">, a direct child of the
+// pre-existing part group <g id="<part>">; worn is visible as authored, gaunt and mended carry
+// display="none". The face groups get no variants; the one exception is the mended smile
+// (LOOK_SMILE_ID) inside face_neutral. See docs/art-style.md "Character looks (#74)".
+
+/** The three character looks (#74): the game's Look and LOOKS, one source. */
+export type ArtLook = Look;
+export const ART_LOOKS: readonly ArtLook[] = LOOKS;
+
+/** A tone of the post-#74 character table (CHARACTER_SET in palette.ts). */
+export type ToneEntry = { hex: string; looks?: readonly ArtLook[]; family?: boolean };
+
+/** Groups drawn over the head; they never get look variants, so blink and faces work in every look. */
+export const FACE_GROUPS: readonly string[] = Object.freeze([
+  "eyes_open",
+  "eyes_closed",
+  "face_neutral",
+  "face_happy",
+  "face_worried",
+]);
+
+export const LOOK_ID = /^look_(gaunt|worn|mended)_(.+)$/u;
+
+/**
+ * The one look group that is not a variant of a part (owner answer to the Mira gate, round 2, 1b):
+ * mended alone gets a soft smile, <g id="look_mended_smile" display="none">, a direct child of
+ * face_neutral. applyLook shows it in mended only; it is drawn over the level mouth and covers it.
+ */
+export const LOOK_SMILE_ID = "look_mended_smile";
+const SMILE_LIKE = /^look_(gaunt|worn|mended)_(smile|mouth)/u;
+
+type SvgNode = {
+  name: string;
+  tag: string;
+  attrs: Record<string, string>;
+  children: SvgNode[];
+  parent: SvgNode | null;
+  start: number;
+  end: number;
+};
+
+/** A minimal element tree with source offsets (no DOM). Comments are skipped. */
+function parseTree(svg: string): SvgNode {
+  const root: SvgNode = {
+    name: "#root",
+    tag: "",
+    attrs: {},
+    children: [],
+    parent: null,
+    start: 0,
+    end: svg.length,
+  };
+  const stack: SvgNode[] = [root];
+  const re = /<!--[\s\S]*?-->|<\/?([A-Za-z][\w:-]*)\b([^>]*)>/g;
+  for (const m of svg.matchAll(re)) {
+    const name = m[1];
+    if (!name) continue;
+    const tag = m[0];
+    const start = m.index ?? 0;
+    const end = start + tag.length;
+    const top = stack[stack.length - 1] as SvgNode;
+    if (tag.startsWith("</")) {
+      const el = stack.pop();
+      if (el) el.end = end;
+      continue;
+    }
+    const attrs: Record<string, string> = {};
+    for (const a of (m[2] ?? "").matchAll(/([\w:-]+)\s*=\s*"([^"]*)"/g))
+      attrs[a[1] as string] = a[2] as string;
+    const el: SvgNode = { name, tag, attrs, children: [], parent: top, start, end };
+    top.children.push(el);
+    if (!tag.endsWith("/>")) stack.push(el);
+  }
+  return root;
+}
+
+function nodes(el: SvgNode): SvgNode[] {
+  const out: SvgNode[] = [el];
+  for (const c of el.children) out.push(...nodes(c));
+  return out;
+}
+
+/**
+ * The look rules of #74 (docs/art-style.md "Character looks (#74)") on one character file:
+ * variant ids, place, display, no pivot or transform, no nesting, no face variants, the same part
+ * set in every look, and the palette: every hex in the family tones of `tones` (or one darker
+ * shade), a per-look tone (and its shade) only inside variants of its looks, never #000000.
+ */
+export function checkLooks(
+  svg: string,
+  tones: Readonly<Record<string, ToneEntry>>,
+): { problems: string[] } {
+  const problems: string[] = [];
+  const all = nodes(parseTree(svg));
+  const variants = all.filter((e) => (e.attrs["id"] ?? "").startsWith("look_"));
+  const parts = new Map<ArtLook, string[]>(ART_LOOKS.map((l) => [l, []]));
+  const ids = all.flatMap((e) => (e.attrs["id"] ? [e.attrs["id"]] : []));
+  for (const id of new Set(ids.filter((id, i) => ids.indexOf(id) !== i)))
+    problems.push(`duplicate id ${id}`);
+  for (const v of variants) {
+    const id = v.attrs["id"] ?? "";
+    const m = LOOK_ID.exec(id);
+    if (!m) {
+      problems.push(`${id}: not look_<gaunt|worn|mended>_<part>`);
+      continue;
+    }
+    const look = m[1] as ArtLook;
+    const part = m[2] as string;
+    if (SMILE_LIKE.test(id)) {
+      if (id !== LOOK_SMILE_ID) {
+        problems.push(`${id}: only mended has a smile, as <g id="${LOOK_SMILE_ID}">`);
+        continue;
+      }
+      if (v.name !== "g") problems.push(`${id}: must be a <g>`);
+      if (v.parent?.attrs["id"] !== "face_neutral")
+        problems.push(`${id}: must be a direct child of <g id="face_neutral">`);
+      if (v.attrs["display"] !== "none") problems.push(`${id}: must carry display="none"`);
+      if ("data-pivot" in v.attrs) problems.push(`${id}: has no data-pivot`);
+      if ("transform" in v.attrs) problems.push(`${id}: has no transform`);
+      for (const inner of nodes(v).slice(1))
+        if ((inner.attrs["id"] ?? "").startsWith("look_"))
+          problems.push(`${id}: contains another look group ${inner.attrs["id"]}`);
+      continue;
+    }
+    parts.get(look)?.push(part);
+    if (v.name !== "g") problems.push(`${id}: a look variant must be a <g>`);
+    if (v.parent?.attrs["id"] !== part)
+      problems.push(`${id}: must be a direct child of <g id="${part}">`);
+    if (FACE_GROUPS.includes(part)) problems.push(`${id}: the face group ${part} gets no variants`);
+    if ("data-pivot" in v.attrs) problems.push(`${id}: a variant has no data-pivot`);
+    if ("transform" in v.attrs) problems.push(`${id}: a variant has no transform`);
+    const hidden = v.attrs["display"] === "none";
+    if (look === "worn" && "display" in v.attrs)
+      problems.push(`${id}: the worn variant is visible as authored (no display)`);
+    if (look !== "worn" && !hidden) problems.push(`${id}: must carry display="none"`);
+    for (const inner of nodes(v).slice(1))
+      if ((inner.attrs["id"] ?? "").startsWith("look_"))
+        problems.push(`${id}: contains another look group ${inner.attrs["id"]}`);
+  }
+  const set = (l: ArtLook): string => [...(parts.get(l) ?? [])].sort().join(",");
+  if (set("gaunt") !== set("worn") || set("mended") !== set("worn"))
+    problems.push(
+      `the looks cover different parts: gaunt [${set("gaunt")}] worn [${set("worn")}] mended [${set("mended")}]`,
+    );
+
+  // Palette: which hex may appear where.
+  const allowed = new Set<string>();
+  const lookOnly = new Map<string, { name: string; looks: readonly ArtLook[] }>();
+  for (const [name, t] of Object.entries(tones)) {
+    if (t.family === false) continue;
+    for (const hex of [t.hex.toUpperCase(), darkerShade(t.hex)]) {
+      allowed.add(hex);
+      if (t.looks) lookOnly.set(hex, { name, looks: t.looks });
+    }
+  }
+  const spans = variants.flatMap((v) => {
+    const m = LOOK_ID.exec(v.attrs["id"] ?? "");
+    return m
+      ? [{ look: m[1] as ArtLook, id: v.attrs["id"] ?? "", start: v.start, end: v.end }]
+      : [];
+  });
+  const seen = new Set<string>();
+  for (const m of svg.matchAll(/#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})(?![0-9a-zA-Z_-])/g)) {
+    let h = m[1] ?? "";
+    if (h.length === 3) h = [...h].map((ch) => ch + ch).join("");
+    const hex = "#" + h.toUpperCase();
+    const at = m.index ?? 0;
+    const inside = spans.find((s) => s.start <= at && at < s.end);
+    let why = "";
+    if (hex === "#000000") why = "pure black is never used";
+    else if (!allowed.has(hex)) why = "not a family tone of the character table or its shade";
+    else {
+      const only = lookOnly.get(hex);
+      if (only && !inside)
+        why = `${only.name} is a per-look tone, only inside look_{${only.looks.join(",")}}_*`;
+      else if (only && inside && !only.looks.includes(inside.look))
+        why = `${only.name} is not allowed in the ${inside.look} look (${inside.id})`;
+    }
+    const key = `${hex} ${why} ${inside?.id ?? ""}`;
+    if (why && !seen.has(key)) {
+      seen.add(key);
+      problems.push(`${hex}${inside ? " in " + inside.id : ""}: ${why}`);
+    }
+  }
+  return { problems };
+}
+
+/**
+ * The file with one look shown: display="none" is set on the variants of the other two looks and
+ * removed from the chosen look's variants. No other element changes; applying it twice gives the
+ * same text.
+ */
+export function applyLook(svg: string, look: ArtLook): string {
+  const ids = [...svg.matchAll(/<g\b[^>]*\bid\s*=\s*"([^"]*)"/gu)].map((m) => m[1] as string);
+  const hidden = new Set(lookGroupVisibility(ids, look).hide);
+  return svg.replace(/<g\b[^>]*>/g, (tag) => {
+    const m = /\bid\s*=\s*"([^"]*)"/u.exec(tag);
+    if (!m || !/^look_(gaunt|worn|mended)_/u.test(m[1] as string)) return tag;
+    const bare = tag.replace(/\s+display\s*=\s*"none"/u, "");
+    if (!hidden.has(m[1] as string)) return bare;
+    return bare.replace(m[0], `${m[0]} display="none"`);
+  });
+}
+
+/**
+ * Share of differing pixels between two RGBA images of the same size (#74 AC 4): the count is
+ * over the union of the non-transparent pixels of both; a pixel differs when any colour channel
+ * differs by more than `tol.channel` or alpha by more than `tol.alpha`. Two empty images give 0.
+ */
+export function pixelDifference(
+  a: Uint8ClampedArray,
+  b: Uint8ClampedArray,
+  tol: { channel: number; alpha: number } = { channel: 8, alpha: 64 },
+): number {
+  if (a.length !== b.length) throw new Error("images differ in size");
+  let union = 0;
+  let differ = 0;
+  for (let i = 0; i + 3 < a.length; i += 4) {
+    const aa = a[i + 3] as number;
+    const ba = b[i + 3] as number;
+    if (aa === 0 && ba === 0) continue;
+    union++;
+    let d = Math.abs(aa - ba) > tol.alpha;
+    for (let c = 0; c < 3 && !d; c++)
+      d = Math.abs((a[i + c] as number) - (b[i + c] as number)) > tol.channel;
+    if (d) differ++;
+  }
+  return union === 0 ? 0 : differ / union;
 }

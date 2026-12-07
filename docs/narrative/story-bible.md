@@ -83,21 +83,33 @@ Translation notes (Hungarian):
 
 Palette roles come from docs/art-style.md (owner Q18 b): winter clothes in deep shadow #2E2347 and
 cold blue #4D9DE0, with one warm accent per character. The accents grow larger and warmer as
-`manor` rises (see Timeline: which variable drives which visual). The family shares one skin tone:
-warm light olive #E8B98F with rosy cheeks (Q18 a). The looks of Patch, old John and Miss Agnes are
-final (owner FN7 a).
+`manor` rises, within the ceiling the character look sets (see Timeline: which variable drives which
+visual). A character look is one of three pictures of Mira, Lili and Dani (gaunt, worn, mended),
+picked by `warmth` + `hope` + `trust` when a picture is shown (docs/glossary.md, "Character
+look"); a character's drawn appearance as a whole is its design. The family shares one skin tone
+and one blush per character look (table below). The #20 tones, warm light
+olive #E8B98F with rosy cheeks #E8877A (Q18 a), are no longer used for the family (owner decision
+5a at the #74 Mira gate, 2026-12-07). The designs of Patch, old John and Miss Agnes are final (owner
+FN7 a); old John's muffler is muted in the intro stills (owner Q4 b on #74). Old John has no
+character looks; his design is final.
 
 Character tones (owner decisions 4 a and 5 a on #20; the hexes approved by the owner at #20 gate 1,
-2026-11-29). They are not palette colours; docs/art-style.md allows them as character tones. Each
-has at most one darker shade, made by `tools/art/palette.ts`.
+2026-11-29; the family skin and blush per look approved at the #74 Mira gate, 2026-12-07). They
+are not palette colours; docs/art-style.md allows them as character tones, and its "Character
+looks (#74)" table is the source for the family rows. Each has at most one darker shade, made by
+`tools/art/palette.ts`.
 
-| Tone             | Hex                     | Who                                 |
-| ---------------- | ----------------------- | ----------------------------------- |
-| Family skin      | #E8B98F                 | Mira, Lili, Dani                    |
-| Family hair      | #8E4B2C (shade #663620) | Mira, Lili, Dani: one shared brown  |
-| Family blush     | #E8877A                 | Mira, Lili, Dani: the rosy cheeks   |
-| Old John's skin  | #C68B5E                 | old John                            |
-| Old John's blush | #C4604C                 | old John: his cheeks and ruddy nose |
+| Tone                 | Hex                     | Who                                        |
+| -------------------- | ----------------------- | ------------------------------------------ |
+| Family skin, worn    | #E1C2A8                 | Mira, Lili, Dani: worn look                |
+| Family skin, gaunt   | #D9CCBF                 | Mira, Lili, Dani: gaunt look               |
+| Family skin, mended  | #F0B98F                 | Mira, Lili, Dani: mended look              |
+| Family hair          | #8E4B2C (shade #663620) | Mira, Lili, Dani: one shared brown         |
+| Family blush, worn   | #D7A49D                 | Mira, Lili, Dani: worn look, faint         |
+| Family blush, gaunt  | #CFB4B0                 | Mira, Lili, Dani: gaunt look, barely there |
+| Family blush, mended | #EE9382                 | Mira, Lili, Dani: mended look, soft rosy   |
+| Old John's skin      | #C68B5E                 | old John                                   |
+| Old John's blush     | #C4604C                 | old John: his cheeks and ruddy nose        |
 
 - Eye whites and old John's white stubble are snow #F4E9D8; pupils are deep shadow #2E2347. No
   #000000 anywhere.
@@ -108,7 +120,7 @@ has at most one darker shade, made by `tools/art/palette.ts`.
 - Heights follow the ages at one common scale: Mira is the tallest, old John a little shorter
   because he stoops, then Lili, then Dani. Patch is a medium mutt, his back at about Dani's chest
   (owner decision 6 a on #20).
-- The owner calls these looks provisional: they may change once he sees all five characters
+- The owner calls these designs provisional: they may change once he sees all five characters
   together (#20 final previews).
 
 Where characters are drawn in M1 (owner decision 2 a on #20): only in the intro stills (#66) and
@@ -124,8 +136,10 @@ intro beats 1 and 5. Old John: intro beats 3 and 4. Patch: nowhere in M1 (see Th
   work, tools and animals before her head knows why. This also gives the tutorial its voice.
 - Want: a safe, warm place where the children can be children again.
 - Fear: that without a past she has nothing to lean on.
-- Colours: a deep-shadow coat, a cold-blue skirt and a brick-red #D62828 scarf. Skin, hair and
-  blush: the family tones (Characters, above).
+- Colours: a deep-shadow coat, a cold-blue skirt and a scarf: the brick-red #D62828 in the mended
+  look only; in the worn and gaunt looks the muted, faded red #B3504D of docs/art-style.md
+  (`scarf_muted`, not the bleak rust #9A4B3C; owner Q4 b on #74, kept at the Mira gate). Skin, hair
+  and blush: the family tones per look (Characters, above).
 - Sample lines:
   - EN: "My hands remember what I don't." / "Roof first. Then we can worry, if there's time."
   - HU: „A kezem emlékszik arra, amire én nem.” / „Előbb a tető. Aztán ráérünk aggódni, ha
@@ -138,8 +152,8 @@ intro beats 1 and 5. Old John: intro beats 3 and 4. Patch: nowhere in M1 (see Th
   they learn, and of her worries.
 - Want: to be a real help, and to know what is true.
 - Fear: that Mama is as lost as she is, and nobody is in charge.
-- Colours: a cold-blue coat and deep-shadow boots, with friendly-green #5FAD56 mittens and scarf.
-  Skin, hair and blush: the family tones (Characters, above).
+- Colours: a cold-blue coat and deep-shadow boots, with friendly-green #5FAD56 mittens and scarf,
+  the same in every look. Skin, hair and blush: the family tones per look (Characters, above).
 - Sample lines:
   - EN: "I'm writing it all down. If we forget again, the notebook won't." / "Dani, don't lick the
     icicle. I'm not explaining why. Just don't."
@@ -153,8 +167,8 @@ intro beats 1 and 5. Old John: intro beats 3 and 4. Patch: nowhere in M1 (see Th
 - Voice: loud, literal, names everything, asks the questions nobody else dares to.
 - Want: everyone in one warm heap, and a dog.
 - Fear: people going away (the carter rode off and did not come back).
-- Colours: a cold-blue coat that is a size too big, with a warm-light #FFD166 knitted hat. Skin,
-  hair and blush: the family tones (Characters, above).
+- Colours: a cold-blue coat that is a size too big, with a warm-light #FFD166 knitted hat, the
+  same in every look. Skin, hair and blush: the family tones per look (Characters, above).
 - Sample lines:
   - EN: "This drip is called Gerald. Gerald lives here now." / "I don't remember my old bed. I miss
     it anyway."
@@ -185,7 +199,9 @@ intro beats 1 and 5. Old John: intro beats 3 and 4. Patch: nowhere in M1 (see Th
 - Want: to make it right.
 - Fear: that he is a coward, and that his running cost them dearly.
 - Colours: a deep-shadow coat and cap and cold-blue trousers, with a fire #F77F00 muffler the
-  colour of the cart lantern. Skin: a deep weathered tan #C68B5E, with his own blush #C4604C on the
+  colour of the cart lantern; in the intro stills, his only M1 picture, it is the muted rust-orange
+  (#BF7340, `muffler_muted`) of docs/art-style.md (owner Q4 b on #74). carter.svg keeps #F77F00. He
+  has no character looks. Skin: a deep weathered tan #C68B5E, with his own blush #C4604C on the
   cheeks and the ruddy nose, and white stubble.
 - Sample lines:
   - EN: "We went back for you, as soon as the road opened." / "The horse ran, and I ran with him.
@@ -288,17 +304,33 @@ Each ending ends on one closing picture of the family, with Patch if `dog` = "ou
 ### Which variable drives which visual
 
 - `manor` drives the size and warmth of the costume accents and the colour of the restored rooms,
-  in bands 0 to 2 / 3 to 5 / 6 to 10 (owner Q18 b), during the winter and in the closing picture.
+  in bands 0 to 2 / 3 to 5 / 6 to 10 (owner Q18 b), during the winter and in the closing picture,
+  within the ceiling the character look sets (see below).
 - `hope` drives the world light and the small swappable details of each place (#75), in bands
   0 to 2 (bleak: cold, foggy, washed-out, uneasy; no details) / 3 to 5 (steady: less bleak, still
   cold; the steady details) / 6 to 10 (bright, the friendliest the winter gets: a pale sun or a
   patch of pale blue at most, no hard shadows, never saturated; all details). A detail never
   lights, opens or adds anything the text calls dark, unlit or absent. The bands are the code
   constant `HOPE_BANDS` of #76 (docs/glossary.md, "Band").
+- `warmth` + `hope` + `trust` picks the character look of Mira, Lili and Dani: gaunt at 7 or
+  less, worn at 8 to 13, mended at 14 or more (the code constant `LOOK_THRESHOLDS` and the function
+  `characterLook` of #74). The world light follows `hope`; the character looks follow `warmth` +
+  `hope` + `trust`. The game reads the three through src/story/runner.ts when a picture is shown
+  (a minigame round start), never live during a round; an easy retry or a resume keeps the same
+  look. The intro stills (#66) read nothing and are always worn. Ink does not store the look, and no
+  line, choice, tag, sound or cue names it. No look draws hunger: gaunt is more tired, paler and
+  colder, mended is rested with a little more colour; no look has a thinner face or body (only
+  gaunt's clothes hang a little looser). Old John, Patch and Miss Agnes have no character looks.
+  The thresholds are set for M1; #82 retunes them for M2.
+- The character look and `manor` compose: the look sets the ceiling of Mira's scarf tone (the full
+  brick-red #D62828 in mended only, the muted #B3504D in worn and gaunt; owner Q4 b); `manor` sets
+  the size of every costume accent and warms it within that ceiling (owner Q18 b). In M1 `manor` is
+  0, so only the look counts. The M2 art issue that draws the `manor` accent bands fixes the
+  in-between tones and shows them to the owner.
 - The last scene of a milestone never reads `hope` for a sadder line and ends on a hopeful action
   in every band; a bleak picture at a milestone end is answered by the text, never by a "you
   failed" signal.
-- So the closing picture takes its costumes from `manor` and its light from `hope`. The game reads both
+- So the closing picture takes its costumes from `manor` and the character look, and its light from `hope`. The game reads both
   through src/story/runner.ts. Showing this is a proposal for the art and scene-display issues, not
   a promise.
 
@@ -373,26 +405,26 @@ shown to the player. Ink never reads the game mode (`game_mode` is a game settin
 save, not an ink variable). Once-only beats (forage, the loft, `cabin_cold`) use ink visit counts, not
 variables.
 
-| Variable          | Type and range                          | Start                         | Meaning                                                                     | Written by                                                                                                                                                                                                                                                                                                                                                                 | Read by                                                                                                                                                                                                              |
-| ----------------- | --------------------------------------- | ----------------------------- | --------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `warmth`          | int, 0 to 10                            | 3                             | How warm the family and their room are                                      | P0-1 stay -1; cabin fire and patch bands; cabin nights -1 while the stove is unlit (`mg_fire` "") and -1 while the roof hole is open (`mg_patch` ""); `cabin_cold` +1 (once); phase 1 kitchen +1, books or furniture +1, kindling +1, fire band; phase 2 first repair +1, roof of the base room +1; phase 4 Lili's fire band, storm -1, old John's firewood +2             | Cabin night lines (≤ 2 / 3 to 5 / ≥ 6), `cabin_cold` (0), phase 1 morning (≤ 3 / 4 to 5 / ≥ 6), phase 4 opening (≤ 3: fever, else a sniffle), epilogue                                                               |
-| `food`            | int, 0 to 10                            | 1                             | Food in store                                                               | P0-1 stay +2, trunk walk +2, forage +2; each cabin meal -1; adopting Patch -1 (either chance); phase 1 proper supper -1; phase 2 Millbrook trip +2, bone into the soup +1, root cellar +2, henhouse +1; phase 3 feast with Millbrook -1; phase 4 the family eats first +1; "make it right" a) -1                                                                           | Food cost rule (at 0 a cost becomes `hope` -1, the thin barley), phase 1 breakfast (≥ 1), epilogue (≤ 2 / ≥ 3)                                                                                                       |
-| `hope`            | int, 0 to 10                            | 2                             | Morale; belief that a new life can be built                                 | P0-1 stay -1, explore +2; refusing Patch -1 (either chance); poor and good bands +1; rest and play +2; food cost at 0 -1; phase 1 promise +2, hall +1, fire band, proper supper +1, bedtime book +1; phase 2 snow fort +1, sorting the library +1; phase 3 promise beat ±1, family feast +1, book story +1, the song +1, lanterns +2; phase 4 help +1, Patch by the bed +1 | Children's evening lines (≤ 2: quiet, with comfort in the same scene; ≥ 3: chatty), light of every scene and of the closing picture (0 to 2 / 3 to 5 / 6 to 10), endings (Home ≥ 3, Shelter at `manor` ≥ 6 with ≤ 2) |
-| `trust`           | int, 0 to 10                            | 5                             | How much the children rely on Mira's word, now that she doesn't know either | P0-1 explore +1; fair cabin bands +1; the loft +1; phase 1 "It isn't ours" +2, morning tea after a fair fire +1; phase 2 keep a distance from old John +1; phase 3 promise beat (+1, or +1 and -2 by choice)                                                                                                                                                               | Phase 1 morning (≥ 7: Lili asks "Are we staying?"), phase 2 Lili's errand (≥ 6), Moving-on promise line (≥ 5), epilogue (0 to 3 / 4 to 6 / 7 to 10)                                                                  |
-| `village`         | int, 0 to 10                            | 0                             | Standing with Millbrook (written from phase 2)                              | Phase 2 Millbrook trip +1, Lili's errand +1, forgive old John +1, work at the mill +2; phase 3 invite Millbrook to the feast +2; phase 4 help Millbrook after the storm +2                                                                                                                                                                                                 | Phase 4 help at the fever (≥ 3), Together ending (≥ 7), epilogue (0 to 2 / 3 to 6 / 7 to 10)                                                                                                                         |
-| `manor`           | int, 0 to 10                            | 0                             | How much of Lark Hill is repaired (written from phase 2)                    | Phase 2 first repair +1 / +2 / +3 by band, roof of the base room +2, henhouse +1; phase 3 chimney +1 / +2 / +3 by band; phase 4 storm -2 (-1 with a well Patch), the roof +2 or Millbrook's help +1                                                                                                                                                                        | Phase 3 promise beat (≤ 3 / ≥ 4), endings, costume accents and restored rooms (0 to 2 / 3 to 5 / 6 to 10)                                                                                                            |
-| `memory`          | int, 0 to 5                             | 0                             | Recovered fragments and facts of the past                                   | The trunk +1, the loft +1, phase 1 books bedtime +1, phase 2 old John +1, phase 3 feast story from memory +1, the song +1, phase 4 fever tea +1                                                                                                                                                                                                                            | Epilogue (≤ 1 / 2 to 3 / ≥ 4)                                                                                                                                                                                        |
-| `camp`            | string: "", "cart", "wood"              | ""                            | The first decision of the game                                              | P0-1                                                                                                                                                                                                                                                                                                                                                                       | Day 1 slot count (2 or 1), arrival line at the lodge (midday or dusk)                                                                                                                                                |
-| `trunk`           | bool                                    | false                         | The family has the cart's trunk (blankets, food, the luggage tag)           | P0-1 stay, trunk walk                                                                                                                                                                                                                                                                                                                                                      | Slot menu (the trunk walk is offered while false), patch input (the tarp or boughs and moss), gate line (the tag matches the name on the gate)                                                                       |
-| `cabin_days`      | int, 0 to 4                             | 0                             | Nights spent at the lodge                                                   | Each cabin night +1                                                                                                                                                                                                                                                                                                                                                        | Leave choice (offered at 2 and 3, departure after 4), gate line (2 / 3 / 4), kindling at the first manor fire (2 / 3 / 4)                                                                                            |
-| `dog`             | string: "none", "ours"                  | "none"                        | Patch's place in the family                                                 | First dog chance (lodge, first evening), second dog chance (courtyard, first morning at Lark Hill)                                                                                                                                                                                                                                                                         | Every dog scene; the second chance (offered only at "none"); the gate lines over `manor_gate`; every `dog_care` writer and reader; epilogue and closing picture                                                      |
-| `dog_care`        | int, 0 to 10                            | 0 (set to 4 or 3 at adoption) | How safe and well Patch is (only while `dog` = "ours")                      | Adoption (4 at the lodge, 3 in the courtyard); rest and play +1; phase 1 proper supper +1; phase 2 Dani's dog bed +1, bone into the soup -1 or bone for Patch +2; phase 3 feast with Millbrook -1; phase 4 Lili keeps house +1, the family eats first -2 or share the last sack +1; "make it right" +3 or +2                                                               | Phase 2 root cellar (≥ 7), phase 4 Patch by the bed (≥ 5), storm bark (≥ 7), thin and quiet scene with "make it right" (≤ 2, phases 2 to 4), flavour lines (3 to 6)                                                  |
-| `promised_home`   | bool                                    | false                         | Mira promised that Lark Hill will be home                                   | Phase 1 choice 1 a                                                                                                                                                                                                                                                                                                                                                         | Phase 3 promise beat, epilogue (and Moving-on promise line)                                                                                                                                                          |
-| `night_room`      | string: "", "kitchen", "hall"           | ""                            | The first base room                                                         | Phase 1 choice 2                                                                                                                                                                                                                                                                                                                                                           | Phase 1 fire input, morning background, phase 2 first repair target (hall: the roof hole; kitchen: the window), phase 4 sickbed room                                                                                 |
-| `burned`          | string: "nothing", "books", "furniture" | "nothing"                     | What became fuel on the first manor night                                   | Phase 1 choice 3                                                                                                                                                                                                                                                                                                                                                           | Phase 1 fire input ("nothing": damp branches, the hardest start), bedtime (books: a story from memory), phase 3 feast story (the book option only if not "books"), epilogue                                          |
-| `carter_forgiven` | bool                                    | false                         | Mira forgave old John                                                       | Phase 2 old John choice a                                                                                                                                                                                                                                                                                                                                                  | Phase 4 old John's firewood (`warmth` +2), epilogue                                                                                                                                                                  |
-| `mg_fire`         | string: "", "poor", "fair", "good"      | ""                            | Band of the last fire minigame ("" = not played at the lodge yet)           | The game, after `# minigame: fire` (lodge, first manor night, phase 4 as Lili)                                                                                                                                                                                                                                                                                             | The beat right after each fire, cabin slot menu (offered while ""), cabin nights (`warmth` -1 while ""), phase 1 morning tea ("fair": `trust` +1)                                                                    |
-| `mg_patch`        | string: "", "poor", "fair", "good"      | ""                            | Band of the last patch minigame ("" = not played at the lodge yet)          | The game, after `# minigame: patch` (lodge roof hole, phase 2 first repair, phase 3 chimney)                                                                                                                                                                                                                                                                               | The beat right after each patch, cabin slot menu (offered while ""), cabin nights (`warmth` -1 while "")                                                                                                             |
+| Variable          | Type and range                          | Start                         | Meaning                                                                     | Written by                                                                                                                                                                                                                                                                                                                                                                 | Read by                                                                                                                                                                                                                                                       |
+| ----------------- | --------------------------------------- | ----------------------------- | --------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `warmth`          | int, 0 to 10                            | 3                             | How warm the family and their room are                                      | P0-1 stay -1; cabin fire and patch bands; cabin nights -1 while the stove is unlit (`mg_fire` "") and -1 while the roof hole is open (`mg_patch` ""); `cabin_cold` +1 (once); phase 1 kitchen +1, books or furniture +1, kindling +1, fire band; phase 2 first repair +1, roof of the base room +1; phase 4 Lili's fire band, storm -1, old John's firewood +2             | Cabin night lines (≤ 2 / 3 to 5 / ≥ 6), `cabin_cold` (0), phase 1 morning (≤ 3 / 4 to 5 / ≥ 6), phase 4 opening (≤ 3: fever, else a sniffle), epilogue, the character look (with the other two)                                                               |
+| `food`            | int, 0 to 10                            | 1                             | Food in store                                                               | P0-1 stay +2, trunk walk +2, forage +2; each cabin meal -1; adopting Patch -1 (either chance); phase 1 proper supper -1; phase 2 Millbrook trip +2, bone into the soup +1, root cellar +2, henhouse +1; phase 3 feast with Millbrook -1; phase 4 the family eats first +1; "make it right" a) -1                                                                           | Food cost rule (at 0 a cost becomes `hope` -1, the thin barley), phase 1 breakfast (≥ 1), epilogue (≤ 2 / ≥ 3)                                                                                                                                                |
+| `hope`            | int, 0 to 10                            | 2                             | Morale; belief that a new life can be built                                 | P0-1 stay -1, explore +2; refusing Patch -1 (either chance); poor and good bands +1; rest and play +2; food cost at 0 -1; phase 1 promise +2, hall +1, fire band, proper supper +1, bedtime book +1; phase 2 snow fort +1, sorting the library +1; phase 3 promise beat ±1, family feast +1, book story +1, the song +1, lanterns +2; phase 4 help +1, Patch by the bed +1 | Children's evening lines (≤ 2: quiet, with comfort in the same scene; ≥ 3: chatty), light of every scene and of the closing picture (0 to 2 / 3 to 5 / 6 to 10), endings (Home ≥ 3, Shelter at `manor` ≥ 6 with ≤ 2), the character look (with the other two) |
+| `trust`           | int, 0 to 10                            | 5                             | How much the children rely on Mira's word, now that she doesn't know either | P0-1 explore +1; fair cabin bands +1; the loft +1; phase 1 "It isn't ours" +2, morning tea after a fair fire +1; phase 2 keep a distance from old John +1; phase 3 promise beat (+1, or +1 and -2 by choice)                                                                                                                                                               | Phase 1 morning (≥ 7: Lili asks "Are we staying?"), phase 2 Lili's errand (≥ 6), Moving-on promise line (≥ 5), epilogue (0 to 3 / 4 to 6 / 7 to 10), the character look (with the other two)                                                                  |
+| `village`         | int, 0 to 10                            | 0                             | Standing with Millbrook (written from phase 2)                              | Phase 2 Millbrook trip +1, Lili's errand +1, forgive old John +1, work at the mill +2; phase 3 invite Millbrook to the feast +2; phase 4 help Millbrook after the storm +2                                                                                                                                                                                                 | Phase 4 help at the fever (≥ 3), Together ending (≥ 7), epilogue (0 to 2 / 3 to 6 / 7 to 10)                                                                                                                                                                  |
+| `manor`           | int, 0 to 10                            | 0                             | How much of Lark Hill is repaired (written from phase 2)                    | Phase 2 first repair +1 / +2 / +3 by band, roof of the base room +2, henhouse +1; phase 3 chimney +1 / +2 / +3 by band; phase 4 storm -2 (-1 with a well Patch), the roof +2 or Millbrook's help +1                                                                                                                                                                        | Phase 3 promise beat (≤ 3 / ≥ 4), endings, costume accents and restored rooms (0 to 2 / 3 to 5 / 6 to 10)                                                                                                                                                     |
+| `memory`          | int, 0 to 5                             | 0                             | Recovered fragments and facts of the past                                   | The trunk +1, the loft +1, phase 1 books bedtime +1, phase 2 old John +1, phase 3 feast story from memory +1, the song +1, phase 4 fever tea +1                                                                                                                                                                                                                            | Epilogue (≤ 1 / 2 to 3 / ≥ 4)                                                                                                                                                                                                                                 |
+| `camp`            | string: "", "cart", "wood"              | ""                            | The first decision of the game                                              | P0-1                                                                                                                                                                                                                                                                                                                                                                       | Day 1 slot count (2 or 1), arrival line at the lodge (midday or dusk)                                                                                                                                                                                         |
+| `trunk`           | bool                                    | false                         | The family has the cart's trunk (blankets, food, the luggage tag)           | P0-1 stay, trunk walk                                                                                                                                                                                                                                                                                                                                                      | Slot menu (the trunk walk is offered while false), patch input (the tarp or boughs and moss), gate line (the tag matches the name on the gate)                                                                                                                |
+| `cabin_days`      | int, 0 to 4                             | 0                             | Nights spent at the lodge                                                   | Each cabin night +1                                                                                                                                                                                                                                                                                                                                                        | Leave choice (offered at 2 and 3, departure after 4), gate line (2 / 3 / 4), kindling at the first manor fire (2 / 3 / 4)                                                                                                                                     |
+| `dog`             | string: "none", "ours"                  | "none"                        | Patch's place in the family                                                 | First dog chance (lodge, first evening), second dog chance (courtyard, first morning at Lark Hill)                                                                                                                                                                                                                                                                         | Every dog scene; the second chance (offered only at "none"); the gate lines over `manor_gate`; every `dog_care` writer and reader; epilogue and closing picture                                                                                               |
+| `dog_care`        | int, 0 to 10                            | 0 (set to 4 or 3 at adoption) | How safe and well Patch is (only while `dog` = "ours")                      | Adoption (4 at the lodge, 3 in the courtyard); rest and play +1; phase 1 proper supper +1; phase 2 Dani's dog bed +1, bone into the soup -1 or bone for Patch +2; phase 3 feast with Millbrook -1; phase 4 Lili keeps house +1, the family eats first -2 or share the last sack +1; "make it right" +3 or +2                                                               | Phase 2 root cellar (≥ 7), phase 4 Patch by the bed (≥ 5), storm bark (≥ 7), thin and quiet scene with "make it right" (≤ 2, phases 2 to 4), flavour lines (3 to 6)                                                                                           |
+| `promised_home`   | bool                                    | false                         | Mira promised that Lark Hill will be home                                   | Phase 1 choice 1 a                                                                                                                                                                                                                                                                                                                                                         | Phase 3 promise beat, epilogue (and Moving-on promise line)                                                                                                                                                                                                   |
+| `night_room`      | string: "", "kitchen", "hall"           | ""                            | The first base room                                                         | Phase 1 choice 2                                                                                                                                                                                                                                                                                                                                                           | Phase 1 fire input, morning background, phase 2 first repair target (hall: the roof hole; kitchen: the window), phase 4 sickbed room                                                                                                                          |
+| `burned`          | string: "nothing", "books", "furniture" | "nothing"                     | What became fuel on the first manor night                                   | Phase 1 choice 3                                                                                                                                                                                                                                                                                                                                                           | Phase 1 fire input ("nothing": damp branches, the hardest start), bedtime (books: a story from memory), phase 3 feast story (the book option only if not "books"), epilogue                                                                                   |
+| `carter_forgiven` | bool                                    | false                         | Mira forgave old John                                                       | Phase 2 old John choice a                                                                                                                                                                                                                                                                                                                                                  | Phase 4 old John's firewood (`warmth` +2), epilogue                                                                                                                                                                                                           |
+| `mg_fire`         | string: "", "poor", "fair", "good"      | ""                            | Band of the last fire minigame ("" = not played at the lodge yet)           | The game, after `# minigame: fire` (lodge, first manor night, phase 4 as Lili)                                                                                                                                                                                                                                                                                             | The beat right after each fire, cabin slot menu (offered while ""), cabin nights (`warmth` -1 while ""), phase 1 morning tea ("fair": `trust` +1)                                                                                                             |
+| `mg_patch`        | string: "", "poor", "fair", "good"      | ""                            | Band of the last patch minigame ("" = not played at the lodge yet)          | The game, after `# minigame: patch` (lodge roof hole, phase 2 first repair, phase 3 chimney)                                                                                                                                                                                                                                                                               | The beat right after each patch, cabin slot menu (offered while ""), cabin nights (`warmth` -1 while "")                                                                                                                                                      |
 
 ### Clamp, floor and food cost rules
 
@@ -453,6 +485,29 @@ Every read threshold is reached both ways (true and false):
 - Epilogue: `memory` ≤ 1 / 2 to 3 / ≥ 4, `hope` 0 to 2 / 3 to 5 / ≥ 6, `trust` 0 to 3 / 4 to 6 / ≥ 7
   (and the Moving-on promise line ≥ 5 / < 5), `food` ≤ 2 / ≥ 3, `warmth` and `village` in all three
   bands.
+
+- Character look (#74): `warmth` + `hope` + `trust` at a minigame round start. `npm run check:story`
+  plays every path of the real ink (EN and HU) and prints the look reach; its guard (#74 AC 19)
+  fails if the first round leaves 8 to 13 or if the round starts no longer reach 7 or less and 14
+  or more. Result on 2026-12-07:
+  - First lodge round (fire or patch): 8 to 13 on every path (Stay 8 to 10, Explore 13), always
+    worn, so neither P0-1 branch looks wrong the first time the family is drawn.
+  - Second lodge round: 7 to 15 (Stay 7 to 14, Explore 11 to 15), gaunt to mended. All three looks
+    are reached in M1. At the gate the score is 8 to 19 (no picture; the M2 first manor fire reads
+    it).
+  - Shares of paths (8,184 complete paths, every choice and band once; not of players): gaunt on 72
+    of 5,844 Stay paths (about 1 in 80) and on no Explore path; mended on 36 of 5,844 Stay paths and
+    576 of 2,340 Explore paths (about 1 in 4). Gaunt has one route: Stay, the first round poor,
+    forage, "We need it ourselves tonight" at the first dog chance, then the other round on day 2
+    (1 + 1 + 5 = 7). A player who plays only one minigame in M1 sees worn only.
+  - Picture and text (review 11): no round starts mended with `hope` ≤ 2 or gaunt with `hope` ≥ 3
+    (0 of 8,184 paths), so a mended Mira never stands in the bleak world light in M1, and a gaunt
+    one never in the steady light. A mended round start can be followed by the quiet children's
+    line that evening (44 Explore paths: start 4 + 3 + 7, fair band, the thin barley takes `hope`
+    from 3 to 2); that is accepted and carried by "Supper is thin barley from the jar on the shelf.
+    It fills them, just." and the quiet line's comfort. A gaunt start is never followed by the
+    chatty line. In M2 a mended family in bleak light becomes possible and is accepted (the look
+    carries the body, the light the mood); #82 reports how often from the guard output.
 
 Endings: all four are reached. As a share of distinct thaw states (not of players): Together 24 %,
 Home 28 %, Shelter 33 %, Moving on 15 %. Shelter with `manor` ≥ 6 and `hope` ≤ 2 is also reached.
@@ -1064,6 +1119,9 @@ The narrative rules behind the list (N1 to N7):
   tutorial. Every choice waits for the player: no timer, no default pick, no "skip" or "decide
   later". No story line mentions the game mode, a retry, or leaving and resuming a minigame.
 
+- **Character look (#74).** The character look is a quiet picture state; no text, sound or cue
+  names it, it never shows hunger, and every look is reachable again through play.
+
 Residual risks and who reads for them: no skip in Normal could frustrate a struggling player
 (mitigated by a mode change at any time and by every round ending on its own; code-reviewer); a
 force-close restart can be used to try a Normal round again (the owner's choice; it costs the player
@@ -1132,6 +1190,8 @@ Named here, not built here; board-keeper creates them after #11 is merged:
 - Fire and patch minigames (timing numbers for Easy and Normal there).
 - A possible story-check extension: every `# scene:`, `# minigame:` and `# tutorial:` value and every
   `VAR` in story/ has a row in this file (tester and product-ba decide).
+- #82: Retune `LOOK_THRESHOLDS` with the M2 phase 1 to 5 writers (M2, blocked by #74): re-run the
+  reach table, retune the constant, not the rule; the AC 19 guard passes.
 
 ## Open questions
 
@@ -1156,7 +1216,7 @@ All answers recorded verbatim on issue #11; rows D19 to D25 in docs/decisions.md
   (two dog chances; neglect only changes scenes), FN1 b (only fragments and facts come back), FN2 b
   (the heir hired Mira as caretaker), FN3 a (old John, a Millbrook carter, met in phase 2), FN4 b
   (the lodge belongs to Lark Hill), FN5 (Patch / Foltos; old John / János, János bácsi).
-- 2026-11-27, round 3: FN6 a (Miss Agnes / Ágnes, Ágnes néni), FN7 a (the looks of Patch, old John and
+- 2026-11-27, round 3: FN6 a (Miss Agnes / Ágnes, Ágnes néni), FN7 a (the designs of Patch, old John and
   Miss Agnes), the game mode can be changed at any time in the settings, no skip or dismiss for
   minigames and choices, leaving the app mid-minigame resumes at the trigger point, cost hints only
   in the tutorial, consequence lines allowed and blame lines not.
@@ -1177,7 +1237,18 @@ All answers recorded verbatim on issue #11; rows D19 to D25 in docs/decisions.md
   promised and the `tutorial` tag row is Supported; the `warmth` row, section 6 and N6 name only the
   stove and the roof as the night's warmth cost; the `leave.one_more_day` row and its ink comment
   name the kindling cost; section 6 names #62 for the kindling rule. No variable or writer changed.
-- 2026-11-30: M1 places art, bleak look (#65): in Places and scene values the `cart_camp`,
+- 2026-11-30: M1 places art, bleak style (#65): in Places and scene values the `cart_camp`,
   `wood_path` and `wood_clearing` moods and the note on names drawn in a picture; in Which variable
   drives which visual the `hope` bullet (world light, details, the bands) and the milestone-end
   rule. No variable, writer or tag row changed.
+- 2026-12-07: character looks (#74): in Characters the family tones follow docs/art-style.md
+  ("Character looks (#74)"): skin and blush per look, worn #E1C2A8 and #D7A49D, gaunt #D9CCBF and
+  #CFB4B0, mended #F0B98F and #EE9382; the #20 tones #E8B98F and #E8877A are no longer the family's
+  (owner decision 5a at the Mira gate). Mira's scarf #D62828 in mended only, the muted #B3504D in
+  worn and gaunt; Lili's green and Dani's hat in every look; old John's muffler muted (#BF7340) in
+  the intro stills, no character looks for him. "Looks" meaning a character's drawing became
+  "designs". In Which variable drives which visual the character look bullet (`LOOK_THRESHOLDS`)
+  and how it composes with `manor`; the `warmth`, `hope` and `trust` rows name the character
+  look in Read by; Reachability gets the round-start scores, shares and the review 11 result;
+  Honesty check gets the character look line; Follow-up issues names #82. No ink variable, writer
+  or tag changed.

@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import type { Story } from "inkjs";
 import { advance, type Stop, type StoryLine } from "../src/story/advance";
 import { BANDS } from "../src/story/bands";
+import { lookScore } from "../src/game/character-look";
 import { containerNames, countReadTargets, variableNames } from "./ink";
 
 /** Cap on explored states (segments) per language. */
@@ -38,9 +39,19 @@ export interface LangStats {
   partial: false | "path cap" | "step cap" | "time limit";
 }
 
+/** The look score at the start of a minigame round (#74 AC 19). */
+export interface RoundStart {
+  lang: string;
+  round: number;
+  id: string;
+  score: number;
+  trail: string[];
+}
+
 export interface ExploreReport {
   problems: string[];
   stats: LangStats[];
+  roundStarts: RoundStart[];
 }
 
 type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
@@ -176,6 +187,7 @@ export function exploreStories(
   const now = options.now ?? (() => performance.now());
   const start = now();
   const problems = new Set<string>();
+  const roundStarts: RoundStart[] = [];
   const stats: LangStats[] = [];
   let timedOut = false;
 
@@ -193,6 +205,8 @@ export function exploreStories(
       if (name.startsWith("mg_")) initialMg.set(name, story.variablesState.$(name));
     }
     const reads = countReadTargets(story);
+    const names = new Set(variableNames(story));
+    const hasLookVars = ["warmth", "hope", "trust"].every((n) => names.has(n));
     const seen = new Set<string>();
     if (prune) seen.add(stateKey(initial, reads));
     const stack: Item[] = [{ state: initial, trail: [] }];
@@ -273,6 +287,19 @@ export function exploreStories(
           add(`minigame ${stop.id} in knot ${currentKnot(story)} has no lead-in text`, trail);
           continue;
         }
+        if (hasLookVars) {
+          roundStarts.push({
+            lang,
+            round: 1 + trail.length,
+            id: stop.id,
+            score: lookScore(
+              story.variablesState.$("warmth"),
+              story.variablesState.$("hope"),
+              story.variablesState.$("trust"),
+            ),
+            trail: [...trail],
+          });
+        }
         const snapshot = snapshotOf(story);
         for (let i = BANDS.length - 1; i >= 0; i--) {
           const band = BANDS[i] as string;
@@ -309,5 +336,5 @@ export function exploreStories(
     }
     stats.push(entry);
   }
-  return { problems: [...problems], stats };
+  return { problems: [...problems], stats, roundStarts };
 }

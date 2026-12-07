@@ -2,20 +2,23 @@
 
 Status: bleak direction (owner decisions of 2026-11-29, #65; decisions D6, D31 to D33). The owner
 approved the bleak set, its rust accent and the 15 percent core-readability line on the proof
-place `wood_path` (2026-11-30, #65). The character tones were approved at the #20 style proof;
-the characters' bleak look follows in #74.
+place `wood_path` (2026-11-30, #65). The character tones were approved at the #20 style proof.
+#74 adds the three character looks (gaunt, worn, mended) and the character table below; Mira's
+three looks are at the owner's style gate (#74 AC 15), Lili and Dani follow the approved table.
 
 ## Direction
 
 The 1930s "rubber hose" cartoon line style: bendy limbs without elbows, round shapes, big
 expressive eyes, white gloves are optional, bouncy motion.
 
-The look follows `hope`. The world starts bleak and eerie, all hope lost: cold, washed-out,
+The world light follows `hope`; the character looks of Mira, Lili and Dani follow `warmth` +
+`hope` + `trust` (#74). The world starts bleak and eerie, all hope lost: cold, washed-out,
 foggy, dead trees, empty windows, long shadows and an uneasy feeling. As the player's choices and
 minigame results raise `hope`, it grows friendlier: each place is one bleak drawing (the bleak
 base), a few swappable details (#75) and the world light drawn by code on top (#76; ADR 0006).
-Even the friendliest band is a pale winter, never sunny or saturated. The characters keep their
-warm tones until #74.
+Even the friendliest band is a pale winter, never sunny or saturated. The family is drawn in three
+character looks (see Character looks): worn as they start, gaunt one step worse, mended one step
+better; even mended is a winter family, never cheerful or glowing.
 
 Eerie is never horror content: no gore, no blood or injury, no eyes in the dark, no faces in the
 trees, no figure that could read as a person or a wolf (12+, docs/vision.md).
@@ -70,8 +73,9 @@ colour.
 
 ## Palette (characters and details)
 
-The #20 palette: the characters (until #74), the detail subset above and the preview
-backgrounds (night and snow).
+The #20 palette: old John and Patch (carter.svg and dog.svg are unchanged by #74), the detail
+subset above and the preview backgrounds (night and snow). Mira, Lili and Dani use the character
+table of Character looks (#74).
 
 | Role             | Hex                                               |
 | ---------------- | ------------------------------------------------- |
@@ -89,13 +93,15 @@ backgrounds (night and snow).
 
 Skin, hair and blush are chosen per character and recorded in the story bible
 (docs/narrative/story-bible.md). The owner approved these at the #20 style proof (2026-11-29); like
-every look they stay provisional until he has seen the full set.
+every look they stay provisional until he has seen the full set. Since #74 the family's skin and
+blush are per look (worn, gaunt, mended): see "Character looks (#74)" below, which replaces the two
+family rows here for Mira, Lili and Dani.
 
 | Role             | Hex     | Used by                       |
 | ---------------- | ------- | ----------------------------- |
-| Family skin      | #E8B98F | Mira, Lili, Dani              |
+| Family skin      | #E8B98F | #20 tone; per look since #74  |
 | Family hair      | #8E4B2C | Mira, Lili, Dani              |
-| Family blush     | #E8877A | Mira, Lili, Dani (cheeks)     |
+| Family blush     | #E8877A | #20 tone; per look since #74  |
 | Old John's skin  | #C68B5E | old John                      |
 | Old John's blush | #C4604C | old John (cheeks, ruddy nose) |
 
@@ -113,8 +119,9 @@ every look they stay provisional until he has seen the full set.
 ## Assets
 
 - Vector first: SVG with named groups per body part (for animation). Colours: places and props
-  only from the bleak set (the detail subset only inside `details`), characters only from the
-  palette and the character tones. Raster exports when a performance test asks for it.
+  only from the bleak set (the detail subset only inside `details`); Mira, Lili and Dani only from
+  the character table of Character looks (#74); old John and Patch from the palette and the
+  character tones. Raster exports when a performance test asks for it.
 - Budgets: a character SVG under 60 KB, a background under 150 KB, both gzip-compressed sizes
   reported in the issue.
 - Previews at phone size and 2x, on the night background and on the snow background.
@@ -128,3 +135,100 @@ every look they stay provisional until he has seen the full set.
 
 Readable first: body text at least 16 px on phones, with high contrast. A decorative display
 font is allowed for titles only, with a licence row in docs/asset-licenses.md.
+
+# Character looks (#74)
+
+Mira, Lili and Dani are each drawn in three looks; one is shown, picked by `warmth` + `hope` +
+`trust` when a picture is shown (`characterLook`, `LOOK_THRESHOLDS`; never live, never during a
+round). Old John and Patch have no looks. Source of truth for the tones: `CHARACTER_SET` in
+tools/art/palette.ts (`npx tsx tools/art/palette.ts --table` prints this table); a test keeps the
+two equal, and `allowedHexes("characters")` and `checkLooks` (tools/art/lib.ts) check the files
+against it. Every tone has exactly one darker shade, made by `darkerShade()`. "Looks" names the
+only looks a per-look tone may appear in; "all" tones are the same in every look.
+
+| Name           | Hex     | Shade   | Looks                       | Role                                                                      |
+| -------------- | ------- | ------- | --------------------------- | ------------------------------------------------------------------------- |
+| deep_shadow    | #2E2347 | #211933 | all                         | coats, legs, boots, pupils, mouth lines; its shade outlines them          |
+| snow           | #F4E9D8 | #D8B074 | all                         | eye whites, eye glints, buttons                                           |
+| warm_light     | #FFD166 | #FFB302 | all                         | the thin rim on dark parts; Dani's hat (its shade outlines the hat)       |
+| cold_blue      | #4D9DE0 | #2073B9 | all                         | skirts, trousers and patches                                              |
+| friendly_green | #5FAD56 | #447E3D | all                         | Lili's mittens and accent                                                 |
+| hair           | #8E4B2C | #663620 | all                         | family hair; its shade draws brows, hair lines and patch edges            |
+| skin_worn      | #E1C2A8 | #C58956 | worn                        | skin, worn look: pale and a little grey                                   |
+| skin_gaunt     | #D9CCBF | #AE9377 | gaunt                       | skin, gaunt look: paler and greyer still                                  |
+| skin_mended    | #F0B98F | #E37E30 | mended                      | skin, mended look: clearly warmer                                         |
+| blush_worn     | #D7A49D | #B95F53 | worn                        | cheeks, worn look: faint                                                  |
+| blush_gaunt    | #CFB4B0 | #A6756D | gaunt                       | cheeks, gaunt look: barely there                                          |
+| blush_mended   | #EE9382 | #E24527 | mended                      | cheeks, mended look: soft rosy                                            |
+| scarf_full     | #D62828 | #9A1D1D | mended                      | Mira's scarf, mended look only (the bible brick-red)                      |
+| scarf_muted    | #B3504D | #813937 | worn, gaunt                 | Mira's scarf, worn and gaunt: a faded red, not the bleak rust             |
+| muffler_muted  | #BF7340 | #8A532E | none (old John, #66 stills) | old John's muffler in the #66 intro stills only (not in the family files) |
+
+- **worn**: the base look, shown as authored, how the family starts: pale, a little grey skin and
+  faint cheeks, a faint shadow under the eyes, one loose strand of hair, a small darned patch on the
+  coat, the muted scarf, no smile. Reworked at the first Mira gate (owner answer of 2026-12-06 on
+  #74): worn is a step below the #20 drawing, so the step up to mended reads clearly.
+- **gaunt**: one step worse: paler and greyer skin, cheeks barely there, a strong shadow under the
+  eyes, three loose strands of hair, shoulders lower, the coat held close, sleeves and coat hanging
+  a little looser, a second darned patch, the scarf hanging longer, no smile. Never a thinner face
+  or body (owner decision of 2026-12-05 on #74): the only trace of "thinner" is in the clothes.
+  Tired and pale, never ill.
+- **mended**: one step better, clearly: rested, clearly warmer skin and soft rosy cheeks (natural,
+  never clownish: owner answer of 2026-12-07, 4b), a soft smile in the neutral face, no shadow
+  under the eyes, the hair tidy, square shoulders, tidy clothes (no patch to see, the coat
+  buttoned), and for Mira the full brick-red scarf. Never fuller, never cheerful or glowing.
+- Lili and Dani (drawn after Mira was approved on 2026-12-07, owner round 3 answer on #74) follow
+  the same rules and the same table, adapted to each child, gentler than Mira's because they are
+  children:
+  - **Lili**: worn has the faint eye shadow, one loose strand at the temple and a small darned
+    patch (cold blue shade, brown stitches) on her blue coat. Gaunt: the stronger but smaller eye
+    shadow, three strands, a second patch, shoulders lower, the coat a little looser and lower at
+    the hem, the waist seam sagging, looser sleeves and the green scarf hanging longer. Mended: no
+    eye shadow, tidy hair, square shoulders, the coat buttoned (no patch to see), the scarf wound
+    neatly with its end tucked short, and the braids tied with small bows of her own green instead
+    of the plain hair bands. Her green mittens are shared and the same in every look.
+  - **Dani**: worn has the faint eye shadow, one loose strand under the hat and a small darned
+    patch on his too-big coat. Gaunt: the stronger but smaller eye shadow, a second strand, a second
+    patch, shoulders lower, the coat a little looser, wider sleeves and his hands pulled into them
+    against the cold (no fingertips showing). Mended: no eye shadow, tidy hair, square shoulders,
+    the coat buttoned (no patch to see), the too-big sleeves rolled up into neat cuffs with his
+    small hands out. His #FFD166 hat is shared and the same in every look (it is also the top of
+    his height, so it never moves).
+  - Their neutral faces have a level mouth (Dani's #20 neutral mouth was a small smile); the mended
+    smile is `look_mended_smile` as for Mira. Dani's `face_happy` lost its tongue: it was drawn in
+    the old #20 blush, and the shared face groups may hold no per-look tone, so the open grin is
+    deep shadow only.
+- The smile (owner answer of 2026-12-07 on #74, 1b): mended alone gets a soft smile in the neutral
+  face; gaunt and worn keep the level mouth of `face_neutral`. The smile is the one look group
+  that is not a part variant: `<g id="look_mended_smile" display="none">`, a direct child of
+  `face_neutral`, no `data-pivot`, no `transform`, no nested look group, palette rules as for
+  any mended variant. Its first stroke is mended skin over the level mouth, so the level mouth
+  never shows beside the smile. `applyLook` shows it in mended only. Ids such as
+  `look_gaunt_smile`, `look_worn_smile` or `look_*_mouth*` are not allowed (`checkLooks`).
+  `face_happy` is shown only when a picture asks for it.
+- Hair, eyes, clothes, Lili's green and Dani's #FFD166 hat are the same tones in every look; the
+  looks differ in clothes by shape only, and patches use tones of the table.
+- Accents (owner decision Q4 b): #D62828 and its shade #9A1D1D only in Mira's scarf in the mended
+  look; worn and gaunt use `scarf_muted`. Old John's `muffler_muted` is drawn only in the #66
+  intro stills and never in the family files; carter.svg keeps #F77F00. Both muted tones are their
+  own hexes, different from the bleak `rust` (`BLEAK_ACCENT`) and every bleak-set hex, so the
+  "one rust anchor per place" count never sees them.
+- Id scheme: a look variant is `<g id="look_<look>_<part>">` (`<look>` gaunt, worn or mended,
+  `<part>` the exact id of the #20 group it sits in), a direct child of that part group. Every
+  part that holds a per-look tone (skin, blush, Mira's scarf) has variants; the set of parts is
+  the same for the three looks. Worn variants carry no `display`; gaunt and mended carry
+  `display="none"`. No variant has a `data-pivot` or a `transform` (the pivot stays on the part)
+  or contains another look group. A part may keep shared content beside its variants; a nested
+  #20 id (Lili's `accent_arm_left` and `accent_arm_right`) stays shared, outside every variant.
+- The face groups (`eyes_open`, `eyes_closed`, `face_neutral`, `face_happy`, `face_worried`)
+  get no variants (the mended smile above is the one exception): the face outline, eye and mouth positions and the head pivot are the same in
+  every look, and tired eyes are a shadow drawn inside the head variants, under the eye groups.
+- Posture changes stay inside the body, arm and leg variants with the pivots unchanged; the top of
+  the head and the feet line do not move, so each look's height is within 1 percent of worn
+  (tools/art/looks.ts).
+- The gaunt and mended variants are built from the worn variant by tools/art/character-looks.ts:
+  edit the worn art in the SVG and the per-look differences in the script, then re-run.
+- 12+ checklist for every look (#74 AC 6): no visible ribs or bones, no hollow skull face, no
+  bruises, wounds or tears, no dirt that could read as blood, no child who looks ill or in danger;
+  the children's gaunt look is tired and pale, not starved; Dani's phase 4 fever is not shown or
+  pre-empted by any look.
