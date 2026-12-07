@@ -20,7 +20,10 @@ export type PartEdit = {
   recolour?: Record<string, string>;
   /** translate the coordinates of every element whose text contains one of `match`. */
   move?: { match: string[]; dx: number; dy: number }[];
-  /** exact replacements; every `from` must occur at least once (all occurrences are replaced). */
+  /** element lines dropped from the variant: each entry must match at least one line (tones as {name}). */
+  remove?: string[];
+  /** exact replacements; every `from` must occur at least once (all occurrences are replaced).
+   * Tones as {name} work in both `from` and `to`. */
   replace?: [from: string, to: string][];
   /** elements appended at the end of the variant (drawn last inside the part). Tones as {name}. */
   add?: string[];
@@ -47,9 +50,17 @@ const MIRA_COAT_WORN =
 // lower and wider at the hem (looser), the face and the body inside stay the same.
 const MIRA_COAT_GAUNT =
   "M782 494 C766 500 751 508 745 519 C738 531 739 547 742 565 C746 589 752 603 754 615 C743 643 728 685 721 713 C748 722 776 723 800 721 C824 723 852 722 879 713 C872 685 857 643 846 615 C848 603 854 589 858 565 C861 547 862 531 855 519 C849 508 834 500 818 494 Z";
-// Mended: shoulders a little squarer (standing straighter), hem as worn.
+// Mended: shoulders square and up (standing straight), hem as worn.
 const MIRA_COAT_MENDED =
-  "M782 494 C769 496 753 499 745 508 C736 518 737 538 742 558 C746 585 752 600 754 612 C744 640 730 680 724 706 C750 714 776 716 800 714 C824 716 850 714 876 706 C870 680 856 640 846 612 C848 600 854 585 858 558 C863 538 864 518 855 508 C847 499 831 496 818 494 Z";
+  "M782 494 C770 495 754 496 745 503 C735 512 736 534 742 556 C746 584 752 600 754 612 C744 640 730 680 724 706 C750 714 776 716 800 714 C824 716 850 714 876 706 C870 680 856 640 846 612 C848 600 854 584 858 556 C864 534 865 512 855 503 C846 496 830 495 818 494 Z";
+// Worn details that the looks change (the worn art in mira.svg holds them).
+const MIRA_EYE_SHADOW_WORN = "M772 445 C777 448 785 448 790 445 M811 445 C816 448 823 448 828 445";
+const MIRA_STRAND_WORN = "M752 414 C746 426 749 438 743 450";
+const MIRA_PATCH_WORN = [
+  "M762 684 L781 683 L782 701 L763 702 Z",
+  "M760 689 L765 688 M760 697 L765 696 M779 688 L784 687 M779 696 L784 695",
+];
+const MIRA_CHEEKS_WORN = ['cx="771" cy="456" rx="9" ry="5"', 'cx="829" cy="456" rx="9" ry="5"'];
 
 export const LOOKS_BY_CHARACTER: Record<string, CharacterLooks> = {
   mira: {
@@ -100,15 +111,17 @@ export const LOOKS_BY_CHARACTER: Record<string, CharacterLooks> = {
         },
         head: {
           recolour: SKIN_GAUNT,
-          // smaller, paler cheeks
+          // the cheeks barely there; the faint worn eye shadow becomes a strong one
+          remove: [MIRA_EYE_SHADOW_WORN],
           replace: [
-            ['cx="771" cy="456" rx="10" ry="6"', 'cx="771" cy="457" rx="8" ry="4.5"'],
-            ['cx="829" cy="456" rx="10" ry="6"', 'cx="829" cy="457" rx="8" ry="4.5"'],
+            [MIRA_CHEEKS_WORN[0] as string, 'cx="771" cy="457" rx="7" ry="3.5"'],
+            [MIRA_CHEEKS_WORN[1] as string, 'cx="829" cy="457" rx="7" ry="3.5"'],
           ],
-          // shadow under the eyes (under the eye groups in paint order) and two loose strands
+          // strong shadow under the eyes (under the eye groups in paint order) and a second and third
+          // loose strand beside the worn one
           add: [
-            '<path d="M772 444 C777 448 785 448 790 444 M810 444 C815 448 823 448 828 444" fill="none" stroke="{skin_gaunt.shade}" stroke-width="3"/>',
-            '<path d="M752 414 C746 426 749 438 743 450 M846 410 C853 420 851 431 857 441" fill="none" stroke="{hair}" stroke-width="5"/>',
+            '<path d="M769 443 C775 454 788 454 793 443 C787 449 775 449 769 443 Z M810 443 C815 454 828 454 833 443 C827 449 815 449 810 443 Z" fill="{skin_gaunt.shade}" stroke="{skin_gaunt.shade}" stroke-width="2"/>',
+            '<path d="M846 410 C853 420 851 431 857 441 M762 404 C757 414 760 424 755 434" fill="none" stroke="{hair}" stroke-width="5"/>',
           ],
         },
         accent: {
@@ -129,8 +142,9 @@ export const LOOKS_BY_CHARACTER: Record<string, CharacterLooks> = {
         arm_right: { recolour: SKIN_MENDED },
         arm_left: { recolour: SKIN_MENDED },
         body: {
+          // tidier: no patch to see, the coat buttoned
+          remove: MIRA_PATCH_WORN,
           replace: [[MIRA_COAT_WORN, MIRA_COAT_MENDED]],
-          // tidier: the coat buttoned
           add: [
             '<circle cx="811" cy="534" r="5" fill="{snow}" stroke="{deep_shadow.shade}" stroke-width="2.5"/>',
             '<circle cx="813" cy="572" r="5" fill="{snow}" stroke="{deep_shadow.shade}" stroke-width="2.5"/>',
@@ -139,10 +153,11 @@ export const LOOKS_BY_CHARACTER: Record<string, CharacterLooks> = {
         },
         head: {
           recolour: SKIN_MENDED,
-          // a little more colour in the cheeks
+          // rested: no shadow under the eyes, the hair tidy; rosy, rounder cheeks
+          remove: [MIRA_EYE_SHADOW_WORN, MIRA_STRAND_WORN],
           replace: [
-            ['cx="771" cy="456" rx="10" ry="6"', 'cx="771" cy="456" rx="11" ry="6.5"'],
-            ['cx="829" cy="456" rx="10" ry="6"', 'cx="829" cy="456" rx="11" ry="6.5"'],
+            [MIRA_CHEEKS_WORN[0] as string, 'cx="771" cy="455" rx="12.5" ry="7.5"'],
+            [MIRA_CHEEKS_WORN[1] as string, 'cx="829" cy="455" rx="12.5" ry="7.5"'],
           ],
         },
         // the full brick-red scarf, neat as worn
@@ -208,9 +223,16 @@ export function applyEdit(worn: string[], edit: PartEdit = {}): string[] {
     });
     if (!hit) throw new Error(`move: no element matches ${m.match.join(", ")}`);
   }
+  for (const r of edit.remove ?? []) {
+    const key = named(r);
+    const kept = lines.filter((l) => !l.includes(key));
+    if (kept.length === lines.length) throw new Error(`remove: not found: ${r}`);
+    lines = kept;
+  }
   let text = lines.join("\n");
-  for (const [from, to] of edit.replace ?? []) {
-    if (!text.includes(from)) throw new Error(`replace: not found: ${from}`);
+  for (const [rawFrom, to] of edit.replace ?? []) {
+    const from = named(rawFrom);
+    if (!text.includes(from)) throw new Error(`replace: not found: ${rawFrom}`);
     text = text.split(from).join(named(to));
   }
   for (const [fromName, toName] of Object.entries(edit.recolour ?? {})) {

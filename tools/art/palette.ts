@@ -76,8 +76,8 @@ const tone = (
 
 /**
  * The post-#74 character table (owner decisions Q3 b and Q4 b on #74): the tones of Mira, Lili and
- * Dani, each with one darker shade made by darkerShade(). Worn skin and blush are the #20 tones;
- * gaunt is paler, mended slightly warmer. #D62828 (Mira's scarf) only in the mended look; worn and
+ * Dani, each with one darker shade made by darkerShade(). Reworked at the first Mira gate (owner,
+ * 2026-12-06): worn is paler and greyer than the #20 tones, gaunt paler still, mended clearly warmer. #D62828 (Mira's scarf) only in the mended look; worn and
  * gaunt use the muted red. docs/art-style.md shows this table (`--table`); a test keeps them equal.
  */
 export const CHARACTER_SET: Readonly<Record<string, CharacterTone>> = Object.freeze({
@@ -90,12 +90,12 @@ export const CHARACTER_SET: Readonly<Record<string, CharacterTone>> = Object.fre
   cold_blue: tone("#4D9DE0", "skirts, trousers and patches"),
   friendly_green: tone("#5FAD56", "Lili's mittens and accent"),
   hair: tone("#8E4B2C", "family hair; its shade draws brows, hair lines and patch edges"),
-  skin_worn: tone("#E8B98F", "skin, worn look (the #20 tone)", { looks: ["worn"] }),
-  skin_gaunt: tone("#E1CAB7", "skin, gaunt look: paler and greyer", { looks: ["gaunt"] }),
-  skin_mended: tone("#EDB389", "skin, mended look: slightly warmer", { looks: ["mended"] }),
-  blush_worn: tone("#E8877A", "cheeks, worn look (the #20 tone)", { looks: ["worn"] }),
-  blush_gaunt: tone("#D9A6A1", "cheeks, gaunt look: paler", { looks: ["gaunt"] }),
-  blush_mended: tone("#EB7C6F", "cheeks, mended look: a little more colour", { looks: ["mended"] }),
+  skin_worn: tone("#E1C2A8", "skin, worn look: pale and a little grey", { looks: ["worn"] }),
+  skin_gaunt: tone("#D9CCBF", "skin, gaunt look: paler and greyer still", { looks: ["gaunt"] }),
+  skin_mended: tone("#F0B98F", "skin, mended look: clearly warmer", { looks: ["mended"] }),
+  blush_worn: tone("#D7A49D", "cheeks, worn look: faint", { looks: ["worn"] }),
+  blush_gaunt: tone("#CFB4B0", "cheeks, gaunt look: barely there", { looks: ["gaunt"] }),
+  blush_mended: tone("#F07466", "cheeks, mended look: rosy", { looks: ["mended"] }),
   scarf_full: tone("#D62828", "Mira's scarf, mended look only (the bible brick-red)", {
     looks: ["mended"],
   }),

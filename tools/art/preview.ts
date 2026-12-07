@@ -248,6 +248,38 @@ try {
         );
       }
     }
+    // Two or more files (for example a gate's earlier drawing next to the new one): one picture with
+    // a row per file, all at the same scale (the tallest figure 360 px high), so each look can be
+    // compared before and after (looks-compare-<bg>.png).
+    if (sets.length > 1) {
+      const all = unionBox(
+        sets.map((s) => s.box),
+        0,
+      );
+      const k = 360 / all.h;
+      for (const [bgName, bg] of Object.entries(BACKGROUNDS)) {
+        const label = bgName === "night" ? "#F4E9D8" : "#1B1430";
+        const css = `body{background:${bg}}`;
+        const rows = sets
+          .map(
+            (set) =>
+              `<div style="display:flex;gap:12px;padding:8px;align-items:flex-end">${set.looks
+                .map(
+                  (l) =>
+                    `<figure style="margin:0;text-align:center;color:${label}"><img src="${svgDataUri(withViewBox(l.svg, all))}" style="width:${Math.round(all.w * k)}px;height:${Math.round(all.h * k)}px;display:block">${set.id} ${l.look}</figure>`,
+                )
+                .join("")}</div>`,
+          )
+          .join("");
+        await shot(
+          `looks-compare-${bgName}.png`,
+          page(rows, css),
+          Math.ceil(all.w * k * 3 + 24 + 16),
+          "auto",
+          1,
+        );
+      }
+    }
   }
   if (chars.length && !looksMode) {
     const uris = chars.map((f) => ({

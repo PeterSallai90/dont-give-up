@@ -44,21 +44,23 @@ table and the check cannot drift apart. The shade is the one darker shade made b
 `tools/art/palette.ts`. Fog, ash and frost are entries in their own right, never a lightened
 colour.
 
-| Name           | Hex     | Shade   | Role                                                              |
-| -------------- | ------- | ------- | ----------------------------------------------------------------- |
-| night_slate    | #1D222B | #15181F | darkest: empty window glass, the deepest shade (never pure black) |
-| deep_slate     | #2E3642 | #212730 | deep shade: gaps, hinges, the dark under eaves                    |
-| shadow_blue    | #435065 | #303A49 | long shadows on the snow, upper sky, cold shade                   |
-| storm_grey     | #66717F | #49515B | trees far off in the fog, stone, iron                             |
-| mist_blue      | #8D99A7 | #616E7D | far hills, sky, the trodden path                                  |
-| fog            | #B8C1CA | #7A8B9C | fog bands, sky near the horizon, pale boards                      |
-| ash            | #D6DBDF | #919FA9 | snow (cold and washed-out); its shade outlines snow               |
-| frost          | #ECEFF1 | #9FAEB8 | snow highlights, icicles, the pale light behind the trees         |
-| pine_shade     | #2D3A38 | #202A28 | pines, almost black-green                                         |
-| lichen         | #6C786F | #4E5650 | grey-green moss, lichen and juniper in the base                   |
-| dead_wood      | #56524E | #3E3B38 | dead trees, bare boughs, old beams, dry grass                     |
-| weathered_wood | #8A857F | #64605B | grey weathered logs and planks                                    |
-| rust           | #9A4B3C | #6F362B | the one muted warm accent (`BLEAK_ACCENT`), see below             |
+| Name           | Hex     | Shade   | Looks                       | Role                                                                      |
+| -------------- | ------- | ------- | --------------------------- | ------------------------------------------------------------------------- |
+| deep_shadow    | #2E2347 | #211933 | all                         | coats, legs, boots, pupils, mouth lines; its shade outlines them          |
+| snow           | #F4E9D8 | #D8B074 | all                         | eye whites, eye glints, buttons                                           |
+| warm_light     | #FFD166 | #FFB302 | all                         | the thin rim on dark parts; Dani's hat (its shade outlines the hat)       |
+| cold_blue      | #4D9DE0 | #2073B9 | all                         | skirts, trousers and patches                                              |
+| friendly_green | #5FAD56 | #447E3D | all                         | Lili's mittens and accent                                                 |
+| hair           | #8E4B2C | #663620 | all                         | family hair; its shade draws brows, hair lines and patch edges            |
+| skin_worn      | #E1C2A8 | #C58956 | worn                        | skin, worn look: pale and a little grey                                   |
+| skin_gaunt     | #D9CCBF | #AE9377 | gaunt                       | skin, gaunt look: paler and greyer still                                  |
+| skin_mended    | #F0B98F | #E37E30 | mended                      | skin, mended look: clearly warmer                                         |
+| blush_worn     | #D7A49D | #B95F53 | worn                        | cheeks, worn look: faint                                                  |
+| blush_gaunt    | #CFB4B0 | #A6756D | gaunt                       | cheeks, gaunt look: barely there                                          |
+| blush_mended   | #F07466 | #E02B16 | mended                      | cheeks, mended look: rosy                                                 |
+| scarf_full     | #D62828 | #9A1D1D | mended                      | Mira's scarf, mended look only (the bible brick-red)                      |
+| scarf_muted    | #B3504D | #813937 | worn, gaunt                 | Mira's scarf, worn and gaunt: a faded red, not the bleak rust             |
+| muffler_muted  | #BF7340 | #8A532E | none (old John, #66 stills) | old John's muffler in the #66 intro stills only (not in the family files) |
 
 - The accent `rust` is the only warm colour in a base: at most one small anchor per place (the
   faded paint of the lodge door, the rose hips), never a light. It never sits in a lantern, a
@@ -93,13 +95,15 @@ table of Character looks (#74).
 
 Skin, hair and blush are chosen per character and recorded in the story bible
 (docs/narrative/story-bible.md). The owner approved these at the #20 style proof (2026-11-29); like
-every look they stay provisional until he has seen the full set.
+every look they stay provisional until he has seen the full set. Since #74 the family's skin and
+blush are per look (worn, gaunt, mended): see "Character looks (#74)" below, which replaces the two
+family rows here for Mira, Lili and Dani.
 
 | Role             | Hex     | Used by                       |
 | ---------------- | ------- | ----------------------------- |
-| Family skin      | #E8B98F | Mira, Lili, Dani (worn look)  |
+| Family skin      | #E8B98F | #20 tone; per look since #74  |
 | Family hair      | #8E4B2C | Mira, Lili, Dani              |
-| Family blush     | #E8877A | Mira, Lili, Dani (worn look)  |
+| Family blush     | #E8877A | #20 tone; per look since #74  |
 | Old John's skin  | #C68B5E | old John                      |
 | Old John's blush | #C4604C | old John (cheeks, ruddy nose) |
 
@@ -162,15 +166,20 @@ only looks a per-look tone may appear in; "all" tones are the same in every look
 | scarf_muted    | #B3504D | #813937 | worn, gaunt                 | Mira's scarf, worn and gaunt: a faded red, not the bleak rust             |
 | muffler_muted  | #BF7340 | #8A532E | none (old John, #66 stills) | old John's muffler in the #66 intro stills only (not in the family files) |
 
-- **worn**: the base look, shown as authored, how the family starts: the approved #20 drawing,
-  pale and tired, worn clothes, with the muted scarf.
-- **gaunt**: one step worse: paler and greyer skin and paler cheeks, shadow under the eyes, a few
-  loose strands of hair, shoulders lower, the coat held close, sleeves and coat hanging a little
-  looser and a darned patch. Never a thinner face or body (owner decision of 2026-12-05 on #74):
-  the only trace of "thinner" is in the clothes.
-- **mended**: one step better: rested, a little warmer skin and more colour in the cheeks,
-  squarer shoulders, tidier clothes (the coat buttoned), and for Mira the full brick-red scarf.
-  Never fuller, never cheerful or glowing.
+- **worn**: the base look, shown as authored, how the family starts: pale, a little grey skin and
+  faint cheeks, a faint shadow under the eyes, one loose strand of hair, a small darned patch on the
+  coat, the muted scarf, no smile. Reworked at the first Mira gate (owner answer of 2026-12-06 on
+  #74): worn is a step below the #20 drawing, so the step up to mended reads clearly.
+- **gaunt**: one step worse: paler and greyer skin, cheeks barely there, a strong shadow under the
+  eyes, three loose strands of hair, shoulders lower, the coat held close, sleeves and coat hanging
+  a little looser, a second darned patch, the scarf hanging longer, no smile. Never a thinner face
+  or body (owner decision of 2026-12-05 on #74): the only trace of "thinner" is in the clothes.
+  Tired and pale, never ill.
+- **mended**: one step better, clearly: rested, clearly warmer skin and rosy cheeks, no shadow under
+  the eyes, the hair tidy, square shoulders, tidy clothes (no patch to see, the coat buttoned), and
+  for Mira the full brick-red scarf. Never fuller, never cheerful or glowing.
+- No smile in the neutral face: `face_neutral` has a level mouth. The face groups are shared by the
+  three looks, so this holds for mended too; `face_happy` is shown only when a picture asks for it.
 - Hair, eyes, clothes, Lili's green and Dani's #FFD166 hat are the same tones in every look; the
   looks differ in clothes by shape only, and patches use tones of the table.
 - Accents (owner decision Q4 b): #D62828 and its shade #9A1D1D only in Mira's scarf in the mended
