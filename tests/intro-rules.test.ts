@@ -1174,13 +1174,14 @@ describe("AC 15 / AC 20 (c) round 9: the family lies in front of the cart, not u
 
   describe("(iv) the figure box touches or overlaps a cart box", () => {
     const minX0 = (): number => Math.min(...CART_GROUPS.map((g) => need(L, camp(), g).x0));
+    const maxY1 = (): number => Math.max(...CART_GROUPS.map((g) => need(L, camp(), g).y1));
     describe.each([3, 4, 5] as const)("beat %i", (n) => {
       it("accepts a box that overlaps a cart box by half a unit at the bottom edge of the wheels", () => {
         const ps = withAdj(n, { mira: [0, G - 0.5 - famBox("mira").y0] });
         expect(ac20(ps, n, "mira", "touch"), JSON.stringify(ps)).toBe(false);
       });
       it("fails a figure lying 28 units below every cart box, naming mira", () => {
-        const ps = withAdj(n, { mira: [0, G + 28 - famBox("mira").y0] });
+        const ps = withAdj(n, { mira: [0, maxY1() + 28 - famBox("mira").y0] });
         expect(ac20(ps, n, "mira", "touch"), JSON.stringify(ps)).toBe(true);
         expect(ac20(ps, n, "lili", "touch")).toBe(false);
       });
