@@ -39,6 +39,18 @@ export type LibApi = {
   groupBox: (svg: string, id: string) => Box | null;
   overlapShare: (a: Box, b: Box) => number;
   strokeCoverage: (svg: string, id: string, box: Box, cell?: number) => number;
+  /**
+   * Round 8 (AC 20 c): the share (0 to 1) of group `idA` of `svgA` whose drawn area (fills and strokes of
+   * the visible shapes, every transform applied, rasterised at `cell` units, default 2) lies on the drawn
+   * area of group `idB` of `svgB` (the two files may differ). 0 when a group is missing or draws nothing.
+   */
+  drawnOverlapShare: (
+    svgA: string,
+    idA: string,
+    svgB: string,
+    idB: string,
+    cell?: number,
+  ) => number;
   leafSignatures: (svg: string, id: string) => string[];
 };
 export type RulesApi = {
@@ -65,6 +77,21 @@ export const lib = (): Promise<LibApi> =>
     "strokeCoverage",
     "leafSignatures",
   ]);
+/** lib.drawnOverlapShare, with a clear failure while the tool does not export it yet (round 8). */
+export const drawnShare = (
+  L: LibApi,
+  svgA: string,
+  idA: string,
+  svgB: string,
+  idB: string,
+  cell?: number,
+): number => {
+  if (typeof L.drawnOverlapShare !== "function")
+    throw new Error(
+      "tools/art/lib.ts does not export drawnOverlapShare yet (#66 round 8, AC 20 c)",
+    );
+  return L.drawnOverlapShare(svgA, idA, svgB, idB, cell);
+};
 export const rules = (): Promise<RulesApi> =>
   load<RulesApi>("tools/art/intro-rules.ts", [
     "INTRO_FILES",

@@ -4,16 +4,19 @@ import { beforeAll, describe, expect, it } from "vitest";
 import {
   FIG_NAMES,
   cartBodyOutline,
+  drawnShare,
   find,
   groundY,
   handBoxes,
   lib,
+  need,
   outer,
   rightEdgeR,
   rules,
   sources,
   tarpSheetBox,
   SHAPES,
+  type Box,
   type IntroSources,
   type LibApi,
   type Problem,
@@ -35,6 +38,14 @@ import { all } from "./helpers/svg-art";
 //   `reins`, a heap id); a family-related AC 6 problem names the figure in where or message.
 // - Round 4: AC 7 (c) has no half-width rule any more (only "John overlaps the horse box by 50 percent");
 //   AC 20 (c): at least one figure is at least 30 percent under the sheet, none more than 70 percent.
+// Round 8 (owner addition of 2026-12-07, BA decision on #66), replaces the 30 to 70 percent sheet rule:
+// - lib.ts exports drawnOverlapShare(svgA, idA, svgB, idB, cell?): the share (0 to 1) of group A's drawn
+//   area (fills and strokes of visible shapes, transforms applied, rasterised) that lies on group B's drawn area.
+// - AC 20 (c), rule id "AC 20", where = the figure id, message names the cart group: in beats 3, 4 (the
+//   cart of the beat file) and 5 (the cart of src.cartCamp) each of mira, lili, dani overlaps cart_body,
+//   wheels, tarp (hanging sheet included) and trunk by 0 percent. No "sheet" rule, no paint-order rule.
+// - AC 9 (a): in beats 3 to 5 mira, lili and dani lie in x 462 to 1138 (and start above y 800), not in the
+//   x 530 to 1070 core; beats 1 and 2 keep the core for them. Rule id "AC 9", where = the figure id.
 
 const svgOf = (n: number, body: string): string =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1200" id="beat_${n}">${body}</svg>`;
@@ -104,9 +115,11 @@ const john4Width = (height: number): number => {
 const bed = (x0: number, x1: number, y: number, id: string): string =>
   `<path id="${id}" d="M${x0.toFixed(1)} ${(y - 4).toFixed(1)} H${x1.toFixed(1)} V${(y + 6).toFixed(1)} H${x0.toFixed(1)} Z" fill="#D6DBDF"/>`;
 
-// ---- the family sample (AC 18, 20): each figure scaled to a box about 144 wide with its bottom edge
-// on the ground line G of the cart's rear wheel and its left edge x0 inside the core, so that it
-// lies about half under the hanging tarp sheet (x 356 to 603). Same place in beats 3, 4 and 5.
+// ---- the family sample (AC 18, 20): each figure stands FAM_H units tall (a small upright figure; its box starts above y 800), with
+// its bottom edge on the ground line G of the cart's rear wheel, in the free ground right of John's
+// sample and beside the cart: the drawn shapes touch no cart shape (the boxes do overlap the wheels
+// box, which is loose), at least 300 units foot to foot from the wolves. Same place in beats 3, 4 and 5.
+const FAM_H = 92;
 let G = 0;
 let sheetBox: { x0: number; y0: number; x1: number; y1: number } | null = null;
 let rockR = 0;
@@ -208,6 +221,7 @@ beforeAll(async () => {
   sheetBox = tarpSheetBox(L, camp);
   if (!sheetBox) throw new Error("cart_camp's cart has no hanging tarp sheet");
   rockR = rightEdgeR(L, camp, src.cartCamp);
+  const johnRight = 800 + john4Width(268) / 2;
   [
     ["mira", src.mira],
     ["lili", src.lili],
@@ -217,19 +231,22 @@ beforeAll(async () => {
       svgOf(5, figureTf(name as string, file as string, "translate(0 0)")),
       name as string,
     );
-    if (!nb || !sheetBox) throw new Error(name + " sample has no box");
-    const x0 = 531 + 6 * i;
-    const w = 2 * (sheetBox.x1 - x0);
-    const s = w / (nb.x1 - nb.x0);
+    if (!nb) throw new Error(name + " sample has no box");
+    const x0 = johnRight + 6 + 6 * i;
+    const s = FAM_H / (nb.y1 - nb.y0);
     const tx = x0 - s * nb.x0;
     // bottoms 10 units apart (G, G - 10, G + 10, all within the 12 of AC 18) so that a neighbour's bed never serves a figure
     const gy = G + ([0, -10, 10][i] ?? 0);
     const ty = gy - s * nb.y1;
-    const box = { x0, y0: gy - s * (nb.y1 - nb.y0), x1: x0 + w, y1: gy };
+    const box = { x0, y0: gy - FAM_H, x1: x0 + s * (nb.x1 - nb.x0), y1: gy };
     place[name as string] = { tx, ty, s, box };
-    const share = L.overlapShare(box, sheetBox);
-    if (share < 0.35 || share > 0.65)
-      throw new Error(`${name} sample overlaps the tarp sheet by ${share.toFixed(2)}`);
+    // the wolves of the samples stand at feet (1082, 600) and (1112, 600): 300 foot to foot
+    const foot = [(box.x0 + box.x1) / 2, box.y1] as const;
+    if (Math.hypot(foot[0] - 1082, foot[1] - 600) < 300 + 5)
+      throw new Error(
+        `${name} sample foot (${foot[0].toFixed(0)}, ${foot[1].toFixed(0)}) is too near the wolves`,
+      );
+    if (box.x1 > 1050) throw new Error(`${name} sample reaches the horse box`);
   });
   John3 = john4(268, 800, 618);
   johnX4 = 1138 + 40 + john4Width(268) / 2 + 0.5;
@@ -520,7 +537,9 @@ describe("AC 15 / AC 6: the wolves", () => {
     expect(hitAny(run4(on4), "beat_4.svg", ["AC 6"], "mira")).toBe(true);
   });
   it("(iii) fails a wolf foot closer than 300 units to a family foot, naming the figure", () => {
-    const adj: Adj = { dani: [420, 0] };
+    // dani's foot at x 1100: about 288 units from the feet of the wolves (1082, 600) and (1112, 600)
+    const db = famBox("dani");
+    const adj: Adj = { dani: [1100 - (db.x0 + db.x1) / 2, 0] };
     const s = build3(adj);
     const ps = run3(s, build5(adj));
     expect(ps.some((p) => /wolf_\d foot is 2\d\d units from dani/.test(JSON.stringify(p)))).toBe(
@@ -893,36 +912,34 @@ describe("AC 15 / AC 20: the family in beats 3 and 4", () => {
       expect(run(n, mk(n, { dani: [20, 0] }))).toEqual([]);
     },
   );
+  // Round 8: AC 20 (c), the drawn shapes of the family never overlap the cart's drawn shapes (0 percent).
   it.each([3, 4] as const)(
-    "beat %i: fails when no figure is at least 30 percent under the tarp sheet",
+    "beat %i: accepts a figure whose box lies over the wheels box but whose drawn shapes touch no cart shape (boxes are not the measure)",
     (n) => {
-      const adj: Adj = { mira: [57, 0], lili: [57, 0], dani: [57, 0] };
-      expect(hit(run(n, mk(n, adj), adj), files[n], "AC 20", "sheet")).toBe(true);
+      const f = famBox("mira");
+      const w = need(L, svgOf(3, CART_CAMP_CART), "wheels");
+      expect(L.overlapShare(f, w), "the sample box lies over the loose wheels box").toBeGreaterThan(
+        0,
+      );
+      expect(hit(run(n, mk(n)), files[n], "AC 20", "wheels")).toBe(false);
     },
   );
   it.each([3, 4] as const)(
-    "beat %i: accepts one figure under 30 percent while another is at least 30 percent under the sheet",
-    (n) => {
-      const adj: Adj = { mira: [57, 0] };
-      expect(run(n, mk(n, adj), adj)).toEqual([]);
-    },
-  );
-  it.each([3, 4] as const)(
-    "beat %i: fails a figure over 70 percent under the tarp sheet, naming it",
-    (n) => {
-      const adj: Adj = { mira: [-52, 0] };
-      expect(hit(run(n, mk(n, adj), adj), files[n], "AC 20", "mira")).toBe(true);
-    },
-  );
-  it.each([3, 4] as const)(
-    "beat %i: fails a figure drawn over the cart instead of under it, naming it",
+    "beat %i: accepts a figure painted after the cart when its drawn shapes touch no cart shape (no paint-order rule)",
     (n) => {
       const s = mk(n);
       const m = find(s, "mira");
       const one = s.slice(m?.start ?? 0, m?.end ?? 0);
       const moved = s.replace(one, () => "").replace("</svg>", () => one + "</svg>");
       expect(moved).not.toBe(s);
-      expect(hit(run(n, moved), files[n], "AC 20", "mira")).toBe(true);
+      expect(run(n, moved)).toEqual([]);
+    },
+  );
+  it.each([3, 4] as const)(
+    "beat %i: accepts no figure under the tarp sheet at all (the 30 to 70 percent sheet rule is gone)",
+    (n) => {
+      expect(hit(run(n, mk(n)), files[n], "AC 20", "sheet")).toBe(false);
+      expect(run(n, mk(n))).toEqual([]);
     },
   );
   it.each([3, 4] as const)("beat %i: fails a closed-eye face on a figure, naming it", (n) => {
@@ -943,6 +960,180 @@ describe("AC 15 / AC 20: the family in beats 3 and 4", () => {
   it("the beat 3 and 4 baselines have no problem", () => {
     expect(run3(base3)).toEqual([]);
     expect(run4(base4)).toEqual([]);
+  });
+});
+
+describe("AC 15 / AC 20 (c): a figure that overlaps a cart shape fails, naming the figure and the group", () => {
+  const nat = (): Box => {
+    const b = L.groupBox(svgOf(5, figureTf("mira", src.mira, "translate(0 0)")), "mira");
+    if (!b) throw new Error("mira sample has no box");
+    return b;
+  };
+  /** The sample figure scaled to the target's width and centred on its box: its drawn shapes lie on the target. */
+  const fitTf = (t: Box): string => {
+    const n = nat();
+    const s = (t.x1 - t.x0) / (n.x1 - n.x0);
+    const tx = (t.x0 + t.x1) / 2 - (s * (n.x0 + n.x1)) / 2;
+    const ty = (t.y0 + t.y1) / 2 - (s * (n.y0 + n.y1)) / 2;
+    return `translate(${tx.toFixed(3)} ${ty.toFixed(3)}) scale(${s.toFixed(5)})`;
+  };
+  const swap = (svg: string, tf: string): string => {
+    const mira = outer(svg, "mira");
+    return svg.replace(mira, () => figureTf("mira", src.mira, tf));
+  };
+  const camp = (): string => svgOf(3, CART_CAMP_CART);
+  const targets = (): [string, Box, string][] => [
+    ["cart_body", need(L, camp(), "cart_body"), "cart_body"],
+    ["wheels", need(L, camp(), "wheels"), "wheels"],
+    ["tarp", need(L, camp(), "tarp"), "tarp"],
+    ["the hanging tarp sheet", sheetBox as Box, "tarp"],
+    ["trunk", need(L, camp(), "trunk"), "trunk"],
+  ];
+  const both = (ps: Problem[], file: string, fig: string, grp: string): boolean =>
+    ps.some(
+      (p) =>
+        p.file === file &&
+        p.rule === "AC 20" &&
+        p.where.toLowerCase().includes(fig) &&
+        `${p.where} ${p.message}`.toLowerCase().includes(grp),
+    );
+  // the samples really overlap: the figure drawn on the target shares drawn area with the group
+  describe.each([3, 4] as const)("beat %i", (n) => {
+    it.each(["cart_body", "wheels", "tarp", "the hanging tarp sheet", "trunk"])(
+      "the sample figure on %s shares drawn area with the group",
+      (name) => {
+        const [, box, grp] = targets().find((t) => t[0] === name) as [string, Box, string];
+        const svg = swap(n === 3 ? base3 : base4, fitTf(box));
+        expect(drawnShare(L, svg, "mira", svg, grp), name).toBeGreaterThan(0);
+      },
+      60000,
+    );
+  });
+  describe.each([3, 4] as const)("beat %i", (n) => {
+    const files = { 3: "beat_3.svg", 4: "beat_4.svg" } as const;
+    it.each(["cart_body", "wheels", "tarp", "the hanging tarp sheet", "trunk"])(
+      "fails a figure drawn over %s, naming mira and the group",
+      (name) => {
+        const [, box, grp] = targets().find((t) => t[0] === name) as [string, Box, string];
+        const s = swap(n === 3 ? base3 : base4, fitTf(box));
+        const ps = n === 3 ? run3(s) : run4(s);
+        expect(both(ps, files[n], "mira", grp), JSON.stringify(ps)).toBe(true);
+      },
+      60000,
+    );
+    it("does not blame lili or dani when only mira is drawn over the cart", () => {
+      const [, box] = targets()[0] as [string, Box, string];
+      const s = swap(n === 3 ? base3 : base4, fitTf(box));
+      const ps = n === 3 ? run3(s) : run4(s);
+      expect(both(ps, files[n], "lili", "cart_body")).toBe(false);
+      expect(both(ps, files[n], "dani", "cart_body")).toBe(false);
+    });
+  });
+  describe("beat 5 (the cart of cart_camp.svg, the backdrop)", () => {
+    it.each(["cart_body", "wheels", "tarp", "the hanging tarp sheet", "trunk"])(
+      "fails a figure drawn over %s, naming mira and the group",
+      (name) => {
+        const [, box, grp] = targets().find((t) => t[0] === name) as [string, Box, string];
+        const ps = run5(swap(base5, fitTf(box)));
+        expect(both(ps, "beat_5.svg", "mira", grp), JSON.stringify(ps)).toBe(true);
+      },
+      60000,
+    );
+    it("accepts the baseline: figures beside the cart, no overlap with cart_camp's cart", () => {
+      expect(hit(run5(base5), "beat_5.svg", "AC 20", "cart")).toBe(false);
+    });
+  });
+});
+
+describe("AC 15 / AC 9 (a): the family lies in x 462 to 1138 in beats 3 to 5, not in the core", () => {
+  const files = { 3: "beat_3.svg", 4: "beat_4.svg", 5: "beat_5.svg" } as const;
+  const lo = (): number => Math.min(...FIG_NAMES.map((f) => famBox(f).x0));
+  const hi = (): number => Math.max(...FIG_NAMES.map((f) => famBox(f).x1));
+  const adjAll = (dx: number): Adj => ({ mira: [dx, 0], lili: [dx, 0], dani: [dx, 0] });
+  const mk = (n: 3 | 4 | 5, adj: Adj): string =>
+    n === 3 ? build3(adj) : n === 4 ? build4({ adj }) : build5(adj);
+  const run = (n: 3 | 4 | 5, adj: Adj): Problem[] => {
+    const s = mk(n, adj);
+    return n === 3 ? run3(s, build5(adj)) : n === 4 ? run4(s, build5(adj)) : run5(s);
+  };
+  it.each([3, 4, 5] as const)(
+    "beat %i: fails a figure that starts left of x 462 (AC 9), naming it",
+    (n) => {
+      const adj: Adj = { dani: [455 - famBox("dani").x0, 0] };
+      expect(hit(run(n, adj), files[n], "AC 9", "dani")).toBe(true);
+    },
+  );
+  it.each([3, 4, 5] as const)(
+    "beat %i: fails a figure that ends right of x 1138 (AC 9), naming it",
+    (n) => {
+      const adj: Adj = { lili: [1145 - famBox("lili").x1, 0] };
+      expect(hit(run(n, adj), files[n], "AC 9", "lili")).toBe(true);
+    },
+  );
+  it("beat 5: accepts the family at x 462 to 1138 where the old core x 530 to 1070 would reject it", () => {
+    const left = adjAll(466 - lo());
+    expect(hit(run(5, left), "beat_5.svg", "AC 9", "mira")).toBe(false);
+    expect(hit(run(5, left), "beat_5.svg", "AC 9", "lili")).toBe(false);
+    expect(hit(run(5, left), "beat_5.svg", "AC 9", "dani")).toBe(false);
+    const right = adjAll(1134 - hi());
+    expect(hit(run(5, right), "beat_5.svg", "AC 9", "mira")).toBe(false);
+    expect(hit(run(5, right), "beat_5.svg", "AC 9", "lili")).toBe(false);
+    expect(hit(run(5, right), "beat_5.svg", "AC 9", "dani")).toBe(false);
+  });
+  it("beat 5: fails a figure whose box starts at y 800 or lower (AC 9)", () => {
+    const adj: Adj = { mira: [0, 800 - famBox("mira").y0 + 1] };
+    expect(hit(run(5, adj), "beat_5.svg", "AC 9", "mira")).toBe(true);
+  });
+});
+
+describe("lib.drawnOverlapShare: the rasterised overlap the AC 20 (c) rule is built on", () => {
+  const doc = (body: string): string =>
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1200">${body}</svg>`;
+  const rect = (id: string, x: number, y: number, w: number, h: number, extra = ""): string =>
+    `<g id="${id}"><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#2E3642" ${extra}/></g>`;
+  it("is 0.5 for a filled rectangle half over another", () => {
+    const s = doc(rect("a", 0, 0, 100, 100) + rect("b", 50, 0, 100, 100));
+    expect(drawnShare(L, s, "a", s, "b")).toBeCloseTo(0.5, 1);
+    expect(drawnShare(L, s, "b", s, "a")).toBeCloseTo(0.5, 1);
+  });
+  it("is 0 for shapes that only touch or lie apart, and 1 for a shape inside another", () => {
+    const touch = doc(rect("a", 0, 0, 100, 100) + rect("b", 100, 0, 100, 100));
+    expect(drawnShare(L, touch, "a", touch, "b")).toBe(0);
+    const apart = doc(rect("a", 0, 0, 100, 100) + rect("b", 300, 300, 50, 50));
+    expect(drawnShare(L, apart, "a", apart, "b")).toBe(0);
+    const inside = doc(rect("a", 20, 20, 40, 40) + rect("b", 0, 0, 100, 100));
+    expect(drawnShare(L, inside, "a", inside, "b")).toBeCloseTo(1, 1);
+  });
+  it("measures the drawn area, not the box: a ring is not hit in its hole, a stroke counts with its width", () => {
+    const ring = `<g id="ring"><circle cx="100" cy="100" r="60" fill="none" stroke="#2E3642" stroke-width="10"/></g>`;
+    const hole = doc(ring + rect("dot", 90, 90, 20, 20));
+    expect(drawnShare(L, hole, "dot", hole, "ring")).toBe(0);
+    expect(drawnShare(L, hole, "ring", hole, "dot")).toBe(0);
+    const line = `<g id="line"><path d="M0 50 H100" fill="none" stroke="#2E3642" stroke-width="10"/></g>`;
+    const s = doc(line + rect("b", 50, 0, 100, 100));
+    expect(drawnShare(L, s, "line", s, "b")).toBeCloseTo(0.5, 1);
+  });
+  it("applies every transform, and compares groups of two different files", () => {
+    const a = doc(
+      `<g id="a" transform="translate(40 0)"><rect x="0" y="0" width="100" height="100" fill="#2E3642"/></g>`,
+    );
+    const b = doc(rect("b", 90, 0, 100, 100));
+    expect(drawnShare(L, a, "a", b, "b")).toBeCloseTo(0.5, 1);
+    const rot = doc(
+      `<g id="a" transform="rotate(90 50 50)"><rect x="0" y="40" width="100" height="20" fill="#2E3642"/></g>`,
+    );
+    const col = doc(rect("b", 40, 0, 20, 50));
+    expect(drawnShare(L, rot, "a", col, "b")).toBeCloseTo(0.5, 1);
+  });
+  it("is 0 (not NaN) for a missing group or a group that draws nothing", () => {
+    const s = doc(
+      rect("a", 0, 0, 100, 100) +
+        `<g id="empty"><rect x="0" y="0" width="50" height="50" fill="none"/></g>`,
+    );
+    expect(drawnShare(L, s, "a", s, "nope")).toBe(0);
+    expect(drawnShare(L, s, "nope", s, "a")).toBe(0);
+    expect(drawnShare(L, s, "empty", s, "a")).toBe(0);
+    expect(drawnShare(L, s, "a", s, "empty")).toBe(0);
   });
 });
 

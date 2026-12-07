@@ -28,6 +28,7 @@ import {
   dataNewSigs,
   drawnShareInside,
   distBoxPt,
+  drawnShare,
   find,
   footOf,
   groundGap,
@@ -47,7 +48,6 @@ import {
   snowParts,
   sources,
   squash,
-  tarpSheetBox,
   topIds,
   topLevel,
   withAncestors,
@@ -512,25 +512,6 @@ describe.each([3, 4] as const)(
         ).toBeLessThanOrEqual(24 + EPS);
       }
     });
-    it("(c) at least one figure's box is at least 30 percent under the hanging tarp sheet, none more than 70 percent, and all are drawn under the cart", async () => {
-      const L = await lib();
-      const svg = beatSvg(n);
-      const sheet = tarpSheetBox(L, svg);
-      expect(sheet, "the cart has a hanging tarp sheet").toBeTruthy();
-      const ids = topIds(svg);
-      const shares = FIG_NAMES.map((f) => L.overlapShare(need(L, svg, f), sheet as Box));
-      expect(
-        Math.max(...shares),
-        "the most covered figure is under the sheet",
-      ).toBeGreaterThanOrEqual(0.3 - EPS);
-      for (const f of FIG_NAMES) {
-        const share = L.overlapShare(need(L, svg, f), sheet as Box);
-        expect(share, `${f} under the sheet`).toBeLessThanOrEqual(0.7 + EPS);
-        expect(ids.indexOf(f), `${f} is painted before (under) the cart`).toBeLessThan(
-          ids.indexOf("cart"),
-        );
-      }
-    });
     it("(d) no closed-eye face, and no injury shape: no closed-eyes, tear, blood, wound, bump or dirt in a data-new kind", async () => {
       const L = await lib();
       const svg = beatSvg(n);
@@ -561,6 +542,30 @@ describe.each([3, 4] as const)(
             0,
           );
     });
+  },
+);
+
+describe.each([3, 4, 5] as const)(
+  "AC 20 (c): the family in beat_%i.svg lies next to the cart, not under it",
+  (n) => {
+    // Round 8 (owner addition of 2026-12-07): the drawn (rasterised) shapes of each figure overlap the
+    // drawn shapes of cart_body, wheels, tarp (hanging sheet included) and trunk by 0 percent of the
+    // figure's own drawn area; so no tarp part lies over a figure either. Boxes are not the measure.
+    // Beats 3 and 4 hold the cart; beat 5 is measured against the cart of cart_camp.svg (its backdrop).
+    it.each(["cart_body", "wheels", "tarp", "trunk"])(
+      "the drawn shapes of mira, lili and dani overlap %s by 0 percent",
+      async (g) => {
+        const L = await lib();
+        const svg = beatSvg(n);
+        const cartSvg = n === 5 ? sources().cartCamp : svg;
+        need(L, cartSvg, g);
+        for (const f of FIG_NAMES) {
+          need(L, svg, f);
+          expect(drawnShare(L, svg, f, cartSvg, g), `${f} drawn over ${g}`).toBe(0);
+        }
+      },
+      60000,
+    );
   },
 );
 
@@ -690,9 +695,12 @@ describe.each(BEATS)("AC 9 (a, a2, a3): beat_%i.svg boxes", (n) => {
       if (n === 4 && id === "trunk") continue;
       const b = L.groupBox(svg, id);
       if (!b) continue;
+      // Round 8: the x 530 to 1070 core no longer applies to the family in beats 3 to 5 (the cart body
+      // fills the core); there they lie inside x 462 to 1138 (the 9:16 visible width). Beats 1 and 2 keep the core.
+      const family = ["mira", "lili", "dani"].includes(id) && n >= 3;
       if (!(n === 4 && id === "carter")) {
-        expect(b.x0, `${id} x0`).toBeGreaterThanOrEqual(530);
-        expect(b.x1, `${id} x1`).toBeLessThanOrEqual(1070);
+        expect(b.x0, `${id} x0`).toBeGreaterThanOrEqual(family ? 462 : 530);
+        expect(b.x1, `${id} x1`).toBeLessThanOrEqual(family ? 1138 : 1070);
       }
       expect(b.y0, `${id} top`).toBeLessThan(800);
     }
