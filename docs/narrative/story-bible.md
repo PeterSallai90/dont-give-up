@@ -83,21 +83,29 @@ Translation notes (Hungarian):
 
 Palette roles come from docs/art-style.md (owner Q18 b): winter clothes in deep shadow #2E2347 and
 cold blue #4D9DE0, with one warm accent per character. The accents grow larger and warmer as
-`manor` rises (see Timeline: which variable drives which visual). The family shares one skin tone:
-warm light olive #E8B98F with rosy cheeks (Q18 a). The looks of Patch, old John and Miss Agnes are
-final (owner FN7 a).
+`manor` rises (see Timeline: which variable drives which visual). The family shares one skin tone
+and one blush per character look (gaunt, worn, mended; table below). The #20 tones, warm light
+olive #E8B98F with rosy cheeks #E8877A (Q18 a), are no longer used for the family (owner decision
+5a at the #74 Mira gate, 2026-12-07). The looks of Patch, old John and Miss Agnes are final (owner
+FN7 a).
 
 Character tones (owner decisions 4 a and 5 a on #20; the hexes approved by the owner at #20 gate 1,
-2026-11-29). They are not palette colours; docs/art-style.md allows them as character tones. Each
-has at most one darker shade, made by `tools/art/palette.ts`.
+2026-11-29; the family skin and blush per look approved at the #74 Mira gate, 2026-12-07). They
+are not palette colours; docs/art-style.md allows them as character tones, and its "Character
+looks (#74)" table is the source for the family rows. Each has at most one darker shade, made by
+`tools/art/palette.ts`.
 
-| Tone             | Hex                     | Who                                 |
-| ---------------- | ----------------------- | ----------------------------------- |
-| Family skin      | #E8B98F                 | Mira, Lili, Dani                    |
-| Family hair      | #8E4B2C (shade #663620) | Mira, Lili, Dani: one shared brown  |
-| Family blush     | #E8877A                 | Mira, Lili, Dani: the rosy cheeks   |
-| Old John's skin  | #C68B5E                 | old John                            |
-| Old John's blush | #C4604C                 | old John: his cheeks and ruddy nose |
+| Tone                 | Hex                     | Who                                        |
+| -------------------- | ----------------------- | ------------------------------------------ |
+| Family skin, worn    | #E1C2A8                 | Mira, Lili, Dani: worn look                |
+| Family skin, gaunt   | #D9CCBF                 | Mira, Lili, Dani: gaunt look               |
+| Family skin, mended  | #F0B98F                 | Mira, Lili, Dani: mended look              |
+| Family hair          | #8E4B2C (shade #663620) | Mira, Lili, Dani: one shared brown         |
+| Family blush, worn   | #D7A49D                 | Mira, Lili, Dani: worn look, faint         |
+| Family blush, gaunt  | #CFB4B0                 | Mira, Lili, Dani: gaunt look, barely there |
+| Family blush, mended | #EE9382                 | Mira, Lili, Dani: mended look, soft rosy   |
+| Old John's skin      | #C68B5E                 | old John                                   |
+| Old John's blush     | #C4604C                 | old John: his cheeks and ruddy nose        |
 
 - Eye whites and old John's white stubble are snow #F4E9D8; pupils are deep shadow #2E2347. No
   #000000 anywhere.
@@ -1181,3 +1189,7 @@ All answers recorded verbatim on issue #11; rows D19 to D25 in docs/decisions.md
   `wood_path` and `wood_clearing` moods and the note on names drawn in a picture; in Which variable
   drives which visual the `hope` bullet (world light, details, the bands) and the milestone-end
   rule. No variable, writer or tag row changed.
+- 2026-12-07: character looks (#74): in Characters the family tones follow docs/art-style.md
+  ("Character looks (#74)"): skin and blush per look, worn #E1C2A8 and #D7A49D, gaunt #D9CCBF and
+  #CFB4B0, mended #F0B98F and #EE9382; the #20 tones #E8B98F and #E8877A are no longer the family's
+  (owner decision 5a at the Mira gate). No variable, writer or tag row changed.
