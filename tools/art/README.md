@@ -58,8 +58,26 @@ Notes
   their source data-pivot, written in the parent's user space. No `look_*` id, no display="none",
   no visibility. A cart.svg child carries an own transform (beats 1 and 2: shafts, lantern; beat 2
   also tarp, trunk, rope) only on a wrapper inside it, so the part keeps its id and paths.
-  Round 4 of the style gate (owner answer of 2026-12-07 and its addition; drawing only, the
-  rules below are unchanged except where the owner overrules them):
+  Round 5 of the style gate (owner answer to round 4, 2026-12-07; drawing only):
+  - Shaft rig, beats 1 and 2: cart.svg's `shafts` part keeps its leaves and order, each shaft on its
+    own wrapper (`shaftRig`): the near shaft keeps its start at the cart and ends on the collar at
+    the horse's shoulder (a similarity transform), the far shaft starts 26 higher at the cart and
+    joins the near one before the rump (least-squares affine), so the horse stands between them.
+    The harness (`harnessRig`, beats 1 to 3) is the back band with its saddle pad and the tug loop
+    round the near shaft (bleak leather tones) and the collar ring (rust) round the neck, with a hook
+    at the shaft end; no harness path (a path end on the horse lies in cart.svg's loose rope box).
+  - Beat 3: the horse (scale 1.06, tilted 7.5 degrees with the shafts, legs turned back upright)
+    stands on the far slope of the hump with the collar between cart_camp's two shaft tips; the far
+    shaft lies above its back, the near shaft along its flank. Beat 4: horse scale 1.05 and a longer
+    gallop (at least beat 3's box), 22 past R. John's arms are both full size: the right hand grips
+    the mane across his chest, the left holds his cap on (that arm foreshortened along its length
+    only, hand unscaled); he sits further back (seat at horse x 74).
+  - Beat 5: Lili and Dani kneel on two legs each: `data-new="kneel_leg_left"` and
+    `"kneel_leg_right"` are the source legs' three trouser strokes on a bent curve (thigh down to
+    the knee on the snow, shin back along it), with the source boots turned toes down behind the
+    knees (sole to the back); the far leg a little behind and higher.
+    Round 4 of the style gate (owner answer of 2026-12-07 and its addition; drawing only, the
+    rules below are unchanged except where the owner overrules them):
   - Beat 1: John sits higher on the box seat (`JOHN_SEAT`), with one new hose arm from each
     shoulder (`data-new="arm_hose_right"`, `"arm_hose_left"`, carter.svg's sleeve strokes) and
     carter.svg's hands moved to the new wrists, in front of his chest over the trunk lid. Beat 2:

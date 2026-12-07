@@ -27,6 +27,7 @@ import {
   parseTransform,
   type ArtNode,
   type Box,
+  type Matrix,
 } from "./lib";
 import { BLEAK_SET, CHARACTER_SET } from "./palette";
 import {
@@ -226,6 +227,8 @@ type HorsePose = {
   legs: [number, number, number, number]; // back far, front far, back near, front near
   tail: number;
   mouthOpen?: boolean;
+  /** the collar centre (body frame) and its tilt in degrees (beats 1 to 3) */
+  collar?: [number, number, number];
 };
 const LEG_BACK: [number, number] = [70, -118];
 const LEG_FRONT: [number, number] = [228, -118];
@@ -755,7 +758,8 @@ const g = (id: string, inner: string, extra = ""): string =>
 export const CART1 = "translate(-45 0)";
 const CART2_PIVOT: [number, number] = [620, 875];
 export const CART2 = "translate(50 48) rotate(-22 620 875)";
-const SHAFT_PIVOT: [number, number] = [1018, 680];
+/** The far shaft starts this much higher at the cart (board units): the far side of the cart. */
+const SHAFT_LIFT: [number, number] = [6, -26];
 
 /** The family and John in the cart bed, in cart.svg coordinates (the beat adds the cart transform). */
 const SEAT = {
@@ -910,23 +914,245 @@ function reins(pose: HorsePose, horseT: string, cartT: string, beat: 1 | 2): str
   };
   return g("reins", rein("rein_far", far, toL, true) + rein("rein_near", near, toR, false));
 }
-/** The horse collar (rust, the one accent group outside the cart): an oval ring round the neck. */
-function collar(pose: HorsePose, horseT: string): string {
-  const c = horsePoint(pose, horseT, 262, -152, "body");
-  const deg = pose.neck * 0.5 - 8;
-  const ring = (col: string, w: number): string =>
+
+// ---- the shaft rig (round 5 of the style gate): the horse stands between the shafts. The near
+// shaft runs over the horse's flank to the collar at its shoulder; the far shaft shows between the
+// cart and the rump and then lies hidden behind the near one (one shafts part, so one paint layer:
+// cart.svg's own leaves, each shaft on its own wrapper transform, AC 11). The collar is a padded
+// band round the neck (rust), the back band with its saddle pad and the tug loop hold the near shaft.
+/** cart.svg's shaft curves (control points): far (painted first) and near. */
+const SHAFT_SRC: Record<"far" | "near", Pt[]> = {
+  far: [
+    [1040, 690],
+    [1150, 720],
+    [1250, 790],
+    [1338, 852],
+  ],
+  near: [
+    [1030, 714],
+    [1130, 744],
+    [1220, 806],
+    [1296, 862],
+  ],
+};
+const matrixStr = (m: Matrix): string => "matrix(" + m.map((v) => f(v)).join(" ") + ")";
+function invertM(m: Matrix): Matrix {
+  const [a, b, c, d, e, g0] = m;
+  const det = a * d - b * c;
+  return [d / det, -b / det, -c / det, a / det, (c * g0 - d * e) / det, (b * e - a * g0) / det];
+}
+/** The rotation and uniform scale that maps s0 to d0 and s1 to d1. */
+function similarity(s0: Pt, s1: Pt, d0: Pt, d1: Pt): Matrix {
+  const k = Math.hypot(d1[0] - d0[0], d1[1] - d0[1]) / Math.hypot(s1[0] - s0[0], s1[1] - s0[1]);
+  const a = Math.atan2(d1[1] - d0[1], d1[0] - d0[0]) - Math.atan2(s1[1] - s0[1], s1[0] - s0[0]);
+  const c = k * Math.cos(a);
+  const s = k * Math.sin(a);
+  return [c, s, -s, c, d0[0] - (c * s0[0] - s * s0[1]), d0[1] - (s * s0[0] + c * s0[1])];
+}
+/** The least-squares affine map of the points src onto dst (a Bezier maps with its control points). */
+function affineFit(src: Pt[], dst: Pt[]): Matrix {
+  // normal equations for [a c e] (x) and [b d f] (y) over rows [x y 1]
+  const N = [
+    [0, 0, 0],
+    [0, 0, 0],
+    [0, 0, 0],
+  ];
+  const bx = [0, 0, 0];
+  const by = [0, 0, 0];
+  src.forEach(([x, y], i) => {
+    const r = [x, y, 1];
+    const [X, Y] = dst[i] as Pt;
+    for (let p = 0; p < 3; p++) {
+      for (let q = 0; q < 3; q++)
+        (N[p] as number[])[q] =
+          ((N[p] as number[])[q] as number) + (r[p] as number) * (r[q] as number);
+      bx[p] = (bx[p] as number) + (r[p] as number) * X;
+      by[p] = (by[p] as number) + (r[p] as number) * Y;
+    }
+  });
+  const solve = (rhs: number[]): number[] => {
+    const A = N.map((row, i) => [...row, rhs[i] as number]);
+    for (let i = 0; i < 3; i++) {
+      let p = i;
+      for (let r = i + 1; r < 3; r++)
+        if (Math.abs((A[r] as number[])[i] as number) > Math.abs((A[p] as number[])[i] as number))
+          p = r;
+      [A[i], A[p]] = [A[p] as number[], A[i] as number[]];
+      for (let r = 0; r < 3; r++) {
+        if (r === i) continue;
+        const k = ((A[r] as number[])[i] as number) / ((A[i] as number[])[i] as number);
+        for (let c = i; c < 4; c++)
+          (A[r] as number[])[c] =
+            ((A[r] as number[])[c] as number) - k * ((A[i] as number[])[c] as number);
+      }
+    }
+    return A.map((row, i) => (row[3] as number) / (row[i] as number));
+  };
+  const [a, c, e] = solve(bx) as [number, number, number];
+  const [b, d, g0] = solve(by) as [number, number, number];
+  return [a, b, c, d, e, g0];
+}
+const bez = (p: Pt[], t: number): Pt => {
+  const u = 1 - t;
+  const w = [u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t];
+  return [
+    w.reduce((s, k, i) => s + k * ((p[i] as Pt)[0] as number), 0),
+    w.reduce((s, k, i) => s + k * ((p[i] as Pt)[1] as number), 0),
+  ];
+};
+/** The point of a Bezier (board control points) at board x (the curve runs left to right). */
+function bezAtX(p: Pt[], x: number): Pt {
+  let lo = 0;
+  let hi = 1;
+  for (let i = 0; i < 40; i++) {
+    const m = (lo + hi) / 2;
+    if (bez(p, m)[0] < x) lo = m;
+    else hi = m;
+  }
+  return bez(p, (lo + hi) / 2);
+}
+/**
+ * The shafts part of cart.svg with a wrapper per shaft (beats 1 and 2): the near shaft keeps its
+ * start at the cart and ends at `end` (board), the far shaft starts `lift` (board units) higher at
+ * the cart and joins the near one under the horse. Returns the part and the near shaft's board
+ * control points.
+ */
+function shaftRig(
+  src: IntroSources,
+  cartT: string,
+  end: Pt,
+  lift: Pt,
+): { svg: string; near: Pt[] } {
+  const cm = parseTransform(cartT);
+  const inv = invertM(cm);
+  const near = SHAFT_SRC.near;
+  const far = SHAFT_SRC.far;
+  const nearM = similarity(near[0] as Pt, near[3] as Pt, near[0] as Pt, applyMatrix(inv, ...end));
+  const nearCtl = near.map(([x, y]) => applyMatrix(nearM, x, y));
+  const lin = (v: Pt): Pt => [inv[0] * v[0] + inv[2] * v[1], inv[1] * v[0] + inv[3] * v[1]];
+  const off = [lift, [lift[0] * -0.6, lift[1] * -0.6] as Pt, [0, 0] as Pt, [0, 0] as Pt].map(lin);
+  const farM = affineFit(
+    far,
+    nearCtl.map(([x, y], i) => [x + (off[i] as Pt)[0], y + (off[i] as Pt)[1]] as Pt),
+  );
+  const node = findById(parseSvgTree(src.cart), "shafts");
+  if (!node) throw new Error("cart.svg has no shafts");
+  const leaves = node.children.map((c) => src.cart.slice(c.start, c.end));
+  const wrap = (m: Matrix, inner: string): string =>
+    '<g transform="' + matrixStr(m) + '">' + inner + "</g>";
+  const svg =
+    src.cart.slice(node.start, node.openEnd) +
+    wrap(farM, (leaves[0] ?? "") + (leaves[1] ?? "")) +
+    wrap(nearM, (leaves[2] ?? "") + (leaves[3] ?? "")) +
+    wrap(farM, leaves[4] ?? "") +
+    wrap(nearM, leaves[5] ?? "") +
+    "</g>";
+  return { svg, near: nearCtl.map(([x, y]) => applyMatrix(cm, x, y)) };
+}
+/** The collar centre and tilt in the horse's body frame for a pose. */
+function collarFrame(pose: HorsePose, horseT: string): string {
+  const [x, y, deg] = pose.collar ?? [250, -158, pose.neck * 0.5 - 10];
+  return tf(horseT, mv(x, y), rot(deg, 0, 0));
+}
+/**
+ * The harness of beats 1 to 3: the back band with its saddle pad and the tug loop round the near
+ * shaft (bleak leather tones), then the collar (rust, the accent) over the shaft's end.
+ */
+/** The board point where the near shaft ends: on the collar's near side, a little below its middle. */
+const shaftEnd = (pose: HorsePose, horseT: string): Pt => at(collarFrame(pose, horseT), -12, 32);
+function harnessRig(pose: HorsePose, horseT: string, nearShaft: Pt[]): string {
+  // no path in the harness: a path end on the horse would lie in cart.svg's loose rope box (the
+  // AC 21 check against a rope from the horse to the luggage), so the straps are rects and ellipses
+  const band = horsePoint(pose, horseT, 176, -196, "body");
+  const belly = horsePoint(pose, horseT, 172, -70, "body");
+  const tug = bezAtX(nearShaft, band[0] + (belly[0] - band[0]) * 0.4);
+  const ht = parseTransform(horseT);
+  const s = Math.sqrt(Math.abs(ht[0] * ht[3] - ht[1] * ht[2]));
+  const len = Math.hypot(belly[0] - band[0], belly[1] - band[1]);
+  const deg = (Math.atan2(belly[1] - band[1], belly[0] - band[0]) * 180) / Math.PI - 90;
+  const strapT = tf(mv(band[0], band[1]), rot(deg, 0, 0));
+  const back =
+    '<rect x="' +
+    f(-6 * s) +
+    '" y="0" width="' +
+    f(12 * s) +
+    '" height="' +
+    f(len) +
+    '" rx="' +
+    f(5 * s) +
+    '" transform="' +
+    strapT +
+    '" fill="' +
+    C.rein +
+    '" stroke="' +
+    C.reinFar +
+    '" stroke-width="' +
+    f(4 * s) +
+    '"/>';
+  const pad =
+    '<ellipse cx="177" cy="-198" rx="30" ry="10" transform="' +
+    horseT +
+    '" fill="' +
+    C.rein +
+    '" stroke="' +
+    C.reinFar +
+    '" stroke-width="5"/>';
+  const loopRect = (col: string, w: number): string =>
+    '<rect x="' +
+    f(tug[0] - 11 * s) +
+    '" y="' +
+    f(tug[1] - 19 * s) +
+    '" width="' +
+    f(22 * s) +
+    '" height="' +
+    f(38 * s) +
+    '" rx="' +
+    f(9 * s) +
+    '" fill="none" stroke="' +
+    col +
+    '" stroke-width="' +
+    f(w * s) +
+    '"/>';
+  const loop = loopRect(C.reinFar, 9) + loopRect(C.rein, 4);
+  const ring = (col: string, w: number, rx = 21, ry = 50, cx = 0): string =>
     '<ellipse cx="' +
-    f(c[0]) +
-    '" cy="' +
-    f(c[1]) +
-    '" rx="22" ry="46" transform="' +
-    rot(deg, c[0], c[1]) +
+    cx +
+    '" cy="0" rx="' +
+    rx +
+    '" ry="' +
+    ry +
     '" fill="none" stroke="' +
     col +
     '" stroke-width="' +
     w +
     '"/>';
-  return ring(C.rustLine, 20) + ring(C.rust, 12);
+  const collarSvg =
+    '<g transform="' +
+    collarFrame(pose, horseT) +
+    '">' +
+    ring(C.rustLine, 22) +
+    ring(C.rust, 13) +
+    ring(C.buckle, 3, 13, 42, 3) +
+    '<circle cx="2" cy="-60" r="6" fill="none" stroke="' +
+    C.buckle +
+    '" stroke-width="4"/>' +
+    "</g>";
+  const end = nearShaft[3] as Pt;
+  const hook =
+    '<circle cx="' +
+    f(end[0]) +
+    '" cy="' +
+    f(end[1]) +
+    '" r="' +
+    f(7 * s) +
+    '" fill="' +
+    C.buckle +
+    '" stroke="' +
+    shade(C.buckle) +
+    '" stroke-width="' +
+    f(3 * s) +
+    '"/>';
+  return back + pad + loop + collarSvg + hook;
 }
 
 function riders(src: IntroSources, cartT: string, beat: 1 | 2): string[] {
@@ -1111,13 +1337,14 @@ function beat1(src: IntroSources): string {
     cartChild(src, "tarp") + cartChild(src, "rope"),
     ' transform="' + CART1 + '" data-pivot="0 0"',
   );
+  const rig = shaftRig(src, CART1, shaftEnd(pose, horseT), SHAFT_LIFT);
   const front = g(
     "cart_front",
     cartChild(src, "trunk") +
       cartChild(src, "cart_body") +
       cartChild(src, "wheels") +
       cartChild(src, "lantern") +
-      cartChild(src, "shafts", rot(-16, SHAFT_PIVOT[0], SHAFT_PIVOT[1])),
+      rig.svg,
     ' transform="' + CART1 + '" data-pivot="0 0"',
   );
   return svgFile(
@@ -1131,7 +1358,7 @@ function beat1(src: IntroSources): string {
       carter,
       horse(pose, horseT),
       front,
-      g("harness", collar(pose, horseT)),
+      g("harness", harnessRig(pose, horseT, rig.near)),
       reins(pose, horseT, CART1, 1),
     ].join("\n"),
   );
@@ -1145,6 +1372,7 @@ function beat2(src: IntroSources): string {
     legs: [-6, 10, 4, -14],
     tail: -14,
     mouthOpen: true,
+    collar: [240, -174, -28],
   };
   const horseT = "translate(1058 872) scale(0.86)";
   const [dani, lili, mira, carter] = riders(src, CART2, 2);
@@ -1154,13 +1382,14 @@ function beat2(src: IntroSources): string {
     cartChild(src, "tarp", rot(-8, 600, 640)) + cartChild(src, "rope", rot(-8, 600, 640)),
     ' transform="' + CART2 + '"' + pv,
   );
+  const rig = shaftRig(src, CART2, shaftEnd(pose, horseT), SHAFT_LIFT);
   const front = g(
     "cart_front",
     cartChild(src, "trunk", tf(mv(-26, -6), rot(-10, 948, 651))) +
       cartChild(src, "cart_body") +
       cartChild(src, "wheels") +
       cartChild(src, "lantern", rot(10, 1046, 667)) +
-      cartChild(src, "shafts", rot(18, SHAFT_PIVOT[0], SHAFT_PIVOT[1])),
+      rig.svg,
     ' transform="' + CART2 + '"' + pv,
   );
   const hub = at(CART2, 962, 790);
@@ -1215,7 +1444,7 @@ function beat2(src: IntroSources): string {
       horse(pose, horseT),
       front,
       g("rock_sliver", sliver),
-      g("harness", collar(pose, horseT)),
+      g("harness", harnessRig(pose, horseT, rig.near)),
       reins(pose, horseT, CART2, 2),
     ].join("\n"),
   );
@@ -1367,34 +1596,38 @@ function familySnow(fam: { mira: Lying; lili: Lying; dani: Lying }): string {
     bed(fam.dani.box, 0.9, 0.5)
   );
 }
-const harnessStrap = (collarAt: Pt, c: string, w: number): string =>
-  '<path d="M' +
-  f(collarAt[0] - 10) +
-  " " +
-  f(collarAt[1] - 50) +
-  " C" +
-  f(collarAt[0] + 30) +
-  " " +
-  f(collarAt[1] - 40) +
-  " " +
-  f(collarAt[0] + 34) +
-  " " +
-  f(collarAt[1] + 30) +
-  " " +
-  f(collarAt[0] + 4) +
-  " " +
-  f(collarAt[1] + 50) +
-  '" fill="none" stroke="' +
-  c +
-  '" stroke-width="' +
-  w +
-  '" stroke-linecap="round"/>';
 
 // ---- beat 3: old John frozen in fear on the right, by the front wheel; the family lies still
+/** cart_camp's near shaft (control points) on the board: beats 3 and 4 copy that cart unchanged. */
+function campShaft(src: IntroSources, which: "near" | "far"): Pt[] {
+  const n = findById(parseSvgTree(src.cartCamp), "cart");
+  const m = parseTransform(n?.attrs["transform"]);
+  return SHAFT_SRC[which].map(([x, y]) => applyMatrix(m, x, y));
+}
+/** Beat 3: the horse's scale and where its collar sits (between cart_camp's two shaft tips). */
+const HORSE_B3_S = 1.06;
+/** Beat 3: the horse stands on the far slope of the hump, its body tilted with the shafts (degrees). */
+const HORSE_B3_TILT = 7.5;
+const HORSE_B3: HorsePose = {
+  neck: 30,
+  head: 10,
+  ears: 46,
+  // the legs turn back by the tilt, so they stand upright
+  legs: [4 - HORSE_B3_TILT, -6 - HORSE_B3_TILT, -4 - HORSE_B3_TILT, 8 - HORSE_B3_TILT],
+  tail: -14,
+  collar: [250, -158, 0],
+};
+function beat3HorseT(src: IntroSources): string {
+  const near = campShaft(src, "near")[3] as Pt;
+  const far = campShaft(src, "far")[3] as Pt;
+  const c = HORSE_B3.collar ?? [250, -158, 0];
+  const [cx, cy] = [near[0] * 0.6 + far[0] * 0.4, (near[1] + far[1]) / 2 + 6];
+  const o = at(tf(rot(HORSE_B3_TILT, 0, 0), "scale(" + HORSE_B3_S + ")"), c[0], c[1]);
+  return tf(mv(cx - o[0], cy - o[1]), rot(HORSE_B3_TILT, 0, 0), "scale(" + HORSE_B3_S + ")");
+}
 function beat3(src: IntroSources): string {
-  const pose: HorsePose = { neck: 30, head: 14, ears: 46, legs: [4, -6, -4, 8], tail: -14 };
-  const horseT = "translate(1062 872) scale(0.86)";
-  const collarAt = horsePoint(pose, horseT, 250, -150, "body");
+  const pose = HORSE_B3;
+  const horseT = beat3HorseT(src);
   const headT = rot(10, 806, 526);
   const build = (t: string): string =>
     figure(src, {
@@ -1440,23 +1673,26 @@ function beat3(src: IntroSources): string {
       fam.mira.svg,
       fam.lili.svg,
       fam.dani.svg,
-      g("harness", harnessStrap(collarAt, C.rustLine, 22) + harnessStrap(collarAt, C.rust, 14)),
+      g("harness", harnessRig(pose, horseT, campShaft(src, "near"))),
       john.svg,
     ].join("\n"),
   );
 }
 
 // ---- beat 4: John rides the horse away ahead of the shafts, looking back at the pack
-const HORSE_B4: HorsePose = { neck: 2, head: -6, ears: 56, legs: [40, -34, 30, -46], tail: -38 };
-const HORSE_B4_S = 0.92;
+const HORSE_B4: HorsePose = { neck: 10, head: -8, ears: 56, legs: [52, -46, 42, -58], tail: -44 };
+const HORSE_B4_S = 1.05;
 const JOHN_B4_S = 0.72;
 const B4_LEG = -30;
-const B4_ARM = 6;
+/** Round 5: the right arm reaches across his chest to the mane (degrees at the shoulder). */
+const B4_ARM = -88;
+/** Round 5: the cap arm turns at the shoulder and is foreshortened along its length only (k). */
+const B4_CAP_ARM = { deg: 145, k: 0.9 };
 const B4_SIT = 650; // carter.svg y that sits on the horse's back (the coat hem hangs over its side)
 function beat4(src: IntroSources): string {
   const fam = familyLying(src);
   const camp = campCart(src);
-  // R: the right edge of cart_body, wheels and the hump's rock (AC 7); the horse starts 10 past it
+  // R: the right edge of cart_body, wheels and the hump's rock (AC 7); the horse starts 22 past it
   const tmp = svgFile(4, camp);
   const rockB = (() => {
     const rock = findById(parseSvgTree(src.cartCamp), "rock");
@@ -1498,10 +1734,10 @@ function beat4(src: IntroSources): string {
     svgFile(4, horse(HORSE_B4, "translate(0 880) scale(" + HORSE_B4_S + ")")),
     "horse",
   );
-  const horseT = "translate(" + f(R + 10 - (h0?.x0 ?? 0)) + " 895) scale(" + HORSE_B4_S + ")";
+  const horseT = "translate(" + f(R + 22 - (h0?.x0 ?? 0)) + " 895) scale(" + HORSE_B4_S + ")";
   // John sits toward the horse's rear, leaning forward, one hand on his cap, looking back over his
   // shoulder at the wolves (head turned back, eyes on the pack)
-  const seat = horsePoint(HORSE_B4, horseT, 100, -186, "body");
+  const seat = horsePoint(HORSE_B4, horseT, 74, -186, "body");
   const headT = rot(-46, 806, 526);
   const johnB = (t: string): string =>
     figure(src, {
@@ -1510,9 +1746,9 @@ function beat4(src: IntroSources): string {
       // round 4: astride, the far leg (leg_right) hidden behind the horse, so it is not drawn; the
       // near leg hangs down the horse's side; the right hand braces on the horse's back behind him
       parts: [
-        "arm_right",
         "body",
         "accent",
+        "arm_right",
         "head",
         "eyes_open",
         "face_worried",
@@ -1521,8 +1757,22 @@ function beat4(src: IntroSources): string {
       ],
       opts: {
         leg_left: { transform: rot(B4_LEG, 838, 700) },
+        // round 5: both arms at full size. The right hand reaches across his chest and grips the
+        // mane in front of him; the left hand holds his cap on, the arm reaching up past the back of his head (its length a
+        // little foreshortened toward the viewer, its thickness and hand unscaled)
         arm_right: { transform: rot(B4_ARM, 738, 517.9) },
-        arm_left: { transform: tf(mv(874, 517.9), "rotate(162)", "scale(0.6)", mv(-874, -517.9)) },
+        arm_left: {
+          transform: tf(
+            mv(874, 517.9),
+            "rotate(" + B4_CAP_ARM.deg + ")",
+            "scale(1 " + B4_CAP_ARM.k + ")",
+            mv(-874, -517.9),
+          ),
+          wrap: (i) =>
+            i >= 3
+              ? tf(mv(906, 690), "scale(1 " + f(1 / B4_CAP_ARM.k) + ")", mv(-906, -690))
+              : undefined,
+        },
         // a three-quarter turn back over his left shoulder: the face slides to the left side of
         // the head, the far ear tucks away behind it
         head: {
@@ -1589,6 +1839,85 @@ function chainT(e: ArtNode): string {
 }
 
 // ---- beat 5: Mira wakes where the family lay; Lili kneels at her shoulder, Dani sits up
+// ---- beat 5 (round 5 of the style gate): Lili and Dani kneel on both legs. Each leg is a new hose
+// (data-new, the source leg's three trouser strokes and tones on a bent curve: thigh straight down
+// from the hip to the knee on the snow, shin lying back along the snow), and the source boot turned
+// so its toes point down into the snow behind the knee (sole to the back, heel up). Torso frontal,
+// legs in profile, the far leg a little behind and higher, both attached under the coat.
+type KneelLeg = { hip: Pt; knee: Pt; ankle: Pt };
+/** The source boot's ankle opening (centre of its top edge) per leg. */
+const BOOT_ANKLE: Record<"leg_left" | "leg_right", Pt> = {
+  leg_left: [813, 774],
+  leg_right: [786, 774],
+};
+/** A bent hose leg from a source leg's trouser strokes (figure coordinates); back: -1 left, 1 right. */
+function kneelHose(
+  file: string,
+  leg: "leg_left" | "leg_right",
+  k: KneelLeg,
+  back: -1 | 1,
+  kind: string,
+): string {
+  const node = findById(parseSvgTree(file), leg);
+  const [hx, hy] = k.hip;
+  const [kx, ky] = k.knee;
+  const r = 16;
+  const d =
+    "M" +
+    f(hx) +
+    " " +
+    f(hy) +
+    " C" +
+    f(hx) +
+    " " +
+    f(hy + (ky - hy) * 0.5) +
+    " " +
+    f(kx) +
+    " " +
+    f(ky - r * 1.6) +
+    " " +
+    f(kx) +
+    " " +
+    f(ky - r * 0.6) +
+    " Q" +
+    f(kx) +
+    " " +
+    f(ky) +
+    " " +
+    f(kx + back * r) +
+    " " +
+    f(ky) +
+    " L" +
+    f(k.ankle[0]) +
+    " " +
+    f(k.ankle[1]);
+  const strokes = (node?.children ?? [])
+    .slice(0, 3)
+    .map((c) => file.slice(c.start, c.end).replace(/\sd="[^"]*"/, ' d="' + d + '"'))
+    .join("");
+  return dataNew(kind, strokes);
+}
+/** The transform that puts a source boot at the ankle, toes down, sole to the back. */
+function kneelBootT(leg: "leg_left" | "leg_right", ankle: Pt, back: -1 | 1): string {
+  const [ax, ay] = BOOT_ANKLE[leg];
+  // the toe must point to the back before the turn: leg_left's toe points right, leg_right's left
+  const toe = leg === "leg_left" ? 1 : -1;
+  const mirror = toe === -back ? "" : "scale(-1 1)";
+  return tf(mv(ankle[0], ankle[1]), rot(back === -1 ? 90 : -90, 0, 0), mirror, mv(-ax, -ay));
+}
+/** One kneeling leg: the part (its boot only, placed) and the new hose after it. */
+function kneelPart(
+  file: string,
+  leg: "leg_left" | "leg_right",
+  k: KneelLeg,
+  back: -1 | 1,
+): { opt: PartOpt; after: string } {
+  return {
+    opt: { keep: (i) => i >= 3, transform: kneelBootT(leg, k.ankle, back) },
+    after: kneelHose(file, leg, k, back, "kneel_" + leg),
+  };
+}
+
 function beat5(src: IntroSources): string {
   const fam = familyLying(src);
   const mid = (b: Box): number => (b.x0 + b.x1) / 2;
@@ -1644,8 +1973,20 @@ function beat5(src: IntroSources): string {
     { centre: mid(fam.mira.box) },
     fam.mira.box.y1 + 6,
   );
-  // Dani sits up where he lay, at Mira's head, and looks down at her
+  // Dani kneels where he lay, at Mira's head, facing her (his shins back to the left)
   const hatT = tf(mv(-10, 4), rot(-18, 800, 560));
+  const daniFar = kneelPart(
+    src.dani,
+    "leg_right",
+    { hip: [788, 744], knee: [786, 808], ankle: [728, 788] },
+    -1,
+  );
+  const daniNear = kneelPart(
+    src.dani,
+    "leg_left",
+    { hip: [812, 748], knee: [816, 818], ankle: [754, 806] },
+    -1,
+  );
   const daniB = (t: string): string =>
     figure(src, {
       fig: "dani",
@@ -1662,23 +2003,15 @@ function beat5(src: IntroSources): string {
         "face_neutral",
       ],
       opts: {
-        // kneeling, seen from his left: the left leg's trouser is the thigh down to the knee, the
-        // right leg is the shin lying on the snow behind him, the boot's sole turned up
-        // (his legs are short: the trousers are drawn 2.2 times longer, the boot moved down by that)
-        leg_left: {
-          keep: (i) => i < 3,
-          transform: "translate(812 750) scale(1 2.2) translate(-812 -750)",
-        },
-        leg_right: {
-          transform: tf(mv(814 - 788, 28 * 2.2), rot(90, 788, 750)),
-          wrap: (i) =>
-            i < 3 ? "translate(788 750) scale(1 2.2) translate(-788 -750)" : mv(0, 28 * 1.2),
-        },
+        // kneeling on both legs (round 5): far leg (right) first, near leg (left) over it
+        leg_right: daniFar.opt,
+        leg_left: daniNear.opt,
         accent: { transform: hatT },
         arm_right: { transform: rot(14, 770, 652) },
         arm_left: { transform: rot(-14, 830, 652) },
         eyes_open: { wrap: look(4, 4) },
       },
+      after: { leg_right: daniFar.after, leg_left: daniNear.after },
     });
   const dani = fitFigure(
     daniB,
@@ -1687,7 +2020,19 @@ function beat5(src: IntroSources): string {
     { centre: mid(fam.dani.box) - 20 },
     fam.dani.box.y1 - 4,
   );
-  // Lili kneels behind Mira, worried, reaching toward her mother
+  // Lili kneels behind Mira, worried, reaching toward her mother (her shins back to the right)
+  const liliFar = kneelPart(
+    src.lili,
+    "leg_left",
+    { hip: [812, 686], knee: [816, 762], ankle: [876, 744] },
+    1,
+  );
+  const liliNear = kneelPart(
+    src.lili,
+    "leg_right",
+    { hip: [788, 690], knee: [784, 774], ankle: [852, 764] },
+    1,
+  );
   const liliB = (t: string): string =>
     figure(src, {
       fig: "lili",
@@ -1704,17 +2049,14 @@ function beat5(src: IntroSources): string {
         "arm_left",
       ],
       opts: {
-        // kneeling, seen from her right: the right leg's trouser (shortened by the view) is the
-        // thigh down to the knee, the left leg is the shin lying on the snow behind her, sole up
-        leg_right: {
-          keep: (i) => i < 3,
-          transform: "translate(788 690) scale(1 0.75) translate(-788 -690)",
-        },
-        leg_left: { transform: tf(mv(786 - 812, 86 * 0.75), rot(-90, 812, 690)) },
+        // kneeling on both legs (round 5): far leg (left) first, near leg (right) over it
+        leg_left: liliFar.opt,
+        leg_right: liliNear.opt,
         arm_right: { transform: rot(34, 770, 548) },
         arm_left: { transform: rot(-8, 830, 548) },
         eyes_open: { wrap: look(-5, 4) },
       },
+      after: { leg_left: liliFar.after, leg_right: liliNear.after },
     });
   const lili = fitFigure(
     liliB,
