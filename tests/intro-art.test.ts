@@ -546,26 +546,59 @@ describe.each([3, 4] as const)(
 );
 
 describe.each([3, 4, 5] as const)(
-  "AC 20 (c): the family in beat_%i.svg lies next to the cart, not under it",
+  "AC 20 (c): the family in beat_%i.svg lies in front of the cart, not under it",
   (n) => {
-    // Round 8 (owner addition of 2026-12-07): the drawn (rasterised) shapes of each figure overlap the
-    // drawn shapes of cart_body, wheels, tarp (hanging sheet included) and trunk by 0 percent of the
-    // figure's own drawn area; so no tarp part lies over a figure either. Boxes are not the measure.
-    // Beats 3 and 4 hold the cart; beat 5 is measured against the cart of cart_camp.svg (its backdrop).
-    it.each(["cart_body", "wheels", "tarp", "trunk"])(
-      "the drawn shapes of mira, lili and dani overlap %s by 0 percent",
-      async (g) => {
-        const L = await lib();
-        const svg = beatSvg(n);
-        const cartSvg = n === 5 ? sources().cartCamp : svg;
-        need(L, cartSvg, g);
+    // Round 9 (BA decision on #66, the owner's "2 OK"): (i) each figure group is painted after every cart
+    // group, (ii) 0 percent drawn overlap with the tarp (hanging sheet included), (iii) the foot point is at or
+    // below the wheels' lowest y minus 12, (iv) the figure box touches or overlaps a cart box. (v) "still, not
+    // unconscious" is manual. Beats 3 and 4 hold the cart; beat 5 is measured against the cart of
+    // cart_camp.svg (its backdrop, which is always under the figures).
+    const CART = ["cart_body", "wheels", "tarp", "trunk"] as const;
+    it("(i) mira, lili and dani are painted after every cart group", () => {
+      if (n === 5) return; // the cart is the backdrop of beat 5, not part of the file
+      const svg = beatSvg(n);
+      for (const g of CART) {
+        const grp = find(svg, g);
+        expect(grp, `${g} exists`).toBeDefined();
         for (const f of FIG_NAMES) {
-          need(L, svg, f);
-          expect(drawnShare(L, svg, f, cartSvg, g), `${f} drawn over ${g}`).toBe(0);
+          const fig = find(svg, f);
+          expect(fig, `${f} exists`).toBeDefined();
+          expect(fig?.start ?? 0, `${f} painted after ${g}`).toBeGreaterThanOrEqual(grp?.end ?? 0);
         }
-      },
-      60000,
-    );
+      }
+    });
+    it("(ii) the drawn shapes of mira, lili and dani overlap the tarp (hanging sheet included) by 0 percent", async () => {
+      const L = await lib();
+      const svg = beatSvg(n);
+      const cartSvg = n === 5 ? sources().cartCamp : svg;
+      need(L, cartSvg, "tarp");
+      for (const f of FIG_NAMES) {
+        need(L, svg, f);
+        expect(drawnShare(L, svg, f, cartSvg, "tarp"), `${f} drawn over the tarp`).toBe(0);
+      }
+    }, 60000);
+    it("(iii) the foot point of each figure is at or below the wheels' lowest y minus 12", async () => {
+      const L = await lib();
+      const svg = beatSvg(n);
+      const g = groundY(L, n === 5 ? sources().cartCamp : svg);
+      for (const f of FIG_NAMES)
+        expect(footOf(need(L, svg, f))[1], `${f} foot y against ${g - 12}`).toBeGreaterThanOrEqual(
+          g - 12 - EPS,
+        );
+    });
+    it("(iv) the box of each figure touches or overlaps a cart box", async () => {
+      const L = await lib();
+      const svg = beatSvg(n);
+      const cartSvg = n === 5 ? sources().cartCamp : svg;
+      const boxes = CART.map((g) => need(L, cartSvg, g));
+      for (const f of FIG_NAMES) {
+        const b = need(L, svg, f);
+        expect(
+          boxes.some((c) => b.x0 <= c.x1 && b.x1 >= c.x0 && b.y0 <= c.y1 && b.y1 >= c.y0),
+          `${f} box touches a box of ${CART.join(", ")}`,
+        ).toBe(true);
+      }
+    });
   },
 );
 

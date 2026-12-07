@@ -38,12 +38,23 @@ import { all } from "./helpers/svg-art";
 //   `reins`, a heap id); a family-related AC 6 problem names the figure in where or message.
 // - Round 4: AC 7 (c) has no half-width rule any more (only "John overlaps the horse box by 50 percent");
 //   AC 20 (c): at least one figure is at least 30 percent under the sheet, none more than 70 percent.
-// Round 8 (owner addition of 2026-12-07, BA decision on #66), replaces the 30 to 70 percent sheet rule:
+// Round 9 (BA decision on #66, comment 7495269990, the owner's "2 OK"), replaces the round 8 0-percent rule:
 // - lib.ts exports drawnOverlapShare(svgA, idA, svgB, idB, cell?): the share (0 to 1) of group A's drawn
 //   area (fills and strokes of visible shapes, transforms applied, rasterised) that lies on group B's drawn area.
-// - AC 20 (c), rule id "AC 20", where = the figure id, message names the cart group: in beats 3, 4 (the
-//   cart of the beat file) and 5 (the cart of src.cartCamp) each of mira, lili, dani overlaps cart_body,
-//   wheels, tarp (hanging sheet included) and trunk by 0 percent. No "sheet" rule, no paint-order rule.
+// - AC 20 (c) is "in front of the cart, not under it". Rule id "AC 20", where = the figure id (mira, lili,
+//   dani); the cart of beats 3 and 4 is the cart of the beat file, the cart of beat 5 is src.cartCamp's.
+//   The cart groups are cart_body, wheels, tarp (hanging sheet included) and trunk. The message holds a
+//   keyword so the tests can tell the four rules apart:
+//   (i)   paint order, beats 3 and 4 only (in beat 5 the cart is the backdrop and always under the figures):
+//         each figure group starts after the end of every cart group; failing: message has "paint" and names
+//         the cart group painted after the figure.
+//   (ii)  the figure's drawn shapes overlap the tarp's drawn shapes (hanging sheet included) by 0 percent;
+//         failing: message has "tarp". Overlap with cart_body, wheels or trunk is allowed.
+//   (iii) the figure's foot point (bottom centre of its box) y is at least wheels' lowest y minus 12;
+//         failing: message has "foot".
+//   (iv)  the figure's box touches or overlaps at least one of the boxes of cart_body, wheels, tarp, trunk;
+//         failing: message has "touch".
+//   (v)   still, not unconscious: manual.
 // - AC 9 (a): in beats 3 to 5 mira, lili and dani lie in x 462 to 1138 (and start above y 800), not in the
 //   x 530 to 1070 core; beats 1 and 2 keep the core for them. Rule id "AC 9", where = the figure id.
 
@@ -117,7 +128,7 @@ const bed = (x0: number, x1: number, y: number, id: string): string =>
 
 // ---- the family sample (AC 18, 20): each figure stands FAM_H units tall (a small upright figure; its box starts above y 800), with
 // its bottom edge on the ground line G of the cart's rear wheel, in the free ground right of John's
-// sample and beside the cart: the drawn shapes touch no cart shape (the boxes do overlap the wheels
+// sample, in front of the cart (painted after it): the drawn shapes touch no cart shape here (the boxes do overlap the wheels
 // box, which is loose), at least 300 units foot to foot from the wolves. Same place in beats 3, 4 and 5.
 const FAM_H = 92;
 let G = 0;
@@ -162,7 +173,7 @@ let John3 = "";
 let johnX4 = 0;
 let rains: { ends: [number, number][] } = { ends: [] };
 const build3 = (adj: Adj = {}, john = John3): string =>
-  svgOf(3, WOLVES + HARNESS + HORSE + FAMILY(adj) + CART_CAMP_CART + john + SNOW(adj));
+  svgOf(3, WOLVES + HARNESS + HORSE + CART_CAMP_CART + FAMILY(adj) + john + SNOW(adj));
 type B4 = { adj?: Adj; horse?: [number, number, number, number]; john?: string; wolves?: string };
 const build4 = (o: B4 = {}): string =>
   svgOf(
@@ -170,8 +181,8 @@ const build4 = (o: B4 = {}): string =>
     (o.wolves ?? WOLVES) +
       HARNESS4 +
       horse4(...(o.horse ?? [rockR + 10, 600, rockR + 10 + 350, 868])) +
-      FAMILY(o.adj) +
       CART_CAMP_CART +
+      FAMILY(o.adj) +
       (o.john ?? john4(268, johnX4, 600)) +
       SNOW(o.adj),
   );
@@ -821,8 +832,8 @@ describe.each([3, 4, 5] as const)(
       return `<path id="drift_big" d="M${b.x0 - 100} ${b.y1 - sunk} H${b.x1 + 100} V${G} H${b.x0 - 100} Z" fill="#ECEFF1"/><path id="bed_drift" d="M${b.x0 - 100} ${G - 4} H${b.x1 + 100} V${G + 6} H${b.x0 - 100} Z" fill="#D6DBDF"/>`;
     };
     const swapLift = (shape: string): string => mk(lift).replace(bedFor("mira", lift), () => shape);
-    it("accepts a figure sunk 9 units into a bigger heap instead of a bed", () => {
-      expect(run(swapLift(driftFor(9)), lift)).toEqual([]);
+    it("accepts a figure sunk 9 units into a bigger heap instead of a bed (no AC 18 problem; the 150 lift itself breaks AC 20 iii and AC 6, which this test does not judge)", () => {
+      expect(hit(run(swapLift(driftFor(9)), lift), file, "AC 18", "mira")).toBe(false);
     });
     it("fails a figure sunk only 4 units into a bigger heap", () => {
       const ps = run(swapLift(driftFor(4)), lift);
@@ -914,7 +925,7 @@ describe("AC 15 / AC 20: the family in beats 3 and 4", () => {
   );
   // Round 8: AC 20 (c), the drawn shapes of the family never overlap the cart's drawn shapes (0 percent).
   it.each([3, 4] as const)(
-    "beat %i: accepts a figure whose box lies over the wheels box but whose drawn shapes touch no cart shape (boxes are not the measure)",
+    "beat %i: accepts a figure whose box lies over the wheels box and whose drawn shapes touch no cart shape (boxes are not the measure)",
     (n) => {
       const f = famBox("mira");
       const w = need(L, svgOf(3, CART_CAMP_CART), "wheels");
@@ -925,7 +936,7 @@ describe("AC 15 / AC 20: the family in beats 3 and 4", () => {
     },
   );
   it.each([3, 4] as const)(
-    "beat %i: accepts a figure painted after the cart when its drawn shapes touch no cart shape (no paint-order rule)",
+    "beat %i: accepts a figure that is the last group painted (after the cart, round 9 AC 20 i)",
     (n) => {
       const s = mk(n);
       const m = find(s, "mira");
@@ -963,84 +974,220 @@ describe("AC 15 / AC 20: the family in beats 3 and 4", () => {
   });
 });
 
-describe("AC 15 / AC 20 (c): a figure that overlaps a cart shape fails, naming the figure and the group", () => {
+describe("AC 15 / AC 20 (c) round 9: the family lies in front of the cart, not under it", () => {
+  const files = { 3: "beat_3.svg", 4: "beat_4.svg", 5: "beat_5.svg" } as const;
+  const CART_GROUPS = ["cart_body", "wheels", "tarp", "trunk"] as const;
+  const camp = (): string => svgOf(3, CART_CAMP_CART);
   const nat = (): Box => {
     const b = L.groupBox(svgOf(5, figureTf("mira", src.mira, "translate(0 0)")), "mira");
     if (!b) throw new Error("mira sample has no box");
     return b;
   };
-  /** The sample figure scaled to the target's width and centred on its box: its drawn shapes lie on the target. */
+  /** mira scaled to height h, horizontally centred on cx, bottom edge on footY. */
+  const tfAt = (cx: number, footY: number, h = FAM_H): string => {
+    const n = nat();
+    const k = h / (n.y1 - n.y0);
+    return `translate(${(cx - (k * (n.x0 + n.x1)) / 2).toFixed(3)} ${(footY - k * n.y1).toFixed(3)}) scale(${k.toFixed(5)})`;
+  };
+  /** mira scaled to fill the target box (its drawn shapes lie on the target). */
   const fitTf = (t: Box): string => {
     const n = nat();
-    const s = (t.x1 - t.x0) / (n.x1 - n.x0);
-    const tx = (t.x0 + t.x1) / 2 - (s * (n.x0 + n.x1)) / 2;
-    const ty = (t.y0 + t.y1) / 2 - (s * (n.y0 + n.y1)) / 2;
-    return `translate(${tx.toFixed(3)} ${ty.toFixed(3)}) scale(${s.toFixed(5)})`;
+    const k = (t.x1 - t.x0) / (n.x1 - n.x0);
+    const tx = (t.x0 + t.x1) / 2 - (k * (n.x0 + n.x1)) / 2;
+    const ty = (t.y0 + t.y1) / 2 - (k * (n.y0 + n.y1)) / 2;
+    return `translate(${tx.toFixed(3)} ${ty.toFixed(3)}) scale(${k.toFixed(5)})`;
   };
-  const swap = (svg: string, tf: string): string => {
-    const mira = outer(svg, "mira");
-    return svg.replace(mira, () => figureTf("mira", src.mira, tf));
+  const swap = (svg: string, tf: string): string =>
+    svg.replace(outer(svg, "mira"), () => figureTf("mira", src.mira, tf));
+  const baseOf = (n: 3 | 4 | 5): string => (n === 3 ? base3 : n === 4 ? base4 : base5);
+  /** the beat with mira drawn with tf (its beat 5 reference moves with it, so AC 20 b stays quiet). */
+  const withTf = (n: 3 | 4 | 5, tf: string): Problem[] => {
+    const s = swap(baseOf(n), tf);
+    return n === 3 ? run3(s, swap(base5, tf)) : n === 4 ? run4(s, swap(base5, tf)) : run5(s);
   };
-  const camp = (): string => svgOf(3, CART_CAMP_CART);
-  const targets = (): [string, Box, string][] => [
-    ["cart_body", need(L, camp(), "cart_body"), "cart_body"],
-    ["wheels", need(L, camp(), "wheels"), "wheels"],
-    ["tarp", need(L, camp(), "tarp"), "tarp"],
-    ["the hanging tarp sheet", sheetBox as Box, "tarp"],
-    ["trunk", need(L, camp(), "trunk"), "trunk"],
-  ];
-  const both = (ps: Problem[], file: string, fig: string, grp: string): boolean =>
+  /** the beat with mira moved by adj (the same on beat 5). */
+  const withAdj = (n: 3 | 4 | 5, adj: Adj): Problem[] => {
+    const s = n === 3 ? build3(adj) : n === 4 ? build4({ adj }) : build5(adj);
+    return n === 3 ? run3(s, build5(adj)) : n === 4 ? run4(s, build5(adj)) : run5(s);
+  };
+  const ac20 = (ps: Problem[], n: 3 | 4 | 5, fig: string, kw: string, grp = ""): boolean =>
     ps.some(
       (p) =>
-        p.file === file &&
+        p.file === files[n] &&
         p.rule === "AC 20" &&
         p.where.toLowerCase().includes(fig) &&
-        `${p.where} ${p.message}`.toLowerCase().includes(grp),
+        p.message.toLowerCase().includes(kw) &&
+        p.message.toLowerCase().includes(grp),
     );
-  // the samples really overlap: the figure drawn on the target shares drawn area with the group
-  describe.each([3, 4] as const)("beat %i", (n) => {
-    it.each(["cart_body", "wheels", "tarp", "the hanging tarp sheet", "trunk"])(
-      "the sample figure on %s shares drawn area with the group",
-      (name) => {
-        const [, box, grp] = targets().find((t) => t[0] === name) as [string, Box, string];
-        const svg = swap(n === 3 ? base3 : base4, fitTf(box));
-        expect(drawnShare(L, svg, "mira", svg, grp), name).toBeGreaterThan(0);
+
+  describe("the samples", () => {
+    it.each([3, 4, 5] as const)(
+      "beat %i: the baseline has no AC 20 problem for any figure",
+      (n) => {
+        const ps = n === 3 ? run3(base3) : n === 4 ? run4(base4) : run5(base5);
+        expect(ps.filter((p) => p.rule === "AC 20")).toEqual([]);
       },
-      60000,
     );
-  });
-  describe.each([3, 4] as const)("beat %i", (n) => {
-    const files = { 3: "beat_3.svg", 4: "beat_4.svg" } as const;
-    it.each(["cart_body", "wheels", "tarp", "the hanging tarp sheet", "trunk"])(
-      "fails a figure drawn over %s, naming mira and the group",
-      (name) => {
-        const [, box, grp] = targets().find((t) => t[0] === name) as [string, Box, string];
-        const s = swap(n === 3 ? base3 : base4, fitTf(box));
-        const ps = n === 3 ? run3(s) : run4(s);
-        expect(both(ps, files[n], "mira", grp), JSON.stringify(ps)).toBe(true);
-      },
-      60000,
-    );
-    it("does not blame lili or dani when only mira is drawn over the cart", () => {
-      const [, box] = targets()[0] as [string, Box, string];
-      const s = swap(n === 3 ? base3 : base4, fitTf(box));
-      const ps = n === 3 ? run3(s) : run4(s);
-      expect(both(ps, files[n], "lili", "cart_body")).toBe(false);
-      expect(both(ps, files[n], "dani", "cart_body")).toBe(false);
+    it("the baseline figures lie in front of the wheels: foot at or below G - 12, boxes touch a cart box, no tarp overlap", () => {
+      for (const f of FIG_NAMES) {
+        const b = famBox(f);
+        expect(b.y1, `${f} foot`).toBeGreaterThanOrEqual(G - 12);
+        const touch = CART_GROUPS.some((g) => {
+          const c = need(L, camp(), g);
+          return b.x0 <= c.x1 && b.x1 >= c.x0 && b.y0 <= c.y1 && b.y1 >= c.y0;
+        });
+        expect(touch, `${f} box touches a cart box`).toBe(true);
+      }
     });
   });
-  describe("beat 5 (the cart of cart_camp.svg, the backdrop)", () => {
-    it.each(["cart_body", "wheels", "tarp", "the hanging tarp sheet", "trunk"])(
-      "fails a figure drawn over %s, naming mira and the group",
-      (name) => {
-        const [, box, grp] = targets().find((t) => t[0] === name) as [string, Box, string];
-        const ps = run5(swap(base5, fitTf(box)));
-        expect(both(ps, "beat_5.svg", "mira", grp), JSON.stringify(ps)).toBe(true);
-      },
-      60000,
-    );
-    it("accepts the baseline: figures beside the cart, no overlap with cart_camp's cart", () => {
-      expect(hit(run5(base5), "beat_5.svg", "AC 20", "cart")).toBe(false);
+
+  describe("(i) paint order: each figure group comes after every cart group (beats 3 and 4)", () => {
+    // The cart is one top-level group holding cart_body, wheels, tarp and trunk, so a figure is too early
+    // when it is drawn before the whole cart (the order of the old sample).
+    const before = (n: 3 | 4, figs: readonly string[]): string => {
+      const s = baseOf(n);
+      const moved = figs.map((f) => outer(s, f));
+      const rest = moved.reduce((acc, m) => acc.replace(m, () => ""), s);
+      const out = rest.replace(/(<svg[^>]*>)/, (m) => m + moved.join(""));
+      expect(out).not.toBe(s);
+      return out;
+    };
+    describe.each([3, 4] as const)("beat %i", (n) => {
+      const runN = (s: string): Problem[] => (n === 3 ? run3(s) : run4(s));
+      it("accepts every figure after the cart", () => {
+        const ps = runN(baseOf(n));
+        for (const f of FIG_NAMES) expect(ac20(ps, n, f, "paint"), f).toBe(false);
+      });
+      it("fails a figure painted before the cart, naming the figure and a cart group", () => {
+        const ps = runN(before(n, FIG_NAMES));
+        for (const f of FIG_NAMES) {
+          expect(ac20(ps, n, f, "paint"), f).toBe(true);
+          expect(
+            CART_GROUPS.some((g) => ac20(ps, n, f, "paint", g)),
+            `${f} problem names a cart group`,
+          ).toBe(true);
+        }
+      });
+      it("does not blame lili or dani when only mira is painted too early", () => {
+        const ps = runN(before(n, ["mira"]));
+        expect(ac20(ps, n, "mira", "paint")).toBe(true);
+        expect(ac20(ps, n, "lili", "paint")).toBe(false);
+        expect(ac20(ps, n, "dani", "paint")).toBe(false);
+      });
+    });
+    it("beat 5: has no paint-order problem (the cart is the backdrop, always under the figures)", () => {
+      for (const f of FIG_NAMES) expect(ac20(run5(base5), 5, f, "paint"), f).toBe(false);
+    });
+  });
+
+  describe("(ii) 0 percent drawn overlap with the tarp; overlap with the body, wheels and trunk is allowed", () => {
+    const targets = (): [string, Box][] => [
+      ["tarp", need(L, camp(), "tarp")],
+      ["the hanging tarp sheet", sheetBox as Box],
+    ];
+    describe.each([3, 4, 5] as const)("beat %i", (n) => {
+      it.each([0, 1])(
+        "fails a figure drawn over the tarp (target %i), naming mira and the tarp",
+        (i) => {
+          const [, box] = targets()[i] as [string, Box];
+          const tf = fitTf(box);
+          const svg = swap(baseOf(n), tf);
+          expect(drawnShare(L, svg, "mira", n === 5 ? camp() : svg, "tarp")).toBeGreaterThan(0);
+          const ps = withTf(n, tf);
+          expect(ac20(ps, n, "mira", "tarp"), JSON.stringify(ps)).toBe(true);
+        },
+        60000,
+      );
+      it("does not blame lili or dani when only mira is drawn over the tarp", () => {
+        const ps = withTf(n, fitTf(need(L, camp(), "tarp")));
+        expect(ac20(ps, n, "lili", "tarp")).toBe(false);
+        expect(ac20(ps, n, "dani", "tarp")).toBe(false);
+      }, 60000);
+    });
+    // spots in front of the cart where mira's drawn shapes lie on the target but not on the tarp (no spot exists
+    // for the trunk: it lies above any figure that stands on the ground line, so it is not sampled)
+    const spots: Record<string, string | null> = {};
+    const spotOn = (target: string): string => {
+      if (spots[target] === undefined) {
+        spots[target] = null;
+        const cart = need(L, camp(), "cart_body");
+        for (const [h, cx] of [92, 150, 190].flatMap((hh) =>
+          Array.from({ length: 20 }, (_, k) => [hh, cart.x0 + 20 + k * 30] as const),
+        )) {
+          if (spots[target] || cx >= cart.x1) continue;
+          const tf = tfAt(cx, G, h);
+          const svg = svgOf(3, CART_CAMP_CART + figureTf("mira", src.mira, tf));
+          if (
+            drawnShare(L, svg, "mira", svg, target) > 0 &&
+            drawnShare(L, svg, "mira", svg, "tarp") === 0
+          )
+            spots[target] = tf;
+        }
+      }
+      const tf = spots[target];
+      if (!tf)
+        throw new Error(
+          `no spot where a figure of 92 to 190 units lies on ${target} but not on the tarp`,
+        );
+      return tf;
+    };
+    describe.each([3, 4, 5] as const)("beat %i", (n) => {
+      it.each(["cart_body", "wheels"])(
+        "accepts a figure whose drawn shapes lie on %s (0 percent applies to the tarp only)",
+        (g) => {
+          const tf = spotOn(g);
+          const svg = swap(baseOf(n), tf);
+          expect(
+            drawnShare(L, svg, "mira", n === 5 ? camp() : svg, g),
+            "the sample overlaps",
+          ).toBeGreaterThan(0);
+          const ps = withTf(n, tf);
+          expect(ac20(ps, n, "mira", "tarp"), JSON.stringify(ps)).toBe(false);
+          expect(ac20(ps, n, "mira", g), JSON.stringify(ps)).toBe(false);
+        },
+        120000,
+      );
+    });
+  });
+
+  describe("(iii) the foot point is at or below the wheels' lowest y minus 12", () => {
+    describe.each([3, 4, 5] as const)("beat %i", (n) => {
+      it("accepts a foot point 11.9 above the wheels' lowest y", () => {
+        expect(ac20(withAdj(n, { mira: [0, -11.9] }), n, "mira", "foot")).toBe(false);
+      });
+      it("accepts a foot point on and below the wheels' lowest y (Dani sits 10 below)", () => {
+        const ps = withAdj(n, {});
+        for (const f of FIG_NAMES) expect(ac20(ps, n, f, "foot"), f).toBe(false);
+      });
+      it("fails a foot point 12.1 above the wheels' lowest y, naming mira", () => {
+        const ps = withAdj(n, { mira: [0, -12.1] });
+        expect(ac20(ps, n, "mira", "foot"), JSON.stringify(ps)).toBe(true);
+      });
+      it("fails a figure lying behind the wheels (foot 80 above), not Lili or Dani", () => {
+        const ps = withAdj(n, { mira: [0, -80] });
+        expect(ac20(ps, n, "mira", "foot")).toBe(true);
+        expect(ac20(ps, n, "lili", "foot")).toBe(false);
+        expect(ac20(ps, n, "dani", "foot")).toBe(false);
+      });
+    });
+  });
+
+  describe("(iv) the figure box touches or overlaps a cart box", () => {
+    const minX0 = (): number => Math.min(...CART_GROUPS.map((g) => need(L, camp(), g).x0));
+    describe.each([3, 4, 5] as const)("beat %i", (n) => {
+      it("accepts a box that overlaps a cart box by half a unit at the bottom edge of the wheels", () => {
+        const ps = withAdj(n, { mira: [0, G - 0.5 - famBox("mira").y0] });
+        expect(ac20(ps, n, "mira", "touch"), JSON.stringify(ps)).toBe(false);
+      });
+      it("fails a figure lying 28 units below every cart box, naming mira", () => {
+        const ps = withAdj(n, { mira: [0, G + 28 - famBox("mira").y0] });
+        expect(ac20(ps, n, "mira", "touch"), JSON.stringify(ps)).toBe(true);
+        expect(ac20(ps, n, "lili", "touch")).toBe(false);
+      });
+      it("fails a figure left of every cart box, naming mira", () => {
+        const ps = withAdj(n, { mira: [minX0() - 5 - famBox("mira").x1, 0] });
+        expect(ac20(ps, n, "mira", "touch"), JSON.stringify(ps)).toBe(true);
+      });
     });
   });
 });
