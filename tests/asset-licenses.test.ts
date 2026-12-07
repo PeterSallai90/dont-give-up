@@ -60,3 +60,22 @@ describe("#65 AC 10: ten rows for the M1 places", () => {
     expect(row?.[4]).toContain("#65");
   });
 });
+
+describe("#66 AC 5: five rows for the intro stills", () => {
+  const paths = [1, 2, 3, 4, 5].map((n) => `src/assets/intro/beat_${n}.svg`);
+  it.each(paths)("%s is logged as in-house, project-owned, #66, original drawing", (p) => {
+    const row = rows.find((r) => r[0] === p);
+    expect(row, p).toBeTruthy();
+    expect(row?.[1]).toBe("made in-house");
+    expect(row?.[2]).toBe("AI team (technical-artist)");
+    expect(row?.[3]).toBe("project-owned");
+    expect(row?.[4]).toContain("#66");
+    expect(row?.[4]).toContain("original drawing");
+  });
+  it("no row names a beat file that is not in the five", () => {
+    const stale = rows
+      .map((r) => r[0] as string)
+      .filter((p) => p.startsWith("src/assets/intro/") && !paths.includes(p));
+    expect(stale).toEqual([]);
+  });
+});
