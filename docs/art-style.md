@@ -44,23 +44,21 @@ table and the check cannot drift apart. The shade is the one darker shade made b
 `tools/art/palette.ts`. Fog, ash and frost are entries in their own right, never a lightened
 colour.
 
-| Name           | Hex     | Shade   | Looks                       | Role                                                                      |
-| -------------- | ------- | ------- | --------------------------- | ------------------------------------------------------------------------- |
-| deep_shadow    | #2E2347 | #211933 | all                         | coats, legs, boots, pupils, mouth lines; its shade outlines them          |
-| snow           | #F4E9D8 | #D8B074 | all                         | eye whites, eye glints, buttons                                           |
-| warm_light     | #FFD166 | #FFB302 | all                         | the thin rim on dark parts; Dani's hat (its shade outlines the hat)       |
-| cold_blue      | #4D9DE0 | #2073B9 | all                         | skirts, trousers and patches                                              |
-| friendly_green | #5FAD56 | #447E3D | all                         | Lili's mittens and accent                                                 |
-| hair           | #8E4B2C | #663620 | all                         | family hair; its shade draws brows, hair lines and patch edges            |
-| skin_worn      | #E1C2A8 | #C58956 | worn                        | skin, worn look: pale and a little grey                                   |
-| skin_gaunt     | #D9CCBF | #AE9377 | gaunt                       | skin, gaunt look: paler and greyer still                                  |
-| skin_mended    | #F0B98F | #E37E30 | mended                      | skin, mended look: clearly warmer                                         |
-| blush_worn     | #D7A49D | #B95F53 | worn                        | cheeks, worn look: faint                                                  |
-| blush_gaunt    | #CFB4B0 | #A6756D | gaunt                       | cheeks, gaunt look: barely there                                          |
-| blush_mended   | #F07466 | #E02B16 | mended                      | cheeks, mended look: rosy                                                 |
-| scarf_full     | #D62828 | #9A1D1D | mended                      | Mira's scarf, mended look only (the bible brick-red)                      |
-| scarf_muted    | #B3504D | #813937 | worn, gaunt                 | Mira's scarf, worn and gaunt: a faded red, not the bleak rust             |
-| muffler_muted  | #BF7340 | #8A532E | none (old John, #66 stills) | old John's muffler in the #66 intro stills only (not in the family files) |
+| Name           | Hex     | Shade   | Role                                                              |
+| -------------- | ------- | ------- | ----------------------------------------------------------------- |
+| night_slate    | #1D222B | #15181F | darkest: empty window glass, the deepest shade (never pure black) |
+| deep_slate     | #2E3642 | #212730 | deep shade: gaps, hinges, the dark under eaves                    |
+| shadow_blue    | #435065 | #303A49 | long shadows on the snow, upper sky, cold shade                   |
+| storm_grey     | #66717F | #49515B | trees far off in the fog, stone, iron                             |
+| mist_blue      | #8D99A7 | #616E7D | far hills, sky, the trodden path                                  |
+| fog            | #B8C1CA | #7A8B9C | fog bands, sky near the horizon, pale boards                      |
+| ash            | #D6DBDF | #919FA9 | snow (cold and washed-out); its shade outlines snow               |
+| frost          | #ECEFF1 | #9FAEB8 | snow highlights, icicles, the pale light behind the trees         |
+| pine_shade     | #2D3A38 | #202A28 | pines, almost black-green                                         |
+| lichen         | #6C786F | #4E5650 | grey-green moss, lichen and juniper in the base                   |
+| dead_wood      | #56524E | #3E3B38 | dead trees, bare boughs, old beams, dry grass                     |
+| weathered_wood | #8A857F | #64605B | grey weathered logs and planks                                    |
+| rust           | #9A4B3C | #6F362B | the one muted warm accent (`BLEAK_ACCENT`), see below             |
 
 - The accent `rust` is the only warm colour in a base: at most one small anchor per place (the
   faded paint of the lodge door, the rose hips), never a light. It never sits in a lantern, a
@@ -156,12 +154,12 @@ only looks a per-look tone may appear in; "all" tones are the same in every look
 | cold_blue      | #4D9DE0 | #2073B9 | all                         | skirts, trousers and patches                                              |
 | friendly_green | #5FAD56 | #447E3D | all                         | Lili's mittens and accent                                                 |
 | hair           | #8E4B2C | #663620 | all                         | family hair; its shade draws brows, hair lines and patch edges            |
-| skin_worn      | #E8B98F | #D68338 | worn                        | skin, worn look (the #20 tone)                                            |
-| skin_gaunt     | #E1CAB7 | #BF8F66 | gaunt                       | skin, gaunt look: paler and greyer                                        |
-| skin_mended    | #EDB389 | #DF782E | mended                      | skin, mended look: slightly warmer                                        |
-| blush_worn     | #E8877A | #D93B26 | worn                        | cheeks, worn look (the #20 tone)                                          |
-| blush_gaunt    | #D9A6A1 | #BB5F56 | gaunt                       | cheeks, gaunt look: paler                                                 |
-| blush_mended   | #EB7C6F | #DB321E | mended                      | cheeks, mended look: a little more colour                                 |
+| skin_worn      | #E1C2A8 | #C58956 | worn                        | skin, worn look: pale and a little grey                                   |
+| skin_gaunt     | #D9CCBF | #AE9377 | gaunt                       | skin, gaunt look: paler and greyer still                                  |
+| skin_mended    | #F0B98F | #E37E30 | mended                      | skin, mended look: clearly warmer                                         |
+| blush_worn     | #D7A49D | #B95F53 | worn                        | cheeks, worn look: faint                                                  |
+| blush_gaunt    | #CFB4B0 | #A6756D | gaunt                       | cheeks, gaunt look: barely there                                          |
+| blush_mended   | #EE9382 | #E24527 | mended                      | cheeks, mended look: soft rosy                                            |
 | scarf_full     | #D62828 | #9A1D1D | mended                      | Mira's scarf, mended look only (the bible brick-red)                      |
 | scarf_muted    | #B3504D | #813937 | worn, gaunt                 | Mira's scarf, worn and gaunt: a faded red, not the bleak rust             |
 | muffler_muted  | #BF7340 | #8A532E | none (old John, #66 stills) | old John's muffler in the #66 intro stills only (not in the family files) |
@@ -175,11 +173,18 @@ only looks a per-look tone may appear in; "all" tones are the same in every look
   a little looser, a second darned patch, the scarf hanging longer, no smile. Never a thinner face
   or body (owner decision of 2026-12-05 on #74): the only trace of "thinner" is in the clothes.
   Tired and pale, never ill.
-- **mended**: one step better, clearly: rested, clearly warmer skin and rosy cheeks, no shadow under
-  the eyes, the hair tidy, square shoulders, tidy clothes (no patch to see, the coat buttoned), and
-  for Mira the full brick-red scarf. Never fuller, never cheerful or glowing.
-- No smile in the neutral face: `face_neutral` has a level mouth. The face groups are shared by the
-  three looks, so this holds for mended too; `face_happy` is shown only when a picture asks for it.
+- **mended**: one step better, clearly: rested, clearly warmer skin and soft rosy cheeks (natural,
+  never clownish: owner answer of 2026-12-07, 4b), a soft smile in the neutral face, no shadow
+  under the eyes, the hair tidy, square shoulders, tidy clothes (no patch to see, the coat
+  buttoned), and for Mira the full brick-red scarf. Never fuller, never cheerful or glowing.
+- The smile (owner answer of 2026-12-07 on #74, 1b): mended alone gets a soft smile in the neutral
+  face; gaunt and worn keep the level mouth of `face_neutral`. The smile is the one look group
+  that is not a part variant: `<g id="look_mended_smile" display="none">`, a direct child of
+  `face_neutral`, no `data-pivot`, no `transform`, no nested look group, palette rules as for
+  any mended variant. Its first stroke is mended skin over the level mouth, so the level mouth
+  never shows beside the smile. `applyLook` shows it in mended only. Ids such as
+  `look_gaunt_smile`, `look_worn_smile` or `look_*_mouth*` are not allowed (`checkLooks`).
+  `face_happy` is shown only when a picture asks for it.
 - Hair, eyes, clothes, Lili's green and Dani's #FFD166 hat are the same tones in every look; the
   looks differ in clothes by shape only, and patches use tones of the table.
 - Accents (owner decision Q4 b): #D62828 and its shade #9A1D1D only in Mira's scarf in the mended
@@ -195,7 +200,7 @@ only looks a per-look tone may appear in; "all" tones are the same in every look
   or contains another look group. A part may keep shared content beside its variants; a nested
   #20 id (Lili's `accent_arm_left` and `accent_arm_right`) stays shared, outside every variant.
 - The face groups (`eyes_open`, `eyes_closed`, `face_neutral`, `face_happy`, `face_worried`)
-  get no variants: the face outline, eye and mouth positions and the head pivot are the same in
+  get no variants (the mended smile above is the one exception): the face outline, eye and mouth positions and the head pivot are the same in
   every look, and tired eyes are a shadow drawn inside the head variants, under the eye groups.
 - Posture changes stay inside the body, arm and leg variants with the pivots unchanged; the top of
   the head and the feet line do not move, so each look's height is within 1 percent of worn

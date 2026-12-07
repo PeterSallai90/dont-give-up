@@ -95,7 +95,7 @@ export const CHARACTER_SET: Readonly<Record<string, CharacterTone>> = Object.fre
   skin_mended: tone("#F0B98F", "skin, mended look: clearly warmer", { looks: ["mended"] }),
   blush_worn: tone("#D7A49D", "cheeks, worn look: faint", { looks: ["worn"] }),
   blush_gaunt: tone("#CFB4B0", "cheeks, gaunt look: barely there", { looks: ["gaunt"] }),
-  blush_mended: tone("#F07466", "cheeks, mended look: rosy", { looks: ["mended"] }),
+  blush_mended: tone("#EE9382", "cheeks, mended look: soft rosy", { looks: ["mended"] }),
   scarf_full: tone("#D62828", "Mira's scarf, mended look only (the bible brick-red)", {
     looks: ["mended"],
   }),

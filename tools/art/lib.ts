@@ -330,7 +330,8 @@ export function svgFromDataUri(uri: string): string {
 // ---------------------------------------------------------------------------------------------
 // Character looks (#74). A look variant is <g id="look_<look>_<part>">, a direct child of the
 // pre-existing part group <g id="<part>">; worn is visible as authored, gaunt and mended carry
-// display="none". The face groups get no variants. See docs/art-style.md "Character looks (#74)".
+// display="none". The face groups get no variants; the one exception is the mended smile
+// (LOOK_SMILE_ID) inside face_neutral. See docs/art-style.md "Character looks (#74)".
 
 /** The three character looks (#74). Replaced by Look and LOOKS of src/game/character-look.ts later. */
 export type ArtLook = "gaunt" | "worn" | "mended";
@@ -349,6 +350,14 @@ export const FACE_GROUPS: readonly string[] = Object.freeze([
 ]);
 
 export const LOOK_ID = /^look_(gaunt|worn|mended)_(.+)$/u;
+
+/**
+ * The one look group that is not a variant of a part (owner answer to the Mira gate, round 2, 1b):
+ * mended alone gets a soft smile, <g id="look_mended_smile" display="none">, a direct child of
+ * face_neutral. applyLook shows it in mended only; it is drawn over the level mouth and covers it.
+ */
+export const LOOK_SMILE_ID = "look_mended_smile";
+const SMILE_LIKE = /^look_(gaunt|worn|mended)_(smile|mouth)/u;
 
 type SvgNode = {
   name: string;
@@ -427,6 +436,22 @@ export function checkLooks(
     }
     const look = m[1] as ArtLook;
     const part = m[2] as string;
+    if (SMILE_LIKE.test(id)) {
+      if (id !== LOOK_SMILE_ID) {
+        problems.push(`${id}: only mended has a smile, as <g id="${LOOK_SMILE_ID}">`);
+        continue;
+      }
+      if (v.name !== "g") problems.push(`${id}: must be a <g>`);
+      if (v.parent?.attrs["id"] !== "face_neutral")
+        problems.push(`${id}: must be a direct child of <g id="face_neutral">`);
+      if (v.attrs["display"] !== "none") problems.push(`${id}: must carry display="none"`);
+      if ("data-pivot" in v.attrs) problems.push(`${id}: has no data-pivot`);
+      if ("transform" in v.attrs) problems.push(`${id}: has no transform`);
+      for (const inner of nodes(v).slice(1))
+        if ((inner.attrs["id"] ?? "").startsWith("look_"))
+          problems.push(`${id}: contains another look group ${inner.attrs["id"]}`);
+      continue;
+    }
     parts.get(look)?.push(part);
     if (v.name !== "g") problems.push(`${id}: a look variant must be a <g>`);
     if (v.parent?.attrs["id"] !== part)

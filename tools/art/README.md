@@ -35,6 +35,8 @@ Notes
   mended; `<part>` the #20 group it sits in), a direct child of that part group; worn has no
   `display`, gaunt and mended have `display="none"`; no `data-pivot` or `transform` on a
   variant, no nested look group, no variants on the face groups, the same part set for all three
-  looks. Full rules: docs/art-style.md "Character looks (#74)". `isolateGroup` drops
+  looks. One exception: mended's soft smile, `<g id="look_mended_smile" display="none">` directly
+  in `face_neutral` (no other smile or mouth look group). Full rules: docs/art-style.md "Character
+  looks (#74)". `isolateGroup` drops
   `display="none"` only on the target and its ancestors, so hidden variants inside a part stay
   hidden when the part is checked alone.

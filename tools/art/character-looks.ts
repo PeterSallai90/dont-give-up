@@ -153,11 +153,13 @@ export const LOOKS_BY_CHARACTER: Record<string, CharacterLooks> = {
         },
         head: {
           recolour: SKIN_MENDED,
-          // rested: no shadow under the eyes, the hair tidy; rosy, rounder cheeks
+          // rested: no shadow under the eyes, the hair tidy; soft rosy cheeks, a little larger than
+          // worn (owner answer round 2, 4b: softer and smaller than round 2). The mended smile is
+          // not a part edit: it is look_mended_smile, hand-drawn in face_neutral of the SVG.
           remove: [MIRA_EYE_SHADOW_WORN, MIRA_STRAND_WORN],
           replace: [
-            [MIRA_CHEEKS_WORN[0] as string, 'cx="771" cy="455" rx="12.5" ry="7.5"'],
-            [MIRA_CHEEKS_WORN[1] as string, 'cx="829" cy="455" rx="12.5" ry="7.5"'],
+            [MIRA_CHEEKS_WORN[0] as string, 'cx="771" cy="456" rx="11" ry="6.5"'],
+            [MIRA_CHEEKS_WORN[1] as string, 'cx="829" cy="456" rx="11" ry="6.5"'],
           ],
         },
         // the full brick-red scarf, neat as worn

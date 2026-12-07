@@ -147,8 +147,8 @@
       <path d="M864 440 C864 448 860 455 854 455 C848 455 844 450 844 440 C844 432 848 427 854 427 C860 427 864 432 864 440 Z" fill="#F0B98F" stroke="#E37E30"/>
       <path d="M854 434 C854 464 830 486 800 486 C770 486 746 464 746 434 C746 404 770 382 800 382 C830 382 854 404 854 434 Z" fill="#F0B98F" stroke="#E37E30"/>
       <path d="M747 422 C742 388 770 368 801 368 C832 368 858 386 855 416 C847 401 834 393 820 393 C811 405 795 411 780 407 C767 404 755 409 747 422 Z" fill="#8E4B2C" stroke="#663620"/>
-      <ellipse cx="771" cy="455" rx="12.5" ry="7.5" fill="#F07466" stroke="none"/>
-      <ellipse cx="829" cy="455" rx="12.5" ry="7.5" fill="#F07466" stroke="none"/>
+      <ellipse cx="771" cy="456" rx="11" ry="6.5" fill="#EE9382" stroke="none"/>
+      <ellipse cx="829" cy="456" rx="11" ry="6.5" fill="#EE9382" stroke="none"/>
       <path d="M796 443 C799 450 806 451 809 445" fill="none" stroke="#E37E30" stroke-width="4"/>
     </g>
   </g>
@@ -190,6 +190,10 @@
   <g id="face_neutral" stroke-width="6" stroke-linejoin="round" stroke-linecap="round">
     <path d="M770 403 C776 399 786 399 792 402 M808 402 C814 399 824 399 830 403" fill="none" stroke="#663620" stroke-width="5"/>
     <path d="M790 467 C796 466 804 466 810 467" fill="none" stroke="#2E2347" stroke-width="4"/>
+    <g id="look_mended_smile" display="none">
+      <path d="M790 467 C796 466 804 466 810 467" fill="none" stroke="#F0B98F" stroke-width="9"/>
+      <path d="M789 463 C794 470 806 470 811 463" fill="none" stroke="#2E2347" stroke-width="4"/>
+    </g>
   </g>
   <g id="face_happy" display="none" stroke-width="6" stroke-linejoin="round" stroke-linecap="round">
     <path d="M769 399 C776 393 786 393 792 397 M808 397 C814 393 824 393 831 399" fill="none" stroke="#663620" stroke-width="5"/>
