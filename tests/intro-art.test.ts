@@ -627,12 +627,28 @@ describe.each([1, 2] as const)("AC 21 / AC 22: beat_%i.svg, two reins held by ol
   it("(d) no rein starts or ends in the trunk, rope or tag box", async () => {
     const L = await lib();
     const svg = beatSvg(n);
-    for (const r of await strokes())
-      for (const id of ["trunk", "rope", "tag"]) {
-        const b = need(L, svg, id);
+    for (const r of await strokes()) {
+      // trunk and tag: the group box; rope: each leaf box (the group also holds the coil on the road)
+      const boxes: [string, Box][] = [
+        ["trunk", need(L, svg, "trunk")],
+        ["tag", need(L, svg, "tag")],
+      ];
+      let k = 0;
+      for (const { el, chain } of withAncestors(svg)) {
+        if (
+          chain[0]?.attrs["id"] !== "rope" ||
+          !["path", "rect", "circle", "ellipse", "line", "polyline", "polygon"].includes(el.name)
+        )
+          continue;
+        const lb = leafBox(L, svg, el, chain);
+        k++;
+        if (lb) boxes.push([`rope leaf ${el.attrs["id"] ?? k}`, lb]);
+      }
+      for (const [id, b] of boxes) {
         expect(distBoxPt(b, r.start), `${r.id} start in ${id}`).toBeGreaterThan(0);
         expect(distBoxPt(b, r.end), `${r.id} end in ${id}`).toBeGreaterThan(0);
       }
+    }
   });
   it("(e) the reins use bleak-set tones and not the rust accent", async () => {
     const P = await palette();

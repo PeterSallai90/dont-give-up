@@ -215,7 +215,7 @@ export function contactGap(thing: Box, parts: SnowPart[], self?: SnowPart): stri
     const bottomInside = b.y0 <= thing.y1 && thing.y1 <= b.y1;
     // (a) a contact shape: at least 70 percent of the width, centre within 20 percent, bottom edge inside
     const shapeOk =
-      (self === undefined || isFlat(p)) &&
+      isFlat(p) &&
       b.x1 - b.x0 >= 0.7 * w &&
       Math.abs((b.x0 + b.x1) / 2 - cx) <= 0.2 * w &&
       bottomInside &&

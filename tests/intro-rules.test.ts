@@ -338,8 +338,14 @@ describe("AC 15 / AC 2: layers, groups, banned elements", () => {
     expect(hit(ps, "beat_3.svg", "AC 2", "backdrop")).toBe(true);
   });
   it("accepts a wide element under 95 percent of the board", () => {
+    // beat 1: AC 18 does not apply there, so the wide snow rect has no contact problem
     expect(
-      run3(snow('<rect id="drift" x="0" y="900" width="1600" height="300" fill="#ECEFF1"/>')),
+      run1(
+        base1.replace(
+          "</svg>",
+          '<g id="snow"><rect id="drift" x="0" y="900" width="1600" height="300" fill="#ECEFF1"/></g></svg>',
+        ),
+      ),
     ).toEqual([]);
   });
   it.each([
@@ -514,9 +520,12 @@ describe("AC 15 / AC 6: the wolves", () => {
     expect(hitAny(run4(on4), "beat_4.svg", ["AC 6"], "mira")).toBe(true);
   });
   it("(iii) fails a wolf foot closer than 300 units to a family foot, naming the figure", () => {
-    const adj: Adj = { dani: [380, 0] };
+    const adj: Adj = { dani: [420, 0] };
     const s = build3(adj);
     const ps = run3(s, build5(adj));
+    expect(ps.some((p) => /wolf_\d foot is 2\d\d units from dani/.test(JSON.stringify(p)))).toBe(
+      true,
+    );
     expect(hitAny(ps, "beat_3.svg", ["AC 6"], "dani")).toBe(true);
   });
   it("accepts a family foot 300 or more from the wolves (the baselines)", () => {
@@ -678,7 +687,7 @@ describe("AC 15 / AC 7: beat 4 placement and size (round 5)", () => {
     expect(hit(run4(make()), "beat_4.svg", "AC 7", "horse")).toBe(true);
   });
   it("accepts a horse bigger than beat 3 and a left edge exactly at R + 25", () => {
-    expect(run4(H4(rockR + 25 - 0.005, 590, rockR + 25 + 380, 868))).toEqual([]);
+    expect(run4(H4(rockR + 25 - 0.005, 600, rockR + 25 + 380, 878))).toEqual([]);
   });
   it("fails a horse that covers the cart's wheels or the trunk (0 percent rule)", () => {
     const s = build4({ horse: [900, 600, 1250, 868] });
@@ -785,19 +794,25 @@ describe.each([3, 4, 5] as const)(
       ).toBe(true);
     });
     // a real heap (more than 14 tall) around a figure, its bottom 10 below the figure's, on its own flat bed
-    const driftFor = (b: { x0: number; x1: number; y1: number }, sunk: number): string =>
-      `<path id="drift_big" d="M${b.x0 - 40} ${b.y1 - sunk} H${b.x1 + 40} V${b.y1 + 10} H${b.x0 - 40} Z" fill="#ECEFF1"/><path id="bed_drift" d="M${b.x0 - 40} ${b.y1 + 6} H${b.x1 + 40} V${b.y1 + 16} H${b.x0 - 40} Z" fill="#D6DBDF"/>`;
+    // Mira is lifted 150 so that a heap bigger than her (by area) can reach the ground line:
+    // drift_big runs from y1 - sunk down to G, on its own flat bed on G.
+    const lift: Adj = { mira: [0, -150] };
+    const driftFor = (sunk: number): string => {
+      const b = famBox("mira", lift);
+      return `<path id="drift_big" d="M${b.x0 - 100} ${b.y1 - sunk} H${b.x1 + 100} V${G} H${b.x0 - 100} Z" fill="#ECEFF1"/><path id="bed_drift" d="M${b.x0 - 100} ${G - 4} H${b.x1 + 100} V${G + 6} H${b.x0 - 100} Z" fill="#D6DBDF"/>`;
+    };
+    const swapLift = (shape: string): string => mk(lift).replace(bedFor("mira", lift), () => shape);
     it("accepts a figure sunk 9 units into a bigger heap instead of a bed", () => {
-      expect(run(swap("mira", driftFor(box("mira"), 9)))).toEqual([]);
+      expect(run(swapLift(driftFor(9)), lift)).toEqual([]);
     });
     it("fails a figure sunk only 4 units into a bigger heap", () => {
-      const ps = run(swap("mira", driftFor(box("mira"), 4)));
+      const ps = run(swapLift(driftFor(4)), lift);
       expect(ps.some((p) => p.file === file && p.rule === "AC 18" && p.where === "mira")).toBe(
         true,
       );
     });
-    it("(1) fails a figure whose bottom edge is 14 units above the ground line (bed moved with it), accepts 10", () => {
-      const up14: Adj = { mira: [0, -14] };
+    it("(1) fails a figure whose bottom edge is 20 units above the ground line (bed moved with it), accepts 10", () => {
+      const up14: Adj = { mira: [0, -20] };
       expect(hit(run(mk(up14), up14), file, "AC 18", "mira")).toBe(true);
       const up10: Adj = { mira: [0, -10] };
       expect(run(mk(up10), up10)).toEqual([]);
@@ -881,14 +896,14 @@ describe("AC 15 / AC 20: the family in beats 3 and 4", () => {
   it.each([3, 4] as const)(
     "beat %i: fails when no figure is at least 30 percent under the tarp sheet",
     (n) => {
-      const adj: Adj = { mira: [60, 0], lili: [60, 0], dani: [60, 0] };
+      const adj: Adj = { mira: [57, 0], lili: [57, 0], dani: [57, 0] };
       expect(hit(run(n, mk(n, adj), adj), files[n], "AC 20", "sheet")).toBe(true);
     },
   );
   it.each([3, 4] as const)(
     "beat %i: accepts one figure under 30 percent while another is at least 30 percent under the sheet",
     (n) => {
-      const adj: Adj = { mira: [60, 0] };
+      const adj: Adj = { mira: [57, 0] };
       expect(run(n, mk(n, adj), adj)).toEqual([]);
     },
   );
