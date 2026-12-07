@@ -22,6 +22,7 @@ import {
   applyMatrix,
   darkerShade,
   findById,
+  drawnMask,
   groupBox,
   parseSvgTree,
   parseTransform,
@@ -868,63 +869,119 @@ export function seatedHand(cartT: string, beat: 1 | 2, side: "right" | "left"): 
   return at(tf(johnT(cartT, 2), rot(JOHN_ARMS_B2[side], piv[0], piv[1])), p[0], p[1]);
 }
 /**
- * AC 21: two reins, one from each side of the horse's head (near side at the bit ring on the
- * visible cheek, far side a little higher behind it) to John's two hands; slack in beat 1, taut in
- * beat 2. Bleak-set leather tones, never the rust accent.
+ * AC 21: two reins, one from each side of the horse's head to John's two hands; slack in beat 1,
+ * taut in beat 2. Bleak-set leather tones, never the rust accent.
+ * Round 7 (owner: one rein on each side of the horse): the near rein leaves the visible bit ring at the
+ * corner of the mouth and lies over the near side of the head and neck. The far rein runs from the
+ * far-side bit ring along the far side, so the head, neck and harness cover it: it is drawn only where
+ * it shows (under the jaw and above the crest), as one stroke of several pieces.
  */
 /** Round 6: the bit at the corner of the mouth (head frame); the far rein leaves its far-side ring. */
 const BIT: Pt = [364, -199];
 const FAR_REIN: Pt = [356, -209];
 /** Round 6: the rein runs back from the bit along the jaw line (head frame), well below the eye. */
 const JAW: Pt = [318, -206];
-function reins(pose: HorsePose, horseT: string, cartT: string, beat: 1 | 2): string {
-  // round 6 (owner: the far rein looked tied to the ear): both reins leave the bit at the corner of
-  // the mouth, the near one from the visible ring, the far one from the far-side ring just behind it.
-  // Near rein to John's right hand (the lower line), far rein to his left.
+/** Round 7: the far rein passes just under the jaw on the far side (head frame), where it shows. */
+const FAR_JAW: Pt = [304, -176];
+function reinCurve(a: Pt, jaw: Pt, b: Pt, sag: number): Pt[] {
+  const c1: Pt = [jaw[0] + (jaw[0] - a[0]) * 0.6, jaw[1] + (jaw[1] - a[1]) * 0.6];
+  const c2: Pt = [jaw[0] + (b[0] - jaw[0]) * 0.7, jaw[1] + (b[1] - jaw[1]) * 0.7 + sag];
+  const out: Pt[] = [];
+  const n0 = Math.max(2, Math.ceil(Math.hypot(jaw[0] - a[0], jaw[1] - a[1]) / 2));
+  for (let i = 0; i < n0; i++)
+    out.push([a[0] + ((jaw[0] - a[0]) * i) / n0, a[1] + ((jaw[1] - a[1]) * i) / n0]);
+  for (let i = 0; i <= 160; i++) out.push(bez([jaw, c1, c2, b], i / 160));
+  return out;
+}
+/** The pieces of a polyline that lie off the drawn shapes of `cover` (grown by `grow` units). */
+function visibleRuns(pts: Pt[], beat: 1 | 2, cover: string, grow: number): Pt[][] {
+  const svg = svgFile(beat, g("cover", cover));
+  const box = groupBox(svg, "cover");
+  const m = box ? drawnMask(svg, "cover", box, 1) : null;
+  const hidden = ([x, y]: Pt): boolean => {
+    if (!m) return false;
+    const r = Math.ceil(grow / m.cell);
+    const ci = Math.floor((x - m.x0) / m.cell);
+    const cj = Math.floor((y - m.y0) / m.cell);
+    for (let j = cj - r; j <= cj + r; j++)
+      for (let i = ci - r; i <= ci + r; i++)
+        if (i >= 0 && j >= 0 && i < m.nx && j < m.ny && m.data[j * m.nx + i]) return true;
+    return false;
+  };
+  const runs: Pt[][] = [];
+  let run: Pt[] = [];
+  for (const p of pts) {
+    if (hidden(p)) {
+      if (run.length) runs.push(run);
+      run = [];
+    } else run.push(p);
+  }
+  if (run.length) runs.push(run);
+  const len = (r: Pt[]): number =>
+    r.reduce(
+      (s, p, i) => (i ? s + Math.hypot(p[0] - (r[i - 1] as Pt)[0], p[1] - (r[i - 1] as Pt)[1]) : 0),
+      0,
+    );
+  return runs.filter((r) => r.length > 1 && len(r) >= 6);
+}
+function reins(
+  pose: HorsePose,
+  horseT: string,
+  cartT: string,
+  beat: 1 | 2,
+  harness: string,
+): string {
   const near = horsePoint(pose, horseT, BIT[0], BIT[1], "head");
   const far = horsePoint(pose, horseT, FAR_REIN[0], FAR_REIN[1], "head");
   const toL = seatedHand(cartT, beat, "left");
   const toR = seatedHand(cartT, beat, "right");
   const sag = beat === 1 ? 46 : 8;
-  // round 6: each rein first runs back along the jaw (below the eye), then up to the hand
   const jawNear = horsePoint(pose, horseT, JAW[0], JAW[1], "head");
-  const jawFar = horsePoint(pose, horseT, JAW[0] - 4, JAW[1] - 8, "head");
-  const rein = (id: string, a: Pt, b: Pt, under: boolean): string => {
-    const jaw = under ? jawFar : jawNear;
-    const c1: Pt = [jaw[0] + (jaw[0] - a[0]) * 0.6, jaw[1] + (jaw[1] - a[1]) * 0.6];
-    const c2: Pt = [jaw[0] + (b[0] - jaw[0]) * 0.7, jaw[1] + (b[1] - jaw[1]) * 0.7 + sag];
-    const d =
-      "M" +
-      f(a[0]) +
-      " " +
-      f(a[1]) +
-      " L" +
-      f(jaw[0]) +
-      " " +
-      f(jaw[1]) +
-      " C" +
-      f(c1[0]) +
-      " " +
-      f(c1[1]) +
-      " " +
-      f(c2[0]) +
-      " " +
-      f(c2[1]) +
-      " " +
-      f(b[0]) +
-      " " +
-      f(b[1]);
-    return (
-      '<path id="' +
-      id +
-      '" d="' +
-      d +
+  const jawFar = horsePoint(pose, horseT, FAR_JAW[0], FAR_JAW[1], "head");
+  const pathOf = (runs: Pt[][]): string =>
+    runs.map((r) => "M" + r.map(([x, y]) => f(x) + " " + f(y)).join(" L")).join(" ");
+  // the near rein: the bit ring on the visible cheek, along the jaw, over the neck to his right hand
+  const nearD =
+    "M" +
+    f(near[0]) +
+    " " +
+    f(near[1]) +
+    " L" +
+    f(jawNear[0]) +
+    " " +
+    f(jawNear[1]) +
+    " C" +
+    (() => {
+      const c1: Pt = [
+        jawNear[0] + (jawNear[0] - near[0]) * 0.6,
+        jawNear[1] + (jawNear[1] - near[1]) * 0.6,
+      ];
+      const c2: Pt = [
+        jawNear[0] + (toR[0] - jawNear[0]) * 0.7,
+        jawNear[1] + (toR[1] - jawNear[1]) * 0.7 + sag,
+      ];
+      return [c1, c2, toR].map(([x, y]) => f(x) + " " + f(y)).join(" ");
+    })();
+  // the far rein: behind the head, neck and harness, so only its showing pieces are drawn
+  const farRuns = visibleRuns(
+    reinCurve(far, jawFar, toL, sag),
+    beat,
+    horse(pose, horseT) + harness,
+    2,
+  );
+  return g(
+    "reins",
+    '<path id="rein_far" d="' +
+      pathOf(farRuns) +
       '" fill="none" stroke="' +
-      (under ? C.reinFar : C.rein) +
-      '" stroke-width="5" stroke-linecap="round"/>'
-    );
-  };
-  return g("reins", rein("rein_far", far, toL, true) + rein("rein_near", near, toR, false));
+      C.reinFar +
+      '" stroke-width="5" stroke-linecap="butt" stroke-linejoin="round"/>' +
+      '<path id="rein_near" d="' +
+      nearD +
+      '" fill="none" stroke="' +
+      C.rein +
+      '" stroke-width="5" stroke-linecap="round"/>',
+  );
 }
 
 // ---- the shaft rig (round 5 of the style gate): the horse stands between the shafts. The near
@@ -1403,6 +1460,7 @@ function beat1(src: IntroSources): string {
     ' transform="' + CART1 + '" data-pivot="0 0"',
   );
   const rig = shaftRig(src, CART1, shaftEnd(pose, horseT), SHAFT_LIFT);
+  const harness = harnessRig(pose, horseT, rig.near);
   const front = g(
     "cart_front",
     cartChild(src, "trunk") +
@@ -1423,8 +1481,8 @@ function beat1(src: IntroSources): string {
       carter,
       horse(pose, horseT),
       front,
-      g("harness", harnessRig(pose, horseT, rig.near)),
-      reins(pose, horseT, CART1, 1),
+      g("harness", harness),
+      reins(pose, horseT, CART1, 1, harness),
     ].join("\n"),
   );
 }
@@ -1447,6 +1505,7 @@ function beat2(src: IntroSources): string {
     ' transform="' + CART2 + '"' + pv,
   );
   const rig = shaftRig(src, CART2, shaftEnd(pose, horseT), SHAFT_LIFT);
+  const harness = harnessRig(pose, horseT, rig.near);
   const front = g(
     "cart_front",
     cartChild(src, "trunk", tf(mv(-26, -6), rot(-10, 948, 651))) +
@@ -1508,8 +1567,8 @@ function beat2(src: IntroSources): string {
       horse(pose, horseT),
       front,
       g("rock_sliver", sliver),
-      g("harness", harnessRig(pose, horseT, rig.near)),
-      reins(pose, horseT, CART2, 2),
+      g("harness", harness),
+      reins(pose, horseT, CART2, 2, harness),
     ].join("\n"),
   );
 }
