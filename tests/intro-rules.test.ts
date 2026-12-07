@@ -33,8 +33,8 @@ import { all } from "./helpers/svg-art";
 // - IntroSources gains `beat5` (the reference place of the family in beats 3 and 4; AC 20).
 // - Problem.where for the new rules is the group or element id (`mira`, `wolf_2`, `horse`, `carter`,
 //   `reins`, a heap id); a family-related AC 6 problem names the figure in where or message.
-// - The AC 7 (c) problem (half of John inside x 462 to 1138) has rule "AC 7", where "carter" and a
-//   message containing "half".
+// - Round 4: AC 7 (c) has no half-width rule any more (only "John overlaps the horse box by 50 percent");
+//   AC 20 (c): at least one figure is at least 30 percent under the sheet, none more than 70 percent.
 
 const svgOf = (n: number, body: string): string =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1200" id="beat_${n}">${body}</svg>`;
@@ -259,10 +259,7 @@ const run3 = (svg: string, ref5 = base5): Problem[] =>
   R.checkIntroBeat("beat_3.svg", svg, { ...src, beat5: ref5 });
 const run4raw = (svg: string, ref5 = base5): Problem[] =>
   R.checkIntroBeat("beat_4.svg", svg, { ...src, beat3: base3, beat5: ref5 });
-/** The beat 4 baseline cannot satisfy AC 7 (c) and AC 6 together (see the report): the half-width problem is set aside. */
-const known4 = (p: Problem): boolean =>
-  p.rule === "AC 7" && p.where === "carter" && /half/i.test(p.message);
-const run4 = (svg: string, ref5 = base5): Problem[] => run4raw(svg, ref5).filter((p) => !known4(p));
+const run4 = run4raw;
 const run5 = (svg: string): Problem[] => R.checkIntroBeat("beat_5.svg", svg, src);
 const hitAny = (ps: Problem[], file: string, rules: string[], needle: string): boolean =>
   ps.some(
@@ -288,11 +285,8 @@ describe("the samples are sound (so each failure below is the one broken thing)"
 });
 
 describe("the beat 4 sample is sound", () => {
-  it("the beat 4 sample has no problem (apart from the AC 7 (c) half-width conflict, see the report)", () => {
+  it("the beat 4 sample has no problem", () => {
     expect(run4(base4)).toEqual([]);
-  });
-  it("the beat 4 sample is flagged only for the AC 7 (c) half-width rule that cannot hold together with the pack rules", () => {
-    expect(run4raw(base4).filter(known4).length).toBeGreaterThan(0);
   });
 });
 describe("the beat 1 sample is sound", () => {
@@ -704,13 +698,12 @@ describe("AC 15 / AC 7: beat 4 placement and size (round 5)", () => {
     });
     expect(hit(run4(s), "beat_4.svg", "AC 7", "carter")).toBe(true);
   });
-  it("(c) fails old John with less than half of his width inside x 462 to 1138 (the half rule, measured on its own)", () => {
+  it("(c) has no half-width rule: John mostly right of x 1138 is accepted while he overlaps the horse by 50 percent", () => {
+    expect(run4raw(base4).filter((p) => p.rule === "AC 7")).toEqual([]);
     const w = john4Width(268);
     expect(
       hit(run4raw(build4({ john: john4(268, 1160 + w / 2, 600) })), "beat_4.svg", "AC 7", "half"),
-    ).toBe(true);
-    const ok = build4({ john: john4(268, 1138 - w / 2 + 3, 600) });
-    expect(run4raw(ok).filter(known4)).toEqual([]);
+    ).toBe(false);
   });
   it("fails the loose straps lying under the horse box (more than 25 percent)", () => {
     const s = base4.replace(
@@ -886,10 +879,17 @@ describe("AC 15 / AC 20: the family in beats 3 and 4", () => {
     },
   );
   it.each([3, 4] as const)(
-    "beat %i: fails a figure under 30 percent of its area under the tarp sheet, naming it",
+    "beat %i: fails when no figure is at least 30 percent under the tarp sheet",
+    (n) => {
+      const adj: Adj = { mira: [60, 0], lili: [60, 0], dani: [60, 0] };
+      expect(hit(run(n, mk(n, adj), adj), files[n], "AC 20", "sheet")).toBe(true);
+    },
+  );
+  it.each([3, 4] as const)(
+    "beat %i: accepts one figure under 30 percent while another is at least 30 percent under the sheet",
     (n) => {
       const adj: Adj = { mira: [60, 0] };
-      expect(hit(run(n, mk(n, adj), adj), files[n], "AC 20", "mira")).toBe(true);
+      expect(run(n, mk(n, adj), adj)).toEqual([]);
     },
   );
   it.each([3, 4] as const)(
