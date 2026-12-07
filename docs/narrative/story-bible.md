@@ -126,8 +126,8 @@ looks (#74)" table is the source for the family rows. Each has at most one darke
 
 Where characters are drawn in M1 (owner decision 2 a on #20): only in the intro stills (#66) and
 the minigame rounds (#21). Every other M1 scene is text over a background. Mira: intro beats 1
-to 5 (in beats 3 and 4 lying still under the fallen tarp), the fire and patch rounds. Lili: intro
-beats 1 to 5, a round only if #21 shows her. Dani: intro beats 1 to 5. Old John: intro beats 1
+to 5 (in beats 3 and 4 lying still on the snow in front of the cart, next to it, not under the
+tarp, dazed with open eyes), the fire and patch rounds. Lili: intro beats 1 to 5, a round only if #21 shows her. Dani: intro beats 1 to 5. Old John: intro beats 1
 to 4. Patch: nowhere in M1 (see The dog).
 
 ### Mira (`mira`)
