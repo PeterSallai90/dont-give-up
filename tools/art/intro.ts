@@ -22,9 +22,12 @@ import {
   applyMatrix,
   darkerShade,
   findById,
+  groupBox,
   parseSvgTree,
   parseTransform,
   type ArtNode,
+  type Box,
+  type Matrix,
 } from "./lib";
 import { BLEAK_SET, CHARACTER_SET } from "./palette";
 import {
@@ -78,10 +81,12 @@ const C = {
   rustLine: shade(B("rust")),
   buckle: B("storm_grey"),
   wolf: B("night_slate"),
-  wolfLine: shade(B("night_slate")),
+  wolfFar: B("shadow_blue"),
+  wolfRim: B("storm_grey"),
   snow: B("ash"),
   snowLine: shade(B("ash")),
   frost: B("frost"),
+  bed: B("fog"),
   rock: B("storm_grey"),
   rockLine: shade(B("storm_grey")),
   star: T("warm_light"),
@@ -445,27 +450,191 @@ function horsePoint(
 }
 
 // ---- wolves (flat silhouettes, no eyes, no teeth; beats 3 and 4 only)
-const wolfPath = (id: string, d: string, transform: string): string =>
-  '<path id="' +
-  id +
-  '" transform="' +
-  transform +
-  '" d="' +
-  d +
-  '" fill="' +
-  C.wolf +
-  '" stroke="' +
-  C.wolfLine +
-  '" stroke-width="2" stroke-linejoin="round"/>';
-/** Sitting, head raised to howl, facing right: box x 0 to 47, y -100 to 0. */
-const WOLF_HOWL =
-  "M0 -2 C2 -10 10 -12 14 -10 C12 -24 14 -40 22 -50 C26 -58 28 -66 28 -74 L26 -98 L33 -88 C37 -90 41 -94 47 -100 L47 -95 C44 -90 41 -86 40 -82 C42 -76 44 -72 41 -66 C44 -62 43 -56 40 -52 C41 -40 42 -26 43 -8 L44 0 L38 0 L37 -12 L35 0 L29 0 C28 -4 24 -6 20 -4 L20 0 L12 0 C10 -3 6 -3 4 -1 Z";
-/** Standing, head up toward the cart's far side, tail down, facing right: box x -4 to 57, y -78 to 0. */
-const WOLF_STAND =
-  "M12 -46 C22 -50 32 -50 38 -50 C40 -58 42 -64 44 -66 L44 -78 L49 -69 C52 -68 55 -66 57 -62 L56 -59 C53 -58 50 -56 48 -52 C48 -46 48 -42 47 -38 L48 0 L43 0 L42 -26 L39 0 L34 0 L35 -30 C30 -29 24 -29 20 -31 L19 0 L14 0 L13 -24 L10 0 L5 0 L8 -34 C6 -32 0 -30 -4 -24 C-4 -32 2 -42 12 -46 Z";
-/** Loping away to the right, head up, tail streaming back: box x -4 to 57, y -78 to 0. */
-const WOLF_LOPE =
-  "M12 -46 C22 -50 32 -50 38 -50 C40 -58 42 -64 44 -66 L44 -78 L49 -69 C52 -68 55 -66 57 -62 L56 -59 C53 -58 50 -56 48 -52 C48 -46 48 -42 47 -38 C51 -28 54 -16 57 -4 L53 -2 C49 -14 45 -24 41 -30 C34 -29 26 -29 20 -31 C16 -20 10 -10 4 -1 L1 -4 C5 -14 8 -24 10 -34 C6 -32 0 -30 -4 -24 C-4 -32 2 -42 12 -46 Z";
+// Each wolf is built from simple parts (ellipses, tapered limbs, tufts) in a local frame with the feet
+// (or the bust bottom) at y 0. All parts share one winding, so one path fills their union; the same
+// path drawn first with a wide stroke gives one outline round the whole silhouette (no inner lines).
+type Pt = [number, number];
+const ring = (pts: Pt[]): string => {
+  let a = 0;
+  pts.forEach(([x1, y1], i) => {
+    const [x2, y2] = pts[(i + 1) % pts.length] as Pt;
+    a += x1 * y2 - x2 * y1;
+  });
+  const p = a < 0 ? [...pts].reverse() : pts;
+  return "M" + p.map(([x, y]) => f(x) + " " + f(y)).join(" L") + " Z";
+};
+/** An ellipse as four cubic arcs, always wound the same way as ring(). */
+const ell = (cx: number, cy: number, rx: number, ry: number, deg = 0): string => {
+  const a = (deg * Math.PI) / 180;
+  const [c, s] = [Math.cos(a), Math.sin(a)];
+  const k = 0.5523;
+  const P = (x: number, y: number): string => f(cx + x * c - y * s) + " " + f(cy + x * s + y * c);
+  return (
+    "M" +
+    P(rx, 0) +
+    " C" +
+    P(rx, k * ry) +
+    " " +
+    P(k * rx, ry) +
+    " " +
+    P(0, ry) +
+    " C" +
+    P(-k * rx, ry) +
+    " " +
+    P(-rx, k * ry) +
+    " " +
+    P(-rx, 0) +
+    " C" +
+    P(-rx, -k * ry) +
+    " " +
+    P(-k * rx, -ry) +
+    " " +
+    P(0, -ry) +
+    " C" +
+    P(k * rx, -ry) +
+    " " +
+    P(rx, -k * ry) +
+    " " +
+    P(rx, 0) +
+    " Z"
+  );
+};
+/** A limb tapering from half width wa at a to wb at b. */
+const limb = (a: Pt, b: Pt, wa: number, wb: number): string => {
+  const [dx, dy] = [b[0] - a[0], b[1] - a[1]];
+  const L = Math.hypot(dx, dy);
+  const [nx, ny] = [-dy / L, dx / L];
+  return ring([
+    [a[0] + nx * wa, a[1] + ny * wa],
+    [b[0] + nx * wb, b[1] + ny * wb],
+    [b[0] - nx * wb, b[1] - ny * wb],
+    [a[0] - nx * wa, a[1] - ny * wa],
+  ]);
+};
+const tuft = (a: Pt, tip: Pt, b: Pt): string => ring([a, tip, b]);
+/** Sitting, facing left (toward old John), ears up, long snout, ruff at throat and nape: box x 0 to 61, y -140 to 0. */
+const WOLF_SIT = [
+  ell(46, -24, 15, 22),
+  ell(28, -5, 26, 6),
+  ell(34, -56, 14, 30, -22),
+  limb([18, -64], [16, 0], 5, 4),
+  limb([24, -60], [22, 0], 4.5, 4),
+  ring([
+    [21, -104],
+    [40, -116],
+    [52, -86],
+    [16, -78],
+  ]),
+  tuft([20, -102], [10, -94], [18, -92]),
+  tuft([18, -94], [9, -84], [17, -82]),
+  tuft([17, -84], [10, -74], [18, -72]),
+  tuft([40, -112], [50, -108], [44, -102]),
+  tuft([44, -104], [54, -98], [48, -94]),
+  tuft([48, -96], [56, -88], [51, -86]),
+  ring([
+    [22, -116],
+    [26, -140],
+    [32, -118],
+  ]),
+  ring([
+    [29, -118],
+    [36, -136],
+    [40, -112],
+  ]),
+  ell(30, -110, 11, 10),
+  limb([26, -110], [3, -106], 7, 3.5),
+  ell(3, -106.5, 3.5, 3.5),
+].join(" ");
+/** Sitting, head thrown back to howl, facing left (drawn mirrored, so it faces right): box x 2 to 56, y -142 to 0. */
+const WOLF_HOWL = [
+  ell(40, -24, 14, 21),
+  ell(26, -5, 24, 6),
+  ell(30, -50, 13, 30, -18),
+  limb([14, -62], [12, 0], 5, 4),
+  limb([20, -58], [18, 0], 4.5, 4),
+  ring([
+    [14, -110],
+    [36, -112],
+    [46, -80],
+    [12, -76],
+  ]),
+  tuft([14, -104], [5, -98], [13, -94]),
+  tuft([13, -96], [4, -88], [12, -84]),
+  tuft([12, -86], [5, -76], [13, -74]),
+  tuft([36, -110], [46, -104], [40, -98]),
+  tuft([40, -100], [50, -94], [44, -90]),
+  tuft([44, -92], [52, -84], [47, -80]),
+  ring([
+    [27, -114],
+    [40, -128],
+    [35, -106],
+  ]),
+  ell(26, -108, 10, 10),
+  limb([22, -112], [11, -136], 6.5, 3.5),
+  ell(11, -136, 3.5, 3.5),
+].join(" ");
+/** Standing, facing right, setting off: one foreleg lifted, tail streaming, ears up: box x -2 to 59, y -130 to 0. */
+const WOLF_STEP = [
+  limb([8, -56], [1, -36], 6.5, 3),
+  ell(1.5, -35, 3.5, 3),
+  limb([10, -46], [8, 0], 5, 4),
+  limb([17, -46], [19, 0], 4.5, 4),
+  ell(11, -52, 10, 12),
+  ell(20, -64, 16, 12, -12),
+  limb([33, -62], [33, 0], 5, 4),
+  limb([39, -64], [48, -50], 4.5, 4),
+  limb([48, -50], [47, -36], 4, 3.5),
+  ell(47.5, -35.5, 4, 3),
+  ell(33, -72, 14, 15),
+  ring([
+    [20, -108],
+    [40, -112],
+    [45, -84],
+    [20, -80],
+  ]),
+  tuft([20, -104], [12, -100], [19, -95]),
+  tuft([19, -96], [11, -90], [19, -87]),
+  tuft([43, -96], [49, -90], [43, -88]),
+  tuft([44, -88], [50, -80], [43, -79]),
+  ring([
+    [26, -112],
+    [28, -130],
+    [34, -114],
+  ]),
+  ring([
+    [32, -114],
+    [36, -128],
+    [40, -110],
+  ]),
+  ell(34, -106, 9.5, 9),
+  limb([36, -106], [56, -101], 6.2, 3.2),
+  ell(56, -101.4, 3.2, 3.2),
+].join(" ");
+/** One wolf: the outline path (wide stroke) under the fill path, as one group named wolf_n. */
+const wolf = (id: string, d: string, transform: string, near: boolean): string => {
+  const fill = near ? C.wolf : C.wolfFar;
+  const line = near ? C.wolfRim : C.wolf;
+  return (
+    '<g id="' +
+    id +
+    '" transform="' +
+    transform +
+    '">' +
+    '<path d="' +
+    d +
+    '" fill="' +
+    line +
+    '" stroke="' +
+    line +
+    '" stroke-width="5" stroke-linejoin="round"/>' +
+    '<path d="' +
+    d +
+    '" fill="' +
+    fill +
+    '"/>' +
+    "</g>"
+  );
+};
 
 // ---- snow, rock sliver, stars
 const drift = (d: string, light = false): string =>
@@ -992,44 +1161,117 @@ function beat2(src: IntroSources): string {
   );
 }
 
+// ---- old John's arms in beat 3 (AC 19): a new hose from the shoulder (carter.svg's three arm
+// strokes and tones) in data-new, and carter.svg's own hand paths moved to the new wrist by a transform.
+const ARM = {
+  right: { shoulder: [738, 517.9] as Pt, wrist: [708, 664] as Pt, endDeg: 84.8 },
+  left: { shoulder: [874, 517.9] as Pt, wrist: [904, 664] as Pt, endDeg: 95.2 },
+};
+const invert = (m: Matrix): Matrix => {
+  const [a, b, c, d, e, g2] = m;
+  const det = a * d - b * c;
+  return [d / det, -b / det, -c / det, a / det, (c * g2 - d * e) / det, (b * e - a * g2) / det];
+};
+/** A hose arm in figure coordinates whose wrist and two control points are given on the board. */
+function hoseArm(
+  figT: string,
+  side: keyof typeof ARM,
+  kind: string,
+  c1: Pt,
+  c2: Pt,
+  wrist: Pt,
+): { hose: string; hand: string } {
+  const inv = invert(parseTransform(figT));
+  const loc = (p: Pt): Pt => applyMatrix(inv, p[0], p[1]);
+  const a = ARM[side];
+  const [k1, k2, w] = [loc(c1), loc(c2), loc(wrist)];
+  const d =
+    "M" +
+    f(a.shoulder[0]) +
+    " " +
+    f(a.shoulder[1]) +
+    " C" +
+    f(k1[0]) +
+    " " +
+    f(k1[1]) +
+    " " +
+    f(k2[0]) +
+    " " +
+    f(k2[1]) +
+    " " +
+    f(w[0]) +
+    " " +
+    f(w[1]);
+  const hose = dataNew(
+    kind,
+    [
+      ["#FFD166", 44],
+      ["#211933", 38],
+      ["#2E2347", 26],
+    ]
+      .map(
+        ([c, sw]) =>
+          '<path d="' +
+          d +
+          '" fill="none" stroke="' +
+          c +
+          '" stroke-width="' +
+          sw +
+          '" stroke-linecap="round"/>',
+      )
+      .join(""),
+  );
+  const endDeg = (Math.atan2(w[1] - k2[1], w[0] - k2[0]) * 180) / Math.PI;
+  const hand = tf(
+    mv(w[0] - a.wrist[0], w[1] - a.wrist[1]),
+    rot(endDeg - a.endDeg, a.wrist[0], a.wrist[1]),
+  );
+  return { hose, hand };
+}
+
+const JOHN_B3 = place(800, 884, 806, 806, FIG, -4);
 function beat3(src: IntroSources): string {
-  const pose: HorsePose = { neck: 30, head: 14, ears: 46, legs: [4, -6, -4, 8], tail: 18 };
-  const horseT = "translate(1078 872) scale(0.86)";
+  const pose: HorsePose = { neck: 30, head: 14, ears: 46, legs: [4, -6, -4, 8], tail: -14 };
+  const horseT = "translate(1062 872) scale(0.86)";
   const collar = horsePoint(pose, horseT, 250, -150, "body");
+  // the right arm reaches up to the tarp, the left hand rests on the lower edge of the side board
+  const reach = hoseArm(JOHN_B3, "right", "arm_hand_reach", [738, 690], [722, 668], [706, 650]);
+  const rest = hoseArm(JOHN_B3, "left", "arm_hand_on_cart", [866, 726], [884, 742], [890, 752]);
+  const hands = (h: string): PartOpt => ({ keep: (i) => i >= 3, wrap: () => h });
   const carter = figure(src, {
     fig: "carter",
-    transform: place(940, 884, 806, 806, FIG, -6),
+    transform: JOHN_B3,
     parts: [
       "leg_right",
       "leg_left",
+      "arm_right",
       "arm_left",
       "body",
       "head",
       "accent",
       "eyes_open",
       "face_worried",
-      "arm_right",
     ],
     opts: {
-      leg_right: { transform: rot(12, 774, 700) },
+      leg_right: { transform: rot(10, 774, 700) },
       leg_left: { transform: rot(-6, 838, 700) },
-      arm_right: { transform: rot(105, 738, 517.9) },
-      arm_left: { transform: rot(30, 874, 517.9) },
+      arm_right: hands(reach.hand),
+      arm_left: hands(rest.hand),
       head: {
         transform: rot(14, 806, 526),
         wrap: (i) => (i >= 19 ? rot(12, 806, 440) : undefined),
       },
-      eyes_open: { transform: rot(14, 806, 526), wrap: look(5, -2) },
+      eyes_open: { transform: rot(14, 806, 526), wrap: look(5, -3) },
       face_worried: { transform: rot(14, 806, 526) },
       accent: { transform: rot(4, 806, 526) },
     },
+    after: { leg_left: reach.hose, arm_right: rest.hose },
   });
-  const wolves = g(
-    "wolves",
-    wolfPath("wolf_1", WOLF_HOWL, "translate(1058 600)") +
-      wolfPath("wolf_2", WOLF_STAND, "translate(1090 601) scale(0.8 0.98)"),
-  );
-  const harness =
+  // the howler sits behind, mirrored so its head rises clear on the right; the near wolf stares at John
+  const wolves =
+    wolf("wolf_2", WOLF_HOWL, "translate(1137.5 600) scale(-0.8 0.84)", false) +
+    wolf("wolf_1", WOLF_SIT, "translate(1059 600) scale(0.84 0.95)", true);
+  const strap = (c: string, w: number): string =>
     '<path d="M' +
     f(collar[0] - 10) +
     " " +
@@ -1047,49 +1289,34 @@ function beat3(src: IntroSources): string {
     " " +
     f(collar[1] + 50) +
     '" fill="none" stroke="' +
-    C.rustLine +
-    '" stroke-width="22" stroke-linecap="round"/>' +
-    '<path d="M' +
-    f(collar[0] - 10) +
-    " " +
-    f(collar[1] - 50) +
-    " C" +
-    f(collar[0] + 30) +
-    " " +
-    f(collar[1] - 40) +
-    " " +
-    f(collar[0] + 34) +
-    " " +
-    f(collar[1] + 30) +
-    " " +
-    f(collar[0] + 4) +
-    " " +
-    f(collar[1] + 50) +
-    '" fill="none" stroke="' +
-    C.rust +
-    '" stroke-width="14" stroke-linecap="round"/>';
+    c +
+    '" stroke-width="' +
+    w +
+    '" stroke-linecap="round"/>';
   return svgFile(
     3,
     [
-      g("wolves", wolves.replace(/^<g id="wolves">|<\/g>$/g, "")),
+      g("wolves", wolves),
       horse(pose, horseT),
-      g("cart", "").replace(/.*/, campCart(src)),
-      g("harness", harness),
+      campCart(src),
+      g("harness", strap(C.rustLine, 22) + strap(C.rust, 14)),
       carter,
     ].join("\n"),
   );
 }
 
+// beat 4: the horse rides off by depth but stays a full-sized horse (AC 7: at least 70 percent of
+// its beat 3 box), old John bigger than the 0.64 figure scale, low on the horse, looking back
+const HORSE_B4: HorsePose = { neck: 6, head: -2, ears: 44, legs: [40, -34, 30, -46], tail: -38 };
+const HORSE_B4_T = "translate(879 858) scale(0.645)";
+const JOHN_B4_S = 0.4;
 function beat4(src: IntroSources): string {
-  const pose: HorsePose = { neck: 40, head: 0, ears: 40, legs: [40, -40, 30, -50], tail: -30 };
-  const s = 0.425;
-  const horseT = "translate(964 776) scale(" + s + ")";
+  const seat = horsePoint(HORSE_B4, HORSE_B4_T, 186, -184, "body");
   const carter = figure(src, {
     fig: "carter",
-    transform: place(994, 676, 806, 700, 0.3, 24),
+    transform: place(seat[0], seat[1], 806, 700, JOHN_B4_S, 28),
     parts: [
       "leg_right",
-      "leg_left",
       "arm_right",
       "body",
       "accent",
@@ -1097,35 +1324,38 @@ function beat4(src: IntroSources): string {
       "eyes_open",
       "face_worried",
       "arm_left",
+      "leg_left",
     ],
     opts: {
-      leg_right: { transform: rot(40, 774, 700) },
-      leg_left: { transform: rot(-50, 838, 700) },
-      arm_right: { transform: rot(-60, 738, 517.9) },
-      arm_left: { transform: tf(mv(874, 517.9), "rotate(160)", "scale(0.62)", mv(-874, -517.9)) },
+      leg_right: { transform: rot(46, 774, 700) },
+      leg_left: { transform: rot(-40, 838, 700) },
+      arm_right: { transform: rot(-58, 738, 517.9) },
+      arm_left: { transform: tf(mv(874, 517.9), "rotate(162)", "scale(0.6)", mv(-874, -517.9)) },
       head: { transform: rot(-40, 806, 526) },
-      eyes_open: { transform: rot(-40, 806, 526), wrap: look(-6, 0) },
+      eyes_open: { transform: rot(-40, 806, 526), wrap: look(-6, 1) },
       face_worried: { transform: rot(-40, 806, 526) },
-      accent: { transform: rot(-14, 806, 526) },
+      accent: { transform: rot(-16, 806, 526) },
     },
   });
   const wolves =
-    wolfPath("wolf_1", WOLF_LOPE, "translate(1061 602) scale(0.82 1.15)") +
-    wolfPath("wolf_2", WOLF_LOPE, "translate(1091 602) scale(0.8 0.96)");
-  const straps =
-    '<path d="M1040 806 C1080 798 1120 812 1160 804 C1190 798 1210 808 1230 812" fill="none" stroke="' +
+    wolf("wolf_2", WOLF_STEP, "translate(1093 604) scale(0.72 0.86)", false) +
+    wolf("wolf_1", WOLF_STEP, "translate(1061 600) scale(0.82 1)", true);
+  const strap = (d: string): string =>
+    '<path d="' +
+    d +
+    '" fill="none" stroke="' +
     C.rustLine +
     '" stroke-width="10" stroke-linecap="round"/>' +
-    '<path d="M1040 806 C1080 798 1120 812 1160 804 C1190 798 1210 808 1230 812" fill="none" stroke="' +
-    C.rust +
-    '" stroke-width="5" stroke-linecap="round"/>' +
-    '<path d="M1100 830 C1140 822 1170 834 1210 826" fill="none" stroke="' +
-    C.rustLine +
-    '" stroke-width="10" stroke-linecap="round"/>' +
-    '<path d="M1100 830 C1140 822 1170 834 1210 826" fill="none" stroke="' +
+    '<path d="' +
+    d +
+    '" fill="none" stroke="' +
     C.rust +
     '" stroke-width="5" stroke-linecap="round"/>';
-  const snow = puff(1000, 778, 10) + puff(976, 770, 7);
+  const straps =
+    strap("M822 884 C860 874 900 892 944 884 C984 876 1012 890 1050 884") +
+    strap("M868 904 C904 896 940 910 986 902");
+  const hoof = horsePoint(HORSE_B4, HORSE_B4_T, 70, 0, "body");
+  const snow = puff(hoof[0] - 20, 852, 9) + puff(hoof[0] - 40, 846, 6);
   return svgFile(
     4,
     [
@@ -1133,11 +1363,58 @@ function beat4(src: IntroSources): string {
       campCart(src),
       g("harness", straps),
       g("snow", snow),
-      horse(pose, horseT),
+      horse(HORSE_B4, HORSE_B4_T),
       carter,
     ].join("\n"),
   );
 }
+
+/** A flat snow bed under a thing (AC 18): at most 14 units tall, wider than 70 percent of it, its bottom edge inside. */
+const bed = (b: Box, share = 0.86): string => {
+  const cx = (b.x0 + b.x1) / 2;
+  const rx = ((b.x1 - b.x0) * share) / 2;
+  return '<path d="' + ell(cx, b.y1 - 1, rx, 5.5) + '" fill="' + C.bed + '"/>';
+};
+/** A low snow cap on a hat or a shoulder: flat (at most 14 units tall), so it is no heap. */
+const cap = (x: number, y: number, w: number): string =>
+  '<path d="M' +
+  f(x - w / 2) +
+  " " +
+  f(y) +
+  " C" +
+  f(x - w / 2) +
+  " " +
+  f(y - 7) +
+  " " +
+  f(x - w / 6) +
+  " " +
+  f(y - 9) +
+  " " +
+  f(x) +
+  " " +
+  f(y - 7) +
+  " C" +
+  f(x + w / 6) +
+  " " +
+  f(y - 10) +
+  " " +
+  f(x + w / 2) +
+  " " +
+  f(y - 7) +
+  " " +
+  f(x + w / 2) +
+  " " +
+  f(y) +
+  ' Z" fill="' +
+  C.frost +
+  '" stroke="' +
+  C.snowLine +
+  '" stroke-width="3" stroke-linejoin="round"/>';
+const boxOf = (svg: string, id: string): Box => {
+  const b = groupBox(svgFile(5, svg), id);
+  if (!b) throw new Error("beat 5: " + id + " draws nothing");
+  return b;
+};
 
 const MIRA_B5 = place(740, 800, 800, 600, FIG, -84);
 function beat5(src: IntroSources): string {
@@ -1220,17 +1497,30 @@ function beat5(src: IntroSources): string {
     )
     .join("");
   const hat = at(tf(daniT, hatT), 800, 512);
+  const driftA = drift(
+    "M548 834 C560 796 610 772 660 780 C700 786 720 806 732 834 C680 842 600 842 548 834 Z",
+    true,
+  );
+  const driftB = drift(
+    "M842 778 C858 750 904 740 948 748 C984 756 1000 772 990 784 C950 792 874 792 842 778 Z",
+  );
+  // AC 18: every figure and every heap rests on a flat snow bed (its bottom edge lies inside the bed)
+  const beds = [
+    boxOf(g("d", driftA), "d"),
+    boxOf(g("d", driftB), "d"),
+    boxOf(mira, "mira"),
+    boxOf(lili, "lili"),
+    boxOf(dani, "dani"),
+  ]
+    .map((b) => bed(b))
+    .join("");
   const snow =
-    drift(
-      "M548 834 C560 796 610 772 660 780 C700 786 720 806 732 834 C680 842 600 842 548 834 Z",
-      true,
-    ) +
-    drift(
-      "M842 778 C858 750 904 740 948 748 C984 756 1000 772 990 784 C950 792 874 792 842 778 Z",
-    ) +
-    puff(hat[0] + 2, hat[1] - 4, 15) +
-    puff(at(liliT, 760, 545)[0], at(liliT, 760, 545)[1], 9) +
-    puff(at(daniT, 750, 668)[0], at(daniT, 750, 668)[1], 8);
+    beds +
+    driftA +
+    driftB +
+    cap(hat[0] + 2, hat[1] - 2, 30) +
+    cap(at(liliT, 760, 545)[0], at(liliT, 760, 545)[1] + 3, 18) +
+    cap(at(daniT, 750, 668)[0], at(daniT, 750, 668)[1] + 3, 16);
   return svgFile(
     5,
     [
@@ -1267,7 +1557,9 @@ function main(args: string[]): void {
     const path = resolve(dir, name);
     if (!existsSync(path)) continue;
     const text = readFileSync(path, "utf8");
-    problems.push(...checkIntroBeat(name, text, src));
+    const beat3 = resolve(dir, "beat_3.svg");
+    const withBeat3 = existsSync(beat3) ? { ...src, beat3: readFileSync(beat3, "utf8") } : src;
+    problems.push(...checkIntroBeat(name, text, withBeat3));
     if (args.includes("--check")) for (const l of introReport(name, text)) console.log(l);
   }
   for (const p of problems) console.log(p.rule + "  " + p.where + "  " + p.message);
