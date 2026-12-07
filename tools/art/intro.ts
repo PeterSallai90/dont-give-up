@@ -1458,6 +1458,17 @@ function beat2(src: IntroSources): string {
 // otherwise pass behind the wheel, the same drift in all three beats.
 // =====================================================================================
 const G_LINE = 877.47; // the rear wheel's ground contact (AC 18, read from the files by the check)
+/**
+ * Round 6 (AC 20 c, "in front of the cart, not under it"): where the family lies in beats 3 and 4
+ * (Dani's left edge, Mira's and Lili's right edges) and how far each figure's beat 5 box centre sits
+ * from it (at most 24, AC 20 b). Dani clears the tarp's hanging corner (it reaches x 600 at the ground).
+ */
+const FAM_AT = { dani: 590, mira: 928, lili: 920 };
+/** Round 6: Dani sits back on his heels (leaning away from Mira) so his face clears her head. */
+const DANI_B5_TILT = -6;
+/** Round 6: Lili's mitten rests on Mira's arm, clear of her face (degrees at the shoulder). */
+const LILI_B5_ARM = 14;
+const FAM_B5_DX = { dani: -20, mira: 20, lili: 0 };
 const boxIn = (n: number, body: string, id: string): Box => {
   const b = groupBox(svgFile(n, body), id);
   if (!b) throw new Error("beat " + n + ": " + id + " draws nothing");
@@ -1527,7 +1538,7 @@ function daniLying(src: IntroSources): Lying {
         eyes_open: { wrap: look(4, -3) },
       },
     });
-  const r = fitFigure(build, "dani", place(0, 0, 800, 700, FIG, -90), { left: 530 }, 888.5);
+  const r = fitFigure(build, "dani", place(0, 0, 800, 700, FIG, -90), { left: FAM_AT.dani }, 888.5);
   return { svg: r.svg, box: r.box };
 }
 /** Lili on her back in front, head to the right under the cart, open dazed eyes looking up. */
@@ -1555,7 +1566,7 @@ function liliLying(src: IntroSources): Lying {
         eyes_open: { wrap: look(-4, -3) },
       },
     });
-  const r = fitFigure(build, "lili", place(0, 0, 800, 620, FIG, 90), { right: 926 }, 885);
+  const r = fitFigure(build, "lili", place(0, 0, 800, 620, FIG, 90), { right: FAM_AT.lili }, 885);
   return { svg: r.svg, box: r.box };
 }
 /**
@@ -1581,7 +1592,7 @@ function miraLying(src: IntroSources): Lying {
       },
       after: { head: dataNew("back_of_head", MIRA_BACK_HAIR) },
     });
-  const r = fitFigure(build, "mira", place(0, 0, 800, 620, FIG, -92), { right: 918 }, 868);
+  const r = fitFigure(build, "mira", place(0, 0, 800, 620, FIG, -92), { right: FAM_AT.mira }, 868);
   return { svg: r.svg, box: r.box };
 }
 function familyLying(src: IntroSources): { mira: Lying; lili: Lying; dani: Lying } {
@@ -1683,7 +1694,20 @@ function beat3(src: IntroSources): string {
 const HORSE_B4: HorsePose = { neck: 10, head: -8, ears: 56, legs: [52, -46, 42, -58], tail: -44 };
 const HORSE_B4_S = 1.05;
 const JOHN_B4_S = 0.72;
-const B4_LEG = -30;
+/** Round 6: the near leg bends at the knee: the thigh (leg_right's trouser strokes, its boot left out)
+ * runs forward and down from the hip under the coat, the shin (leg_left with its boot) hangs from the knee. */
+const B4_THIGH = -85;
+const B4_SHIN = -12;
+const B4_HIP: Pt = [838, 700];
+/** The knee: the end of leg_right's trouser stroke, moved to the hip and turned by B4_THIGH. */
+const B4_KNEE: Pt = (() => {
+  const a = (B4_THIGH * Math.PI) / 180;
+  const [dx, dy] = [768 - 774, 778 - 700];
+  return [
+    B4_HIP[0] + dx * Math.cos(a) - dy * Math.sin(a),
+    B4_HIP[1] + dx * Math.sin(a) + dy * Math.cos(a),
+  ];
+})();
 /** Round 5: the right arm reaches across his chest to the mane (degrees at the shoulder). */
 const B4_ARM = -88;
 /** Round 5: the cap arm turns at the shoulder and is foreshortened along its length only (k). */
@@ -1743,9 +1767,11 @@ function beat4(src: IntroSources): string {
     figure(src, {
       fig: "carter",
       transform: t,
-      // round 4: astride, the far leg (leg_right) hidden behind the horse, so it is not drawn; the
-      // near leg hangs down the horse's side; the right hand braces on the horse's back behind him
+      // round 4: astride, the far leg hidden behind the horse; round 6: the near leg bends at the
+      // knee over the horse's side (thigh and shin painted under the coat, the knee out in front)
       parts: [
+        "leg_left",
+        "leg_right",
         "body",
         "accent",
         "arm_right",
@@ -1753,10 +1779,15 @@ function beat4(src: IntroSources): string {
         "eyes_open",
         "face_worried",
         "arm_left",
-        "leg_left",
       ],
       opts: {
-        leg_left: { transform: rot(B4_LEG, 838, 700) },
+        leg_left: {
+          transform: tf(mv(B4_KNEE[0] - B4_HIP[0], B4_KNEE[1] - B4_HIP[1]), rot(B4_SHIN, 838, 700)),
+        },
+        leg_right: {
+          keep: (i) => i <= 1,
+          transform: tf(rot(B4_THIGH, B4_HIP[0], B4_HIP[1]), mv(B4_HIP[0] - 774, B4_HIP[1] - 700)),
+        },
         // round 5: both arms at full size. The right hand reaches across his chest and grips the
         // mane in front of him; the left hand holds his cap on, the arm reaching up past the back of his head (its length a
         // little foreshortened toward the viewer, its thickness and hand unscaled)
@@ -1970,7 +2001,7 @@ function beat5(src: IntroSources): string {
     miraB,
     "mira",
     place(0, 0, 800, 600, FIG, -84),
-    { centre: mid(fam.mira.box) },
+    { centre: mid(fam.mira.box) + FAM_B5_DX.mira },
     fam.mira.box.y1 + 6,
   );
   // Dani kneels where he lay, at Mira's head, facing her (his shins back to the left)
@@ -2016,8 +2047,8 @@ function beat5(src: IntroSources): string {
   const dani = fitFigure(
     daniB,
     "dani",
-    place(0, 0, 800, 700, FIG, 8),
-    { centre: mid(fam.dani.box) - 20 },
+    place(0, 0, 800, 700, FIG, DANI_B5_TILT),
+    { centre: mid(fam.dani.box) + FAM_B5_DX.dani },
     fam.dani.box.y1 - 4,
   );
   // Lili kneels behind Mira, worried, reaching toward her mother (her shins back to the right)
@@ -2052,7 +2083,7 @@ function beat5(src: IntroSources): string {
         // kneeling on both legs (round 5): far leg (left) first, near leg (right) over it
         leg_left: liliFar.opt,
         leg_right: liliNear.opt,
-        arm_right: { transform: rot(34, 770, 548) },
+        arm_right: { transform: rot(LILI_B5_ARM, 770, 548) },
         arm_left: { transform: rot(-8, 830, 548) },
         eyes_open: { wrap: look(-5, 4) },
       },
@@ -2062,7 +2093,7 @@ function beat5(src: IntroSources): string {
     liliB,
     "lili",
     place(0, 0, 800, 640, FIG, -10),
-    { centre: mid(fam.lili.box) + 10 },
+    { centre: mid(fam.lili.box) + FAM_B5_DX.lili },
     fam.lili.box.y1 - 8,
   );
   // the stars circle round Mira's head
