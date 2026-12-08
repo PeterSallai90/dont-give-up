@@ -567,8 +567,8 @@ gone, and so is the horse. Writes `camp`.
 
 The carved lark over the door. Inside: dust, a cold stove, a hole in the roof, a woodbox and a bench
 chest. Cold air sinks through the hole; frost feathers the boards around it, and the cabin picture
-draws the same frost-rimmed gap in its base, the same before and after the patch. Dani: 'The lodge
-has a window in the ceiling!' An old estate map on the wall shows the lodge, the valley path and a
+draws the same frost-rimmed gap in its base, the same before and after the patch. Dani: "The lodge
+has a window in the ceiling!" An old estate map on the wall shows the lodge, the valley path and a
 manor two hours away. Mira: "My hands remember what I don't."
 
 ### 3. The slot menu and the tutorial (`cabin`)
