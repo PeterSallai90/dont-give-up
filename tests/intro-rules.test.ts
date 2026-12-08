@@ -35,13 +35,11 @@ import { all } from "./helpers/svg-art";
 //   dani required in beats 3 and 4.
 // - IntroSources gains `beat5` (the reference place of the family in beats 3 and 4; AC 20).
 // - Problem.where for the new rules is the group or element id (`mira`, `wolf_2`, `horse`,
-//   `carter`,
-//   `reins`, a heap id); a family-related AC 6 problem names the figure in where or message.
+//   `carter`, `reins`, a heap id); a family-related AC 6 problem names the figure in where or
+//   message.
 // - Round 4: AC 7 (c) has no half-width rule any more (only "John overlaps the horse box by 50
-//   percent").
-//   (The round 4 AC 20 (c) sheet-share rule is gone; the current AC 20 (c) is "in front of the
-//   cart, not under
-//   it", parts (i) to (iv), see round 9 below.)
+//   percent"). (The round 4 AC 20 (c) sheet-share rule is gone; the current AC 20 (c) is "in front
+//   of the cart, not under it", parts (i) to (iv), see round 9 below.)
 // - AC 21 (d), harness: no harness strap runs to the luggage (trunk or tag), whatever its shape.
 //   Contract: a <line>, <polyline> or open <path> is checked by its end points (an end inside the
 //   trunk or tag box fails); a closed shape (<rect>, <circle>, <ellipse>, <polygon>, a <path>
@@ -50,35 +48,25 @@ import { all } from "./helpers/svg-art";
 // Round 9 (BA decision on #66, comment 7495269990, the owner's "2 OK"), replaces the round 8
 // 0-percent rule:
 // - lib.ts exports drawnOverlapShare(svgA, idA, svgB, idB, cell?): the share (0 to 1) of group A's
-//   drawn
-//   area (fills and strokes of visible shapes, transforms applied, rasterised) that lies on group
-//   B's drawn area.
+//   drawn area (fills and strokes of visible shapes, transforms applied, rasterised) that lies on
+//   group B's drawn area.
 // - AC 20 (c) is "in front of the cart, not under it". Rule id "AC 20", where = the figure id
-//   (mira, lili,
-//   dani); the cart of beats 3 and 4 is the cart of the beat file, the cart of beat 5 is
-//   src.cartCamp's.
-//   The cart groups are cart_body, wheels, tarp (hanging sheet included) and trunk. The message
-//   holds a
-//   keyword so the tests can tell the four rules apart:
+//   (mira, lili, dani); the cart of beats 3 and 4 is the cart of the beat file, the cart of beat 5
+//   is src.cartCamp's. The cart groups are cart_body, wheels, tarp (hanging sheet included) and
+//   trunk. The message holds a keyword so the tests can tell the four rules apart:
 //   (i)   paint order, beats 3 and 4 only (in beat 5 the cart is the backdrop and always under the
-//   figures):
-//         each figure group starts after the end of every cart group; failing: message has "paint"
-//         and names
-//         the cart group painted after the figure.
+//         figures): each figure group starts after the end of every cart group; failing: message
+//         has "paint" and names the cart group painted after the figure.
 //   (ii)  the figure's drawn shapes overlap the tarp's drawn shapes (hanging sheet included) by 0
-//   percent;
-//         failing: message has "tarp". Overlap with cart_body, wheels or trunk is allowed.
+//         percent; failing: message has "tarp". Overlap with cart_body, wheels or trunk is allowed.
 //   (iii) the figure's foot point (bottom centre of its box) y is at least wheels' lowest y minus
-//   12;
-//         failing: message has "foot".
+//         12; failing: message has "foot".
 //   (iv)  the figure's box touches or overlaps at least one of the boxes of cart_body, wheels,
-//   tarp, trunk;
-//         failing: message has "touch".
+//         tarp, trunk; failing: message has "touch".
 //   (v)   still, not unconscious: manual.
 // - AC 9 (a): in beats 3 to 5 mira, lili and dani lie in x 462 to 1138 (and start above y 800), not
-//   in the
-//   x 530 to 1070 core; beats 1 and 2 keep the core for them. Rule id "AC 9", where = the figure
-//   id.
+//   in the x 530 to 1070 core; beats 1 and 2 keep the core for them. Rule id "AC 9", where = the
+//   figure id.
 
 const svgOf = (n: number, body: string): string =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1200" id="beat_${n}">${body}</svg>`;
@@ -152,12 +140,10 @@ const bed = (x0: number, x1: number, y: number, id: string): string =>
   `<path id="${id}" d="M${x0.toFixed(1)} ${(y - 4).toFixed(1)} H${x1.toFixed(1)} V${(y + 6).toFixed(1)} H${x0.toFixed(1)} Z" fill="#D6DBDF"/>`;
 
 // ---- the family sample (AC 18, 20): each figure stands FAM_H units tall (a small upright figure;
-// its box starts above y 800), with
-// its bottom edge on the ground line G of the cart's rear wheel, in the free ground right of John's
-// sample, in front of the cart (painted after it): the drawn shapes touch no cart shape here (the
-// boxes do overlap the wheels
-// box, which is loose), at least 300 units foot to foot from the wolves. Same place in beats 3, 4
-// and 5.
+// its box starts above y 800), with its bottom edge on the ground line G of the cart's rear wheel,
+// in the free ground right of John's sample, in front of the cart (painted after it): the drawn
+// shapes touch no cart shape here (the boxes do overlap the wheels box, which is loose), at least
+// 300 units foot to foot from the wolves. Same place in beats 3, 4 and 5.
 const FAM_H = 92;
 let G = 0;
 let sheetBox: { x0: number; y0: number; x1: number; y1: number } | null = null;
@@ -854,9 +840,8 @@ describe.each([3, 4, 5] as const)(
       ).toBe(true);
     });
     // a real heap (more than 14 tall) around a figure, its bottom 10 below the figure's, on its own
-    // flat bed
-    // Mira is lifted 150 so that a heap bigger than her (by area) can reach the ground line:
-    // drift_big runs from y1 - sunk down to G, on its own flat bed on G.
+    // flat bed. Mira is lifted 150 so that a heap bigger than her (by area) can reach the ground
+    // line: drift_big runs from y1 - sunk down to G, on its own flat bed on G.
     const lift: Adj = { mira: [0, -150] };
     const driftFor = (sunk: number): string => {
       const b = famBox("mira", lift);
@@ -1076,8 +1061,7 @@ describe("AC 15 / AC 20 (c) round 9: the family lies in front of the cart, not u
 
   describe("(i) paint order: each figure group comes after every cart group (beats 3 and 4)", () => {
     // The cart is one top-level group holding cart_body, wheels, tarp and trunk, so a figure is too
-    // early
-    // when it is drawn before the whole cart (the order of the old sample).
+    // early when it is drawn before the whole cart (the order of the old sample).
     const before = (n: 3 | 4, figs: readonly string[]): string => {
       const s = baseOf(n);
       const moved = figs.map((f) => outer(s, f));
@@ -1139,8 +1123,8 @@ describe("AC 15 / AC 20 (c) round 9: the family lies in front of the cart, not u
       }, 60000);
     });
     // spots in front of the cart where mira's drawn shapes lie on the target but not on the tarp
-    // (no spot exists
-    // for the trunk: it lies above any figure that stands on the ground line, so it is not sampled)
+    // (no spot exists for the trunk: it lies above any figure that stands on the ground line, so it
+    // is not sampled)
     const spots: Record<string, string | null> = {};
     const spotOn = (target: string): string => {
       if (spots[target] === undefined) {
