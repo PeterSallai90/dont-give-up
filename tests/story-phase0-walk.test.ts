@@ -69,8 +69,8 @@ const T = {
     dusk: "It is dusk when the path climbs out of the trees.",
     lastLine: "Mira pushes the gate. It squeals, and swings open.",
     inventory: "a hole in the roof, a woodbox and a bench chest",
-    cue: "Cold air sinks through the hole in the roof, and frost feathers the boards around it.",
-    cueHook: "frost feathers the boards",
+    cue: "Grey sky peeks in through the hole in the roof, and cold air pours down from it.",
+    cueHook: "sky peeks in through the hole",
     dani: 'Dani: "The lodge has a window in the ceiling!"',
     daniHook: "a window in the ceiling",
     map: "An old map hangs on the wall",
@@ -90,8 +90,8 @@ const T = {
     goOn: "Továbbmegyünk a térképen jelölt kúriához.",
     oneMore: "Még egy napot maradunk.",
     inventory: "egy lyuk a tetőn, egy fásláda és egy padláda",
-    cue: "A tetőlyukon át hideg levegő ereszkedik le, a lyuk körül dér ül a deszkákon.",
-    cueHook: "dér ül a deszkákon",
+    cue: "A tető lyukán beles a szürke ég, és ömlik be rajta a hideg.",
+    cueHook: "beles a szürke ég",
     dani: "Dani: „Itt még a plafonon is van ablak!”",
     daniHook: "plafonon is van ablak",
     map: "A falon régi térkép lóg",
@@ -886,4 +886,27 @@ describe("#81 AC 1, 2 and 3: the roof cue in the lodge", () => {
       },
     );
   }
+});
+
+describe("#81 AC 7: no line calls the hole present once mg_patch is set", () => {
+  const HOLE = {
+    en: ["roof hole whistles", "a hole for a ceiling"],
+    hu: ["egész éjjel fütyül", "a plafon helyén meg egy lyuk"],
+  } as const;
+  it("on every edge from a node with mg_patch poor, fair or good (EN and HU)", () => {
+    let checked = 0;
+    const bad: string[] = [];
+    for (const e of walk.edges) {
+      const from = byId(e.from);
+      if (!["poor", "fair", "good"].includes(from.vars.mg_patch as string)) continue;
+      checked++;
+      for (const lang of WALK_LANGS) {
+        for (const h of HOLE[lang]) {
+          if (has(lines(e, lang), h)) bad.push(lang + " edge " + e.from + ">" + e.to + ": " + h);
+        }
+      }
+    }
+    expect(checked).toBeGreaterThan(0);
+    expect(bad.slice(0, 10)).toEqual([]);
+  });
 });

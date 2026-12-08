@@ -3,9 +3,9 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { readInkFiles, stripComments } from "../tools/ink-source";
 
-// Issue #81: the roof hole is cued in the lodge knot (two plain lines) and recorded in the docs.
-// Source and docs checks only; the walk checks (once per path, order, tags) are in
-// story-phase0-walk.test.ts and the picture checks in scene-art.test.ts.
+// Issue #81: the real roof hole is cued in the lodge knot (two plain lines) and recorded in the
+// docs. Source and docs checks only; the walk checks (once per path, order, tags, no hole line
+// after a patch) are in story-phase0-walk.test.ts and the picture checks in scene-art.test.ts.
 
 const root = (p: string): string => fileURLToPath(new URL("../" + p, import.meta.url));
 const text = (p: string): string => readFileSync(root(p), "utf8");
@@ -16,13 +16,13 @@ type Lang = (typeof LANGS)[number];
 const LINES: Record<Lang, { inventory: string; cue: string; dani: string; map: string }> = {
   en: {
     inventory: "Inside there is dust, a cold stove, a hole in the roof",
-    cue: "Cold air sinks through the hole in the roof, and frost feathers the boards around it.",
+    cue: "Grey sky peeks in through the hole in the roof, and cold air pours down from it.",
     dani: 'Dani: "The lodge has a window in the ceiling!"',
     map: "An old map hangs on the wall",
   },
   hu: {
     inventory: "Bent por, hideg kályha, egy lyuk a tetőn",
-    cue: "A tetőlyukon át hideg levegő ereszkedik le, a lyuk körül dér ül a deszkákon.",
+    cue: "A tető lyukán beles a szürke ég, és ömlik be rajta a hideg.",
     dani: "Dani: „Itt még a plafonon is van ablak!”",
     map: "A falon régi térkép lóg",
   },
@@ -62,81 +62,76 @@ describe.each(LANGS)("AC 1 and 2: the cue lines in the lodge knot (%s)", (lang) 
     const all = source(lang).filter((l) => l.trim() === w.cue || l.trim() === w.dani);
     expect(all).toHaveLength(2);
   });
-  it("carry no pressure word (AC 10)", () => {
+  it("say neither frost nor a state word for the hole", () => {
+    const re = lang === "en" ? /frost|snow|\b(open|fixed)\b/i : /dér|hó|nyitott|megjavít/i;
+    expect(w.cue).not.toMatch(re);
+  });
+  it("carry no pressure word (AC 11)", () => {
     const re =
       lang === "en" ? /hurry|quick|too late|freeze|must/i : /siess|gyorsan|késő|megfagy|muszáj/i;
     for (const l of [w.cue, w.dani]) expect(l).not.toMatch(re);
   });
 });
 
-describe.each(LANGS)("AC 6: no line from patch_band on says the cue is gone (%s)", (lang) => {
-  const GONE = new RegExp(
-    (lang === "en"
-      ? [
-          "\\b(frost|draught|draft|cold air)\\b[^.!?]*",
-          "\\b(gone|melts?|melted|no longer|stops?|disappears?)\\b",
-          "|\\bno (more )?(frost|draught|draft)\\b",
-        ]
-      : [
-          "(dér|huzat|hideg levegő)[^.!?]*(eltűn|elolvad|megszűn|elmúl|nincs)",
-          "|nincs (több )?(dér|huzat)",
-        ]
-    ).join(""),
-    "i",
-  );
-  const sample =
-    lang === "en" ? "The frost is gone from the boards." : "A dér eltűnt a deszkákról.";
-  it("the check catches a sample line", () => {
-    expect(sample).toMatch(GONE);
-  });
-  it("no line matches", () => {
-    const ls = source(lang);
-    const from = ls.findIndex((l) => /^=\s*patch_band\b/.test(l.trim()));
-    expect(from, "patch_band").toBeGreaterThanOrEqual(0);
-    expect(ls.slice(from).filter((l) => GONE.test(l))).toEqual([]);
-  });
-});
-
-describe("AC 9: the story bible names the roof cue", () => {
+describe("AC 10: the story bible names the real hole and the patch pictures", () => {
   const bible = text("docs/narrative/story-bible.md");
   const rows = bible.split("\n");
-  it("Phase 0 section 2 (The lodge) says the frost feathers the boards around the hole", () => {
+  const row = (re: RegExp): string => rows.find((l) => re.test(l)) ?? "";
+  const section2 = (): string => {
     const at = bible.indexOf("### 2. The lodge");
     expect(at).toBeGreaterThanOrEqual(0);
     const rest = bible.slice(at + 5);
     const next = rest.search(/\n### /);
-    const section = collapse(next < 0 ? rest : rest.slice(0, next));
-    expect(section).toContain("frost feathers the boards around it");
+    return collapse(next < 0 ? rest : rest.slice(0, next));
+  };
+  const lodgeRow = (): string => row(/^\|\s*`lodge`\s*\|\s*2\s*\|/);
+  const cabinRow = (): string => row(/^\|\s*`cabin`\s*\|/);
+
+  it("Phase 0 section 2 has the grey sky through the hole", () => {
+    expect(section2()).toContain("Grey sky peeks in through the hole");
   });
-  it("the lodge row of the Ink knot map names the roof cue and writes nothing", () => {
-    const row = rows.find((l) => /^\|\s*`lodge`\s*\|\s*2\s*\|/.test(l));
-    expect(row, "knot map row").toBeTruthy();
-    expect(row).toContain("roof cue");
-    expect(row).toContain("writes nothing");
+  it("the lodge row of the Ink knot map has the grey sky and writes nothing", () => {
+    expect(lodgeRow(), "knot map row").not.toBe("");
+    expect(lodgeRow()).toContain("grey sky and cold air through the hole");
+    expect(lodgeRow()).toContain("writes nothing");
   });
-  it("the cabin row of the places table names the frost-rimmed gap", () => {
-    const row = rows.find((l) => /^\|\s*`cabin`\s*\|/.test(l));
-    expect(row, "places row").toBeTruthy();
-    expect(row).toContain("frost-rimmed gap in the ceiling boards");
+  it("the cabin row of the places table names roof_hole and the patch groups", () => {
+    expect(cabinRow(), "places row").not.toBe("");
+    expect(cabinRow()).toContain("roof_hole");
+    expect(cabinRow()).toContain("detail_patch_poor");
+  });
+  it("the mg_patch row of the variables table says the cabin picture reads it", () => {
+    const r = row(/^\|\s*`mg_patch`\s*\|\s*string/);
+    expect(r, "variables row").not.toBe("");
+    expect(collapse(r)).toContain("the cabin picture (the patch detail groups");
+  });
+  it("no frost is left in section 2, the lodge row or the cabin row", () => {
+    expect(section2().toLowerCase()).not.toContain("frost");
+    expect(lodgeRow().toLowerCase()).not.toContain("frost");
+    expect(cabinRow().toLowerCase()).not.toContain("frost");
   });
   it("the cabin_loft row is unchanged", () => {
-    const row = rows.find((l) => /^\|\s*`cabin_loft`\s*\|/.test(l));
-    expect(collapse(row ?? "")).toBe(
+    const loft = row(/^\|\s*`cabin_loft`\s*\|/);
+    expect(collapse(loft)).toBe(
       "| `cabin_loft` | The lodge loft | Secret, curious, dust in the light | " +
         "Loft slot (Lili) | M1 |",
     );
   });
 });
 
-describe("AC 7: docs/decisions.md records the roof cue decision", () => {
-  it("has a decision row whose source cell names #81", () => {
-    const rows = text("docs/decisions.md")
-      .split("\n")
-      .filter((l) => /^\|\s*D\d+\s*\|/.test(l));
-    const hit = rows.filter((l) => {
-      const cells = l.split("|").map((c) => c.trim());
-      return /#81\b/.test(cells[cells.length - 2] ?? "");
-    });
-    expect(hit.length).toBeGreaterThanOrEqual(1);
+describe("AC 8: docs/decisions.md D35 is the revised decision", () => {
+  const rows = text("docs/decisions.md")
+    .split("\n")
+    .filter((l) => /^\|\s*D35\s*\|/.test(l));
+  it("has exactly one D35 row", () => {
+    expect(rows).toHaveLength(1);
+  });
+  it("names #81, roof_hole, detail_patch_ and that it extends D32, and not roof_cue", () => {
+    const r = collapse(rows[0] ?? "");
+    expect(r).toContain("#81");
+    expect(r).toContain("roof_hole");
+    expect(r).toContain("detail_patch_");
+    expect(r).toContain("extends D32");
+    expect(r).not.toContain("roof_cue");
   });
 });
