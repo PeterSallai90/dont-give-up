@@ -3747,11 +3747,11 @@ function cabinMap(): string {
 }
 
 /**
- * The roof hole cue (#81, owner option a): a dark gap where the ceiling boards have parted along the
- * top of the beam, with pale frost feathered along both edges. The patch goes on the outside of the
- * roof, so the picture holds before and after it: no open hole, sky, light, snow or drift. AC 5:
- * the whole group inside x 530 to 1070 and y 150 to 236, the gap at least 160 long and 10 wide,
- * the frost at least 6 past its edges (measured by tools/art/scene-box.ts).
+ * The roof hole cue (#81, owner option a): a dark gap where the ceiling boards have parted along
+ * the top of the beam, with pale frost feathered along both edges. The patch goes on the outside
+ * of the roof, so the picture holds before and after it: no open hole, sky, light, snow or drift.
+ * AC 5: the whole group inside x 530 to 1070 and y 150 to 236, the gap at least 160 long and 10
+ * wide, the frost at least 6 past its edges (measured by tools/art/scene-box.ts).
  */
 const CUE = { x0: 690, x1: 930, y: 178, half: 6, taper: 28, frost: 9, spike: 5, tip: 12 };
 function roofCue(): string {
