@@ -127,8 +127,9 @@ looks (#74)" table is the source for the family rows. Each has at most one darke
 Where characters are drawn in M1 (owner decision 2 a on #20): only in the intro stills (#66) and
 the minigame rounds (#21). Every other M1 scene is text over a background. Mira: intro beats 1
 to 5 (in beats 3 and 4 lying still on the snow in front of the cart, next to it, not under the
-tarp, dazed with open eyes), the fire and patch rounds. Lili: intro beats 1 to 5, a round only if #21 shows her. Dani: intro beats 1 to 5. Old John: intro beats 1
-to 4. Patch: nowhere in M1 (see The dog).
+tarp, dazed with open eyes), the fire and patch rounds. Lili: intro beats 1 to 5, a round only
+if #21 shows her. Dani: intro beats 1 to 5. Old John: intro beats 1 to 4. Patch: nowhere in M1
+(see The dog).
 
 ### Mira (`mira`)
 
@@ -291,8 +292,9 @@ Checked once, at the thaw (phase 5), in this order; the first match wins:
 1. **Together**: `village` ≥ 7 and `manor` ≥ 3. Miss Agnes and Millbrook finish Lark Hill with the
    family, and she asks them to make it their home. Closing picture: the family on the front steps,
    Millbrook folk filling the courtyard, Miss Agnes among them.
-2. **Home**: `manor` ≥ 6 and `hope` ≥ 3. Miss Agnes finds the house alive again and asks them to stay
-   for good. Closing picture: the family at the open front door, smoke rising from the chimneys.
+2. **Home**: `manor` ≥ 6 and `hope` ≥ 3. Miss Agnes finds the house alive again and asks them to
+   stay for good. Closing picture: the family at the open front door, smoke rising from the
+   chimneys.
 3. **Shelter**: `manor` 3 to 5, or `manor` ≥ 6 with `hope` ≤ 2 ("the house is ready before their
    hearts are"). They stay on as caretakers, with her blessing and much still to do. Closing
    picture: the family at the one bright window, ladders still against the wall.
@@ -336,9 +338,9 @@ Each ending ends on one closing picture of the family, with Patch if `dog` = "ou
 - The last scene of a milestone never reads `hope` for a sadder line and ends on a hopeful action
   in every band; a bleak picture at a milestone end is answered by the text, never by a "you
   failed" signal.
-- So the closing picture takes its costumes from `manor` and the character look, and its light from `hope`. The game reads both
-  through src/story/runner.ts. Showing this is a proposal for the art and scene-display issues, not
-  a promise.
+- So the closing picture takes its costumes from `manor` and the character look, and its light from
+  `hope`. The game reads both through src/story/runner.ts. Showing this is a proposal for the art
+  and scene-display issues, not a promise.
 
 ### Epilogue lines
 
@@ -373,11 +375,12 @@ from outside.
   and who they were to anyone else.
 - **What they re-learn (facts from outside):** the luggage tag ("Lark Hill"), the lodge map and
   guest book (where the big house is, and that someone once loved the lodge; neither names anyone,
-  see "The lodge" under Miss Agnes, old John and the lodge), old John (where he picked them up and where they asked to go), Millbrook's gossip
-  about Miss Agnes's notice, and at the thaw Miss Agnes herself (who hired Mira, and that they came
-  by train).
-- **Fragments (from inside):** Dani's half-song and smells; Lili's school (first in the loft, where she reads joined-up writing as easily as print and knows somebody taught her); Mira's farm and a red cow,
-  which slip out in a bedtime story.
+  see "The lodge" under Miss Agnes, old John and the lodge), old John (where he picked them up and
+  where they asked to go), Millbrook's gossip about Miss Agnes's notice, and at the thaw Miss Agnes
+  herself (who hired Mira, and that they came by train).
+- **Fragments (from inside):** Dani's half-song and smells; Lili's school (first in the loft, where
+  she reads joined-up writing as easily as print and knows somebody taught her); Mira's farm and a
+  red cow, which slip out in a bedtime story.
 - **Sources of `memory`** (each counts once, maximum 5): the trunk (the cart night or the walk back,
   never both), the loft and its guest book, the books bedtime (phase 1, only if `burned` = "books"),
   old John (always, phase 2), the feast story told from memory, the children's gift "the song", and
@@ -405,11 +408,11 @@ and the lodge: the father).
 ## Story variables
 
 Every number is changed through one ink function that clamps it to the row's range (the developer
-fixes the final form, for example `change(ref var, amount)` built on MIN and MAX). A value pushed past
-its range stops at the bound; the line the story would show is still shown, and no number is ever
-shown to the player. Ink never reads the game mode (`game_mode` is a game setting stored with the
-save, not an ink variable). Once-only beats (forage, the loft, `cabin_cold`) use ink visit counts, not
-variables.
+fixes the final form, for example `change(ref var, amount)` built on MIN and MAX). A value pushed
+past its range stops at the bound; the line the story would show is still shown, and no number is
+ever shown to the player. Ink never reads the game mode (`game_mode` is a game setting stored with
+the save, not an ink variable). Once-only beats (forage, the loft, `cabin_cold`) use ink visit
+counts, not variables.
 
 | Variable          | Type and range                          | Start                         | Meaning                                                                     | Written by                                                                                                                                                                                                                                                                                                                                                                 | Read by                                                                                                                                                                                                                                                       |
 | ----------------- | --------------------------------------- | ----------------------------- | --------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -437,9 +440,9 @@ variables.
 - **Clamp:** see above. `memory` stops at 5, every other number at 0 and 10.
 - **Floors never end the story.** There is no game over. At a floor the story continues,
   differently:
-  - `warmth` 0: the first time a cabin night ends at 0, stitch `cabin_cold` runs (see Phase 0). Later
-    nights at 0 are one heap under every coat, with one short line and no number change. Morning
-    always comes.
+  - `warmth` 0: the first time a cabin night ends at 0, stitch `cabin_cold` runs (see Phase 0).
+    Later nights at 0 are one heap under every coat, with one short line and no number change.
+    Morning always comes.
   - `food` 0: the food cost rule below; nobody goes without.
   - `hope` 0 to 2: the children are quiet and miss small things; Mira answers with a near goal, and
     comfort follows in the same scene. Low `hope` never makes the family leave.
@@ -476,18 +479,18 @@ story issue that changes a writer re-runs it and updates this table in the same 
 
 Every read threshold is reached both ways (true and false):
 
-- Cabin nights: `warmth` ≤ 2 / 3 to 5 / ≥ 6, the barley meal (`food` 0). At the gate: `cabin_days` 2, 3
-  and 4, `trunk` and `dog`.
+- Cabin nights: `warmth` ≤ 2 / 3 to 5 / ≥ 6, the barley meal (`food` 0). At the gate: `cabin_days`
+  2, 3 and 4, `trunk` and `dog`.
 - Phase 1 morning: `warmth` ≤ 3 / 4 to 5 / ≥ 6, `trust` ≥ 7, `food` ≥ 1.
-- Phase 2: `trust` ≥ 6 (Lili's errand); root cellar `dog_care` ≥ 7 (for example: adopted at the lodge
-  4, one rest and play 5, the phase 1 supper 6, the bone for Patch 8). A Patch adopted in the
+- Phase 2: `trust` ≥ 6 (Lili's errand); root cellar `dog_care` ≥ 7 (for example: adopted at the
+  lodge 4, one rest and play 5, the phase 1 supper 6, the bone for Patch 8). A Patch adopted in the
   courtyard reaches at most 6 by the root cellar, so the root cellar is a lodge Patch's find; the
   storm bark is reachable for both.
 - `dog_care` ≤ 2 ("make it right"): reached in phases 2, 3 and 4 (the bone into the soup, the feast
   with guests, the last sack).
 - Phase 3 promise beat: `manor` ≤ 3 and ≥ 4.
-- Phase 4: fever (`warmth` ≤ 3 at the opening; the range there is 1 to 10), `village` ≥ 3, `dog_care` ≥ 5
-  (Patch by the bed), `dog_care` ≥ 7 (the storm bark), `carter_forgiven`.
+- Phase 4: fever (`warmth` ≤ 3 at the opening; the range there is 1 to 10), `village` ≥ 3,
+  `dog_care` ≥ 5 (Patch by the bed), `dog_care` ≥ 7 (the storm bark), `carter_forgiven`.
 - Epilogue: `memory` ≤ 1 / 2 to 3 / ≥ 4, `hope` 0 to 2 / 3 to 5 / ≥ 6, `trust` 0 to 3 / 4 to 6 / ≥ 7
   (and the Moving-on promise line ≥ 5 / < 5), `food` ≤ 2 / ≥ 3, `warmth` and `village` in all three
   bands.
@@ -518,9 +521,9 @@ Every read threshold is reached both ways (true and false):
 Endings: all four are reached. As a share of distinct thaw states (not of players): Together 24 %,
 Home 28 %, Shelter 33 %, Moving on 15 %. Shelter with `manor` ≥ 6 and `hope` ≤ 2 is also reached.
 
-- Together (`village` ≥ 7): the first trip 1, Lili's errand 1, forgiving old John 1, work at the mill 2 and
-  inviting Millbrook to the feast 2 make 7 by the end of phase 3; helping Millbrook after the storm
-  adds 2 more (9 at most).
+- Together (`village` ≥ 7): the first trip 1, Lili's errand 1, forgiving old John 1, work at the
+  mill 2 and inviting Millbrook to the feast 2 make 7 by the end of phase 3; helping Millbrook after
+  the storm adds 2 more (9 at most).
 - Home (`manor` ≥ 6): with fair repair bands and the house first, 2 + roof 2 + chimney 2 - storm 2 +
   roof 2 = 6. With good bands it is 8, or 9 when a well Patch barks before the storm.
 - The minigame bands alone never cause Moving on: with every repair band poor but the house chosen
@@ -534,13 +537,13 @@ other choice, so neither choice dominates.
 ## Phase 0 outline (M1)
 
 From the crash to the Lark Hill gate. Length: 2 to 4 days at the lodge. Start values: `warmth` 3,
-`food` 1, `hope` 2, `trust` 5, `memory` 0. Before the story, the start screen offers the game mode (a UI
-element, not a story choice), so P0-1 is the first choice.
+`food` 1, `hope` 2, `trust` 5, `memory` 0. Before the story, the start screen offers the game mode
+(a UI element, not a story choice), so P0-1 is the first choice.
 
 ### 0. Intro (`wood_road`)
 
-`# cutscene: intro_crash` (proposed), then the fallback narration (see Intro storyboard). The text is
-the same with or without the animation.
+`# cutscene: intro_crash` (proposed), then the fallback narration (see Intro storyboard). The text
+is the same with or without the animation.
 
 ### 1. The cart, late afternoon (`cart_camp`): choice P0-1
 
@@ -615,10 +618,10 @@ and never on a line with `# minigame:`.
 figyel a fáskamra alól. Az egyik szeme egy sötét foltban ül.” Dani: "Mama, can he have my crust?
 He's looking at it." / „Anya, megkaphatja a kenyérhéjamat? Nagyon nézi.”
 
-- a) "Let him have it." / „Hadd egye meg.” `food` -1 (food cost rule), `dog` = "ours", `dog_care` = 4.
-  Mira: "Go on, then. Slowly, so he isn't scared." / „Jól van. Csak lassan, hogy meg ne ijedjen.”
-  The dog takes the crust as politely as a gentleman. Dani: "He's got a patch, like a pirate. He's
-  Patch!" / „Folt van a szemén, mint egy kalóznak. Ő lesz Foltos!”
+- a) "Let him have it." / „Hadd egye meg.” `food` -1 (food cost rule), `dog` = "ours",
+  `dog_care` = 4. Mira: "Go on, then. Slowly, so he isn't scared." / „Jól van. Csak lassan, hogy meg
+  ne ijedjen.” The dog takes the crust as politely as a gentleman. Dani: "He's got a patch, like a
+  pirate. He's Patch!" / „Folt van a szemén, mint egy kalóznak. Ő lesz Foltos!”
 - b) "We need it ourselves tonight." / „Ma este nekünk is kell.” `hope` -1, because Dani is sad.
   Mira: "Not tonight, love. Let's see what we find first." / „Ma este még nem, kicsim. Előbb nézzük
   meg, mit találunk.” Dani: "Bye, dog. Don't go far." / „Szia, kutya. Ne menj messzire.” The dog
@@ -627,8 +630,8 @@ He's looking at it." / „Anya, megkaphatja a kenyérhéjamat? Nagyon nézi.”
   giggles into his sleeve.
 - Read later by: every dog scene, the gate lines over `manor_gate`, the second chance, the endings'
   closing picture.
-  After Explore, adopting takes `food` from 1 to 0, so that night is barley; after Stay it goes from 3
-  to 2.
+  After Explore, adopting takes `food` from 1 to 0, so that night is barley; after Stay it goes from
+  3 to 2.
 
 ### 5. Each cabin night (`cabin`)
 
@@ -637,8 +640,8 @@ He's looking at it." / „Anya, megkaphatja a kenyérhéjamat? Nagyon nézi.”
 - The evening meal costs `food` -1 (food cost rule). At 0: "Supper is thin barley from the jar on
   the shelf. It fills them, just." / „Vacsorára híg árpakása a polcon álló bödönből. Épp hogy
   jóllaknak.”
-- Each task not done yet (`mg_fire` or `mg_patch` still "") costs `warmth` -1, with a line that names the
-  thing, never the time:
+- Each task not done yet (`mg_fire` or `mg_patch` still "") costs `warmth` -1, with a line that
+  names the thing, never the time:
   - Patch undone: "The roof hole whistles all night. They sleep in their coats." / „A lyuk a tetőn
     egész éjjel fütyül. Kabátban alszanak.”
   - Fire undone: "The stove stays cold. Three noses, one blanket." / „A kályha hideg marad. Három
@@ -653,11 +656,11 @@ He's looking at it." / „Anya, megkaphatja a kenyérhéjamat? Nagyon nézi.”
   panaszkodik.” (no stove in this line, so it also fits a night with the fire undone); ≥ 6
   "Dani kicks off his blanket in his sleep. The lodge is warm." / „Dani álmában lerúgja a takarót.
   Meleg van a vadászlakban.”
-- **Stitch `cabin_cold` (the "find warmth" scene).** The first time a cabin night ends at `warmth` 0,
-  Lili finds two old feather quilts in the bench chest, and all of them sleep in one heap (Patch on
-  their feet, if he is theirs): `warmth` +1. Once only (ink visit count). Lili: "Mama! Someone hid
-  the good quilts!" / Dani: "We're a sandwich. I'm the filling!" / HU: Lili: „Anya! Valaki eldugta a
-  jó dunyhákat!” / Dani: „Szendvics vagyunk. Én vagyok a töltelék!”
+- **Stitch `cabin_cold` (the "find warmth" scene).** The first time a cabin night ends at `warmth`
+  0, Lili finds two old feather quilts in the bench chest, and all of them sleep in one heap (Patch
+  on their feet, if he is theirs): `warmth` +1. Once only (ink visit count). Lili: "Mama! Someone
+  hid the good quilts!" / Dani: "We're a sandwich. I'm the filling!" / HU: Lili: „Anya! Valaki
+  eldugta a jó dunyhákat!” / Dani: „Szendvics vagyunk. Én vagyok a töltelék!”
 - A floor never blocks: morning always comes and the leave choice is offered as usual.
   `cabin_days` +1 each night.
 - **Order of the night in the ink (#13).** The opening line (`night_cost` on the first night),
@@ -677,8 +680,8 @@ He's looking at it." / „Anya, megkaphatja a kenyérhéjamat? Nagyon nézi.”
     sovány kutya. Dani jó éjszakát suttog neki.”
 - **End of part a (#13).** After the first night, `morning` shows one line and the story ends:
   "Morning comes softly to the lodge. Outside, the snow lies blue and still." / „Csendesen virrad a
-  vadászlakban. Odakint kéken, mozdulatlanul fekszik a hó.” #34 replaces the END with the rest of the
-  morning.
+  vadászlakban. Odakint kéken, mozdulatlanul fekszik a hó.” #34 replaces the END with the rest of
+  the morning.
 
 ### 6. The leave choice (mornings after day 2 and day 3)
 
@@ -729,36 +732,36 @@ Two minigames exist in the outline. Each hook names its inputs, the three bands 
 continuation per band. A poor band always continues the story. There is no skip and no dismiss
 (owner, round 3): the player plays the round, and every round ends on its own with a band (a fixed
 length or end condition, so no player is stuck in a round). The only state that is not a band is
-"not chosen" (a cabin task left undone, `mg_fire` or `mg_patch` = ""), which is a slot choice, never a
-skip. Timing numbers belong to the minigame issues.
+"not chosen" (a cabin task left undone, `mg_fire` or `mg_patch` = ""), which is a slot choice, never
+a skip. Timing numbers belong to the minigame issues.
 
 ### Fire (`# minigame: fire`)
 
 - Inputs: the fuel and the start. Lodge: dry wood from the woodbox, an easy start. First manor
   night: `night_room` (kitchen: small stove, easier; hall: big draughty fireplace, harder), `burned`
-  ("nothing": damp branches, the hardest start) and the kindling from `cabin_days`. Phase 4 (played as
-  Lili): the woodshed store.
+  ("nothing": damp branches, the hardest start) and the kindling from `cabin_days`. Phase 4 (played
+  as Lili): the woodshed store.
 - Lodge bands:
   - good: `warmth` +3, `hope` +1. "The stove catches at once and purrs like a small, happy bear." /
     „A kályha azonnal lángra kap, és úgy dorombol, mint egy kis, elégedett medve.”
-  - fair: `warmth` +2, `trust` +1. "The fire holds, but only if someone feeds it." Lili: "I'll do it.
-    You sit." / „A tűz kitart, de csak ha valaki eteti.” Lili: „Majd én. Te ülj le.”
+  - fair: `warmth` +2, `trust` +1. "The fire holds, but only if someone feeds it." Lili: "I'll do
+    it. You sit." / „A tűz kitart, de csak ha valaki eteti.” Lili: „Majd én. Te ülj le.”
   - poor: `warmth` +0, `hope` +1. "Smoke fills the room. Mira comes out with a sooty face, and Lili
     laughs until she hiccups." / „Füst tölti meg a szobát. Mira kormos arccal bukkan elő, Lili
     pedig addig nevet, amíg csuklani nem kezd.”
 - First manor night: good `warmth` +3, `hope` +1 (hot soup, a story by the flames); fair `warmth` +2
-  (Mira stays up feeding it; next morning Lili makes the tea: `trust` +1, written once); poor `warmth`
-  +0, `hope` +1 (lukewarm soup and bread, one heap of coats, Dani's cold feet get a name).
-- Phase 4, played as Lili: good `warmth` +2, fair +1, poor +0, and `dog_care` +1 if Patch is theirs (she
-  feeds him while she minds the stove).
+  (Mira stays up feeding it; next morning Lili makes the tea: `trust` +1, written once); poor
+  `warmth` +0, `hope` +1 (lukewarm soup and bread, one heap of coats, Dani's cold feet get a name).
+- Phase 4, played as Lili: good `warmth` +2, fair +1, poor +0, and `dog_care` +1 if Patch is theirs
+  (she feeds him while she minds the stove).
 - In total points poor (1) < fair (3) < good (4), so poor never beats fair. Poor gives a small
   comfort (`hope` +1), never a reward.
 
 ### Patch (`# minigame: patch`)
 
-- Inputs: the target and the material. Lodge: the roof hole, with the cart tarp if `trunk`, otherwise
-  pine boughs and moss (harder). Phase 2 first repair: the roof hole (`night_room` = "hall") or the
-  window (`night_room` = "kitchen"). Phase 3: the chimney.
+- Inputs: the target and the material. Lodge: the roof hole, with the cart tarp if `trunk`,
+  otherwise pine boughs and moss (harder). Phase 2 first repair: the roof hole (`night_room` =
+  "hall") or the window (`night_room` = "kitchen"). Phase 3: the chimney.
 - Lodge bands:
   - good: `warmth` +2, `hope` +1. "The patch holds tight. Not a single snowflake gets in." / „A folt
     szorosan tart. Egyetlen hópehely sem jut be.”
@@ -801,8 +804,8 @@ skip. Timing numbers belong to the minigame issues.
 Mira is the default viewpoint (owner Q14): choices are her words and deeds, and the children speak
 to her. In a few short scenes the player acts as a child. Child scenes are short, in daylight or
 indoors, never alone outdoors at night, never in danger, and never a separate storyline: each one
-returns to Mira in the same beat. Their choices write only `hope`, `trust`, `memory` or `dog_care` (Lili's
-phase 4 fire band also writes `warmth`). The switch is marked with `# pov: <id>` (proposed).
+returns to Mira in the same beat. Their choices write only `hope`, `trust`, `memory` or `dog_care`
+(Lili's phase 4 fire band also writes `warmth`). The switch is marked with `# pov: <id>` (proposed).
 
 | Phase  | Scene                                                        | Viewpoint id |
 | ------ | ------------------------------------------------------------ | ------------ |
@@ -820,16 +823,16 @@ Children call Mira "Mama" (EN) and „Anya” (HU).
 
 Owner Q8 b, FP1 a, FP2, FN5; D23.
 
-- Adoption is optional. `dog` is "none" or "ours"; there is no "left". "None" is a full story with its
-  own lines.
+- Adoption is optional. `dog` is "none" or "ours"; there is no "left". "None" is a full story with
+  its own lines.
 - Two chances: the first is the lodge's first evening (M1, Dani's crust, see Phase 0 beat 4). The
-  second and last is the Lark Hill courtyard on the first morning of phase 1 (M2): Patch has followed
-  them all the way. a) "Open the gate for him." / „Kinyitni neki a kaput.” `food` -1 (food cost rule),
-  `dog` = "ours", `dog_care` = 3. b) "Not now." / „Most még nem.” `hope` -1. Dani: "He followed us all
-  the way." / Mira: "He knows the way back, too. He's a clever dog." / Lili: "He's not leaving.
-  He's just thinking it over." / HU: Dani: „Végig követett minket.” / Mira: „Visszafelé is tudja az
-  utat. Okos kutya.” / Lili: „Nem megy el. Csak gondolkodik.” He trots back towards the wood. After
-  this there is no further chance; in the epilogue a stray at the mill wags at them.
+  second and last is the Lark Hill courtyard on the first morning of phase 1 (M2): Patch has
+  followed them all the way. a) "Open the gate for him." / „Kinyitni neki a kaput.” `food` -1 (food
+  cost rule), `dog` = "ours", `dog_care` = 3. b) "Not now." / „Most még nem.” `hope` -1. Dani: "He
+  followed us all the way." / Mira: "He knows the way back, too. He's a clever dog." / Lili: "He's
+  not leaving. He's just thinking it over." / HU: Dani: „Végig követett minket.” / Mira: „Visszafelé
+  is tudja az utat. Okos kutya.” / Lili: „Nem megy el. Csak gondolkodik.” He trots back towards the
+  wood. After this there is no further chance; in the epilogue a stray at the mill wags at them.
 - M1 owns the first chance and the gate lines over `manor_gate`; M2 owns the second chance.
 - Pictures: under owner decision 2 a on #20, M1 draws no character in a scene, so in M1 Patch is
   text only (the woodshed, the cabin nights, the gate lines). `dog.svg` is drawn early at the
@@ -840,9 +843,9 @@ Owner Q8 b, FP1 a, FP2, FN5; D23.
   baseline (root cellar `food` +2 at ≥ 7; Patch by the bed `hope` +1 at ≥ 5; the storm bark at ≥ 7,
   where the baseline is `manor` -2 and a well Patch makes it -1). No low `dog_care` branch writes a
   loss to a main variable. There is no decay over time and no timer.
-- Neglect only changes scenes (FP2). At `dog_care` ≤ 2, Patch is thin and quiet, shown gently, and in
-  the same scene Mira notices and gets the "make it right" choice. The thin-and-quiet scene writes
-  nothing:
+- Neglect only changes scenes (FP2). At `dog_care` ≤ 2, Patch is thin and quiet, shown gently, and
+  in the same scene Mira notices and gets the "make it right" choice. The thin-and-quiet scene
+  writes nothing:
   - "Patch lies by the door today, his nose on his paws. His coat looks thin." / Lili: "Mama, Patch
     is very quiet." / Mira: "I see it too. Let's all look after him a bit more." / HU: „Foltos ma az
     ajtó mellett fekszik, orrát a mancsán pihenteti. A bundája vékonynak tűnik.” / Lili: „Anya,
@@ -850,14 +853,14 @@ Owner Q8 b, FP1 a, FP2, FN5; D23.
   - "Make it right": a) "Share supper with him, and give him the spot by the stove." / „Kapjon a
     vacsorából, és övé legyen a hely a kályha mellett.” (`food` -1, `dog_care` +3); b) "Make him the
     children's job this week." / „Ezen a héten ő legyen a gyerekek dolga.” (played as the children,
-    `dog_care` +2). After both: "Patch thumps his tail on the floor." / Dani: "He's smiling. Dogs smile
-    with their tails." / „Foltos a farkával dobol a padlón.” / Dani: „Mosolyog. A kutyák a farkukkal
-    mosolyognak.”
+    `dog_care` +2). After both: "Patch thumps his tail on the floor." / Dani: "He's smiling. Dogs
+    smile with their tails." / „Foltos a farkával dobol a padlón.” / Dani: „Mosolyog. A kutyák a
+    farkukkal mosolyognak.”
 - Patch never dies, is never hurt, never leaves, is never lost and never blocks the story. He is
-  never shown hungry, starving, hurt, lost or left behind: when the family eats first, Patch is shown
-  content ("Patch gets the pot to lick. He licks it until it shines." / Dani: "Look, he's doing the
-  washing-up!" / „Foltos megkapja kinyalni a fazekat. Addig nyalja, amíg csillog.” / Dani: „Nézd, ő
-  mosogat!”). There is no guilt prompt, and refusing him is never punished in words.
+  never shown hungry, starving, hurt, lost or left behind: when the family eats first, Patch is
+  shown content ("Patch gets the pot to lick. He licks it until it shines." / Dani: "Look, he's
+  doing the washing-up!" / „Foltos megkapja kinyalni a fazekat. Addig nyalja, amíg csillog.” / Dani:
+  „Nézd, ő mosogat!”). There is no guilt prompt, and refusing him is never punished in words.
 
 ## Game modes (story side)
 
@@ -895,9 +898,8 @@ simple motion (pan, fade, shake) within the 45 seconds.
 beats 3 and 4 the family lies still, stunned by the tumble, not unconscious: no closed-eye face is
 drawn, Mira lies face up with open, dazed eyes and no head is seen from behind, the children's faces
 are turned away or show open, dazed eyes, and nothing lies over a face like a sheet), the
-wolves only at a distance and never attacking anyone (flat silhouettes with no eyes and no teeth; they stare by the
-turn of the head), and the camera never follows the horse, the
-carter or the pack.
+wolves only at a distance and never attacking anyone (flat silhouettes with no eyes and no teeth;
+they stare by the turn of the head), and the camera never follows the horse, the carter or the pack.
 
 ## Miss Agnes, old John and the lodge
 
@@ -918,11 +920,11 @@ carter or the pack.
   Only old John did not quite believe it, and that is his shame: he ran, and then he couldn't find
   them. In phase 2 Millbrook sends Mira to him when she asks about a cart in the wood. He tells them
   they were searched for, where he picked them up (the railway halt) and where they asked to go
-  (Lark Hill). He does not know why. Meeting him gives `memory` +1. Choice: a) forgive him: `village`
-  +1, `carter_forgiven` = true; b) keep a distance: `trust` +1 (Lili sees Mira stand firm). Read in phase
-  4 (forgiven: he brings a cartload of firewood after the storm, `warmth` +2; otherwise the village
-  helps without him) and in the epilogue. He is never hurt and never meets the wolves again on
-  screen.
+  (Lark Hill). He does not know why. Meeting him gives `memory` +1. Choice: a) forgive him:
+  `village` +1, `carter_forgiven` = true; b) keep a distance: `trust` +1 (Lili sees Mira stand
+  firm). Read in phase 4 (forgiven: he brings a cartload of firewood after the storm, `warmth` +2;
+  otherwise the village helps without him) and in the epilogue. He is never hurt and never meets the
+  wolves again on screen.
 - **What Millbrook knows.** Miss Agnes hired Mira in town and told nobody in the village; the cart
   was booked at the halt and old John only heard "Lark Hill". On the first trip Millbrook says:
   "Lark Hill? Nobody's lived there in twenty years." / „Pacsirtadomb? Ott húsz éve nem lakik senki.”
@@ -937,8 +939,8 @@ carter or the pack.
   An old estate map on the wall shows the lodge, the valley path and the manor two hours away, which
   is how the family knows where to go, with or without the trunk. In the loft, the guest book's last
   entry, years old, is in Miss Agnes's own hand. The lodge has no variable of its own. What the
-  family can read (#13): the map has no legible name (the lodge with a small lark, the valley path, a
-  big house two hours' walk away, the lettering faded); the guest book's last entry is a short
+  family can read (#13): the map has no legible name (the lodge with a small lark, the valley path,
+  a big house two hours' walk away, the lettering faded); the guest book's last entry is a short
   thank-you signed only "A." (HU „Á.”), naming neither Lark Hill, a caretaker nor the family. The
   family does not know whose lodge it is; the carved lark on the door and on the map is the only
   link, never stated, and the narration says "the lodge" / „a vadászlak”. Before the gate, "Lark
@@ -961,54 +963,56 @@ above.
 
 ### Phase 1: first night at Lark Hill (`manor_gate`, `manor_hall`, `manor_kitchen`, `manor_library`, `courtyard`)
 
-1. Arrival at dusk. The house: broken windows, a door that still opens. Reads `warmth` at 0 ("one heap
-   under every coat" tonight).
+1. Arrival at dusk. The house: broken windows, a door that still opens. Reads `warmth` at 0 ("one
+   heap under every coat" tonight).
 2. The hall, choice 1, what Mira tells them: a) "We'll make this place our home." / „Ebből otthont
-   csinálunk.” `hope` +2, `promised_home` = true. b) "It isn't ours. We stay until we find out who we
-   are." / „Ez nem a miénk. Addig maradunk, amíg ki nem derül, kik vagyunk.” `trust` +2.
-3. Where to sleep, choice 2: a) the kitchen, `warmth` +1, an easier fire; b) the hall, under the stars
-   in the roof, `hope` +1, a harder fire, and the roof hole is the first repair. Writes `night_room`.
+   csinálunk.” `hope` +2, `promised_home` = true. b) "It isn't ours. We stay until we find out who
+   we are." / „Ez nem a miénk. Addig maradunk, amíg ki nem derül, kik vagyunk.” `trust` +2.
+3. Where to sleep, choice 2: a) the kitchen, `warmth` +1, an easier fire; b) the hall, under the
+   stars in the roof, `hope` +1, a harder fire, and the roof hole is the first repair. Writes
+   `night_room`.
 4. Fuel, choice 3: a) the library's mouldy books, `warmth` +1; b) the broken chairs in the hall,
    `warmth` +1; c) damp branches from the garden, `warmth` +0 and the hardest start, but nothing is
    lost. Writes `burned`.
 5. The fire (`# minigame: fire`), with the kindling from the lodge. Supper is warmed on it.
-6. Supper, choice 4: a) "A proper supper together tonight." `food` -1, `hope` +1, `dog_care` +1 if Patch is
-   theirs; b) "Keep half for the morning." Nothing now; breakfast tomorrow.
+6. Supper, choice 4: a) "A proper supper together tonight." `food` -1, `hope` +1, `dog_care` +1 if
+   Patch is theirs; b) "Keep half for the morning." Nothing now; breakfast tomorrow.
 7. Bedtime, as Mira. Dani: "Mama, did we have a house before?" If `burned` is not "books", she reads
    from a library book (`hope` +1). If it is "books", she makes up a story and a piece of her past
    slips out, a farm and a red cow (`memory` +1).
 8. Morning (`courtyard`, then the base room). The second dog chance comes first, if `dog` = "none".
    Reads `warmth` (≤ 3: one heap under every coat; 4 to 5: Mira is tired; ≥ 6: a warm morning),
    `trust` (≥ 7: Lili asks "Are we staying?" straight out; below 7 she keeps the worry to herself),
-   `food` (≥ 1: breakfast from what they kept), `mg_fire` ("fair": Lili makes the tea, `trust` +1) and
-   `dog`.
+   `food` (≥ 1: breakfast from what they kept), `mg_fire` ("fair": Lili makes the tea, `trust` +1)
+   and `dog`.
 
 ### Phase 2: settling in
 
-- Dani's afternoon (as Dani): a) a bed for Patch by the stove, `dog_care` +1 (offered only if Patch is
-  theirs); b) a snow fort with Lili, `hope` +1. Without Patch the snow fort is the scene, not a choice.
+- Dani's afternoon (as Dani): a) a bed for Patch by the stove, `dog_care` +1 (offered only if Patch
+  is theirs); b) a snow fort with Lili, `hope` +1. Without Patch the snow fort is the scene, not a
+  choice.
 - First repair (`# minigame: patch`, target from `night_room`).
-- The Millbrook trip (`millbrook_square`): `village` +1, `food` +2. At `trust` ≥ 6 Lili does the errand in the
-  shop (`village` +1); otherwise Lili and Dani sort the library at home (`hope` +1).
-- The butcher's bone (only if Patch is theirs): a) into the soup, `food` +1, `dog_care` -1 (Patch gets
-  the pot to lick); b) for Patch, `dog_care` +2.
+- The Millbrook trip (`millbrook_square`): `village` +1, `food` +2. At `trust` ≥ 6 Lili does the
+  errand in the shop (`village` +1); otherwise Lili and Dani sort the library at home (`hope` +1).
+- The butcher's bone (only if Patch is theirs): a) into the soup, `food` +1, `dog_care` -1 (Patch
+  gets the pot to lick); b) for Patch, `dog_care` +2.
 - The root cellar (`root_cellar`): a well Patch (`dog_care` ≥ 7) digs it out, `food` +2.
 - Old John: `memory` +1, then forgive him or keep a distance (see above).
-- Second repair: a) the roof of the base room, `manor` +2, `warmth` +1; b) the henhouse with two hens
-  from Millbrook (`courtyard`), `manor` +1, `food` +1; c) a day's work at the mill (`millbrook_mill`),
-  `village` +2.
+- Second repair: a) the roof of the base room, `manor` +2, `warmth` +1; b) the henhouse with two
+  hens from Millbrook (`courtyard`), `manor` +1, `food` +1; c) a day's work at the mill
+  (`millbrook_mill`), `village` +2.
 - "Make it right" if `dog_care` ≤ 2.
 
 ### Phase 3: midwinter feast
 
-- The promise beat, only if `promised_home`: at `manor` ≤ 3 Lili asks, out of curiosity: "Was it true,
-  what you said the first night?" a) "I hoped so, and I still do." `trust` +1, `hope` -1; b) "Of course
-  it's true." `hope` +1, `trust` -2. Comfort follows in the same scene. At `manor` ≥ 4 the promise looks
-  kept: `trust` +1.
+- The promise beat, only if `promised_home`: at `manor` ≤ 3 Lili asks, out of curiosity: "Was it
+  true, what you said the first night?" a) "I hoped so, and I still do." `trust` +1, `hope` -1; b)
+  "Of course it's true." `hope` +1, `trust` -2. Comfort follows in the same scene. At `manor` ≥ 4
+  the promise looks kept: `trust` +1.
 - The chimney (`# minigame: patch`).
-- The feast (`manor_hall`): a) invite Millbrook, `village` +2, `food` -1, and Patch spends the evening with a
-  bone in the woodshed because the guests' little ones are shy of dogs (`dog_care` -1); b) just the
-  family, `hope` +1.
+- The feast (`manor_hall`): a) invite Millbrook, `village` +2, `food` -1, and Patch spends the
+  evening with a bone in the woodshed because the guests' little ones are shy of dogs (`dog_care`
+  -1); b) just the family, `hope` +1.
 - The feast story: a) read from a library book (only if `burned` is not "books"), `hope` +1; b) tell
   one from memory, `memory` +1.
 - The children's gift (as Lili, with Dani): a) they write down Dani's half-song, `memory` +1, `hope`
@@ -1019,18 +1023,18 @@ above.
 ### Phase 4: the long cold
 
 - The opening reads `warmth`. At ≤ 3 Dani has a fever for 2 or 3 scenes; at ≥ 4 only a sniffle line.
-  Recovery is certain in every case. Variables change only who helps: Millbrook comes at `village` ≥ 3
-  (`hope` +1); otherwise Mira's hands remember a lime-blossom tea (`memory` +1). Patch lies by the bed
-  if he is theirs and `dog_care` ≥ 5 (`hope` +1). Mira: "February does this to little ones. You'll be
-  right as rain soon, you'll see." / „A február már csak ilyen a kicsikkel. Hamar rendbe jössz,
-  meglátod.”
+  Recovery is certain in every case. Variables change only who helps: Millbrook comes at `village` ≥
+  3 (`hope` +1); otherwise Mira's hands remember a lime-blossom tea (`memory` +1). Patch lies by the
+  bed if he is theirs and `dog_care` ≥ 5 (`hope` +1). Mira: "February does this to little ones.
+  You'll be right as rain soon, you'll see." / „A február már csak ilyen a kicsikkel. Hamar rendbe
+  jössz, meglátod.”
 - Lili keeps house while Mira sits with Dani (`# minigame: fire` as Lili), fever or sniffle.
 - The storm: `manor` -2 (-1 if a well Patch barks before it, `dog_care` ≥ 7), `warmth` -1.
 - Old John's firewood if `carter_forgiven`: `warmth` +2.
 - After the storm: a) the roof (`manor_roof`), `manor` +2; b) help Millbrook with their damage,
   `village` +2, and they come up the next day and help in return, `manor` +1.
-- The last sack (only if Patch is theirs): a) the family eats first, `food` +1, `dog_care` -2 (Patch is
-  shown content); b) share it with Patch, `dog_care` +1.
+- The last sack (only if Patch is theirs): a) the family eats first, `food` +1, `dog_care` -2 (Patch
+  is shown content); b) share it with Patch, `dog_care` +1.
 - "Make it right" if `dog_care` ≤ 2.
 
 ### Phase 5: thaw
@@ -1100,13 +1104,13 @@ rose-hips line in Phase 0 beat 5.
 
 Two limits go beyond the test and rest on owner answers (AC 17):
 
-- **No illness line tied to a choice** (owner Q19 b). The fever has no cause in the text: no line ties
-  it to an earlier choice, the cold rooms, the fire or anyone's care. It belongs to the season.
-  Recovery is certain, and the fever starts only at the phase 4 opening at `warmth` 3 or less, a value
-  built over many scenes, never by one click. Choices during it are about comfort, never about saving
-  him.
-- **Patch is never shown suffering** (FP2). A sad or hungry Patch is a calm scene, never pain, injury
-  or distress.
+- **No illness line tied to a choice** (owner Q19 b). The fever has no cause in the text: no line
+  ties it to an earlier choice, the cold rooms, the fire or anyone's care. It belongs to the season.
+  Recovery is certain, and the fever starts only at the phase 4 opening at `warmth` 3 or less, a
+  value built over many scenes, never by one click. Choices during it are about comfort, never about
+  saving him.
+- **Patch is never shown suffering** (FP2). A sad or hungry Patch is a calm scene, never pain,
+  injury or distress.
 
 The narrative rules behind the list (N1 to N7):
 
@@ -1199,8 +1203,8 @@ Named here, not built here; board-keeper creates them after #11 is merged:
 - Intro scene player and art (still-image fallback).
 - M1 art: the family, Patch, the M1 places.
 - Fire and patch minigames (timing numbers for Easy and Normal there).
-- A possible story-check extension: every `# scene:`, `# minigame:` and `# tutorial:` value and every
-  `VAR` in story/ has a row in this file (tester and product-ba decide).
+- A possible story-check extension: every `# scene:`, `# minigame:` and `# tutorial:` value and
+  every `VAR` in story/ has a row in this file (tester and product-ba decide).
 - #82: Retune `LOOK_THRESHOLDS` with the M2 phase 1 to 5 writers (M2, blocked by #74): re-run the
   reach table, retune the constant, not the rule; the AC 19 guard passes.
 
@@ -1227,8 +1231,8 @@ All answers recorded verbatim on issue #11; rows D19 to D25 in docs/decisions.md
   (two dog chances; neglect only changes scenes), FN1 b (only fragments and facts come back), FN2 b
   (the heir hired Mira as caretaker), FN3 a (old John, a Millbrook carter, met in phase 2), FN4 b
   (the lodge belongs to Lark Hill), FN5 (Patch / Foltos; old John / János, János bácsi).
-- 2026-11-27, round 3: FN6 a (Miss Agnes / Ágnes, Ágnes néni), FN7 a (the designs of Patch, old John and
-  Miss Agnes), the game mode can be changed at any time in the settings, no skip or dismiss for
+- 2026-11-27, round 3: FN6 a (Miss Agnes / Ágnes, Ágnes néni), FN7 a (the designs of Patch, old John
+  and Miss Agnes), the game mode can be changed at any time in the settings, no skip or dismiss for
   minigames and choices, leaving the app mid-minigame resumes at the trigger point, cost hints only
   in the tutorial, consequence lines allowed and blame lines not.
 - 2026-11-27: this file written (narrative-designer, #11).
@@ -1272,10 +1276,10 @@ All answers recorded verbatim on issue #11; rows D19 to D25 in docs/decisions.md
   his softened account. Narration columns and ink unchanged. No variable, writer or tag row
   changed.
 - 2026-12-07: intro stills round 4 (#66, owner answer at the style gate): storyboard row 3 shows the
-  wolves staring out of the woods at the carter, small by distance but plainly wolves; row 4 has John
-  and the horse a little smaller, not dwarfed, and John looking back once; the 12+ line adds that the
-  wolves are flat silhouettes with no eyes and no teeth. Narration columns and ink unchanged. No
-  variable, writer or tag row changed.
+  wolves staring out of the woods at the carter, small by distance but plainly wolves; row 4 has
+  John and the horse a little smaller, not dwarfed, and John looking back once; the 12+ line adds
+  that the wolves are flat silhouettes with no eyes and no teeth. Narration columns and ink
+  unchanged. No variable, writer or tag row changed.
 - 2026-12-07: intro stills, owner answer at the round 2 gate (#66): the family is on screen in
   beats 3 and 4, lying still where they wake in beat 5 ("no family on
   screen" is gone from storyboard rows 3 and 4); row 3 has the carter frozen in fear, his head
