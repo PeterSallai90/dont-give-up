@@ -162,6 +162,7 @@ const RULES: Record<string, Rule> = {
       "bench_chest",
       "light",
       "dust",
+      "roof_cue",
     ],
     mustNot: ["roof_hole"],
   },
@@ -278,5 +279,102 @@ describe("AC 8: size budgets", () => {
   it("cart.svg gzip size is printed against the 60 KB soft target", () => {
     const n = gzipBytes(cart());
     expect(n).toBeGreaterThan(0);
+  });
+});
+
+// #81: the roof hole is cued in the base cabin picture (a frost-rimmed dark gap in the ceiling
+// boards, group roof_cue in far). The cue reads the same before and after the patch, so it never
+// draws an open hole, sky, light seam, snow or drift; roof_hole stays forbidden in the cabin.
+const pathTo = (root: El, id: string): El[] | null => {
+  if (root.attrs["id"] === id) return [root];
+  for (const c of root.children) {
+    const p = pathTo(c, id);
+    if (p) return [root, ...p];
+  }
+  return null;
+};
+const collapse = (s: string): string => s.replace(/\s+/g, " ").trim();
+const headerOf = (svg: string): string => collapse(/<!--([\s\S]*?)-->/.exec(svg)?.[1] ?? "");
+const HIDING = ["display", "visibility", "opacity", "fill-opacity"];
+const hides = (e: El): string[] =>
+  HIDING.filter((a) => {
+    const v = e.attrs[a];
+    return v !== undefined && (a.endsWith("opacity") ? Number(v) === 0 : /^(none|hidden)$/.test(v));
+  }).map((a) => (e.attrs["id"] ?? e.name) + " " + a);
+
+describe("#81 AC 4 and 6: the roof cue in the cabin base picture", () => {
+  const svg = scene("cabin");
+  const root = parseSvg(svg);
+
+  it("roof_cue is inside the far layer, not inside light or details", () => {
+    const path = pathTo(root, "roof_cue");
+    expect(path, "roof_cue exists").not.toBeNull();
+    const ids = (path ?? []).map((e) => e.attrs["id"]);
+    expect(ids).toContain("far");
+    expect(ids).not.toContain("light");
+    expect(ids).not.toContain("details");
+  });
+
+  it("neither it, its parts nor its ancestors are hidden (display, visibility, opacity 0)", () => {
+    const path = pathTo(root, "roof_cue");
+    expect(path, "roof_cue exists").not.toBeNull();
+    const cue = byId(root, "roof_cue") as El;
+    expect([...(path ?? []), ...all(cue)].flatMap(hides)).toEqual([]);
+  });
+
+  it("has roof_cue_gap and roof_cue_frost inside it", () => {
+    const cue = byId(root, "roof_cue");
+    expect(cue, "roof_cue exists").toBeTruthy();
+    expect(cue && byId(cue, "roof_cue_gap")).toBeTruthy();
+    expect(cue && byId(cue, "roof_cue_frost")).toBeTruthy();
+  });
+
+  it("uses only base-palette hexes, never #000000", () => {
+    const cue = byId(root, "roof_cue");
+    expect(cue, "roof_cue exists").toBeTruthy();
+    const hexes = extractHexes(cue ? inner(svg, cue) : "").map((h) => h.toUpperCase());
+    expect(hexes.length).toBeGreaterThan(0);
+    expect(hexes).not.toContain("#000000");
+    expect(hexes.filter((h) => !allowed("base").has(h))).toEqual([]);
+  });
+
+  it("draws no hole, sky, snow, drift, seam, shaft or light: no such id under it", () => {
+    const cue = byId(root, "roof_cue");
+    expect(cue, "roof_cue exists").toBeTruthy();
+    const ids = (cue ? all(cue).slice(1) : []).map((e) => e.attrs["id"] ?? "");
+    expect(ids.filter((id) => /hole|sky|snow|drift|seam|shaft|light/.test(id))).toEqual([]);
+  });
+
+  it("roof_hole stays forbidden in the cabin and in the loft", () => {
+    expect(idsOf(root)).not.toContain("roof_hole");
+    expect(idsOf(parseSvg(scene("cabin_loft")))).not.toContain("roof_hole");
+  });
+});
+
+describe("#81 AC 7: the header no longer says that no roof hole is drawn", () => {
+  const OLD = "no roof hole is drawn";
+  it("cabin.svg header names roof_cue and drops the old sentence", () => {
+    const h = headerOf(scene("cabin"));
+    expect(h.toLowerCase()).not.toContain(OLD);
+    expect(h).toContain("roof_cue");
+  });
+  it("cabin.svg header lines are 100 characters or less", () => {
+    const comment = /<!--[\s\S]*?-->/.exec(scene("cabin"))?.[0] ?? "";
+    expect(comment.split("\n").filter((l) => l.length > 100)).toEqual([]);
+  });
+  it("tools/art/places.ts (the generator) says the same", () => {
+    const src = read("tools/art/places.ts");
+    const asText = (join: string): string =>
+      collapse(src.replace(/\\n/g, " ").replace(/["'`]\s*\+\s*["'`]/g, join));
+    const old = [asText(" "), asText("")].some((t) => t.toLowerCase().includes(OLD));
+    expect(old, "the old sentence is gone from places.ts").toBe(false);
+    expect(src.includes("roof_cue"), "places.ts names roof_cue").toBe(true);
+  });
+});
+
+describe("#81 AC 8: the loft picture is unchanged in meaning", () => {
+  it("cabin_loft.svg has no roof_cue and its header still says the roof hole is not visible", () => {
+    expect(idsOf(parseSvg(scene("cabin_loft")))).not.toContain("roof_cue");
+    expect(headerOf(scene("cabin_loft"))).toContain("The roof hole is not visible from here");
   });
 });

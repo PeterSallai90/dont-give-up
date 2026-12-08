@@ -68,6 +68,12 @@ const T = {
     dogGateNone: "Behind them, two eyes shine in the bushes. One of them sits in a dark patch.",
     dusk: "It is dusk when the path climbs out of the trees.",
     lastLine: "Mira pushes the gate. It squeals, and swings open.",
+    inventory: "a hole in the roof, a woodbox and a bench chest",
+    cue: "Cold air sinks through the hole in the roof, and frost feathers the boards around it.",
+    cueHook: "frost feathers the boards",
+    dani: 'Dani: "The lodge has a window in the ceiling!"',
+    daniHook: "a window in the ceiling",
+    map: "An old map hangs on the wall",
   },
   hu: {
     evening: "Beesteledik a vadászlakban.",
@@ -83,6 +89,12 @@ const T = {
     rose: "Csipkebogyó vacsorára",
     goOn: "Továbbmegyünk a térképen jelölt kúriához.",
     oneMore: "Még egy napot maradunk.",
+    inventory: "egy lyuk a tetőn, egy fásláda és egy padláda",
+    cue: "A tetőlyukon át hideg levegő ereszkedik le, a lyuk körül dér ül a deszkákon.",
+    cueHook: "dér ül a deszkákon",
+    dani: "Dani: „Itt még a plafonon is van ablak!”",
+    daniHook: "plafonon is van ablak",
+    map: "A falon régi térkép lóg",
   },
 } as const;
 
@@ -110,7 +122,10 @@ let menuNodes: WalkNode[];
 const isMenu = (n: WalkNode): boolean =>
   n.at === "choice" && choiceTargets(n.snap).every((t) => t.startsWith("slot.menu"));
 
-/** The night rule of the bible, from the variables after the pick (cabin_days is the nights so far). */
+/**
+ * The night rule of the bible, from the variables after the pick (cabin_days is the nights so
+ * far).
+ */
 function night(
   before: V,
   coldDone: boolean,
@@ -146,7 +161,10 @@ function pick(kind: Kind, from: V): V {
   return v;
 }
 
-/** The rules applied to one edge that starts at a day 2 or later menu or trigger; null for other edges. */
+/**
+ * The rules applied to one edge that starts at a day 2 or later menu or trigger; null for other
+ * edges.
+ */
 function modelEdge(e: WalkEdge): { want: V; cold: boolean; barley: boolean; hope: number } | null {
   const from = byId(e.from);
   if (cd(from) < 1 || from.leave) return null;
@@ -797,4 +815,75 @@ describe("AC 17: reachability and balance", () => {
     );
     expect(failures.slice(0, 10)).toEqual([]);
   });
+});
+
+describe("#81 AC 1, 2 and 3: the roof cue in the lodge", () => {
+  const count = (e: WalkEdge, lang: Lang, hook: string): number =>
+    lines(e, lang).filter((l) => normalize(l).includes(normalize(hook))).length;
+
+  /** Fewest and most hook lines on any path from the start to each node (the walk is acyclic). */
+  function span(lang: Lang, hook: string): { min: number[]; max: number[] } {
+    const seen = new Set<number>();
+    const order: number[] = [];
+    const visitNode = (id: number): void => {
+      if (seen.has(id)) return;
+      seen.add(id);
+      for (const e of walk.out[id] ?? []) visitNode(e.to);
+      order.push(id);
+    };
+    visitNode(0);
+    const min: number[] = walk.nodes.map(() => Infinity);
+    const max: number[] = walk.nodes.map(() => -Infinity);
+    min[0] = 0;
+    max[0] = 0;
+    for (const id of order.reverse()) {
+      for (const e of walk.out[id] ?? []) {
+        const c = count(e, lang, hook);
+        min[e.to] = Math.min(min[e.to] as number, (min[id] as number) + c);
+        max[e.to] = Math.max(max[e.to] as number, (max[id] as number) + c);
+      }
+    }
+    return { min, max };
+  }
+
+  const HOOKS = ["cueHook", "daniHook"] as const;
+  for (const lang of WALK_LANGS) {
+    for (const h of HOOKS) {
+      it(
+        lang + ": the " + h + " line comes exactly once on every path to every menu and end",
+        () => {
+          const { min, max } = span(lang, T[lang][h]);
+          const stops = walk.nodes.filter((n) => isMenu(n) || n.at === "end");
+          expect(stops.length).toBeGreaterThan(0);
+          const bad = stops.filter((n) => min[n.id] !== 1 || max[n.id] !== 1);
+          expect(bad.map((n) => n.id + ": " + min[n.id] + " to " + max[n.id])).toEqual([]);
+        },
+      );
+    }
+
+    it(
+      lang + ": on the lodge edge the order is inventory, cue, Dani, map, with no other tag",
+      () => {
+        const t = T[lang];
+        const lodge = walk.edges.filter((e) => count(e, lang, t.cueHook) > 0);
+        expect(lodge.length, "both camp starts").toBeGreaterThanOrEqual(2);
+        for (const e of lodge) {
+          const ls = e.steps[lang].lines;
+          const i = ls.findIndex((l) => normalize(l.text).includes(normalize(t.inventory)));
+          expect(i, "inventory line, edge " + e.from + ">" + e.to).toBeGreaterThanOrEqual(0);
+          expect(normalize((ls[i + 1] as { text: string }).text)).toBe(normalize(t.cue));
+          expect(normalize((ls[i + 2] as { text: string }).text)).toBe(normalize(t.dani));
+          expect(normalize((ls[i + 3] as { text: string }).text)).toContain(normalize(t.map));
+          for (const k of [1, 2]) {
+            const tags = (ls[i + k] as { tags: string[] }).tags;
+            expect(
+              tags.filter((x) => x !== "scene: cabin"),
+              "cue tags",
+            ).toEqual([]);
+          }
+          expect(e.steps[lang].choices.length + (e.steps[lang].ended ? 1 : 0)).toBeGreaterThan(0);
+        }
+      },
+    );
+  }
 });
