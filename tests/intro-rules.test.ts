@@ -39,11 +39,11 @@ import { all } from "./helpers/svg-art";
 // - Round 4: AC 7 (c) has no half-width rule any more (only "John overlaps the horse box by 50 percent").
 //   (The round 4 AC 20 (c) sheet-share rule is gone; the current AC 20 (c) is "in front of the cart, not under
 //   it", parts (i) to (iv), see round 9 below.)
-// - AC 21 (d), harness: no harness strap runs to the luggage (trunk or tag), whatever its shape. Contract: a
-//   <line>, <polyline> or open <path> is checked by its end points (an end inside the trunk or tag box fails);
-//   a closed shape (<rect>, <circle>, <ellipse>, <polygon>, a <path> closed with Z) is checked by its drawn
-//   overlap with the drawn trunk and tag (any overlap fails). The cart rope is measured by its drawn shape,
-//   not by its loose group box. Failing: rule "AC 21", where "harness".
+// - AC 21 (d), harness: no harness strap runs to the luggage (trunk or tag), whatever its shape.
+//   Contract: a <line>, <polyline> or open <path> is checked by its end points (an end inside the
+//   trunk or tag box fails); a closed shape (<rect>, <circle>, <ellipse>, <polygon>, a <path>
+//   closed with Z) is checked by its drawn overlap with the drawn trunk and tag (any overlap
+//   fails). Failing: rule "AC 21", where "harness".
 // Round 9 (BA decision on #66, comment 7495269990, the owner's "2 OK"), replaces the round 8 0-percent rule:
 // - lib.ts exports drawnOverlapShare(svgA, idA, svgB, idB, cell?): the share (0 to 1) of group A's drawn
 //   area (fills and strokes of visible shapes, transforms applied, rasterised) that lies on group B's drawn area.
