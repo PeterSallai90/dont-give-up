@@ -3746,6 +3746,53 @@ function cabinMap(): string {
   ]);
 }
 
+/**
+ * The roof hole cue (#81, owner option a): a dark gap where the ceiling boards have parted along the
+ * top of the beam, with pale frost feathered along both edges. The patch goes on the outside of the
+ * roof, so the picture holds before and after it: no open hole, sky, light, snow or drift. AC 5:
+ * the whole group inside x 530 to 1070 and y 150 to 236, the gap at least 160 long and 10 wide,
+ * the frost at least 6 past its edges (measured by tools/art/scene-box.ts).
+ */
+const CUE = { x0: 690, x1: 930, y: 178, half: 6, taper: 28, frost: 9, spike: 5, tip: 12 };
+function roofCue(): string {
+  const r = rng(81);
+  const mid = (x: number): number => CUE.y + Math.sin((x - CUE.x0) / 37);
+  // half the gap's width: full along the run, rounding to a point over `taper` at each end
+  const half = (x: number): number =>
+    CUE.half *
+    Math.sqrt(Math.max(0, Math.min(1, (x - CUE.x0) / CUE.taper, (CUE.x1 - x) / CUE.taper)));
+  // half the frost's width: the gap plus `frost`, closing over `tip` past each end of the gap
+  const fx0 = CUE.x0 - CUE.tip;
+  const fx1 = CUE.x1 + CUE.tip;
+  const reach = (x: number): number =>
+    Math.sqrt(Math.max(0, Math.min(1, (x - fx0) / CUE.tip, (fx1 - x) / CUE.tip)));
+  const fhalf = (x: number): number =>
+    x < CUE.x0 || x > CUE.x1 ? CUE.frost * reach(x) : half(x) + CUE.frost;
+  // feathered edge: soft lobes of uneven width and height between valleys that keep the overhang
+  const edge = (side: -1 | 1): Pt[] => {
+    const pts: Pt[] = [[fx0, mid(fx0)]];
+    for (let x = fx0, w = 8 + r() * 8; x + w < fx1 - 4; x += w, w = 8 + r() * 8) {
+      const tx = x + w * (0.35 + r() * 0.3);
+      const tall = CUE.spike * (0.4 + 0.6 * r()) * reach(tx);
+      pts.push([tx, mid(tx) + side * (fhalf(tx) + tall)]);
+      pts.push([x + w, mid(x + w) + side * fhalf(x + w)]);
+    }
+    pts.push([fx1, mid(fx1)]);
+    return pts;
+  };
+  const frost = smooth(edge(-1)) + " " + smooth(edge(1).reverse().slice(1), true) + " Z";
+  const run = line((x) => mid(x), CUE.x0, CUE.x1, 12);
+  const gapTop = run.map(([x, y]): Pt => [x, y - half(x)]);
+  const gapBottom = run.map(([x, y]): Pt => [x, y + half(x)]).reverse();
+  const gap = smooth(gapTop) + " " + smooth(gapBottom, true) + " Z";
+  return g({ id: "roof_cue" }, [
+    g({ id: "roof_cue_frost" }, [path(frost, { fill: B.frost, "stroke-linejoin": "round" })]),
+    g({ id: "roof_cue_gap" }, [
+      path(gap, { fill: B.deep, stroke: B.deepS, "stroke-width": 3, "stroke-linejoin": "round" }),
+    ]),
+  ]);
+}
+
 function cabin(): string {
   const r = rng(201);
   const motes: string[] = [];
@@ -3764,7 +3811,18 @@ function cabin(): string {
     for (let x = 546 + (row % 2 ? 21 : 42); x < 714; x += 42) brick.push("M", x, y, "L", x, y + 30);
   }
   return svgDoc(
-    "cabin: the old hunting lodge, inside: the cold stove corner, the woodshed door, a frosted window\nand the faded map (the lodge with a small lark, the valley path and a big house on a hill, as in\nwood_path and manor_gate). Bleak base (#65, ADR 0006; the #20 layout and groups): grey\nweathered logs, a cold, shut stove with no flame, glow or smoke, an almost empty woodbox, frost\non the window and under the door; the faded paint of the woodshed door is the one accent. No\nroof hole is drawn, so the picture holds before and after the patch and the fire. Layers: sky is\nwhat shows through the frosted window (hour-neutral fog), ground holds floor, far wall, mid the\nhearth, stove, shelf, map, door and window, near the woodbox and bench_chest; light holds the\ncold daylight and dust. Don't Give Up, issue #65 (redraw of the #20 style proof). " +
+    "cabin: the old hunting lodge, inside: the cold stove corner, the woodshed door, a\n" +
+      "frosted window and the faded map (the lodge with a small lark, the valley path and a big\n" +
+      "house on a hill, as in wood_path and manor_gate). Bleak base (#65, ADR 0006; the #20\n" +
+      "layout and groups): grey weathered logs, a cold, shut stove with no flame, glow or\n" +
+      "smoke, an almost empty woodbox, frost on the window and under the door; the faded paint\n" +
+      "of the woodshed door is the one accent. The roof hole shows only as roof_cue in far\n" +
+      "(#81): a frost-rimmed dark gap in the ceiling boards above the beam; no open hole, sky\n" +
+      "or light is drawn, so the picture holds before and after the patch and the fire. Layers:\n" +
+      "sky is what shows through the frosted window (hour-neutral fog), ground holds floor, far\n" +
+      "the wall and roof_cue, mid the hearth, stove, shelf, map, door and window, near the\n" +
+      "woodbox and bench_chest; light holds the cold daylight and dust. Don't Give Up, issue\n" +
+      "#65 (redraw of the #20 style proof).\n" +
       BOARD,
     [
       linear("window_sky_fill", 0, WIN.y, 0, WIN.y + WIN.h, [
@@ -3910,6 +3968,7 @@ function cabin(): string {
             "stroke-opacity": 0.6,
           }),
         ]),
+        roofCue(),
       ]),
       layer("mid", [
         g({ id: "hearth" }, [
