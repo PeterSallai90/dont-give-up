@@ -294,9 +294,10 @@ describe("AC 8: size budgets", () => {
 // versions (roof_hole, roof_cue*) are gone. Owner revision 2 of 2026-12-09: wall, not roof.
 
 /**
- * THE box of the hole in the wall (AC 5), in board units (1600 x 1200). It is the box the owner approved
- * (placement rough B, posted by the technical-artist on the issue). ONLY these numbers change; no other test holds a coordinate. Every patch group
- * (patch, sag, drop and shade copy) and the wall_hole group (opening plus frame) lie inside it.
+ * THE box of the hole in the wall (AC 5), in board units (1600 x 1200). It is the box the owner
+ * approved (placement rough B, posted by the technical-artist on the issue). ONLY these numbers
+ * change; no other test holds a coordinate. Every patch group (patch, sag, drop and shade copy)
+ * and the wall_hole group (opening plus frame) lie inside it.
  */
 const APPROVED_BOX = { x0: 420, y0: 279, x1: 608, y1: 384 };
 /** Smallest opening (the grey daylight) and frame thickness; the owner accepts 164 x 52 (AC 5). */
