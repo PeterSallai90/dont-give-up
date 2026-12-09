@@ -34,9 +34,9 @@ var e={inkVersion:21,root:[[{"->":`intro`},[`done`,{"#f":5,"#n":`g-0`}],null],`d
 `,{"->":`lodge.9`},null]}],[{"->":`.^.b`},{b:[`
 `,`^The door creaks open in the last of the light.`,`
 `,{"->":`lodge.9`},null]}],`nop`,`
-`,`^Inside there is dust, a cold stove, a hole in the roof, a woodbox and a bench chest. `,`#`,`^scene: cabin`,`/#`,`
-`,`^Cold air sinks through the hole in the roof, and frost feathers the boards around it.`,`
-`,`^Dani: "The lodge has a window in the ceiling!"`,`
+`,`^Inside there is dust, a cold stove, a hole in the wall, a woodbox and a bench chest. `,`#`,`^scene: cabin`,`/#`,`
+`,`^Grey light seeps through the hole, and cold air pours in with it.`,`
+`,`^Dani: "The lodge has a second window!"`,`
 `,`^An old map hangs on the wall: this lodge with a small lark, a path down the valley, and a big house about two hours' walk away.`,`
 `,`^The lettering on the map has faded. Nobody can read the name.`,`
 `,`^Mira checks the stove, the flue and the woodbox without thinking.`,`
@@ -47,7 +47,7 @@ var e={inkVersion:21,root:[[{"->":`intro`},[`done`,{"#f":5,"#n":`g-0`}],null],`d
 `,`^Mira looks around. What next?`,`
 `,{"->":`.^.^.^.5`},null]}],[{"->":`.^.b`},{b:[`
 `,{"->t->":`slot.costs_hint`},{"->":`.^.^.^.5`},null]}],`nop`,`
-`,`ev`,`str`,`^Light the stove`,`/str`,{"VAR?":`mg_fire`},`str`,`^`,`/str`,`==`,`/ev`,{"*":`.^.c-0`,flg:5},`ev`,`str`,`^Patch the roof hole`,`/str`,{"VAR?":`mg_patch`},`str`,`^`,`/str`,`==`,`/ev`,{"*":`.^.c-1`,flg:5},`ev`,`str`,`^Walk back to the cart`,`/str`,{"VAR?":`tasks_only`},`!`,{"VAR?":`trunk`},`!`,`&&`,`/ev`,{"*":`.^.c-2`,flg:5},`ev`,`str`,`^Forage in the wood`,`/str`,{"VAR?":`tasks_only`},`!`,{"CNT?":`slot.forage`},`!`,`&&`,`/ev`,{"*":`.^.c-3`,flg:5},`ev`,`str`,`^Explore the loft`,`/str`,{"VAR?":`tasks_only`},`!`,{"CNT?":`slot.loft`},`!`,`&&`,`/ev`,{"*":`.^.c-4`,flg:5},`ev`,`str`,`^Rest and play`,`/str`,{"VAR?":`tasks_only`},`!`,`/ev`,{"*":`.^.c-5`,flg:5},{"c-0":[`^ `,{"->":`slot.fire`},`
+`,`ev`,`str`,`^Light the stove`,`/str`,{"VAR?":`mg_fire`},`str`,`^`,`/str`,`==`,`/ev`,{"*":`.^.c-0`,flg:5},`ev`,`str`,`^Patch the hole in the wall`,`/str`,{"VAR?":`mg_patch`},`str`,`^`,`/str`,`==`,`/ev`,{"*":`.^.c-1`,flg:5},`ev`,`str`,`^Walk back to the cart`,`/str`,{"VAR?":`tasks_only`},`!`,{"VAR?":`trunk`},`!`,`&&`,`/ev`,{"*":`.^.c-2`,flg:5},`ev`,`str`,`^Forage in the wood`,`/str`,{"VAR?":`tasks_only`},`!`,{"CNT?":`slot.forage`},`!`,`&&`,`/ev`,{"*":`.^.c-3`,flg:5},`ev`,`str`,`^Explore the loft`,`/str`,{"VAR?":`tasks_only`},`!`,{"CNT?":`slot.loft`},`!`,`&&`,`/ev`,{"*":`.^.c-4`,flg:5},`ev`,`str`,`^Rest and play`,`/str`,{"VAR?":`tasks_only`},`!`,`/ev`,{"*":`.^.c-5`,flg:5},{"c-0":[`^ `,{"->":`slot.fire`},`
 `,{"#f":5}],"c-1":[`^ `,{"->":`slot.patch`},`
 `,{"#f":5}],"c-2":[`^ `,{"->":`slot.trunk_walk`},`
 `,{"#f":5}],"c-3":[`^ `,{"->":`slot.forage`},`
@@ -76,7 +76,7 @@ var e={inkVersion:21,root:[[{"->":`intro`},[`done`,{"#f":5,"#n":`g-0`}],null],`d
 `,{"->":`.^.^.^.5`},null]}],[{"->":`.^.b`},{b:[`
 `,`^Mira gathers pine boughs and moss by the door.`,`
 `,{"->":`.^.^.^.5`},null]}],`nop`,`
-`,`^She climbs up onto the roof. `,`#`,`^minigame: patch`,`/#`,`
+`,`^She pulls the bench chest under the hole and climbs up. `,`#`,`^minigame: patch`,`/#`,`
 `,{"->":`slot.patch_band`},{"#f":1}],patch_band:[`ev`,{"VAR?":`mg_patch`},`/ev`,[`du`,`ev`,`str`,`^good`,`/str`,`==`,`/ev`,{"->":`.^.b`,c:!0},{b:[`pop`,`
 `,`ev`,{"^var":`warmth`,ci:-1},2,10,{"f()":`change`},`pop`,`/ev`,`
 `,`ev`,{"^var":`hope`,ci:-1},1,10,{"f()":`change`},`pop`,`/ev`,`
@@ -203,7 +203,7 @@ var e={inkVersion:21,root:[[{"->":`intro`},[`done`,{"#f":5,"#n":`g-0`}],null],`d
 `,{"->t->":`night.rose_hips`},{"->":`night.42`},null]}],`nop`,`
 `,`ev`,{"VAR?":`mg_patch`},`str`,`^`,`/str`,`==`,`/ev`,[{"->":`.^.b`,c:!0},{b:[`
 `,`ev`,{"^var":`warmth`,ci:-1},-1,10,{"f()":`change`},`pop`,`/ev`,`
-`,`^The roof hole whistles all night. They sleep in their coats.`,`
+`,`^The hole in the wall whistles all night. They sleep in their coats.`,`
 `,{"->":`night.52`},null]}],`nop`,`
 `,`ev`,{"VAR?":`mg_fire`},`str`,`^`,`/str`,`==`,`/ev`,[{"->":`.^.b`,c:!0},{b:[`
 `,`ev`,{"^var":`warmth`,ci:-1},-1,10,{"f()":`change`},`pop`,`/ev`,`
@@ -224,7 +224,7 @@ var e={inkVersion:21,root:[[{"->":`intro`},[`done`,{"#f":5,"#n":`g-0`}],null],`d
 `,{"->":`night.79`},null]}],`nop`,`
 `,`ev`,{"^var":`cabin_days`,ci:-1},1,4,{"f()":`change`},`pop`,`/ev`,`
 `,{"->":`morning`},{first_evening:[`^Evening comes to the lodge. `,`#`,`^tutorial: night_cost`,`/#`,`
-`,`ev`,`void`,`/ev`,`->->`,{"#f":1}],rose_hips:[`^Lili: "Rose hips for supper, and a hole for a ceiling."`,`
+`,`ev`,`void`,`/ev`,`->->`,{"#f":1}],rose_hips:[`^Lili: "Rose hips for supper, and a hole in the wall for a view."`,`
 `,`^Mira: "We chose the rose hips. Tonight we pay for them in socks."`,`
 `,`^Dani: "I'm wearing four!"`,`
 `,`ev`,`void`,`/ev`,`->->`,{"#f":1}],cabin_cold:[`^Lili lifts a loose board in the bench chest, looking for a sock.`,`
@@ -303,4 +303,4 @@ var e={inkVersion:21,root:[[{"->":`intro`},[`done`,{"#f":5,"#n":`g-0`}],null],`d
 `,`ev`,{"^var":`food`,ci:-1},-1,10,{"f()":`change`},`pop`,`/ev`,`
 `,{"->":`.^.^.^.7`},null]}],`nop`,`
 `,{"#f":1}],"global decl":[`ev`,3,{"VAR=":`warmth`},1,{"VAR=":`food`},2,{"VAR=":`hope`},5,{"VAR=":`trust`},0,{"VAR=":`memory`},`str`,`^`,`/str`,{"VAR=":`camp`},!1,{"VAR=":`trunk`},0,{"VAR=":`cabin_days`},`str`,`^none`,`/str`,{"VAR=":`dog`},0,{"VAR=":`dog_care`},`str`,`^`,`/str`,{"VAR=":`mg_fire`},`str`,`^`,`/str`,{"VAR=":`mg_patch`},`/ev`,`end`,null],"#f":1}],listDefs:{}};export{e as default};
-//# sourceMappingURL=story.en-CCceVO-I.js.map
+//# sourceMappingURL=story.en-B8Jqcq7c.js.map
