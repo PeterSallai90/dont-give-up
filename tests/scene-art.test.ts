@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
@@ -605,5 +606,300 @@ describe("#81 AC 13: ADR 0006 names the wall hole and the patch family", () => {
     const at = adr.indexOf("## Alternatives considered");
     expect(at).toBeGreaterThan(0);
     expect(adr.slice(0, at).toLowerCase()).not.toContain("roof hole");
+  });
+});
+
+// #79: lighter scene SVGs. Values pinned from the three files at develop (5f14814), before the cut.
+const BASE79 = {
+  cart_camp: {
+    ids: [
+      "sky_fill",
+      "pale_sky_fill",
+      "cold_veil_fill",
+      "edge_shade_fill",
+      "fog_far_fill",
+      "fog_back_fill",
+      "fog_ground_fill",
+      "fog_low_fill",
+      "sky",
+      "pale_sky",
+      "ground",
+      "road",
+      "long_shadows",
+      "rock",
+      "far",
+      "far_dead_trees",
+      "mid",
+      "pines_back",
+      "pines_left",
+      "pines_right",
+      "cart",
+      "shafts",
+      "cart_body",
+      "tarp",
+      "trunk",
+      "tag",
+      "rope",
+      "wheels",
+      "lantern",
+      "drifts",
+      "near",
+      "dead_tree_near",
+      "light",
+      "fog_bands",
+      "snow_sheen",
+      "cold_veil",
+      "edge_shade",
+    ],
+    viewBox: "0 0 1600 1200",
+    defs: "eaf020f12c2ddfdb29030edb6e5ea28f3b99acd0912dc8e2deb74e755031d092",
+    hexes: [
+      "#1D222B",
+      "#202A28",
+      "#212730",
+      "#2D3A38",
+      "#2E3642",
+      "#3E3B38",
+      "#435065",
+      "#49515B",
+      "#4E5650",
+      "#56524E",
+      "#66717F",
+      "#6C786F",
+      "#6F362B",
+      "#8A857F",
+      "#8D99A7",
+      "#919FA9",
+      "#9A4B3C",
+      "#B8C1CA",
+      "#D6DBDF",
+      "#ECEFF1",
+    ],
+    cart: "b34af48daeba4f8bef888a9a981544713897ea2435f913cc6572c1d3101225f3",
+    rock: "badc37036f38755e07106633c0e7815bce3dcece679b87611e73adf0f49809d8",
+  },
+  wood_path: {
+    ids: [
+      "sky_fill",
+      "pale_sky_fill",
+      "cold_veil_fill",
+      "edge_shade_fill",
+      "fog_far_fill",
+      "fog_back_fill",
+      "fog_ground_fill",
+      "fog_low_fill",
+      "sky",
+      "pale_sky",
+      "ground",
+      "long_shadows",
+      "path",
+      "far",
+      "far_dead_trees",
+      "mid",
+      "pines_back",
+      "lodge",
+      "window_left",
+      "window_right",
+      "door",
+      "lark",
+      "pines_left",
+      "pines_right",
+      "near",
+      "dead_tree_near",
+      "light",
+      "fog_bands",
+      "snow_sheen",
+      "cold_veil",
+      "edge_shade",
+    ],
+    viewBox: "0 0 1600 1200",
+    defs: "ed2d60f401fb83b66ff7163342cdda22b629a7f46b6631594305594cf8a2f8e6",
+    hexes: [
+      "#15181F",
+      "#1D222B",
+      "#202A28",
+      "#2D3A38",
+      "#2E3642",
+      "#3E3B38",
+      "#435065",
+      "#49515B",
+      "#56524E",
+      "#64605B",
+      "#66717F",
+      "#6F362B",
+      "#8A857F",
+      "#8D99A7",
+      "#919FA9",
+      "#9A4B3C",
+      "#9FAEB8",
+      "#B8C1CA",
+      "#D6DBDF",
+      "#ECEFF1",
+    ],
+    cart: null,
+    rock: null,
+  },
+  wood_clearing: {
+    ids: [
+      "sky_fill",
+      "pale_sky_fill",
+      "cold_veil_fill",
+      "edge_shade_fill",
+      "fog_far_fill",
+      "fog_back_fill",
+      "fog_ground_fill",
+      "fog_low_fill",
+      "sky",
+      "pale_sky",
+      "ground",
+      "long_shadows",
+      "tracks",
+      "far",
+      "far_dead_trees",
+      "mid",
+      "pines_left",
+      "pines_right",
+      "rose_hips",
+      "stump",
+      "hazelnuts",
+      "near",
+      "dead_tree_near",
+      "light",
+      "fog_bands",
+      "snow_sheen",
+      "cold_veil",
+      "edge_shade",
+    ],
+    viewBox: "0 0 1600 1200",
+    defs: "daf6b12d25122506831522ae61d6a1d24bda7189ae3d6c679ae91d9b84120d2e",
+    hexes: [
+      "#1D222B",
+      "#202A28",
+      "#212730",
+      "#2D3A38",
+      "#2E3642",
+      "#3E3B38",
+      "#435065",
+      "#49515B",
+      "#56524E",
+      "#66717F",
+      "#6F362B",
+      "#8A857F",
+      "#8D99A7",
+      "#919FA9",
+      "#9A4B3C",
+      "#B8C1CA",
+      "#D6DBDF",
+      "#ECEFF1",
+    ],
+    cart: null,
+    rock: null,
+  },
+} as Record<
+  string,
+  {
+    ids: string[];
+    viewBox: string;
+    defs: string;
+    hexes: string[];
+    cart: string | null;
+    rock: string | null;
+  }
+>;
+const sha = (s: string): string => createHash("sha256").update(s).digest("hex");
+const S79 = Object.keys(BASE79);
+const idsOutsideDetails = (svg: string): string[] => {
+  const root = parseSvg(svg);
+  const det = byId(root, "details");
+  const inDet = new Set(det ? all(det) : []);
+  return all(root).flatMap((e) => (!inDet.has(e) && e.attrs["id"] ? [e.attrs["id"]] : []));
+};
+
+describe.each(S79)("#79 %s", (name) => {
+  const svg = (): string => scene(name);
+  const base = BASE79[name] as (typeof BASE79)[string];
+
+  it("AC 6, 7: the ids outside details and the viewBox are unchanged", () => {
+    expect(idsOutsideDetails(svg()).sort()).toEqual([...base.ids].sort());
+    expect(parseSvg(svg()).attrs["viewBox"]).toBe(base.viewBox);
+  });
+  it("AC 6: the defs block (gradients, colours) is byte-identical", () => {
+    const d = svg().match(/<defs>[\s\S]*?<\/defs>/);
+    expect(d).not.toBeNull();
+    expect(sha((d as RegExpMatchArray)[0])).toBe(base.defs);
+  });
+  it("AC 6: no new colours, every hex was already in the file at develop", () => {
+    const now = new Set(extractHexes(svg()).map((h) => h.toUpperCase()));
+    expect([...now].filter((h) => !base.hexes.includes(h))).toEqual([]);
+  });
+  it("AC 11: details is a direct, empty child of the root with only an id", () => {
+    const root = parseSvg(svg());
+    const det = root.children.filter((c) => c.attrs["id"] === "details");
+    expect(det).toHaveLength(1);
+    const d = det[0] as El;
+    expect(d.children).toHaveLength(0);
+    expect(Object.keys(d.attrs)).toEqual(["id"]);
+  });
+});
+
+describe("#79 AC 7: protected objects stay by name", () => {
+  const need: Record<string, string[]> = {
+    cart_camp: [
+      "cart",
+      "lantern",
+      "trunk",
+      "rock",
+      "shafts",
+      "cart_body",
+      "tarp",
+      "tag",
+      "rope",
+      "wheels",
+      "road",
+      "ground",
+      "far",
+      "mid",
+      "pines_left",
+      "pines_right",
+    ],
+    wood_path: [
+      "door",
+      "lark",
+      "path",
+      "lodge",
+      "ground",
+      "far",
+      "mid",
+      "pines_left",
+      "pines_right",
+    ],
+    wood_clearing: [
+      "rose_hips",
+      "stump",
+      "hazelnuts",
+      "tracks",
+      "ground",
+      "far",
+      "mid",
+      "pines_left",
+      "pines_right",
+    ],
+  };
+  it.each(Object.keys(need))("%s keeps its named objects", (name) => {
+    const ids = idsOf(parseSvg(scene(name)));
+    for (const id of need[name] as string[]) expect(ids, id).toContain(id);
+  });
+});
+
+describe("#79 AC 10: the cart group and the rock of cart_camp are byte-identical to develop", () => {
+  it("the outer cart group markup is unchanged", () => {
+    const s = scene("cart_camp");
+    const el = byId(parseSvg(s), "cart") as El;
+    expect(sha(s.slice(el.start, el.end))).toBe((BASE79["cart_camp"] as { cart: string }).cart);
+  });
+  it("the rock element is unchanged", () => {
+    const s = scene("cart_camp");
+    const el = byId(parseSvg(s), "rock") as El;
+    expect(sha(s.slice(el.start, el.end))).toBe((BASE79["cart_camp"] as { rock: string }).rock);
   });
 });
