@@ -1,0 +1,1 @@
+export{WebGLRenderer}from"./lib-BRhFnI6J.js";
