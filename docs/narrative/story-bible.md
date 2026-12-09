@@ -1316,3 +1316,8 @@ All answers recorded verbatim on issue #11; rows D19 to D25 in docs/decisions.md
   now name the hole in the wall; section 3 says "stove and patch tasks". Mira climbs on the bench
   chest, not onto the roof. The manor roofs, the phase 2 hall roof hole and the older entries stay.
   No character, variable or tag added.
+- 2026-12-09: cart wording matches the tilted cart (#83): the `cart` knot and `slot.trunk_walk`
+  say the cart leans crooked with its front wheel up on the rock (HU „ferdén áll”), not that it
+  lies on its side; Lili and Dani are right beside Mira (named in EN and HU) rather than sitting
+  up; the long cart and trunk_walk lines are split in two for the phone. Premise and Intro
+  storyboard unchanged (done in #66). No character, variable or tag added.
