@@ -1,38 +1,36 @@
-// AC 5 measuring step of #81 (manual, not CI): where the cabin roof cue sits, how big its parts
-// are and how it reads on the composed picture. The tester runs it and pastes the output into the
+// AC 5 measuring step of #81 (manual, not CI): where the hole in the cabin wall and the three
+// patch groups sit, and how big the hole is. The tester runs it and pastes the output into the
 // pull request's test report.
 // Usage: npx tsx tools/art/scene-box.ts [--png out.png] [scene.svg]
 // (default src/assets/scenes/cabin.svg)
-// - Box: roof_cue alone (isolateGroup) on the whole board, every pixel with alpha above 0, so the
-//   stroke and the anti-aliased edge are included; it must lie inside the AC 5 target box.
-// - Gap and frost: roof_cue_gap and roof_cue_frost alone, drawn at SCALE px per unit, a pixel
-//   counts at alpha above 127. Length is the gap's width in x; width is the gap's thickness per
-//   column (its run of at least MIN_WIDTH, and its largest); the frost overhang is the smallest
-//   distance the frost reaches past the gap's top and bottom edge in any gap column, and past
-//   each tip.
-// - Luminance (information only, no pass line; the owner judges the look): mean WCAG relative
-//   luminance on the whole file as composed (today's lighting, so the light layer's
-//   ceiling_dark_fill over the cue is included) of the gap, of the frost where it shows, and of
-//   the boards in a BAND-unit ring round the cue; with the contrast ratios.
-// --png writes the composed picture round the cue at SCALE px per unit with the target box drawn.
-// Exit 1 when the box, the length, the width or the overhang misses its AC 5 number.
-// Uses its own headless Edge (ArtBrowser).
+// - wall_hole alone (isolateGroup) on the whole board at SCALE px per unit; its box holds every
+//   pixel at least half covered (alpha above 127), so strokes count. It must lie inside APPROVED,
+//   the box of the owner-approved placement rough (issue #81, comment 7546538434).
+// - The opening, wall_hole_fill alone, measured the same way: at least MIN_OPENING. The frame is
+//   the distance from the opening's box to the hole's box on each side, at least MIN_FRAME.
+// - Each detail_patch_* group alone (isolateGroup shows the hidden group; the sag, the drop and
+//   the shade copy included) must lie inside APPROVED.
+// - Portrait (information only): the share of the opening's width that the portrait crop
+//   (PORTRAIT, the board at fit "cover" on a tall phone) shows.
+// --png writes the composed picture round APPROVED (light included) at 2 px per unit with the box
+// drawn, once per state: out-open.png and out-poor.png, out-fair.png, out-good.png.
+// Exit 1 when a box, the opening or the frame misses. Uses its own headless Edge (ArtBrowser).
 import { readFileSync } from "node:fs";
 import { writeFile } from "node:fs/promises";
 import { ArtBrowser } from "./browser";
-import { isolateGroup, relativeLuminance, svgDataUri } from "./lib";
-import { figureBox, rasterBox, viewBoxOf, withViewBox, type Box } from "./raster";
+import { isolateGroup, svgDataUri } from "./lib";
+import { figureBox, withViewBox, type Box } from "./raster";
 
-const GROUP = "roof_cue";
-const GAP = "roof_cue_gap";
-const FROST = "roof_cue_frost";
-const TARGET = { x0: 530, x1: 1070, y0: 150, y1: 236 }; // AC 5 target box (board units)
-const MIN_LENGTH = 160; // AC 5: gap length
-const MIN_WIDTH = 10; // AC 5: gap width
-const MIN_OVERHANG = 6; // AC 5: frost past the gap's edges
-const SCALE = 4; // px per board unit for the part measures
-const BAND = 24; // board units of boards round the cue for the luminance readout
-const MARGIN = 32; // board units round the cue in the measuring window
+const HOLE = "wall_hole";
+const OPENING = "wall_hole_fill";
+const PATCHES = ["detail_patch_poor", "detail_patch_fair", "detail_patch_good"];
+/** The owner-approved box (placement rough B, 2026-12-09), board units: hole and every patch. */
+const APPROVED = { x0: 420, x1: 608, y0: 279, y1: 384 };
+const MIN_OPENING = { w: 164, h: 52 }; // AC 5: the grey daylight
+const MIN_FRAME = 8; // AC 5: frame per side
+const PORTRAIT = { x0: 523, x1: 1077 }; // the portrait crop of the board (information only)
+const SCALE = 2; // px per board unit
+const HALF = 127; // alpha above this counts: the pixel is at least half covered
 
 const argv = process.argv.slice(2);
 const pngAt = argv.indexOf("--png");
@@ -45,173 +43,101 @@ if (pngAt >= 0 && !png) {
 }
 
 const svg = readFileSync(file, "utf8");
-const board = viewBoxOf(svg);
 const f1 = (v: number): string => v.toFixed(1);
 const ok = (pass: boolean): string => (pass ? "ok" : "FAIL");
+const span = (b: Box): string =>
+  `x ${f1(b.x)} to ${f1(b.x + b.w)}, y ${f1(b.y)} to ${f1(b.y + b.h)} (${f1(b.w)} x ${f1(b.h)})`;
+const inside = (b: Box): boolean =>
+  b.x >= APPROVED.x0 && b.x + b.w <= APPROVED.x1 && b.y >= APPROVED.y0 && b.y + b.h <= APPROVED.y1;
+/** The file with one hidden detail group shown (its display="none" dropped), as #89 does. */
+const showGroup = (s: string, id: string): string => {
+  const tag = `<g id="${id}" display="none">`;
+  if (!s.includes(tag)) throw new Error(`no hidden group ${id}`);
+  return s.replace(tag, `<g id="${id}">`);
+};
 let fail = 0;
 
 const browser = await ArtBrowser.launch();
 try {
   await browser.load("<!doctype html><body></body>", 800, 800, 1);
-  const box = await figureBox(browser, isolateGroup(svg, GROUP), 2);
-  if (!box) throw new Error(GROUP + " draws nothing");
-  const inside =
-    box.x >= TARGET.x0 &&
-    box.x + box.w <= TARGET.x1 &&
-    box.y >= TARGET.y0 &&
-    box.y + box.h <= TARGET.y1;
-  if (!inside) fail++;
-  console.log(file);
-  console.log(
-    `  ${GROUP} box (stroke included): x ${f1(box.x)} to ${f1(box.x + box.w)}, y ${f1(box.y)} to ` +
-      `${f1(box.y + box.h)} (${f1(box.w)} x ${f1(box.h)}); ` +
-      `target x ${TARGET.x0} to ${TARGET.x1}, ` +
-      `y ${TARGET.y0} to ${TARGET.y1}  ${ok(inside)}`,
-  );
-
-  // the measuring window: the cue and a margin, clipped to the board, on whole pixels
-  const x0 = Math.max(board.x, Math.floor(box.x - MARGIN));
-  const y0 = Math.max(board.y, Math.floor(box.y - MARGIN));
-  const x1 = Math.min(board.x + board.w, Math.ceil(box.x + box.w + MARGIN));
-  const y1 = Math.min(board.y + board.h, Math.ceil(box.y + box.h + MARGIN));
-  const win: Box = { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
-  const H = win.h * SCALE;
-  const [whole, cue, gap, frost] = await Promise.all([
-    rasterBox(browser, svg, win, H),
-    rasterBox(browser, isolateGroup(svg, GROUP), win, H),
-    rasterBox(browser, isolateGroup(svg, GAP), win, H),
-    rasterBox(browser, isolateGroup(svg, FROST), win, H),
-  ]);
-  const W = whole.w;
-  const a = (r: { data: Uint8ClampedArray }, x: number, y: number): number =>
-    r.data[(y * W + x) * 4 + 3] ?? 0;
-  const unit = (px: number): number => px / SCALE;
-
-  // gap and frost, column by column
-  let gx0 = -1;
-  let gx1 = -1;
-  let maxW = 0;
-  let wideCols = 0;
-  let minAbove = Infinity;
-  let minBelow = Infinity;
-  for (let x = 0; x < W; x++) {
-    let top = -1;
-    let bottom = -1;
-    let count = 0;
-    for (let y = 0; y < H; y++) {
-      if (a(gap, x, y) > 127) {
-        if (top < 0) top = y;
-        bottom = y;
-        count++;
-      }
-    }
-    if (top < 0) continue;
-    if (gx0 < 0) gx0 = x;
-    gx1 = x;
-    maxW = Math.max(maxW, count);
-    if (count >= MIN_WIDTH * SCALE) wideCols++;
-    let ftop = -1;
-    let fbottom = -1;
-    for (let y = 0; y < H; y++) {
-      if (a(frost, x, y) > 127) {
-        if (ftop < 0) ftop = y;
-        fbottom = y;
-      }
-    }
-    minAbove = Math.min(minAbove, ftop < 0 ? 0 : top - ftop);
-    minBelow = Math.min(minBelow, fbottom < 0 ? 0 : fbottom - bottom);
-  }
-  if (gx0 < 0) throw new Error(GAP + " draws nothing");
-  let fx0 = W;
-  let fx1 = -1;
-  for (let x = 0; x < W; x++)
-    for (let y = 0; y < H; y++)
-      if (a(frost, x, y) > 127) {
-        fx0 = Math.min(fx0, x);
-        fx1 = Math.max(fx1, x);
-      }
-  const length = unit(gx1 - gx0 + 1);
-  const run = unit(wideCols);
-  const left = unit(gx0 - fx0);
-  const right = unit(fx1 - gx1);
-  const lenOk = length >= MIN_LENGTH && run >= MIN_LENGTH;
-  const widthOk = unit(maxW) >= MIN_WIDTH && run >= MIN_LENGTH;
-  const overhang = Math.min(unit(minAbove), unit(minBelow), left, right);
-  const overOk = overhang >= MIN_OVERHANG;
-  fail += [lenOk, widthOk, overOk].filter((v) => !v).length;
-  console.log(
-    `  ${GAP}: length ${f1(length)} ` +
-      `(x ${f1(win.x + unit(gx0))} to ${f1(win.x + unit(gx1 + 1))}), ` +
-      `min ${MIN_LENGTH}  ${ok(lenOk)}`,
-  );
-  console.log(
-    `  ${GAP}: width up to ${f1(unit(maxW))}, ` +
-      `at least ${MIN_WIDTH} over ${f1(run)} of its length ` +
-      `(min ${MIN_LENGTH})  ${ok(widthOk)}`,
-  );
-  console.log(
-    `  ${FROST}: past the gap's top edge at least ${f1(unit(minAbove))}, bottom edge ` +
-      `${f1(unit(minBelow))}, left tip ${f1(left)}, right tip ${f1(right)}; min ${MIN_OVERHANG}  ` +
-      ok(overOk),
-  );
-
-  // luminance on the composed picture (information only)
-  const sums = { gap: { sum: 0, n: 0 }, frost: { sum: 0, n: 0 }, boards: { sum: 0, n: 0 } };
-  const ring = {
-    x0: (box.x - BAND - win.x) * SCALE,
-    x1: (box.x + box.w + BAND - win.x) * SCALE,
-    y0: (box.y - BAND - win.y) * SCALE,
-    y1: (box.y + box.h + BAND - win.y) * SCALE,
+  const measure = async (id: string): Promise<Box> => {
+    const b = await figureBox(browser, isolateGroup(svg, id), SCALE, HALF);
+    if (!b) throw new Error(id + " draws nothing");
+    return b;
   };
-  for (let y = 0; y < H; y++) {
-    for (let x = 0; x < W; x++) {
-      const i = (y * W + x) * 4;
-      const lum = relativeLuminance(
-        whole.data[i] ?? 0,
-        whole.data[i + 1] ?? 0,
-        whole.data[i + 2] ?? 0,
-      );
-      const add = (k: keyof typeof sums): void => {
-        sums[k].sum += lum;
-        sums[k].n++;
-      };
-      if (a(gap, x, y) > 200) add("gap");
-      else if (a(frost, x, y) > 200 && a(gap, x, y) === 0) add("frost");
-      else if (a(cue, x, y) === 0 && x >= ring.x0 && x < ring.x1 && y >= ring.y0 && y < ring.y1)
-        add("boards");
-    }
-  }
-  const mean = (k: keyof typeof sums): number => sums[k].sum / Math.max(1, sums[k].n);
-  const ratio = (p: number, q: number): string =>
-    ((Math.max(p, q) + 0.05) / (Math.min(p, q) + 0.05)).toFixed(2) + ":1";
-  const [lg, lf, lb] = [mean("gap"), mean("frost"), mean("boards")];
+  const target = `x ${APPROVED.x0} to ${APPROVED.x1}, y ${APPROVED.y0} to ${APPROVED.y1}`;
+  console.log(file);
+  console.log(`  approved box (issue #81, comment 7546538434): ${target}`);
+
+  const hole = await measure(HOLE);
+  const open = await measure(OPENING);
+  const holeIn = inside(hole);
+  if (!holeIn) fail++;
+  console.log(`  ${HOLE} (strokes included): ${span(hole)}  ${ok(holeIn)}`);
+  const sizeOk = open.w >= MIN_OPENING.w && open.h >= MIN_OPENING.h;
+  if (!sizeOk) fail++;
   console.log(
-    `  luminance on the composed file (information only): gap ${lg.toFixed(4)}, frost ` +
-      `${lf.toFixed(4)}, boards within ${BAND} of the cue ${lb.toFixed(4)}`,
+    `  ${OPENING}: ${span(open)}; min ${MIN_OPENING.w} x ${MIN_OPENING.h}  ${ok(sizeOk)}`,
   );
+  const sides = {
+    left: open.x - hole.x,
+    right: hole.x + hole.w - (open.x + open.w),
+    top: open.y - hole.y,
+    bottom: hole.y + hole.h - (open.y + open.h),
+  };
+  const frameOk = Object.values(sides).every((v) => v >= MIN_FRAME);
+  if (!frameOk) fail++;
   console.log(
-    `  contrast: gap to boards ${ratio(lg, lb)}, frost to boards ${ratio(lf, lb)}, frost to gap ` +
-      ratio(lf, lg),
+    `  frame: left ${f1(sides.left)}, right ${f1(sides.right)}, top ${f1(sides.top)}, ` +
+      `bottom ${f1(sides.bottom)}; min ${MIN_FRAME}  ${ok(frameOk)}`,
+  );
+
+  for (const id of PATCHES) {
+    const b = await measure(id);
+    const pass = inside(b);
+    if (!pass) fail++;
+    console.log(`  ${id} (shade copy and drop included): ${span(b)}  ${ok(pass)}`);
+  }
+
+  const seen = Math.max(0, Math.min(open.x + open.w, PORTRAIT.x1) - Math.max(open.x, PORTRAIT.x0));
+  console.log(
+    `  portrait crop x ${PORTRAIT.x0} to ${PORTRAIT.x1} (information only): shows ${f1(seen)} ` +
+      `of the opening's ${f1(open.w)} width (${Math.round((100 * seen) / open.w)} percent)`,
   );
 
   if (png) {
-    const t = TARGET;
-    const view: Box = { x: t.x0 - 20, y: t.y0 - 20, w: t.x1 - t.x0 + 40, h: t.y1 - t.y0 + 40 };
+    const m = 24;
+    const view: Box = {
+      x: APPROVED.x0 - m,
+      y: APPROVED.y0 - m,
+      w: APPROVED.x1 - APPROVED.x0 + 2 * m,
+      h: APPROVED.y1 - APPROVED.y0 + 2 * m,
+    };
     const s = 2;
     const rect =
-      `left:${20 * s}px;top:${20 * s}px;width:${(t.x1 - t.x0) * s - 2}px;` +
-      `height:${(t.y1 - t.y0) * s - 2}px`;
-    const uri = svgDataUri(withViewBox(svg, view));
-    await browser.load(
-      `<!doctype html><style>html,body{margin:0}</style><div style="position:relative">` +
-        `<img src="${uri}" style="display:block;width:${view.w * s}px;height:${view.h * s}px">` +
-        `<div style="position:absolute;${rect};border:1px dashed #ECEFF1"></div></div>`,
-      view.w * s,
-      view.h * s,
-      1,
-    );
-    await writeFile(png, await browser.screenshot());
-    console.log("  wrote " + png);
+      `left:${m * s}px;top:${m * s}px;width:${(APPROVED.x1 - APPROVED.x0) * s - 2}px;` +
+      `height:${(APPROVED.y1 - APPROVED.y0) * s - 2}px`;
+    const states: [string, string][] = [
+      ["open", svg],
+      ...PATCHES.map((id): [string, string] => [
+        id.replace("detail_patch_", ""),
+        showGroup(svg, id),
+      ]),
+    ];
+    for (const [state, src] of states) {
+      const uri = svgDataUri(withViewBox(src, view));
+      await browser.load(
+        `<!doctype html><style>html,body{margin:0}</style><div style="position:relative">` +
+          `<img src="${uri}" style="display:block;width:${view.w * s}px;height:${view.h * s}px">` +
+          `<div style="position:absolute;${rect};border:1px dashed #ECEFF1"></div></div>`,
+        view.w * s,
+        view.h * s,
+        1,
+      );
+      const out = png.replace(/(\.png)?$/i, `-${state}.png`);
+      await writeFile(out, await browser.screenshot());
+      console.log("  wrote " + out);
+    }
   }
 } finally {
   await browser.close();
