@@ -8,13 +8,13 @@ const glossary = norm(readFileSync("docs/glossary.md", "utf8"));
 const flat = (s: string): string => s.replace(/\s+/gu, " ");
 
 const TEXTS = [
-  "A day has time for only a few things. Each night is colder while the stove or the roof hole still waits.",
+  "A day has time for only a few things. Each night is colder while the stove or the hole in the wall still waits.",
   "How well a task goes shapes what comes next. A poor result is a different story, never a dead end.",
-  "Every evening costs a meal; with none left, supper is thin and spirits sink. A cold stove or an unpatched roof makes the night colder.",
+  "Every evening costs a meal; with none left, supper is thin and spirits sink. A cold stove or an unpatched wall makes the night colder.",
   "One more day gives time for one more thing. It costs a meal, like every evening, and leaves less kindling to take along.",
-  "Egy napba csak kevés dolog fér bele. Amíg a kályhára vagy a tetőre nem kerül sor, minden éjszaka hidegebb.",
+  "Egy napba csak kevés dolog fér bele. Amíg a kályhára vagy a lyukas falra nem kerül sor, minden éjszaka hidegebb.",
   "Hogy egy feladat mennyire sikerül, az alakítja a folytatást. A gyengébb eredmény sem zsákutca, csak másfelé viszi a történetet.",
-  "Minden este elfogy egy adag étel; ha nincs több, sovány a vacsora, és lohad a kedv. Hideg kályhával vagy foltozatlan tetővel hidegebb az éjszaka.",
+  "Minden este elfogy egy adag étel; ha nincs több, sovány a vacsora, és lohad a kedv. Hideg kályhával vagy foltozatlan fallal hidegebb az éjszaka.",
   "Még egy nap még egy dologra ad időt. Ez is egy adag ételbe kerül, mint minden este, és kevesebb gyújtós marad az útra.",
 ];
 

@@ -70,7 +70,7 @@ describe.each(ALL_FILES)("AC 2 and hygiene: %s", (label) => {
         : /<svg\b[^>]*viewBox="0 0 1600 1200"/;
     expect(get()).toMatch(re);
   });
-  it("uses only the bleak base set outside details and the details set inside, never #000000", () => {
+  it("uses the bleak base set outside details and the details set inside, no #000000", () => {
     const s = get();
     const d = byId(parseSvg(s), "details");
     const outside = d ? s.slice(0, d.start) + s.slice(d.end) : s;
@@ -128,7 +128,7 @@ describe.each(SCENE_FILES)("AC 2, 12 to 16: scene layers of %s", (name) => {
     expect(d.length).toBe(1);
     expect((d[0] as El).children).toEqual([]);
   });
-  it("has the light layer and no lit window, flame, glow or lantern light inside it or anywhere", () => {
+  it("has the light layer and no lit window, flame, glow or lantern light anywhere", () => {
     const root = parseSvg(scene(name));
     expect(byId(root, "light")).toBeTruthy();
     const bad = idsOf(root).filter((id) => /lit_window|flame|glow|lantern_light/.test(id));
@@ -165,9 +165,9 @@ const RULES: Record<string, Rule> = {
       "bench_chest",
       "light",
       "dust",
-      "roof_hole",
+      "wall_hole",
     ],
-    mustNot: ["roof_cue", "roof_cue_gap", "roof_cue_frost"],
+    mustNot: ["roof_hole", "roof_cue", "roof_cue_gap", "roof_cue_frost"],
   },
   wood_road: {
     must: ["rock"],
@@ -179,7 +179,10 @@ const RULES: Record<string, Rule> = {
   },
   wood_path: { must: ["door", "lark"], mustNot: ["sun", "moon", "sunset"] },
   wood_clearing: { must: ["rose_hips", "stump", "hazelnuts"], mustNot: ["squirrel"] },
-  cabin_loft: { must: ["light", "dust", "guest_book", "stripe"], mustNot: ["roof_hole"] },
+  cabin_loft: {
+    must: ["light", "dust", "guest_book", "stripe"],
+    mustNot: ["roof_hole", "wall_hole"],
+  },
   manor_gate: { must: ["gate", "sign", "house", "bushes"], mustNot: ["eyes"] },
   "manor_gate.hu": { must: ["gate", "sign", "house", "bushes"], mustNot: ["eyes"] },
   default: {
@@ -285,9 +288,23 @@ describe("AC 8: size budgets", () => {
   });
 });
 
-// #81: the cabin roof hole is drawn open in the base (roof_hole in far) and the patch minigame
-// result is shown by three hidden detail groups, detail_patch_poor, _fair and _good (a third
-// family of details, shown by mg_patch; ADR 0006 point 7). The first delivery's roof_cue is gone.
+// #81: the cabin hole is drawn open in the WALL of the base (wall_hole in far, left of the stove
+// pipe) and the patch minigame result is shown by three hidden detail groups, detail_patch_poor,
+// _fair and _good (a third family of details, shown by mg_patch; ADR 0006 point 7). The roof
+// versions (roof_hole, roof_cue*) are gone. Owner revision 2 of 2026-12-09: wall, not roof.
+
+/**
+ * THE box of the hole in the wall (AC 5), in board units (1600 x 1200). It is the STARTING box.
+ * When the owner approves a placement rough, the technical-artist posts the approved box on the
+ * issue and ONLY these numbers change; no other test holds a coordinate. Every patch group
+ * (patch, sag, drop and shade copy) and the wall_hole group (opening plus frame) lie inside it.
+ */
+const APPROVED_BOX = { x0: 420, y0: 245, x1: 608, y1: 350 };
+/** Smallest opening (the grey daylight) and frame thickness; the owner accepts 164 x 52 (AC 5). */
+const MIN_OPENING = { w: 164, h: 52 };
+const MIN_FRAME = 8;
+/** The 20:9 landscape crop of the 1600 x 1200 board shows y 240 to 960 (AC 5). */
+const CROP_20_9 = { y0: 240, y1: 960 };
 const pathTo = (root: El, id: string): El[] | null => {
   if (root.attrs["id"] === id) return [root];
   for (const c of root.children) {
@@ -353,13 +370,22 @@ function boxOf(svg: string, el: El): Box {
   return b;
 }
 
-describe("#81 AC 4: the real roof hole in the cabin base picture", () => {
+describe("#81 AC 5: the box constant is sane", () => {
+  it("lies inside the 20:9 crop and is wide enough for the opening plus its frame", () => {
+    expect(APPROVED_BOX.y0).toBeGreaterThanOrEqual(CROP_20_9.y0);
+    expect(APPROVED_BOX.y1).toBeLessThanOrEqual(CROP_20_9.y1);
+    expect(APPROVED_BOX.x1 - APPROVED_BOX.x0).toBeGreaterThanOrEqual(MIN_OPENING.w + 2 * MIN_FRAME);
+    expect(APPROVED_BOX.y1 - APPROVED_BOX.y0).toBeGreaterThanOrEqual(MIN_OPENING.h + 2 * MIN_FRAME);
+  });
+});
+
+describe("#81 AC 4: the real hole in the wall of the cabin base picture", () => {
   const svg = scene("cabin");
   const root = parseSvg(svg);
 
-  it("roof_hole is inside the far layer, not inside light or details", () => {
-    const path = pathTo(root, "roof_hole");
-    expect(path, "roof_hole exists").not.toBeNull();
+  it("wall_hole is inside the far layer, not inside light or details", () => {
+    const path = pathTo(root, "wall_hole");
+    expect(path, "wall_hole exists").not.toBeNull();
     const ids = (path ?? []).map((e) => e.attrs["id"]);
     expect(ids).toContain("far");
     expect(ids).not.toContain("light");
@@ -367,42 +393,87 @@ describe("#81 AC 4: the real roof hole in the cabin base picture", () => {
   });
 
   it("is not hidden: no display, visibility or opacity 0 on it, its parts or its ancestors", () => {
-    const path = pathTo(root, "roof_hole");
-    expect(path, "roof_hole exists").not.toBeNull();
-    const hole = byId(root, "roof_hole") as El;
+    const path = pathTo(root, "wall_hole");
+    expect(path, "wall_hole exists").not.toBeNull();
+    const hole = byId(root, "wall_hole") as El;
     expect([...(path ?? []), ...all(hole)].flatMap(hides)).toEqual([]);
   });
 
+  it("holds one wall_hole_fill; other ids are wall_hole_view_* or wall_hole_frame*", () => {
+    const hole = byId(root, "wall_hole");
+    expect(hole, "wall_hole exists").toBeTruthy();
+    const ids = (hole ? all(hole).slice(1) : []).map((e) => e.attrs["id"] ?? "").filter(Boolean);
+    expect(ids.filter((id) => id === "wall_hole_fill")).toHaveLength(1);
+    expect(
+      ids.filter((id) => id !== "wall_hole_fill" && !id.startsWith("wall_hole_view_")),
+    ).toEqual(ids.filter((id) => /^wall_hole_frame/.test(id)));
+  });
+
   it("uses only base-palette hexes, never #000000", () => {
-    const hole = byId(root, "roof_hole");
-    expect(hole, "roof_hole exists").toBeTruthy();
+    const hole = byId(root, "wall_hole");
+    expect(hole, "wall_hole exists").toBeTruthy();
     const hexes = extractHexes(hole ? inner(svg, hole) : "").map((h) => h.toUpperCase());
     expect(hexes.length).toBeGreaterThan(0);
     expect(hexes).not.toContain("#000000");
     expect(hexes.filter((h) => !allowed("base").has(h))).toEqual([]);
   });
 
-  it("has no frost, rime, snow, icicle, star, glow, shaft, seam or light id under it", () => {
-    const hole = byId(root, "roof_hole");
-    expect(hole, "roof_hole exists").toBeTruthy();
+  it("has no frost, snow, icicle, star, glow, shaft, seam, sun, roof, ceiling id", () => {
+    const hole = byId(root, "wall_hole");
+    expect(hole, "wall_hole exists").toBeTruthy();
     const ids = (hole ? all(hole).slice(1) : []).map((e) => e.attrs["id"] ?? "");
     expect(
-      ids.filter((id) => /frost|rime|snow|icicle|star|glow|shaft|seam|light/.test(id)),
+      ids.filter((id) => /frost|rime|snow|icicle|star|glow|shaft|seam|sun|roof|ceiling/.test(id)),
     ).toEqual([]);
   });
 
-  it("the roof_cue ids of the first delivery exist in no scene file", () => {
+  it("the opening is at least 164 x 52 and the whole group at least 180 x 68 (AC 5)", () => {
+    const hole = byId(root, "wall_hole");
+    const fill = byId(root, "wall_hole_fill");
+    expect(hole && fill, "wall_hole and wall_hole_fill exist").toBeTruthy();
+    const o = boxOf(svg, fill as El);
+    const g = boxOf(svg, hole as El);
+    expect(o.x1 - o.x0, "opening width").toBeGreaterThanOrEqual(MIN_OPENING.w);
+    expect(o.y1 - o.y0, "opening height").toBeGreaterThanOrEqual(MIN_OPENING.h);
+    expect(g.x1 - g.x0, "group width").toBeGreaterThanOrEqual(MIN_OPENING.w + 2 * MIN_FRAME);
+    expect(g.y1 - g.y0, "group height").toBeGreaterThanOrEqual(MIN_OPENING.h + 2 * MIN_FRAME);
+    expect(
+      [o.x0 - g.x0, g.x1 - o.x1, o.y0 - g.y0, g.y1 - o.y1].map((m) => m >= MIN_FRAME),
+      "frame at least 8 px on every side",
+    ).toEqual([true, true, true, true]);
+  });
+
+  it("lies inside the approved box (AC 5)", () => {
+    const hole = byId(root, "wall_hole");
+    expect(hole, "wall_hole exists").toBeTruthy();
+    const b = boxOf(svg, hole as El);
+    expect(Number.isFinite(b.x0), "wall_hole draws something").toBe(true);
+    expect(
+      [
+        b.x0 >= APPROVED_BOX.x0,
+        b.x1 <= APPROVED_BOX.x1,
+        b.y0 >= APPROVED_BOX.y0,
+        b.y1 <= APPROVED_BOX.y1,
+      ],
+      JSON.stringify(b),
+    ).toEqual([true, true, true, true]);
+  });
+
+  it("the ids of the roof versions exist in no scene file, and roof_hole in none at all", () => {
     for (const name of SCENE_FILES) {
       const ids = idsOf(parseSvg(scene(name)));
       expect(
-        ids.filter((id) => id.startsWith("roof_cue")),
+        ids.filter((id) => id.startsWith("roof_cue") || id === "roof_hole"),
         name,
       ).toEqual([]);
     }
   });
 
-  it("tools/art/scene-box.ts no longer mentions roof_cue", () => {
-    expect(read("tools/art/scene-box.ts")).not.toContain("roof_cue");
+  it("tools/art/scene-box.ts measures wall_hole, and has no roof_cue or roof_hole", () => {
+    const src = read("tools/art/scene-box.ts");
+    expect(src).toContain("wall_hole");
+    expect(src).not.toContain("roof_cue");
+    expect(src).not.toContain("roof_hole");
   });
 });
 
@@ -433,34 +504,57 @@ describe("#81 AC 6: the three patch detail groups in the cabin", () => {
     expect(hexes.filter((h) => !allowed("details").has(h))).toEqual([]);
   });
 
-  it.each(PATCHES)("%s has no tarp, moss, bough, needle, cloth, rope or nail id", (id) => {
-    const g = byId(details, id);
+  it.each(PATCHES)(
+    "%s has no tarp, moss, bough, needle, cloth or rope id (material-neutral)",
+    (id) => {
+      const g = byId(details, id);
+      expect(g, id).toBeTruthy();
+      const ids = (g ? all(g).slice(1) : []).map((e) => e.attrs["id"] ?? "");
+      expect(ids.filter((x) => /tarp|moss|bough|needle|cloth|rope/.test(x))).toEqual([]);
+    },
+  );
+
+  it.each(PATCHES)("%s ends with its shade copy, filled with ceiling_dark_fill", (id) => {
+    const g = details.children.find((c) => c.attrs["id"] === id);
     expect(g, id).toBeTruthy();
-    const ids = (g ? all(g).slice(1) : []).map((e) => e.attrs["id"] ?? "");
-    expect(ids.filter((x) => /tarp|moss|bough|needle|cloth|rope|nail/.test(x))).toEqual([]);
+    const last = g?.children[g.children.length - 1];
+    expect(last, id + " has children").toBeTruthy();
+    expect(last?.attrs["fill"]).toBe("url(#ceiling_dark_fill)");
+    expect(svg).toContain('id="ceiling_dark_fill"');
   });
 
-  it.each(PATCHES)("%s lies inside the box x 430 to 1170, y 245 to 350 (AC 5)", (id) => {
+  it.each(PATCHES)("%s lies inside the approved box, shade copy and drop included (AC 5)", (id) => {
     const g = byId(details, id);
     expect(g, id).toBeTruthy();
     const b = boxOf(svg, g as El);
     expect(Number.isFinite(b.x0), id + " draws something").toBe(true);
-    expect([b.x0 >= 430, b.x1 <= 1170, b.y0 >= 245, b.y1 <= 350], JSON.stringify(b)).toEqual([
-      true,
-      true,
-      true,
-      true,
-    ]);
+    expect(
+      [
+        b.x0 >= APPROVED_BOX.x0,
+        b.x1 <= APPROVED_BOX.x1,
+        b.y0 >= APPROVED_BOX.y0,
+        b.y1 <= APPROVED_BOX.y1,
+      ],
+      JSON.stringify(b),
+    ).toEqual([true, true, true, true]);
+  });
+
+  it("tools/art/patch-cover.ts counts wall_hole_fill in a marker colour, lines <= 100", () => {
+    const src = read("tools/art/patch-cover.ts");
+    expect(src).toContain("wall_hole_fill");
+    expect(src).toContain("#FF00FF");
+    expect(src.split("\n").filter((l) => l.length > 100)).toEqual([]);
   });
 });
 
-describe("#81 AC 8: the headers name the hole and the patch groups", () => {
+describe("#81 AC 8: the headers name the wall hole and the patch groups", () => {
   const OLD = "no roof hole is drawn";
-  const NAMES = ["roof_hole", ...PATCHES];
-  it("cabin.svg header names them and drops the old sentence and roof_cue", () => {
+  const NAMES = ["wall_hole", ...PATCHES, "left of the stove pipe"];
+  it("cabin.svg header names them and drops the old sentence, roof_cue and roof_hole", () => {
     const h = headerOf(scene("cabin"));
     expect(h.toLowerCase()).not.toContain(OLD);
     expect(h).not.toContain("roof_cue");
+    expect(h).not.toContain("roof_hole");
     expect(NAMES.filter((n) => !h.includes(n))).toEqual([]);
   });
   it("cabin.svg header lines are 100 characters or less", () => {
@@ -474,6 +568,7 @@ describe("#81 AC 8: the headers name the hole and the patch groups", () => {
     const texts = [asText(" "), asText("")];
     expect(texts.some((t) => t.toLowerCase().includes(OLD))).toBe(false);
     expect(src.includes("roof_cue"), "places.ts has no roof_cue").toBe(false);
+    expect(src.includes("roof_hole"), "places.ts has no roof_hole").toBe(false);
     for (const n of NAMES)
       expect(
         texts.some((t) => t.includes(n)),
@@ -483,18 +578,32 @@ describe("#81 AC 8: the headers name the hole and the patch groups", () => {
 });
 
 describe("#81 AC 9: the loft picture is unchanged in meaning", () => {
-  it("cabin_loft.svg shows neither hole nor patch and its header sentence stays", () => {
+  it("cabin_loft.svg shows neither hole nor patch and its header sentence follows the wall", () => {
     const ids = idsOf(parseSvg(scene("cabin_loft")));
     expect(ids).not.toContain("roof_hole");
+    expect(ids).not.toContain("wall_hole");
     expect(ids.filter((id) => id.startsWith("detail_patch_"))).toEqual([]);
-    expect(headerOf(scene("cabin_loft"))).toContain("The roof hole is not visible from here");
+    const h = headerOf(scene("cabin_loft"));
+    expect(h).toContain("The hole in the wall is not visible from here");
+    expect(h).not.toContain("The roof hole is not visible");
   });
 });
 
-describe("#81 AC 13: ADR 0006 names the patch family", () => {
-  it("docs/adr/0006-scene-art-contract.md names detail_patch_ and mg_patch", () => {
-    const adr = read("docs/adr/0006-scene-art-contract.md");
-    expect(adr).toContain("detail_patch_");
-    expect(adr).toContain("mg_patch");
+describe("#81 AC 13: ADR 0006 names the wall hole and the patch family", () => {
+  const adr = read("docs/adr/0006-scene-art-contract.md");
+  it("names wall_hole, wall_hole_fill, detail_patch_, mg_patch and ceiling_dark_fill", () => {
+    for (const n of [
+      "wall_hole",
+      "wall_hole_fill",
+      "detail_patch_",
+      "mg_patch",
+      "ceiling_dark_fill",
+    ])
+      expect(adr, n).toContain(n);
+  });
+  it("says 'roof hole' only in its Alternatives section", () => {
+    const at = adr.indexOf("## Alternatives considered");
+    expect(at).toBeGreaterThan(0);
+    expect(adr.slice(0, at).toLowerCase()).not.toContain("roof hole");
   });
 });

@@ -33,7 +33,7 @@ const T = {
   en: {
     evening: "Evening comes to the lodge.",
     barley: "thin barley",
-    roof: "roof hole whistles",
+    roof: "hole in the wall whistles",
     stove: "stove stays cold",
     nightLow: "one heap under every coat",
     nightMid: "The lodge creaks in the frost",
@@ -68,17 +68,17 @@ const T = {
     dogGateNone: "Behind them, two eyes shine in the bushes. One of them sits in a dark patch.",
     dusk: "It is dusk when the path climbs out of the trees.",
     lastLine: "Mira pushes the gate. It squeals, and swings open.",
-    inventory: "a hole in the roof, a woodbox and a bench chest",
-    cue: "Grey sky peeks in through the hole in the roof, and cold air pours down from it.",
-    cueHook: "sky peeks in through the hole",
-    dani: 'Dani: "The lodge has a window in the ceiling!"',
-    daniHook: "a window in the ceiling",
+    inventory: "a hole in the wall, a woodbox and a bench chest",
+    cue: "Grey light seeps through the hole, and cold air pours in with it.",
+    cueHook: "Grey light seeps through the hole",
+    dani: 'Dani: "The lodge has a second window!"',
+    daniHook: "a second window",
     map: "An old map hangs on the wall",
   },
   hu: {
     evening: "Beesteledik a vadászlakban.",
     barley: "híg árpakása",
-    roof: "A lyuk a tetőn egész éjjel fütyül",
+    roof: "A fal lyukán egész éjjel fütyül",
     stove: "A kályha hideg marad",
     nightLow: "Egy kupacban alszanak",
     nightMid: "A vadászlak recseg a fagyban",
@@ -89,11 +89,11 @@ const T = {
     rose: "Csipkebogyó vacsorára",
     goOn: "Továbbmegyünk a térképen jelölt kúriához.",
     oneMore: "Még egy napot maradunk.",
-    inventory: "egy lyuk a tetőn, egy fásláda és egy padláda",
-    cue: "A tető lyukán beles a szürke ég, és ömlik be rajta a hideg.",
-    cueHook: "beles a szürke ég",
-    dani: "Dani: „Itt még a plafonon is van ablak!”",
-    daniHook: "plafonon is van ablak",
+    inventory: "egy lyuk a falon, egy fásláda és egy padláda",
+    cue: "A lyukon szürke fény szűrődik be, és ömlik be rajta a hideg.",
+    cueHook: "szürke fény szűrődik be",
+    dani: "Dani: „Itt egy második ablak is van!”",
+    daniHook: "második ablak is van",
     map: "A falon régi térkép lóg",
   },
 } as const;
@@ -817,7 +817,7 @@ describe("AC 17: reachability and balance", () => {
   });
 });
 
-describe("#81 AC 1, 2 and 3: the roof cue in the lodge", () => {
+describe("#81 AC 1, 2 and 3: the wall cue in the lodge", () => {
   const count = (e: WalkEdge, lang: Lang, hook: string): number =>
     lines(e, lang).filter((l) => normalize(l).includes(normalize(hook))).length;
 
@@ -890,8 +890,8 @@ describe("#81 AC 1, 2 and 3: the roof cue in the lodge", () => {
 
 describe("#81 AC 7: no line calls the hole present once mg_patch is set", () => {
   const HOLE = {
-    en: ["roof hole whistles", "a hole for a ceiling"],
-    hu: ["egész éjjel fütyül", "a plafon helyén meg egy lyuk"],
+    en: ["hole in the wall whistles", "a hole in the wall for a view"],
+    hu: ["egész éjjel fütyül", "kilátásnak meg egy lyuk"],
   } as const;
   it("on every edge from a node with mg_patch poor, fair or good (EN and HU)", () => {
     let checked = 0;
