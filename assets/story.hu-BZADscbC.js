@@ -34,7 +34,9 @@ var e={inkVersion:21,root:[[{"->":`intro`},[`done`,{"#f":5,"#n":`g-0`}],null],`d
 `,{"->":`lodge.9`},null]}],[{"->":`.^.b`},{b:[`
 `,`^Az utolsó fénynél nyikorogva kinyílik az ajtó.`,`
 `,{"->":`lodge.9`},null]}],`nop`,`
-`,`^Bent por, hideg kályha, egy lyuk a tetőn, egy fásláda és egy padláda. `,`#`,`^scene: cabin`,`/#`,`
+`,`^Bent por, hideg kályha, egy lyuk a falon, egy fásláda és egy padláda. `,`#`,`^scene: cabin`,`/#`,`
+`,`^A lyukon szürke fény szűrődik be, és ömlik be rajta a hideg.`,`
+`,`^Dani: „Itt egy második ablak is van!”`,`
 `,`^A falon régi térkép lóg: rajta ez a vadászlak egy kis pacsirtával, egy völgybe vezető ösvény és egy nagy ház, nagyjából kétórányi járásra.`,`
 `,`^A térképen kifakult a felirat. A nevet senki sem tudja kiolvasni.`,`
 `,`^Mira gondolkodás nélkül megnézi a kályhát, a kéményt és a fásládát.`,`
@@ -45,7 +47,7 @@ var e={inkVersion:21,root:[[{"->":`intro`},[`done`,{"#f":5,"#n":`g-0`}],null],`d
 `,`^Mira körülnéz. Mi legyen a következő?`,`
 `,{"->":`.^.^.^.5`},null]}],[{"->":`.^.b`},{b:[`
 `,{"->t->":`slot.costs_hint`},{"->":`.^.^.^.5`},null]}],`nop`,`
-`,`ev`,`str`,`^A kályha begyújtása`,`/str`,{"VAR?":`mg_fire`},`str`,`^`,`/str`,`==`,`/ev`,{"*":`.^.c-0`,flg:5},`ev`,`str`,`^A tetőlyuk befoltozása`,`/str`,{"VAR?":`mg_patch`},`str`,`^`,`/str`,`==`,`/ev`,{"*":`.^.c-1`,flg:5},`ev`,`str`,`^Séta vissza a szekérhez`,`/str`,{"VAR?":`tasks_only`},`!`,{"VAR?":`trunk`},`!`,`&&`,`/ev`,{"*":`.^.c-2`,flg:5},`ev`,`str`,`^Gyűjtögetés az erdőben`,`/str`,{"VAR?":`tasks_only`},`!`,{"CNT?":`slot.forage`},`!`,`&&`,`/ev`,{"*":`.^.c-3`,flg:5},`ev`,`str`,`^A padlás felfedezése`,`/str`,{"VAR?":`tasks_only`},`!`,{"CNT?":`slot.loft`},`!`,`&&`,`/ev`,{"*":`.^.c-4`,flg:5},`ev`,`str`,`^Pihenés és játék`,`/str`,{"VAR?":`tasks_only`},`!`,`/ev`,{"*":`.^.c-5`,flg:5},{"c-0":[`^ `,{"->":`slot.fire`},`
+`,`ev`,`str`,`^A kályha begyújtása`,`/str`,{"VAR?":`mg_fire`},`str`,`^`,`/str`,`==`,`/ev`,{"*":`.^.c-0`,flg:5},`ev`,`str`,`^A fal befoltozása`,`/str`,{"VAR?":`mg_patch`},`str`,`^`,`/str`,`==`,`/ev`,{"*":`.^.c-1`,flg:5},`ev`,`str`,`^Séta vissza a szekérhez`,`/str`,{"VAR?":`tasks_only`},`!`,{"VAR?":`trunk`},`!`,`&&`,`/ev`,{"*":`.^.c-2`,flg:5},`ev`,`str`,`^Gyűjtögetés az erdőben`,`/str`,{"VAR?":`tasks_only`},`!`,{"CNT?":`slot.forage`},`!`,`&&`,`/ev`,{"*":`.^.c-3`,flg:5},`ev`,`str`,`^A padlás felfedezése`,`/str`,{"VAR?":`tasks_only`},`!`,{"CNT?":`slot.loft`},`!`,`&&`,`/ev`,{"*":`.^.c-4`,flg:5},`ev`,`str`,`^Pihenés és játék`,`/str`,{"VAR?":`tasks_only`},`!`,`/ev`,{"*":`.^.c-5`,flg:5},{"c-0":[`^ `,{"->":`slot.fire`},`
 `,{"#f":5}],"c-1":[`^ `,{"->":`slot.patch`},`
 `,{"#f":5}],"c-2":[`^ `,{"->":`slot.trunk_walk`},`
 `,{"#f":5}],"c-3":[`^ `,{"->":`slot.forage`},`
@@ -74,7 +76,7 @@ var e={inkVersion:21,root:[[{"->":`intro`},[`done`,{"#f":5,"#n":`g-0`}],null],`d
 `,{"->":`.^.^.^.5`},null]}],[{"->":`.^.b`},{b:[`
 `,`^Mira fenyőágat és mohát gyűjt az ajtó előtt.`,`
 `,{"->":`.^.^.^.5`},null]}],`nop`,`
-`,`^Felmászik a tetőre. `,`#`,`^minigame: patch`,`/#`,`
+`,`^A padládát a lyuk alá húzza, és felmászik rá. `,`#`,`^minigame: patch`,`/#`,`
 `,{"->":`slot.patch_band`},{"#f":1}],patch_band:[`ev`,{"VAR?":`mg_patch`},`/ev`,[`du`,`ev`,`str`,`^good`,`/str`,`==`,`/ev`,{"->":`.^.b`,c:!0},{b:[`pop`,`
 `,`ev`,{"^var":`warmth`,ci:-1},2,10,{"f()":`change`},`pop`,`/ev`,`
 `,`ev`,{"^var":`hope`,ci:-1},1,10,{"f()":`change`},`pop`,`/ev`,`
@@ -201,7 +203,7 @@ var e={inkVersion:21,root:[[{"->":`intro`},[`done`,{"#f":5,"#n":`g-0`}],null],`d
 `,{"->t->":`night.rose_hips`},{"->":`night.42`},null]}],`nop`,`
 `,`ev`,{"VAR?":`mg_patch`},`str`,`^`,`/str`,`==`,`/ev`,[{"->":`.^.b`,c:!0},{b:[`
 `,`ev`,{"^var":`warmth`,ci:-1},-1,10,{"f()":`change`},`pop`,`/ev`,`
-`,`^A lyuk a tetőn egész éjjel fütyül. Kabátban alszanak.`,`
+`,`^A fal lyukán egész éjjel fütyül a szél. Kabátban alszanak.`,`
 `,{"->":`night.52`},null]}],`nop`,`
 `,`ev`,{"VAR?":`mg_fire`},`str`,`^`,`/str`,`==`,`/ev`,[{"->":`.^.b`,c:!0},{b:[`
 `,`ev`,{"^var":`warmth`,ci:-1},-1,10,{"f()":`change`},`pop`,`/ev`,`
@@ -222,7 +224,7 @@ var e={inkVersion:21,root:[[{"->":`intro`},[`done`,{"#f":5,"#n":`g-0`}],null],`d
 `,{"->":`night.79`},null]}],`nop`,`
 `,`ev`,{"^var":`cabin_days`,ci:-1},1,4,{"f()":`change`},`pop`,`/ev`,`
 `,{"->":`morning`},{first_evening:[`^Beesteledik a vadászlakban. `,`#`,`^tutorial: night_cost`,`/#`,`
-`,`ev`,`void`,`/ev`,`->->`,{"#f":1}],rose_hips:[`^Lili: „Csipkebogyó vacsorára, a plafon helyén meg egy lyuk.”`,`
+`,`ev`,`void`,`/ev`,`->->`,{"#f":1}],rose_hips:[`^Lili: „Csipkebogyó vacsorára, kilátásnak meg egy lyuk a falon.”`,`
 `,`^Mira: „A csipkebogyót választottuk. Ma éjjel zokniban fizetünk érte.”`,`
 `,`^Dani: „Rajtam négy van!”`,`
 `,`ev`,`void`,`/ev`,`->->`,{"#f":1}],cabin_cold:[`^Lili zoknit keres a padládában, és felemel egy kotyogó deszkát.`,`
@@ -301,4 +303,4 @@ var e={inkVersion:21,root:[[{"->":`intro`},[`done`,{"#f":5,"#n":`g-0`}],null],`d
 `,`ev`,{"^var":`food`,ci:-1},-1,10,{"f()":`change`},`pop`,`/ev`,`
 `,{"->":`.^.^.^.7`},null]}],`nop`,`
 `,{"#f":1}],"global decl":[`ev`,3,{"VAR=":`warmth`},1,{"VAR=":`food`},2,{"VAR=":`hope`},5,{"VAR=":`trust`},0,{"VAR=":`memory`},`str`,`^`,`/str`,{"VAR=":`camp`},!1,{"VAR=":`trunk`},0,{"VAR=":`cabin_days`},`str`,`^none`,`/str`,{"VAR=":`dog`},0,{"VAR=":`dog_care`},`str`,`^`,`/str`,{"VAR=":`mg_fire`},`str`,`^`,`/str`,{"VAR=":`mg_patch`},`/ev`,`end`,null],"#f":1}],listDefs:{}};export{e as default};
-//# sourceMappingURL=story.hu-CV_1IFmD.js.map
+//# sourceMappingURL=story.hu-BZADscbC.js.map
