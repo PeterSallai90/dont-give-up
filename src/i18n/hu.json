@@ -35,9 +35,9 @@
   "dev.band.poor": "Gyenge",
   "dev.band.fair": "Közepes",
   "dev.band.good": "Jó",
-  "tutorial.hint.slot_costs": "Egy napba csak kevés dolog fér bele. Amíg a kályhára vagy a tetőre nem kerül sor, minden éjszaka hidegebb.",
+  "tutorial.hint.slot_costs": "Egy napba csak kevés dolog fér bele. Amíg a kályhára vagy a lyukas falra nem kerül sor, minden éjszaka hidegebb.",
   "tutorial.hint.band_result": "Hogy egy feladat mennyire sikerül, az alakítja a folytatást. A gyengébb eredmény sem zsákutca, csak másfelé viszi a történetet.",
-  "tutorial.hint.night_cost": "Minden este elfogy egy adag étel; ha nincs több, sovány a vacsora, és lohad a kedv. Hideg kályhával vagy foltozatlan tetővel hidegebb az éjszaka.",
+  "tutorial.hint.night_cost": "Minden este elfogy egy adag étel; ha nincs több, sovány a vacsora, és lohad a kedv. Hideg kályhával vagy foltozatlan fallal hidegebb az éjszaka.",
   "tutorial.hint.leave_cost": "Még egy nap még egy dologra ad időt. Ez is egy adag ételbe kerül, mint minden este, és kevesebb gyújtós marad az útra.",
   "tutorial.card.close": "Értem",
   "tutorial.card.label": "Jó tudni"
