@@ -28,8 +28,9 @@ Mira opens her eyes. Lili. Dani. She knows their names. She knows nothing else.
 
 // Beat 1. Choice P0-1.
 === cart ===
-The cart lies on its side in the snow. The carter is gone, and so is the horse. # scene: cart_camp
-Lili and Dani sit up beside her, snowy and blinking. Nobody is hurt.
+The cart leans crooked in the snow, its front wheel up on the rock. # scene: cart_camp
+The carter is gone, and so is the horse.
+Lili and Dani are right beside Mira, snowy and blinking. Nobody is hurt.
 The light is already turning blue.
 Lili: "Mama? What do we do now?"
 + ["We stay with the cart. Someone will come."] -> stay
@@ -176,7 +177,8 @@ Mira brushes off her hands. # tutorial: band_result
 // Explore only (trunk is false): the same trunk and the same tag as on Stay, by daylight.
 = trunk_walk
 They walk back along the footpath to the cart, all three together. # scene: cart_camp
-By daylight the wood is only a wood. The cart lies on its side where they left it, deep in new snow.
+By daylight the wood is only a wood.
+The cart leans where they left it, deep in new snow.
 { dog == "ours":
     Patch runs ahead and back, ahead and back.
 }

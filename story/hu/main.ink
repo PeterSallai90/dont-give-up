@@ -29,8 +29,9 @@ Mira kinyitja a szemét. Lili. Dani. Tudja a nevüket. Mást semmit.
 
 // 1. ütem. A P0-1 választás.
 === cart ===
-A szekér az oldalán fekszik a hóban. A kocsis eltűnt, és vele a ló is. # scene: cart_camp
-Lili és Dani felülnek mellette, csupa hó mindkettő, és pislognak. Senkinek sem esett baja.
+A szekér ferdén áll a hóban, az első kereke fennakadt a sziklán. # scene: cart_camp
+A kocsis eltűnt, és vele a ló is.
+Lili és Dani ott vannak Mira mellett, csupa hó mindkettő, és pislognak. Senkinek sem esett baja.
 A fény már kékbe fordul.
 Lili: „Anya? Most mi lesz?”
 + [„A szekérnél maradunk. Valaki majd jön.”] -> stay
@@ -179,7 +180,8 @@ Mira leporolja a kezét. # tutorial: band_result
 // Csak Explore után (a trunk hamis): ugyanaz a láda és ugyanaz a címke, mint Stay után, nappal.
 = trunk_walk
 Mindhárman együtt sétálnak vissza az ösvényen a szekérhez. # scene: cart_camp
-Nappal az erdő csak erdő. A szekér ott fekszik az oldalán, ahol hagyták, mélyen a friss hóban.
+Nappal az erdő csak erdő.
+A szekér ott áll ferdén, ahol hagyták, mélyen a friss hóban.
 { dog == "ours":
     Foltos hol előreszalad, hol visszafut hozzájuk.
 }
