@@ -1450,7 +1450,8 @@ type SceneCut = { hidden: readonly string[]; keep: readonly string[] };
  * out the whole board renders pixel-identical at 1, 1.25, 1.75 and 2 times board size; behind
  * other shapes or off the board), and any group without an id this leaves empty;
  * (2) merge neighbouring sibling paths with the same opaque flat fill, no stroke and no opacity;
- * (3) round path data to whole units (lower coordinate precision).
+ * (3) round path data to whole units (lower coordinate precision);
+ * (4) remove the attribute-less `<g>` wrappers (`unwrapBareGroups`).
  * Lines inside `<defs>` and inside the `keep` groups (the focal objects) never change. Throws when
  * a fingerprint does not match exactly one leaf outside them: the art changed, so measure again on
  * the uncut output (`--uncut`).
@@ -1509,11 +1510,43 @@ function cutScene(svg: string, cut: SceneCut): string {
   // 3. path data in whole units
   const whole = (d: string): string =>
     d.replace(/-?\d*\.\d+/g, (v) => String(Math.round(Number(v)) || 0));
-  return rows
-    .map((r) =>
-      r.kept ? r.l : r.l.replace(/^(\s*<path d=")([^"]*)"/, (_m, h, d) => h + whole(d) + '"'),
-    )
-    .join("\n");
+  const out = rows.map((r) => ({
+    kept: r.kept,
+    l: r.kept ? r.l : r.l.replace(/^(\s*<path d=")([^"]*)"/, (_m, h, d) => h + whole(d) + '"'),
+  }));
+  return unwrapBareGroups(out).join("\n");
+}
+
+/**
+ * (4) Remove the attribute-less `<g>` wrappers (owner decision on #79: allowed only where the
+ * render stays pixel-identical; an attribute-less group adds no paint, transform or layer). The
+ * wrapper's open and close lines go and its children move up one level (two spaces). A wrapper
+ * that holds a kept line (a focal object) stays, so those lines never change.
+ */
+function unwrapBareGroups(rows: readonly { l: string; kept: boolean }[]): string[] {
+  const drop = rows.map(() => false);
+  const dedent = rows.map(() => 0);
+  const opens: { at: number; bare: boolean; kept: boolean }[] = [];
+  rows.forEach((r, i) => {
+    if (CUT_OPEN.exec(r.l)) {
+      if (r.kept) opens.forEach((o) => (o.kept = true));
+      opens.push({ at: i, bare: !r.kept && /^\s*<g>$/.test(r.l), kept: r.kept });
+      return;
+    }
+    if (!CUT_CLOSE.test(r.l)) {
+      if (r.kept) opens.forEach((o) => (o.kept = true));
+      return;
+    }
+    const o = opens.pop();
+    if (!o) return;
+    if (o.kept) opens.forEach((p) => (p.kept = true));
+    if (!o.bare || o.kept) return;
+    drop[o.at] = drop[i] = true;
+    for (let k = o.at + 1; k < i; k++) dedent[k] = (dedent[k] ?? 0) + 2;
+  });
+  return rows.flatMap((r, i) =>
+    drop[i] ? [] : [r.l.slice(Math.min(dedent[i] ?? 0, /^ */.exec(r.l)?.[0].length ?? 0))],
+  );
 }
 
 /** The focal objects of the three scenes (#79 AC 7, 10, 11): never cut, merged or rounded. */
