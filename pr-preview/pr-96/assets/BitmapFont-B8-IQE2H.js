@@ -1,0 +1,1 @@
+export{BitmapFont}from"./lib-_kt2mFC2.js";
