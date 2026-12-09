@@ -7,11 +7,12 @@
 import { spawn, spawnSync } from "node:child_process";
 import { createServer, type Server } from "node:http";
 import { cpus } from "node:os";
-import { mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { extname, join, normalize, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { ArtBrowser } from "./browser";
+import { npmCommand, removeBuildDir } from "./temp-build";
 import {
   SCENE_BUDGET,
   cpuBusyShare,
@@ -50,7 +51,8 @@ export const MEASURE_DEFAULTS = {
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 
 function run(cmd: string, args: string[], cwd: string): void {
-  const r = spawnSync(cmd, args, { cwd, stdio: "inherit", shell: process.platform === "win32" });
+  const c = cmd === "npm" ? npmCommand() : { cmd, pre: [] };
+  const r = spawnSync(c.cmd, [...c.pre, ...args], { cwd, stdio: "inherit" });
   if (r.status !== 0) throw new Error(cmd + " " + args.join(" ") + " failed in " + cwd);
 }
 
@@ -76,7 +78,7 @@ async function buildOf(ref: string): Promise<{ dist: string; cleanup: () => Prom
   await symlink(join(ROOT, "node_modules"), join(dir, "node_modules"), "junction");
   run("npm", ["run", "build"], dir);
   const cleanup = async (): Promise<void> => {
-    await rm(dir, { recursive: true, force: true }).catch(() => undefined);
+    await removeBuildDir(dir).catch(() => undefined);
   };
   return { dist: join(dir, "dist"), cleanup };
 }
