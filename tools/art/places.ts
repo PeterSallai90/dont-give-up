@@ -9,6 +9,7 @@
 // entry with its one darker shade from lib.ts), never written here. Every file ends with the
 // top-level `details` group: empty (#75 fills the hope details), except in the cabin, which holds
 // the three hidden patch groups over the hole in the wall (#81, ADR 0006 point 7).
+import { createHash } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { darkerShade } from "./lib";
@@ -1397,6 +1398,229 @@ const TIP_T = "translate(" + TIP.dx + " 0) rotate(" + TIP.angle + " " + TIP.px +
 const UNTIP_T =
   "rotate(" + -TIP.angle + " " + TIP.px + " " + TIP.py + ") translate(" + -TIP.dx + " 0)";
 
+// ---- #79: lighter scene files (cart_camp, wood_path, wood_clearing decode under 40 ms)
+//
+// The cut is made on the generated markup, after every shape is drawn, so the random draws and the
+// shapes that stay are byte for byte what they were (one element or tag per line, as g() and the
+// shape helpers write them). Only the three scenes pass their cut; no shared helper changes.
+
+/** A leaf element alone on its line. */
+const CUT_LEAF = /^\s*<(path|rect|circle|ellipse|polygon|polyline|line)\b[^>]*\/>$/;
+const CUT_OPEN = /^\s*<g\b([^>]*)>$/;
+const CUT_CLOSE = /^\s*<\/g>$/;
+
+/** A generated leaf line's fingerprint: the first 12 hex digits of the sha256 of the trimmed line. */
+const leafFingerprint = (line: string): string =>
+  createHash("sha256").update(line.trim()).digest("hex").slice(0, 12);
+
+/**
+ * For each line, whether the cut leaves it alone: inside `<defs>`, or inside (or the open or close
+ * tag of) a group whose id is in `keep`.
+ */
+function keptLines(lines: readonly string[], keep: ReadonlySet<string>): boolean[] {
+  const out: boolean[] = [];
+  const stack: boolean[] = [];
+  let defs = false;
+  for (const l of lines) {
+    if (/^\s*<defs>/.test(l)) defs = true;
+    const open = CUT_OPEN.exec(l);
+    if (open) {
+      const id = /\bid="([^"]+)"/.exec(open[1] ?? "")?.[1];
+      stack.push((stack.at(-1) ?? false) || (id !== undefined && keep.has(id)));
+    }
+    out.push(defs || (stack.at(-1) ?? false));
+    if (CUT_CLOSE.test(l)) stack.pop();
+    if (/^\s*<\/defs>/.test(l)) defs = false;
+  }
+  return out;
+}
+
+/** Paint attributes that merge safely: one opaque flat fill colour, no stroke, no opacity, no id. */
+const mergeable = (attrs: string): boolean =>
+  /\sfill="#[0-9A-Fa-f]{6}"/.test(attrs) && !/\s(id|stroke[\w-]*|[\w-]*opacity)="/.test(attrs);
+
+/** `--uncut`: write the three scenes without the cut, to measure the hidden leaves again. */
+const UNCUT = process.argv.includes("--uncut");
+
+type SceneCut = { hidden: readonly string[]; keep: readonly string[] };
+
+/**
+ * The #79 cut of one scene, with the allowed methods of the issue only:
+ * (1) drop the leaves whose fingerprint is in `hidden` (each measured fully hidden: with it left
+ * out the whole board renders pixel-identical at 1, 1.25, 1.75 and 2 times board size; behind
+ * other shapes or off the board), and any group without an id this leaves empty;
+ * (2) merge neighbouring sibling paths with the same opaque flat fill, no stroke and no opacity;
+ * (3) round path data to whole units (lower coordinate precision).
+ * Lines inside `<defs>` and inside the `keep` groups (the focal objects) never change. Throws when
+ * a fingerprint does not match exactly one leaf outside them: the art changed, so measure again on
+ * the uncut output (`--uncut`).
+ */
+function cutScene(svg: string, cut: SceneCut): string {
+  if (UNCUT) return svg;
+  const lines = svg.split("\n");
+  const kept = keptLines(lines, new Set(cut.keep));
+  const want = new Set(cut.hidden);
+  const hits = new Map<string, number>();
+  const dropped = lines.map((l, i) => {
+    if (!CUT_LEAF.test(l)) return false;
+    const f = leafFingerprint(l);
+    if (!want.has(f)) return false;
+    hits.set(f, (hits.get(f) ?? 0) + (kept[i] ? 2 : 1));
+    return true;
+  });
+  for (const f of want) {
+    if (hits.get(f) !== 1)
+      throw new Error("#79 cut: hidden leaf " + f + " not found once; measure again");
+  }
+  // 1. the groups without an id that lost all their children go too
+  const opens: { at: number; named: boolean; lost: boolean; left: boolean }[] = [];
+  lines.forEach((l, i) => {
+    const open = CUT_OPEN.exec(l);
+    if (open) {
+      opens.push({ at: i, named: /\bid="/.test(open[1] ?? ""), lost: false, left: false });
+      return;
+    }
+    const top = opens.at(-1);
+    if (!top) return;
+    if (CUT_CLOSE.test(l)) {
+      opens.pop();
+      const empty = !top.named && top.lost && !top.left;
+      if (empty) dropped[top.at] = dropped[i] = true;
+      const parent = opens.at(-1);
+      if (parent && empty) parent.lost = true;
+      else if (parent) parent.left = true;
+    } else if (l.trim() !== "") {
+      if (dropped[i]) top.lost = true;
+      else top.left = true;
+    }
+  });
+  // 2. merge neighbouring paths with the same opaque flat fill
+  const PATH = /^(\s*)<path d="([^"]*)"(.*)\/>$/;
+  const rows: { l: string; kept: boolean }[] = [];
+  lines.forEach((l, i) => {
+    if (dropped[i]) return;
+    const prev = rows.at(-1);
+    const a = prev && !prev.kept ? PATH.exec(prev.l) : null;
+    const b = kept[i] ? null : PATH.exec(l);
+    if (prev && a && b && a[1] === b[1] && a[3] === b[3] && mergeable(a[3] ?? "")) {
+      prev.l = a[1] + '<path d="' + a[2] + " " + b[2] + '"' + a[3] + "/>";
+    } else rows.push({ l, kept: kept[i] ?? false });
+  });
+  // 3. path data in whole units
+  const whole = (d: string): string =>
+    d.replace(/-?\d*\.\d+/g, (v) => String(Math.round(Number(v)) || 0));
+  return rows
+    .map((r) =>
+      r.kept ? r.l : r.l.replace(/^(\s*<path d=")([^"]*)"/, (_m, h, d) => h + whole(d) + '"'),
+    )
+    .join("\n");
+}
+
+/** The focal objects of the three scenes (#79 AC 7, 10, 11): never cut, merged or rounded. */
+const CUT_KEEP = [
+  "cart",
+  "rock",
+  "details",
+  "lodge",
+  "path",
+  "road",
+  "rose_hips",
+  "stump",
+  "hazelnuts",
+  "tracks",
+];
+
+/**
+ * The leaves of each scene measured fully hidden on the uncut output (#79): fingerprint, then the
+ * nearest named group, the element and its start point.
+ */
+const CUT: Record<"cart_camp" | "wood_path" | "wood_clearing", SceneCut> = {
+  cart_camp: {
+    keep: CUT_KEEP,
+    hidden: [
+      "40841f2863ed", // sky rect 0 0
+      "c5d4adfa08dd", // pines_back rect 610 698
+      "70daa62412e9", // pines_back path 615 539
+      "c6515c178a70", // pines_back path 616 589
+      "3b56df872c19", // pines_back path 617 639
+      "bc49ac3fcee6", // pines_back path 615 537
+      "9e4151654850", // pines_back path 616 587
+      "a1e3dc77fa4e", // pines_back path 617 637
+      "ad936b05c1bd", // pines_back path 742 526
+      "58d6f28869e3", // pines_back path 743 584
+      "f4dc83c5bca8", // pines_back path 742 524
+      "867dafc4d2d0", // pines_back path 743 582
+      "7cc6854072fe", // pines_back path 744 641
+      "f5991318e3f2", // pines_back path 864 513
+      "c9d8eea36bd4", // pines_back path 866 570
+      "9dfa8554b9e4", // pines_back path 864 511
+      "4b82d351a5e3", // pines_back path 866 568
+      "10cbc75c812f", // pines_back path 867 624
+      "7371373ff1e8", // pines_back path 1015 541
+      "56c497974a36", // pines_back path 1015 539
+      "97ececd578ef", // pines_back path 1012 587
+      "08cecf36932c", // pines_left rect 2 714
+      "77f8123392db", // pines_right rect 1543 722
+      "95dee1c73200", // dead_tree_near path -10 873
+      "afad22f570f5", // dead_tree_near path -70 562
+      "c17284994553", // dead_tree_near path -302 786
+      "f00a650db738", // dead_tree_near path -10 873
+      "6579e8defa4d", // dead_tree_near path -70 562
+      "429623ffcf87", // dead_tree_near path -302 786
+      "9ab470d9d47e", // near rect 1616 1106
+    ],
+  },
+  wood_path: {
+    keep: CUT_KEEP,
+    hidden: [
+      "40841f2863ed", // sky rect 0 0
+      "2fda79a67a62", // far_dead_trees path 470 636
+      "01ce29337cca", // far_dead_trees path 470 554
+      "afcf6d5f7b9e", // far_dead_trees path 470 636
+      "67bc0daaa7d2", // far_dead_trees path 470 554
+      "cec775dc8e49", // pines_back rect 505 557
+      "b3cb2c84e2b0", // pines_back rect 657 566
+      "7e81a1d21d1b", // pines_back path 678 288
+      "6ad5909cc07b", // pines_back path 679 408
+      "d32501326dbb", // pines_back path 678 286
+      "0c8a51ac5e1e", // pines_back path 679 406
+      "f5a92bc6e82d", // pines_back rect 736 560
+      "51dab13aa886", // pines_back path 750 145
+      "c748d7bf013f", // pines_back path 754 270
+      "a59de67ed155", // pines_back path 757 396
+      "a76c1a9cb1d0", // pines_back path 750 143
+      "081632e0f483", // pines_back path 754 268
+      "5e38b2f0410c", // pines_back path 757 394
+      "08e1bc10c9e2", // pines_back rect 913 545
+      "2fe1b7b08f04", // pines_back path 927 240
+      "2a38d5d921cc", // pines_back path 932 372
+      "85a2cad864b9", // pines_back path 927 238
+      "dca41b09ee42", // pines_back path 932 370
+      "e47e94d497ab", // pines_back rect 1059 560
+      "ef0c6a8b12ec", // dead_tree_near path -108 701
+      "b298600c48ae", // dead_tree_near path -65 540
+      "ff3a54238539", // dead_tree_near path -108 701
+      "477689c6679a", // dead_tree_near path -65 540
+      "f15afa12a8b0", // near rect 1625 1132
+    ],
+  },
+  wood_clearing: {
+    keep: CUT_KEEP,
+    hidden: [
+      "395bb7ac2ce1", // sky rect 0 0
+      "a656980d0045", // far_dead_trees path 1458 554
+      "fab2eb95c4c9", // far_dead_trees path 1458 554
+      "5c2f03d0b317", // pines_left rect -8 677
+      "b63449e30fc2", // pines_right path 1577 460
+      "0294346eb342", // pines_right path 1577 460
+      "716e3d85b973", // near rect -83 1118
+      "b7afb57dee9c", // dead_tree_near path 1608 718
+      "5bd242875d3f", // dead_tree_near path 1653 441
+      "29e6a73ce9f1", // dead_tree_near path 1653 441
+    ],
+  },
+};
+
 function cartCamp(): string {
   const [hx, hy] = CART.hook;
   const leanTo = [
@@ -1473,7 +1697,7 @@ function cartCamp(): string {
       g({ id: "details" }, []),
     ],
   );
-  return fillTokens(doc);
+  return cutScene(fillTokens(doc), CUT.cart_camp);
 }
 
 // ---- wood_path: the path through the pines to the lodge door with the carved lark (bleak proof)
@@ -2064,6 +2288,10 @@ const PINE_FOG: PineOpts = {
 const DEAD: DeadOpts = { fill: B.dead, line: B.deadS, snow: B.ash, width: 22 };
 
 function woodPath(): string {
+  return cutScene(woodPathUncut(), CUT.wood_path);
+}
+
+function woodPathUncut(): string {
   const pathTop = 752;
   const FOG = [
     fogBand("fog_far_fill", 33, 640, 110, 0.75),
@@ -2477,6 +2705,10 @@ function tracks(): string {
 }
 
 function woodClearing(): string {
+  return cutScene(woodClearingUncut(), CUT.wood_clearing);
+}
+
+function woodClearingUncut(): string {
   const fog = woodsFog(55, 590, 640, 720);
   const left = woodsTrees(61, [-60, 470], 700, 360, 500, 4, 2);
   const right = woodsTrees(62, [1140, 1660], 700, 360, 500, 4, 2);
@@ -4291,7 +4523,8 @@ if (args[0] === "--sign") {
   }
 } else {
   for (const [file, make] of Object.entries(OUT)) {
-    if (args.length && !args.some((o) => file.includes(o))) continue;
+    const names = args.filter((a) => !a.startsWith("--"));
+    if (names.length && !names.some((o) => file.includes(o))) continue;
     mkdirSync(dirname(file), { recursive: true });
     writeFileSync(file, make(), "utf8");
     console.log("wrote " + file);
