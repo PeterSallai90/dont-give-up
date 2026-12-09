@@ -217,12 +217,6 @@
     <g id="detail_patch_good" display="none">
       <path d="M426 286 L606 286 L606 354 L426 354 Z" fill="#8A857F" stroke="#64605B" stroke-width="4" stroke-linejoin="round"/>
       <path d="M424 284 L608 284 L608 294 L424 294 Z M424 346 L608 346 L608 356 L424 356 Z M424 284 L434 284 L434 356 L424 356 Z M598 284 L608 284 L608 356 L598 356 Z" fill="#3E3B38"/>
-      <circle cx="429" cy="289" r="2.5" fill="#66717F"/>
-      <circle cx="603" cy="289" r="2.5" fill="#66717F"/>
-      <circle cx="429" cy="351" r="2.5" fill="#66717F"/>
-      <circle cx="603" cy="351" r="2.5" fill="#66717F"/>
-      <circle cx="516" cy="289" r="2.5" fill="#66717F"/>
-      <circle cx="516" cy="351" r="2.5" fill="#66717F"/>
       <path d="M426 286 L606 286 L606 354 L426 354 Z M424 284 L608 284 L608 294 L424 294 Z M424 346 L608 346 L608 356 L424 356 Z M424 284 L434 284 L434 356 L424 356 Z M598 284 L608 284 L608 356 L598 356 Z" fill="url(#ceiling_dark_fill)"/>
     </g>
   </g>

@@ -3825,12 +3825,12 @@ function wallHole(): string {
  * The patch over the hole, one hidden group per mg_patch band (#81, ADR 0006 point 7; #89 shows the
  * one for mg_patch). Material-neutral: a muted weathered-wood mass held by dark board strips
  * (battens), with no cloth, rope, boughs or needles. good: flat and tight over the whole frame,
- * battens all round, nailed at the corners and in the middle. fair: one shallow sag at the bottom,
- * rougher edges, no daylight. poor: a deep sag torn loose on the right (toward the stove), so
- * daylight shows there, a loose flap at the torn corner and one drop, Gerald, at the lowest point.
- * Every part is drawn clockwise, so the shade copy (all part outlines in one path, nonzero fill)
- * shades their union once; it is the last child and is filled with ceiling_dark_fill, so the patch
- * is as dull as the wall round it.
+ * battens all round, straight neat edges, no nails or hammer marks. fair: one shallow sag at the
+ * bottom, rougher edges, no daylight. poor: a deep sag torn loose on the right (toward the stove),
+ * so daylight shows there, a loose flap at the torn corner and one drop, Gerald, at the lowest
+ * point. Every part is drawn clockwise, so the shade copy (all part outlines in one path, nonzero
+ * fill) shades their union once; it is the last child and is filled with ceiling_dark_fill, so the
+ * patch is as dull as the wall round it.
  */
 type PatchPart = { d: string; a: Attrs };
 const PATCH_BODY: Attrs = {
@@ -3840,28 +3840,14 @@ const PATCH_BODY: Attrs = {
   "stroke-linejoin": "round",
 };
 const BATTEN: Attrs = { fill: B.deadS };
-function patchGroup(
-  band: "poor" | "fair" | "good",
-  parts: PatchPart[],
-  over: string[] = [],
-): string {
+function patchGroup(band: "poor" | "fair" | "good", parts: PatchPart[]): string {
   const outline = parts.map((p) => atHole(p.d));
   return g({ id: "detail_patch_" + band, display: "none" }, [
     ...parts.map((p, i) => path(outline[i] as string, p.a)),
-    ...over,
     path(outline.join(" "), { fill: "url(#ceiling_dark_fill)" }),
   ]);
 }
 function patchDetails(): string[] {
-  const heads: Pt[] = [
-    [-5, -5],
-    [169, -5],
-    [-5, 57],
-    [169, 57],
-    [82, -5],
-    [82, 57],
-  ];
-  const nails = heads.map(([x, y]) => circle(HOLE.x + x, HOLE.y + y, 2.5, { fill: B.storm }));
   return [
     patchGroup("poor", [
       {
@@ -3900,19 +3886,15 @@ function patchDetails(): string[] {
         a: BATTEN,
       },
     ]),
-    patchGroup(
-      "good",
-      [
-        { d: "M-8 -8 L172 -8 L172 60 L-8 60 Z", a: PATCH_BODY },
-        {
-          d:
-            "M-10 -10 L174 -10 L174 0 L-10 0 Z M-10 52 L174 52 L174 62 L-10 62 Z " +
-            "M-10 -10 L0 -10 L0 62 L-10 62 Z M164 -10 L174 -10 L174 62 L164 62 Z",
-          a: BATTEN,
-        },
-      ],
-      nails,
-    ),
+    patchGroup("good", [
+      { d: "M-8 -8 L172 -8 L172 60 L-8 60 Z", a: PATCH_BODY },
+      {
+        d:
+          "M-10 -10 L174 -10 L174 0 L-10 0 Z M-10 52 L174 52 L174 62 L-10 62 Z " +
+          "M-10 -10 L0 -10 L0 62 L-10 62 Z M164 -10 L174 -10 L174 62 L164 62 Z",
+        a: BATTEN,
+      },
+    ]),
   ];
 }
 
