@@ -45,7 +45,9 @@ describe("story cart wording (#83)", () => {
   for (const lang of LANGS) {
     it(`AC 3: no old tipped-over or sit-up phrase in story/${lang}`, () => {
       const text = textLines(linesOf(lang)).map((l) => splitTags(l).content);
-      for (const phrase of OLD[lang]) {
+      const olds = OLD[lang];
+      if (!olds) throw new Error(`no OLD phrases for ${lang}`);
+      for (const phrase of olds) {
         const hits = text.filter((l) => phrase.test(l));
         expect(hits, `${lang}: ${phrase}`).toEqual([]);
       }
@@ -61,13 +63,18 @@ describe("story cart wording (#83)", () => {
     it(`AC 1, 2: scene tags stay where they were in story/${lang}`, () => {
       const cart = textLines(sectionLines(lang, CART, false));
       expect(cart.length).toBeGreaterThan(0);
-      expect(tagsOf(cart[0])).toEqual(["scene: cart_camp"]);
+      const cartFirst = cart[0];
+      if (cartFirst === undefined) throw new Error("no cart line");
+      expect(tagsOf(cartFirst)).toEqual(["scene: cart_camp"]);
       for (const l of cart.slice(1)) expect(tagsOf(l)).not.toContain("scene: cart_camp");
 
       const walk = textLines(sectionLines(lang, TRUNK_WALK, true));
       expect(walk.length).toBeGreaterThan(0);
-      expect(tagsOf(walk[0])).toEqual(["scene: cart_camp"]);
-      expect(tagsOf(walk[walk.length - 1])).toEqual(["scene: cabin"]);
+      const walkFirst = walk[0];
+      const walkLast = walk[walk.length - 1];
+      if (walkFirst === undefined || walkLast === undefined) throw new Error("no walk line");
+      expect(tagsOf(walkFirst)).toEqual(["scene: cart_camp"]);
+      expect(tagsOf(walkLast)).toEqual(["scene: cabin"]);
       for (const l of walk.slice(1, -1)) expect(tagsOf(l)).toEqual([]);
     });
   }
