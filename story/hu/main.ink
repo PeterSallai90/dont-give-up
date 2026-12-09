@@ -72,9 +72,9 @@ Fedél sötétedés előtt. Dani akkorát ujjong, hogy lehull a hó egy ágról.
 - else:
     Az utolsó fénynél nyikorogva kinyílik az ajtó.
 }
-Bent por, hideg kályha, egy lyuk a tetőn, egy fásláda és egy padláda. # scene: cabin
-A tetőlyukon át hideg levegő ereszkedik le, a lyuk körül dér ül a deszkákon.
-Dani: „Itt még a plafonon is van ablak!”
+Bent por, hideg kályha, egy lyuk a falon, egy fásláda és egy padláda. # scene: cabin
+A lyukon szürke fény szűrődik be, és ömlik be rajta a hideg.
+Dani: „Itt egy második ablak is van!”
 A falon régi térkép lóg: rajta ez a vadászlak egy kis pacsirtával, egy völgybe vezető ösvény és egy nagy ház, nagyjából kétórányi járásra.
 A térképen kifakult a felirat. A nevet senki sem tudja kiolvasni.
 Mira gondolkodás nélkül megnézi a kályhát, a kéményt és a fásládát.
@@ -108,7 +108,7 @@ Mira: „A kezem emlékszik arra, amire én nem.”
     -> costs_hint ->
 }
 + {mg_fire == ""} [A kályha begyújtása] -> fire
-+ {mg_patch == ""} [A tetőlyuk befoltozása] -> patch
++ {mg_patch == ""} [A fal befoltozása] -> patch
 + {not tasks_only} {not trunk} [Séta vissza a szekérhez] -> trunk_walk
 + {not tasks_only} {not forage} [Gyűjtögetés az erdőben] -> forage
 + {not tasks_only} {not loft} [A padlás felfedezése] -> loft
@@ -150,7 +150,7 @@ A fásládában száraz a fa. # minigame: fire
 - else:
     Mira fenyőágat és mohát gyűjt az ajtó előtt.
 }
-Felmászik a tetőre. # minigame: patch
+A padládát a lyuk alá húzza, és felmászik rá. # minigame: patch
 -> patch_band
 
 = patch_band
@@ -321,7 +321,7 @@ Dani a ruhaujjába kuncog.
 }
 { mg_patch == "":
     ~ change(warmth, -1, 10)
-    A lyuk a tetőn egész éjjel fütyül. Kabátban alszanak.
+    A fal lyukán egész éjjel fütyül a szél. Kabátban alszanak.
 }
 { mg_fire == "":
     ~ change(warmth, -1, 10)
@@ -350,7 +350,7 @@ Beesteledik a vadászlakban. # tutorial: night_cost
 ->->
 
 = rose_hips
-Lili: „Csipkebogyó vacsorára, a plafon helyén meg egy lyuk.”
+Lili: „Csipkebogyó vacsorára, kilátásnak meg egy lyuk a falon.”
 Mira: „A csipkebogyót választottuk. Ma éjjel zokniban fizetünk érte.”
 Dani: „Rajtam négy van!”
 ->->
@@ -403,8 +403,9 @@ Egy meleg kupacban alszanak el.
 Mira a régi térkép elé áll, és a völgybe vezető ösvényt nézi. # tutorial: leave_cost
 ->->
 
-// Semmit sem ír. A plusz nap egy újabb éjszakába kerül (egy adag étel, és meleg, amíg a kályha vagy
-// a tető nincs kész), és kevesebb gyújtós marad (a leave.kindling a cabin_days értékét olvassa).
+// Semmit sem ír. A plusz nap egy újabb éjszakába kerül (egy adag étel, és meleg, amíg a kályha
+// hideg vagy a lyuk nyitva van), és kevesebb gyújtós marad (a leave.kindling a cabin_days
+// értékét olvassa).
 = one_more_day
 { cabin_days == 2:
     Dani: „Még egy nap! Tudtam!”
