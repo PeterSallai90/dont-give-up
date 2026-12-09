@@ -1,1 +1,0 @@
-export{WebGPURenderer}from"./lib-Bius1oum.js";

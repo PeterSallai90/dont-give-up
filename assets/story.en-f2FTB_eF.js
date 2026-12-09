@@ -3,8 +3,9 @@ var e={inkVersion:21,root:[[{"->":`intro`},[`done`,{"#f":5,"#n":`g-0`}],null],`d
 `,`^Far off, between the trees, wolves howl. The carter freezes.`,`
 `,`^He unties the horse and rides away. The pack runs after him, and the howling fades.`,`
 `,`^Mira opens her eyes. Lili. Dani. She knows their names. She knows nothing else.`,`
-`,{"->":`cart`},{"#f":1}],cart:[[`^The cart lies on its side in the snow. The carter is gone, and so is the horse. `,`#`,`^scene: cart_camp`,`/#`,`
-`,`^Lili and Dani sit up beside her, snowy and blinking. Nobody is hurt.`,`
+`,{"->":`cart`},{"#f":1}],cart:[[`^The cart leans crooked in the snow, its front wheel up on the rock. `,`#`,`^scene: cart_camp`,`/#`,`
+`,`^The carter is gone, and so is the horse.`,`
+`,`^Lili and Dani are right beside Mira, snowy and blinking. Nobody is hurt.`,`
 `,`^The light is already turning blue.`,`
 `,`^Lili: "Mama? What do we do now?"`,`
 `,`ev`,`str`,`^"We stay with the cart. Someone will come."`,`/str`,`/ev`,{"*":`.^.c-0`,flg:4},`ev`,`str`,`^"We find a roof before dark."`,`/str`,`/ev`,{"*":`.^.c-1`,flg:4},{"c-0":[`^ `,{"->":`cart.stay`},`
@@ -93,10 +94,11 @@ var e={inkVersion:21,root:[[{"->":`intro`},[`done`,{"#f":5,"#n":`g-0`}],null],`d
 `,{"->t->":`slot.band_hint`},{"->":`.^.^.^.14`},null]}],`nop`,`
 `,`ev`,`void`,`/ev`,`->->`,{"#f":1}],band_hint:[`^Mira brushes off her hands. `,`#`,`^tutorial: band_result`,`/#`,`
 `,`ev`,`void`,`/ev`,`->->`,{"#f":1}],trunk_walk:[`^They walk back along the footpath to the cart, all three together. `,`#`,`^scene: cart_camp`,`/#`,`
-`,`^By daylight the wood is only a wood. The cart lies on its side where they left it, deep in new snow.`,`
+`,`^By daylight the wood is only a wood.`,`
+`,`^The cart leans where they left it, deep in new snow.`,`
 `,`ev`,{"VAR?":`dog`},`str`,`^ours`,`/str`,`==`,`/ev`,[{"->":`.^.b`,c:!0},{b:[`
 `,`^Patch runs ahead and back, ahead and back.`,`
-`,{"->":`.^.^.^.15`},null]}],`nop`,`
+`,{"->":`.^.^.^.17`},null]}],`nop`,`
 `,`ev`,{"^var":`food`,ci:-1},2,10,{"f()":`change`},`pop`,`/ev`,`
 `,`^In the trunk they find blankets, bread, a lantern and a jar of honey.`,`
 `,`ev`,{"^var":`memory`,ci:-1},1,5,{"f()":`change`},`pop`,`/ev`,`
@@ -303,4 +305,4 @@ var e={inkVersion:21,root:[[{"->":`intro`},[`done`,{"#f":5,"#n":`g-0`}],null],`d
 `,`ev`,{"^var":`food`,ci:-1},-1,10,{"f()":`change`},`pop`,`/ev`,`
 `,{"->":`.^.^.^.7`},null]}],`nop`,`
 `,{"#f":1}],"global decl":[`ev`,3,{"VAR=":`warmth`},1,{"VAR=":`food`},2,{"VAR=":`hope`},5,{"VAR=":`trust`},0,{"VAR=":`memory`},`str`,`^`,`/str`,{"VAR=":`camp`},!1,{"VAR=":`trunk`},0,{"VAR=":`cabin_days`},`str`,`^none`,`/str`,{"VAR=":`dog`},0,{"VAR=":`dog_care`},`str`,`^`,`/str`,{"VAR=":`mg_fire`},`str`,`^`,`/str`,{"VAR=":`mg_patch`},`/ev`,`end`,null],"#f":1}],listDefs:{}};export{e as default};
-//# sourceMappingURL=story.en-B8Jqcq7c.js.map
+//# sourceMappingURL=story.en-f2FTB_eF.js.map

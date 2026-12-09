@@ -3,8 +3,9 @@ var e={inkVersion:21,root:[[{"->":`intro`},[`done`,{"#f":5,"#n":`g-0`}],null],`d
 `,`^Messze, a fák között farkasok üvöltenek. A kocsis megdermed.`,`
 `,`^Kifogja a lovat, és elvágtat. A falka utána iramodik, az üvöltés elhalkul.`,`
 `,`^Mira kinyitja a szemét. Lili. Dani. Tudja a nevüket. Mást semmit.`,`
-`,{"->":`cart`},{"#f":1}],cart:[[`^A szekér az oldalán fekszik a hóban. A kocsis eltűnt, és vele a ló is. `,`#`,`^scene: cart_camp`,`/#`,`
-`,`^Lili és Dani felülnek mellette, csupa hó mindkettő, és pislognak. Senkinek sem esett baja.`,`
+`,{"->":`cart`},{"#f":1}],cart:[[`^A szekér ferdén áll a hóban, az első kereke fennakadt a sziklán. `,`#`,`^scene: cart_camp`,`/#`,`
+`,`^A kocsis eltűnt, és vele a ló is.`,`
+`,`^Lili és Dani ott vannak Mira mellett, csupa hó mindkettő, és pislognak. Senkinek sem esett baja.`,`
 `,`^A fény már kékbe fordul.`,`
 `,`^Lili: „Anya? Most mi lesz?”`,`
 `,`ev`,`str`,`^„A szekérnél maradunk. Valaki majd jön.”`,`/str`,`/ev`,{"*":`.^.c-0`,flg:4},`ev`,`str`,`^„Sötétedés előtt fedelet keresünk.”`,`/str`,`/ev`,{"*":`.^.c-1`,flg:4},{"c-0":[`^ `,{"->":`cart.stay`},`
@@ -93,10 +94,11 @@ var e={inkVersion:21,root:[[{"->":`intro`},[`done`,{"#f":5,"#n":`g-0`}],null],`d
 `,{"->t->":`slot.band_hint`},{"->":`.^.^.^.14`},null]}],`nop`,`
 `,`ev`,`void`,`/ev`,`->->`,{"#f":1}],band_hint:[`^Mira leporolja a kezét. `,`#`,`^tutorial: band_result`,`/#`,`
 `,`ev`,`void`,`/ev`,`->->`,{"#f":1}],trunk_walk:[`^Mindhárman együtt sétálnak vissza az ösvényen a szekérhez. `,`#`,`^scene: cart_camp`,`/#`,`
-`,`^Nappal az erdő csak erdő. A szekér ott fekszik az oldalán, ahol hagyták, mélyen a friss hóban.`,`
+`,`^Nappal az erdő csak erdő.`,`
+`,`^A szekér ott áll ferdén, ahol hagyták, mélyen a friss hóban.`,`
 `,`ev`,{"VAR?":`dog`},`str`,`^ours`,`/str`,`==`,`/ev`,[{"->":`.^.b`,c:!0},{b:[`
 `,`^Foltos hol előreszalad, hol visszafut hozzájuk.`,`
-`,{"->":`.^.^.^.15`},null]}],`nop`,`
+`,{"->":`.^.^.^.17`},null]}],`nop`,`
 `,`ev`,{"^var":`food`,ci:-1},2,10,{"f()":`change`},`pop`,`/ev`,`
 `,`^Az utazóládában takarókat, kenyeret, egy lámpást és egy üveg mézet találnak.`,`
 `,`ev`,{"^var":`memory`,ci:-1},1,5,{"f()":`change`},`pop`,`/ev`,`
@@ -303,4 +305,4 @@ var e={inkVersion:21,root:[[{"->":`intro`},[`done`,{"#f":5,"#n":`g-0`}],null],`d
 `,`ev`,{"^var":`food`,ci:-1},-1,10,{"f()":`change`},`pop`,`/ev`,`
 `,{"->":`.^.^.^.7`},null]}],`nop`,`
 `,{"#f":1}],"global decl":[`ev`,3,{"VAR=":`warmth`},1,{"VAR=":`food`},2,{"VAR=":`hope`},5,{"VAR=":`trust`},0,{"VAR=":`memory`},`str`,`^`,`/str`,{"VAR=":`camp`},!1,{"VAR=":`trunk`},0,{"VAR=":`cabin_days`},`str`,`^none`,`/str`,{"VAR=":`dog`},0,{"VAR=":`dog_care`},`str`,`^`,`/str`,{"VAR=":`mg_fire`},`str`,`^`,`/str`,{"VAR=":`mg_patch`},`/ev`,`end`,null],"#f":1}],listDefs:{}};export{e as default};
-//# sourceMappingURL=story.hu-BZADscbC.js.map
+//# sourceMappingURL=story.hu-CJ9HEcOm.js.map
