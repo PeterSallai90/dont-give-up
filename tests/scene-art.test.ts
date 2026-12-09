@@ -891,7 +891,7 @@ describe("#79 AC 7: protected objects stay by name", () => {
   });
 });
 
-describe("#79 AC 10: the cart group and the rock of cart_camp are byte-identical to develop", () => {
+describe("#79 AC 10: the cart group and rock of cart_camp are byte-identical to develop", () => {
   it("the outer cart group markup is unchanged", () => {
     const s = scene("cart_camp");
     const el = byId(parseSvg(s), "cart") as El;
