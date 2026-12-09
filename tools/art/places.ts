@@ -6,8 +6,9 @@
 // hand-copying shapes.
 // Board 1600 x 1200, fit "cover", focal content in the centred 540 x 720 core (x 530 to 1070,
 // y 240 to 960). Colours come only from tools/art/palette.ts (B, the bleak set of ADR 0006, each
-// entry with its one darker shade from lib.ts), never written here. Every file ends with an empty
-// top-level `details` group (#75 fills it).
+// entry with its one darker shade from lib.ts), never written here. Every file ends with the
+// top-level `details` group: empty (#75 fills the hope details), except in the cabin, which holds
+// the three hidden patch groups over the hole in the wall (#81, ADR 0006 point 7).
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { darkerShade } from "./lib";
@@ -2727,19 +2728,14 @@ function cabinLoft(): string {
     );
   }
   return svgDoc(
-    "cabin_loft: the loft under the lodge roof (# pov: lili). A stripe of pale, cold light" +
-      " comes in\n" +
-      "through a crack in the gable shutter, with dust in it, and the old guest book lies in the" +
-      " stripe\n" +
-      "as the focal point; it shows no legible writing, and its faded rust cover is the one" +
-      " accent.\n" +
-      "Bleak base (#65, ADR 0006): grey weathered boards, dark roof, washed-out floor. The roof" +
-      " hole\n" +
-      "is not visible from here, so the picture holds before and after the roof is patched." +
-      " Layers: sky\n" +
-      "is what shows through the gable gap (hour-neutral fog), ground is the loft floor, light" +
-      " holds\n" +
-      "the stripe (sub-group stripe) and the dust. Don't Give Up, issue #65. " +
+    "cabin_loft: the loft under the lodge roof (# pov: lili). A stripe of pale, cold light\n" +
+      "comes in through a crack in the gable shutter, with dust in it, and the old guest book\n" +
+      "lies in the stripe as the focal point; it shows no legible writing, and its faded rust\n" +
+      "cover is the one accent. Bleak base (#65, ADR 0006): grey weathered boards, dark roof,\n" +
+      "washed-out floor. The hole in the wall is not visible from here, so the picture holds\n" +
+      "before and after the patch (#81). Layers: sky is what shows through the gable gap\n" +
+      "(hour-neutral fog), ground is the loft floor, light holds the stripe (sub-group stripe)\n" +
+      "and the dust. Don't Give Up, issue #65.\n" +
       BOARD,
     [
       linear("gap_sky", 0, GAP.y, 0, GAP.y + GAP.h, [
@@ -3747,50 +3743,177 @@ function cabinMap(): string {
 }
 
 /**
- * The roof hole cue (#81, owner option a): a dark gap where the ceiling boards have parted along
- * the top of the beam, with pale frost feathered along both edges. The patch goes on the outside
- * of the roof, so the picture holds before and after it: no open hole, sky, light, snow or drift.
- * AC 5: the whole group inside x 530 to 1070 and y 150 to 236, the gap at least 160 long and 10
- * wide, the frost at least 6 past its edges (measured by tools/art/scene-box.ts).
+ * The hole in the lodge wall (#81, owner revisions of 2026-12-08 and 2026-12-09; placement rough
+ * B approved 2026-12-09, box in issue comment 7546538434). HOLE is the opening, wall_hole_fill:
+ * dull grey winter daylight in the fog tones of the window, a pale ground band at the bottom;
+ * no sky detail, frost, snow, light or glow. Round it a broken frame of dark log ends (8 a side)
+ * with four splinters, and the log seams run on to its edge. It sits in the free wall left of the
+ * stove pipe, inside the 20:9 crop. All path data below is relative to HOLE's top-left corner.
  */
-const CUE = { x0: 690, x1: 930, y: 178, half: 6, taper: 28, frost: 9, spike: 5, tip: 12 };
-function roofCue(): string {
-  const r = rng(81);
-  const mid = (x: number): number => CUE.y + Math.sin((x - CUE.x0) / 37);
-  // half the gap's width: full along the run, rounding to a point over `taper` at each end
-  const half = (x: number): number =>
-    CUE.half *
-    Math.sqrt(Math.max(0, Math.min(1, (x - CUE.x0) / CUE.taper, (CUE.x1 - x) / CUE.taper)));
-  // half the frost's width: the gap plus `frost`, closing over `tip` past each end of the gap
-  const fx0 = CUE.x0 - CUE.tip;
-  const fx1 = CUE.x1 + CUE.tip;
-  const reach = (x: number): number =>
-    Math.sqrt(Math.max(0, Math.min(1, (x - fx0) / CUE.tip, (fx1 - x) / CUE.tip)));
-  const fhalf = (x: number): number =>
-    x < CUE.x0 || x > CUE.x1 ? CUE.frost * reach(x) : half(x) + CUE.frost;
-  // feathered edge: soft lobes of uneven width and height between valleys that keep the overhang
-  const edge = (side: -1 | 1): Pt[] => {
-    const pts: Pt[] = [[fx0, mid(fx0)]];
-    for (let x = fx0, w = 8 + r() * 8; x + w < fx1 - 4; x += w, w = 8 + r() * 8) {
-      const tx = x + w * (0.35 + r() * 0.3);
-      const tall = CUE.spike * (0.4 + 0.6 * r()) * reach(tx);
-      pts.push([tx, mid(tx) + side * (fhalf(tx) + tall)]);
-      pts.push([x + w, mid(x + w) + side * fhalf(x + w)]);
-    }
-    pts.push([fx1, mid(fx1)]);
-    return pts;
-  };
-  const frost = smooth(edge(-1)) + " " + smooth(edge(1).reverse().slice(1), true) + " Z";
-  const run = line((x) => mid(x), CUE.x0, CUE.x1, 12);
-  const gapTop = run.map(([x, y]): Pt => [x, y - half(x)]);
-  const gapBottom = run.map(([x, y]): Pt => [x, y + half(x)]).reverse();
-  const gap = smooth(gapTop) + " " + smooth(gapBottom, true) + " Z";
-  return g({ id: "roof_cue" }, [
-    g({ id: "roof_cue_frost" }, [path(frost, { fill: B.frost, "stroke-linejoin": "round" })]),
-    g({ id: "roof_cue_gap" }, [
-      path(gap, { fill: B.deep, stroke: B.deepS, "stroke-width": 3, "stroke-linejoin": "round" }),
+const HOLE = { x: 434, y: 294, w: 164, h: 52 };
+/** Path data (absolute M, L, C and Z only) relative to HOLE, moved onto the board. */
+function atHole(d: string): string {
+  let i = 0;
+  return d.replace(/-?\d*\.?\d+/g, (v) => num(Number(v) + (i++ % 2 ? HOLE.y : HOLE.x)));
+}
+const HOLE_FRAME = atHole(
+  "M-6 -6 L12.6 -7.3 L25.2 -5.9 L37.8 -6.6 L50.5 -7.8 L63.1 -6.6 L75.7 -8 L88.3 " +
+    "-7.3 L100.9 -7.9 L113.5 -6.8 L126.2 -8 L138.8 -6.5 L151.4 -7.8 L170 -6 L171.3 " +
+    "13 L172 26 L170.2 39 L170 58 L151.4 57.7 L138.8 58.3 L126.2 59.9 L113.5 58.6 " +
+    "L100.9 59.9 L88.3 60 L75.7 59.2 L63.1 58.6 L50.5 59.1 L37.8 59.8 L25.2 59 " +
+    "L12.6 59.5 L-6 58 L-7.7 39 L-8 26 L-7.5 13 Z",
+);
+const HOLE_OPENING = atHole(
+  "M6.8 6.8 L12.6 5 L25.2 6.8 L37.8 4.9 L50.5 0.2 L63.1 6.5 L75.7 0 L88.3 5.4 " +
+    "L100.9 1.6 L113.5 2 L126.2 0 L138.8 6.2 L151.4 5 L155.2 8.8 L158.9 13 L164 26 " +
+    "L162.1 39 L156.3 44.3 L151.4 45.9 L138.8 49.5 L126.2 50.6 L113.5 47.1 L100.9 " +
+    "49.5 L88.3 52 L75.7 47.5 L63.1 48.5 L50.5 51.1 L37.8 48.4 L25.2 46 L12.6 46.7 " +
+    "L7.6 44.4 L5.2 39 L0 26 L0.7 13 Z",
+);
+const HOLE_SPLINTERS = [
+  "M40.7 1.9 L37.8 11.3 L34.9 1.9 Z",
+  "M116.9 -1 L113.5 12.4 L110.1 -1 Z",
+  "M98.2 52.5 L100.9 40.3 L103.6 52.5 Z",
+  "M2.2 36.3 L11.7 39 L2.2 41.7 Z",
+];
+
+function wallHole(): string {
+  // the log seams of wallSeams() that cross the frame, redrawn on its left and right edge
+  const seams: (string | number)[] = [];
+  for (let y = 252; y <= 700; y += 44) {
+    if (y <= HOLE.y - 8 || y >= HOLE.y + HOLE.h + 8) continue;
+    seams.push("M", HOLE.x - 8, y, "L", HOLE.x - 2, y);
+    seams.push("M", HOLE.x + HOLE.w + 2, y, "L", HOLE.x + HOLE.w + 8, y);
+  }
+  return g({ id: "wall_hole" }, [
+    g({ id: "wall_hole_frame" }, [
+      path(HOLE_FRAME, {
+        fill: B.dead,
+        stroke: B.deadS,
+        "stroke-width": 3,
+        "stroke-linejoin": "round",
+      }),
+      path(D(...seams), {
+        fill: "none",
+        stroke: B.deadS,
+        "stroke-width": 4,
+        "stroke-linecap": "round",
+      }),
     ]),
+    path(HOLE_OPENING, { id: "wall_hole_fill", fill: "url(#wall_hole_fill_grad)" }),
+    path(HOLE_OPENING, {
+      fill: "none",
+      stroke: B.deep,
+      "stroke-width": 5,
+      "stroke-linejoin": "round",
+    }),
+    g(
+      { id: "wall_hole_frame_splinters" },
+      HOLE_SPLINTERS.map((d) =>
+        path(atHole(d), {
+          fill: B.wood,
+          stroke: B.deadS,
+          "stroke-width": 2.5,
+          "stroke-linejoin": "round",
+        }),
+      ),
+    ),
   ]);
+}
+
+/**
+ * The patch over the hole, one hidden group per mg_patch band (#81, ADR 0006 point 7; #89 shows the
+ * one for mg_patch). Material-neutral: a muted weathered-wood mass held by dark board strips
+ * (battens), with no cloth, rope, boughs or needles. good: flat and tight over the whole frame,
+ * battens all round, nailed at the corners and in the middle. fair: one shallow sag at the bottom,
+ * rougher edges, no daylight. poor: a deep sag torn loose on the right (toward the stove), so
+ * daylight shows there, a loose flap at the torn corner and one drop, Gerald, at the lowest point.
+ * Every part is drawn clockwise, so the shade copy (all part outlines in one path, nonzero fill)
+ * shades their union once; it is the last child and is filled with ceiling_dark_fill, so the patch
+ * is as dull as the wall round it.
+ */
+type PatchPart = { d: string; a: Attrs };
+const PATCH_BODY: Attrs = {
+  fill: B.wood,
+  stroke: B.woodS,
+  "stroke-width": 4,
+  "stroke-linejoin": "round",
+};
+const BATTEN: Attrs = { fill: B.deadS };
+function patchGroup(
+  band: "poor" | "fair" | "good",
+  parts: PatchPart[],
+  over: string[] = [],
+): string {
+  const outline = parts.map((p) => atHole(p.d));
+  return g({ id: "detail_patch_" + band, display: "none" }, [
+    ...parts.map((p, i) => path(outline[i] as string, p.a)),
+    ...over,
+    path(outline.join(" "), { fill: "url(#ceiling_dark_fill)" }),
+  ]);
+}
+function patchDetails(): string[] {
+  const heads: Pt[] = [
+    [-5, -5],
+    [169, -5],
+    [-5, 57],
+    [169, 57],
+    [82, -5],
+    [82, 57],
+  ];
+  const nails = heads.map(([x, y]) => circle(HOLE.x + x, HOLE.y + y, 2.5, { fill: B.storm }));
+  return [
+    patchGroup("poor", [
+      {
+        d:
+          "M-8 -8 L119.7 -8 C 116.4 18.2 91.8 31.2 83.6 54 C 77.1 70 72.2 76 59 76 " +
+          "C 36.1 76 13.1 62 -8 58 Z",
+        a: PATCH_BODY,
+      },
+      {
+        d: "M119.7 -8 L128.7 4 L116.4 10 Z",
+        a: { fill: B.woodS, stroke: B.deadS, "stroke-width": 2.5, "stroke-linejoin": "round" },
+      },
+      {
+        d:
+          "M-10 -10 L121.7 -10 L121.7 0 L-10 0 Z M-10 -10 L0 -10 L0 60 L-10 58 Z " +
+          "M49.2 -6 L58.2 -6 L63.1 72 L54.1 73 Z",
+        a: BATTEN,
+      },
+      // Gerald: one drop under the lowest point of the sag
+      {
+        d: "M59 77 C 64 83 64 89 59 89 C 54 89 54 83 59 77 Z",
+        a: { fill: B.fog, stroke: B.deep, "stroke-width": 2 },
+      },
+    ]),
+    patchGroup("fair", [
+      {
+        d:
+          "M-8 -7 L49.2 -9 L101.7 -7 L172 -8 L171 26 L172 56 C 131.2 58 101.7 62 82 62 " +
+          "C 59 62 32.8 58 -8 56 L-7 26 Z",
+        a: PATCH_BODY,
+      },
+      {
+        d:
+          "M-10 -10 L174 -10 L174 0 L-10 0 Z M-10 -10 L0 -10 L0 58 L-10 58 Z " +
+          "M164 -10 L174 -10 L174 58 L164 58 Z",
+        a: BATTEN,
+      },
+    ]),
+    patchGroup(
+      "good",
+      [
+        { d: "M-8 -8 L172 -8 L172 60 L-8 60 Z", a: PATCH_BODY },
+        {
+          d:
+            "M-10 -10 L174 -10 L174 0 L-10 0 Z M-10 52 L174 52 L174 62 L-10 62 Z " +
+            "M-10 -10 L0 -10 L0 62 L-10 62 Z M164 -10 L174 -10 L174 62 L164 62 Z",
+          a: BATTEN,
+        },
+      ],
+      nails,
+    ),
+  ];
 }
 
 function cabin(): string {
@@ -3816,13 +3939,16 @@ function cabin(): string {
       "house on a hill, as in wood_path and manor_gate). Bleak base (#65, ADR 0006; the #20\n" +
       "layout and groups): grey weathered logs, a cold, shut stove with no flame, glow or\n" +
       "smoke, an almost empty woodbox, frost on the window and under the door; the faded paint\n" +
-      "of the woodshed door is the one accent. The roof hole shows only as roof_cue in far\n" +
-      "(#81): a frost-rimmed dark gap in the ceiling boards above the beam; no open hole, sky\n" +
-      "or light is drawn, so the picture holds before and after the patch and the fire. Layers:\n" +
-      "sky is what shows through the frosted window (hour-neutral fog), ground holds floor, far\n" +
-      "the wall and roof_cue, mid the hearth, stove, shelf, map, door and window, near the\n" +
-      "woodbox and bench_chest; light holds the cold daylight and dust. Don't Give Up, issue\n" +
-      "#65 (redraw of the #20 style proof).\n" +
+      "of the woodshed door is the one accent. The hole in the wall is drawn open as wall_hole\n" +
+      "in far (#81), in the free wall left of the stove pipe: dull grey daylight through a\n" +
+      "broken frame of log ends; no sky detail, frost, snow, light or glow. The patch minigame\n" +
+      "result is one of three hidden groups in details: detail_patch_poor, detail_patch_fair\n" +
+      "and detail_patch_good (display none here; #89 shows the one for mg_patch). Each ends\n" +
+      "with a shade copy filled with ceiling_dark_fill, so the patch is as dull as the wall.\n" +
+      "Layers: sky is what shows through the frosted window (hour-neutral fog), ground holds\n" +
+      "floor, far the wall and wall_hole, mid the hearth, stove, shelf, map, door and window,\n" +
+      "near the woodbox and bench_chest; light holds the cold daylight and dust. Don't Give Up,\n" +
+      "issues #65 (redraw of the #20 style proof) and #81.\n" +
       BOARD,
     [
       linear("window_sky_fill", 0, WIN.y, 0, WIN.y + WIN.h, [
@@ -3848,6 +3974,13 @@ function cabin(): string {
       linear("daylight_fill", 1188, 432, 820, 980, [
         [0, B.frost, 0.32],
         [1, B.frost, 0.04],
+      ]),
+      // the view through the hole in the wall: grey daylight over a pale band of snowy ground
+      linear("wall_hole_fill_grad", 0, HOLE.y, 0, HOLE.y + HOLE.h, [
+        [0, B.mist],
+        [0.7, B.fog],
+        [0.78, B.ash],
+        [1, B.ash],
       ]),
     ],
     [
@@ -3968,7 +4101,7 @@ function cabin(): string {
             "stroke-opacity": 0.6,
           }),
         ]),
-        roofCue(),
+        wallHole(),
       ]),
       layer("mid", [
         g({ id: "hearth" }, [
@@ -4138,7 +4271,7 @@ function cabin(): string {
         rect(0, 0, 1600, 1200, { fill: "url(#side_dark_fill)" }),
         g({ id: "dust" }, motes),
       ]),
-      g({ id: "details" }, []),
+      g({ id: "details" }, patchDetails()),
     ],
   );
 }
