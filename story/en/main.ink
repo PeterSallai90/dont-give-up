@@ -71,7 +71,9 @@ A roof before dark. Dani cheers so loudly that the snow falls off a branch.
 - else:
     The door creaks open in the last of the light.
 }
-Inside there is dust, a cold stove, a hole in the roof, a woodbox and a bench chest. # scene: cabin
+Inside there is dust, a cold stove, a hole in the wall, a woodbox and a bench chest. # scene: cabin
+Grey light seeps through the hole, and cold air pours in with it.
+Dani: "The lodge has a second window!"
 An old map hangs on the wall: this lodge with a small lark, a path down the valley, and a big house about two hours' walk away.
 The lettering on the map has faded. Nobody can read the name.
 Mira checks the stove, the flue and the woodbox without thinking.
@@ -103,7 +105,7 @@ Mira: "My hands remember what I don't."
     -> costs_hint ->
 }
 + {mg_fire == ""} [Light the stove] -> fire
-+ {mg_patch == ""} [Patch the roof hole] -> patch
++ {mg_patch == ""} [Patch the hole in the wall] -> patch
 + {not tasks_only} {not trunk} [Walk back to the cart] -> trunk_walk
 + {not tasks_only} {not forage} [Forage in the wood] -> forage
 + {not tasks_only} {not loft} [Explore the loft] -> loft
@@ -145,7 +147,7 @@ The wood in the woodbox is dry. # minigame: fire
 - else:
     Mira gathers pine boughs and moss by the door.
 }
-She climbs up onto the roof. # minigame: patch
+She pulls the bench chest under the hole and climbs up. # minigame: patch
 -> patch_band
 
 = patch_band
@@ -315,7 +317,7 @@ Dani giggles into his sleeve.
 }
 { mg_patch == "":
     ~ change(warmth, -1, 10)
-    The roof hole whistles all night. They sleep in their coats.
+    The hole in the wall whistles all night. They sleep in their coats.
 }
 { mg_fire == "":
     ~ change(warmth, -1, 10)
@@ -344,12 +346,13 @@ Evening comes to the lodge. # tutorial: night_cost
 ->->
 
 = rose_hips
-Lili: "Rose hips for supper, and a hole for a ceiling."
+Lili: "Rose hips for supper, and a hole in the wall for a view."
 Mira: "We chose the rose hips. Tonight we pay for them in socks."
 Dani: "I'm wearing four!"
 ->->
 
-// The first night that ends at warmth 0, once (visit count): the hidden quilts, in place of the night line.
+// The first night that ends at warmth 0, once (visit count): the hidden quilts, in place of the
+// night line.
 = cabin_cold
 Lili lifts a loose board in the bench chest, looking for a sock.
 Lili: "Mama! Someone hid the good quilts!"
@@ -362,7 +365,8 @@ Dani: "We're a sandwich. I'm the filling!"
 They fall asleep in one warm heap.
 ->->
 
-// One line per morning by cabin_days: day 2 next, the leave choice after day 2 and day 3, then departure.
+// One line per morning by cabin_days: day 2 next, the leave choice after day 2 and day 3, then
+// departure.
 === morning ===
 { cabin_days:
 - 1:
@@ -379,7 +383,8 @@ They fall asleep in one warm heap.
     -> leave.forced
 }
 
-// Beat 6. The leave choice: both options always, no cost in the text (the cost is the tutorial hint).
+// Beat 6. The leave choice: both options always, no cost in the text (the cost is the tutorial
+// hint).
 === leave ===
 = choice
 { cost_hint:
@@ -394,8 +399,8 @@ They fall asleep in one warm heap.
 Mira stands by the old map and looks at the path down the valley. # tutorial: leave_cost
 ->->
 
-// Writes nothing. The extra day costs one more night (a meal, and warmth while the stove or roof
-// is undone) and leaves less kindling (leave.kindling reads cabin_days).
+// Writes nothing. The extra day costs one more night (a meal, and warmth while the stove is cold
+// or the hole is open) and leaves less kindling (leave.kindling reads cabin_days).
 = one_more_day
 { cabin_days == 2:
     Dani: "One more day! I knew it."
@@ -406,7 +411,8 @@ Mira stands by the old map and looks at the path down the valley. # tutorial: le
 }
 -> day.next
 
-// After day 4: a reason in the story, not a timer. Reads cabin_days only; the woodbox empties on every path.
+// After day 4: a reason in the story, not a timer. Reads cabin_days only; the woodbox empties on
+// every path.
 = forced
 Mira lifts the lid of the woodbox. Only bark and dust are left.
 Mira: "A lodge is no place for a whole winter. Today we go to the big house on the map."
@@ -461,7 +467,8 @@ Mira pushes the gate. It squeals, and swings open.
 === function change(ref value, amount, top) ===
 ~ value = MAX(0, MIN(top, value + amount))
 
-// The food cost rule: at food 0 the cost becomes hope -1 (the thin barley), and nobody goes without.
+// The food cost rule: at food 0 the cost becomes hope -1 (the thin barley), and nobody goes
+// without.
 === function food_cost() ===
 { food == 0:
     ~ change(hope, -1, 10)

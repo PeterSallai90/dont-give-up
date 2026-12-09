@@ -1,6 +1,6 @@
 # 0006 Scene art contract: bleak base, detail groups, world light in code
 
-- Status: Accepted (pull request for #65)
+- Status: Accepted (pull request for #65); amended (pull request for #81)
 
 ## Context
 
@@ -16,6 +16,15 @@ scene (and the per-language gate file), #76 adds the world light and shows the d
 Once ten files and three issues depend on the group names and the palette scopes, changing them
 means touching every file and every consumer, so the contract is recorded here.
 
+Amendment of 2026-12-08 and 2026-12-09 (#81, owner revisions of those days): the cabin picture
+shows a real hole in the wall of the lodge before the patch minigame, and after it a patch that
+looks as good or as bad as the result (`mg_patch` "poor", "fair" or "good"). A hole in the roof
+was planned first; the owner rejected the roof placements on 2026-12-09 as not realistic and moved
+the hole into the wall. The patch is a third family of details, chosen by an ink variable other
+than `hope`. It uses the same contract, so this ADR is amended (points 3 and 7, the consequences
+and the alternatives) instead of a new ADR. #81 draws the hole and the patches, #89 shows the
+patch on screen, #75 and #76 keep the hope details.
+
 ## Decision
 
 1. Every scene file in src/assets/scenes is a complete bleak base on the 1600 x 1200 board
@@ -26,9 +35,17 @@ means touching every file and every consumer, so the contract is recorded here.
    snow sheen, the cabin_loft `stripe`). It never holds a lit window, a flame, a glow or a house
    light. The friendlier light at higher `hope` is code (#76, `HOPE_BANDS`), never baked in.
 3. `details` carries no `display`, `visibility` or `opacity`. Each detail group is a direct
-   child of `details`, named `detail_steady_<name>` or `detail_bright_<name>`, and carries
-   `display="none"` itself, so a whole-file render is always the bleak base (#18 architect note,
-   issue comment 7263793401). In #65 `details` is empty; #75 fills it.
+   child of `details` and carries `display="none"` itself, so a whole-file render is always the
+   bleak base (#18 architect note, issue comment 7263793401); in the cabin it is the base with the
+   open hole in the wall (`wall_hole`, #81). Two families, told apart by their prefix:
+   - hope details, `detail_steady_<name>` and `detail_bright_<name>`, shown by the `hope` band
+     (#75 fills them, #76 shows them);
+   - patch details, `detail_patch_<band>` with `<band>` one of `poor`, `fair`, `good`, shown
+     by `mg_patch` (#81 draws them, #89 shows them; point 7).
+
+   No other child of `details` is allowed. In #65 `details` is empty; #75 fills the hope details,
+   #81 the patch details.
+
 4. Colours come from tools/art/palette.ts in two scopes. Outside `details`: only the bleak set
    (named entries, one marked as the muted warm accent) and the one darker shade of each, made by
    the tool. Inside `details` also the warm detail subset of the old palette roles and their
@@ -39,11 +56,65 @@ means touching every file and every consumer, so the contract is recorded here.
    its `sign` group, and #18 picks it when it exists. Letters are paths; no SVG `<text>`, fonts,
    `<image>`, `<filter>`, `<mask>` or blend modes in any scene or prop file.
 6. `default` is complete with an empty `details` and no light on top.
+7. Patch details (amendment for #81):
+   - Where the story has a patch minigame on something drawn in a place, the base draws the
+     damage itself, outside `details` and in the bleak set only (point 4), and `details` holds
+     exactly one `detail_patch_<band>` group for each of `poor`, `fair` and `good`. Today
+     only `cabin` has them: the damage is `wall_hole`, a hole in the lodge wall, in `far` (the
+     wall layer; not `light`, point 2). The id `roof_hole` is kept for the manor hall roof of
+     phase 2 (the proposed `# target` tag) and is forbidden as an art id in `cabin` and
+     `cabin_loft`, as are `roof_cue`, `roof_cue_gap` and `roof_cue_frost` of the first #81
+     delivery.
+   - The display shows at most one patch group: the one whose band equals the ink variable
+     `mg_patch`, read through src/story/runner.ts (TypeScript keeps no copy). `""` or any other
+     value shows none, so the open damage stays. The choice does not depend on `hope`: the patch
+     group shows at every band, and the hope toggling of #76 touches only the `detail_steady_`
+     and `detail_bright_` prefixes; it never hides or shows a `detail_patch_` group.
+   - Paint order (#81 AC 13(b)): `details` stays the last child and paints after `light`. In the
+     cabin, `light` holds `ceiling_dark_fill`, a gradient in board units from y 0 to 724
+     (opacity 0.9 at the top, 0.3 at y 290, 0 at the floor line), which darkens the open hole and
+     the wall round it by about 30 percent (0.38 at y 252, 0.28 at y 320). A patch painted after
+     it would stay undarkened and read brighter than the wall, as if lit. Intended: a patch reads
+     as part of the dull, shaded wall, never as lit. So each patch group carries the shade itself:
+     its last child is a copy of its outline (the sag and the drop included) filled with the same
+     gradient, `url(#ceiling_dark_fill)`. The gradient is in board units, so the shade matches
+     the wall at any height, also at a place the owner approves in the placement rough. The patch
+     itself is drawn in the bleak and muted tones of the boards, not darkened by hand. The world
+     light of #76 goes on top of everything, base and patch alike. The owner's sign-off is made on
+     the composed render (the base with `light` and the one shown patch), never on a group alone.
+   - Cover measurement (#81 AC 6): one mask render, so the shade never changes what is counted.
+     The fill of the opening is one element, `wall_hole_fill`, inside `wall_hole`; anything
+     else drawn inside the opening (the optional pale ground band and dark trunk edge) has an id
+     that starts with `wall_hole_view_`. tools/art/patch-cover.ts (manual, not CI) works on a
+     temporary copy of cabin.svg, never on the file itself: it fills `wall_hole_fill` with the
+     marker #FF00FF at opacity 1, hides the `wall_hole_view_` elements and the `light` layer,
+     renders the whole board at 1600 x 1200 and counts the pixels within 16 of the marker in each
+     of R, G and B. N0 is the count with no patch group shown, N1 the count with one patch group
+     shown (its `display` toggled in the copy, as #89 does); the open share is N1 / N0. N0 of 0
+     is an error. The marker is outside the palette only because it lives in the temporary copy.
+   - Colours: a patch group uses the `details` scope of point 4; the damage in the base uses
+     the bleak set only.
+   - Place: the damage, every patch, its sag and its drip lie inside the 20:9 landscape crop
+     (y 240 to 960 on the board), because the owner puts landscape before portrait (2026-12-08).
+     In the cabin the hole is in the free wall left of the stove pipe. The starting box of #81
+     AC 5: `wall_hole` (an opening of at least 164 x 52 and a frame of at least 8 px a side) at
+     x 426 to 606, y 252 to 320, and the patch envelope x 420 to 608, y 245 to 350. The box of the
+     owner-approved placement rough replaces these numbers: the technical-artist writes it on the
+     issue, and the tests and tools/art/scene-box.ts use it.
 
 ## Consequences
 
-- #18 loads a whole file as one texture and gets the bleak base without knowing about details;
-  #76 shows details by toggling `display` per band before rasterising and adds the light.
+- #18 loads a whole file as one texture and gets the bleak base (in the cabin with the open
+  hole in the wall) without knowing about details; #76 shows the hope details by toggling
+  `display` per band before rasterising and adds the light; #89 toggles the patch detail by
+  `mg_patch` the same way, so a change of `mg_patch` while the cabin is shown re-rasterises the
+  scene.
+- A patch result never lacks a picture: `mg_patch` values other than the three bands show the
+  open damage. #21 (the patch minigame) waits for #89, so no build shows a played patch without
+  its picture.
+- `mg_patch` is also written by later repairs at the manor. The cabin is shown only in phase 0,
+  so its patch picture is always the lodge result; a later return to the lodge needs its own
+  input (story bible, `mg_patch` row).
 - A new colour in a base is an art-style change for the owner; the palette check fails on it.
 - Fog and softness are drawn with gradients and opacity, not filters, so rasterising stays cheap
   and Pixi's texture route renders the file as authored.
@@ -55,5 +126,15 @@ means touching every file and every consumer, so the contract is recorded here.
 - One lit picture per place plus a multiply tint (#20 decision 3b c, the first #65 delivery):
   rejected by the owner after the previews ("way too bright and happy").
 - Three drawn light versions per place: three times the art and the size, out of scope (#65).
+- One scene file per patch state (`cabin.patch_good.svg` and so on, like the language files of
+  point 5): four files identical outside the hole, multiplied by the world-light bands, and a
+  change to #18; not chosen (#81, BA decision 7533321470).
+- A hole in the roof or ceiling of the lodge (`roof_hole`, three placement roughs): rejected by
+  the owner on 2026-12-09 as not realistic; the hole is in the wall.
+- For the paint order of a patch: tones drawn one step darker by hand (they match the gradient
+  at one height only, while the shade runs from about 0.39 to 0.26 over the patch envelope);
+  `details` painted before `light` (changes point 1 for every scene and the hope details of
+  #75); a patch left brighter than the wall. Not chosen (#81 AC 13(b)).
+- A new ADR for the patch family: not chosen, because it uses the same contract (#81 AC 13).
 - No new colours, desaturation by code only (palette option a), or a palette picked without a proof
   (option c): not chosen by the owner.
