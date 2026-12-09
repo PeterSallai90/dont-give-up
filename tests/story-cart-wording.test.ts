@@ -1,0 +1,81 @@
+import { describe, expect, it } from "vitest";
+import { lineKind, readInkFiles, splitTags, stripComments } from "../tools/ink-source";
+
+// #83: the cart wording matches the tilted cart picture. Regression guard for AC 3: the old
+// "on its side" / "sit up" phrases must not come back. It does not pin the new wording.
+
+const LANGS = ["en", "hu"] as const;
+
+const linesOf = (lang: string): string[] =>
+  stripComments(
+    readInkFiles(lang)
+      .map((f) => f.text)
+      .join("\n"),
+  ).split("\n");
+
+/** Lines from the header matching `header` up to the next knot or stitch header. */
+function sectionLines(lang: string, header: RegExp, stopAtStitch: boolean): string[] {
+  const lines = linesOf(lang);
+  const start = lines.findIndex((l) => header.test(l.trim()));
+  if (start < 0) return [];
+  const end = lines.findIndex((l, i) => {
+    if (i <= start) return false;
+    const kind = lineKind(l);
+    return kind === "knot" || (stopAtStitch && kind === "stitch");
+  });
+  return lines.slice(start + 1, end < 0 ? undefined : end);
+}
+
+const CART = /^===\s*cart\s*=*\s*$/;
+const TRUNK_WALK = /^=\s*trunk_walk\s*$/;
+const STAY = /^=\s*stay\s*$/;
+
+const textLines = (lines: string[]): string[] =>
+  lines.filter((l) => lineKind(l) === "text" && !/^\s*(->|[{}])/.test(l));
+const tagsOf = (line: string): string[] => splitTags(line).tags;
+
+// Old phrases. EN from develop; HU exact phrases from git history (the cart knot, trunk_walk and
+// the children "sit up" line). No bare "felül" or "oldalán": they are common words.
+const OLD: Record<string, RegExp[]> = {
+  en: [/lies on its side/i, /\bsits? up\b/i],
+  hu: [/az oldalán fekszik/i, /fekszik az oldalán/i, /felülnek/i],
+};
+
+describe("story cart wording (#83)", () => {
+  for (const lang of LANGS) {
+    it(`AC 3: no old tipped-over or sit-up phrase in story/${lang}`, () => {
+      const text = textLines(linesOf(lang)).map((l) => splitTags(l).content);
+      for (const phrase of OLD[lang]) {
+        const hits = text.filter((l) => phrase.test(l));
+        expect(hits, `${lang}: ${phrase}`).toEqual([]);
+      }
+    });
+  }
+
+  it("AC 3 edge: the Stay path still says 'tipped cart' in English", () => {
+    const stay = sectionLines("en", STAY, true).join("\n");
+    expect(stay).toMatch(/tipped cart/);
+  });
+
+  for (const lang of LANGS) {
+    it(`AC 1, 2: scene tags stay where they were in story/${lang}`, () => {
+      const cart = textLines(sectionLines(lang, CART, false));
+      expect(cart.length).toBeGreaterThan(0);
+      expect(tagsOf(cart[0])).toEqual(["scene: cart_camp"]);
+      for (const l of cart.slice(1)) expect(tagsOf(l)).not.toContain("scene: cart_camp");
+
+      const walk = textLines(sectionLines(lang, TRUNK_WALK, true));
+      expect(walk.length).toBeGreaterThan(0);
+      expect(tagsOf(walk[0])).toEqual(["scene: cart_camp"]);
+      expect(tagsOf(walk[walk.length - 1])).toEqual(["scene: cabin"]);
+      for (const l of walk.slice(1, -1)) expect(tagsOf(l)).toEqual([]);
+    });
+  }
+
+  it("AC 1, 2, 4: EN and HU keep the same text line count in the cart knot and trunk_walk", () => {
+    const count = (lang: string, h: RegExp, stop: boolean): number =>
+      textLines(sectionLines(lang, h, stop)).length;
+    expect(count("hu", CART, false)).toBe(count("en", CART, false));
+    expect(count("hu", TRUNK_WALK, true)).toBe(count("en", TRUNK_WALK, true));
+  });
+});
