@@ -1409,7 +1409,7 @@ const CUT_LEAF = /^\s*<(path|rect|circle|ellipse|polygon|polyline|line)\b[^>]*\/
 const CUT_OPEN = /^\s*<g\b([^>]*)>$/;
 const CUT_CLOSE = /^\s*<\/g>$/;
 
-/** A generated leaf line's fingerprint: the first 12 hex digits of the sha256 of the trimmed line. */
+/** A generated leaf line's fingerprint: the first 12 hex digits of the trimmed line's sha256. */
 const leafFingerprint = (line: string): string =>
   createHash("sha256").update(line.trim()).digest("hex").slice(0, 12);
 
@@ -1435,7 +1435,7 @@ function keptLines(lines: readonly string[], keep: ReadonlySet<string>): boolean
   return out;
 }
 
-/** Paint attributes that merge safely: one opaque flat fill colour, no stroke, no opacity, no id. */
+/** Paint attributes that merge safely: one opaque flat fill, no stroke, no opacity, no id. */
 const mergeable = (attrs: string): boolean =>
   /\sfill="#[0-9A-Fa-f]{6}"/.test(attrs) && !/\s(id|stroke[\w-]*|[\w-]*opacity)="/.test(attrs);
 
