@@ -28,6 +28,7 @@ export class ArtBrowser {
   private nextId = 1;
   private pending = new Map<number, Pending>();
   private loadWaiters: (() => void)[] = [];
+  private listeners = new Map<string, ((params: unknown) => void)[]>();
 
   private constructor(
     private readonly child: ChildProcess,
@@ -38,6 +39,7 @@ export class ArtBrowser {
       const msg = JSON.parse(String(ev.data)) as {
         id?: number;
         method?: string;
+        params?: unknown;
         result?: unknown;
         error?: { message: string };
       };
@@ -49,16 +51,26 @@ export class ArtBrowser {
       } else if (msg.method === "Page.loadEventFired") {
         this.loadWaiters.splice(0).forEach((w) => w());
       }
+      if (msg.method) this.listeners.get(msg.method)?.forEach((f) => f(msg.params));
     });
   }
 
-  static async launch(): Promise<ArtBrowser> {
+  /**
+   * `gpu`: GPU rasterisation as in the game (ANGLE D3D11 on Windows) for timing (scene-measure.ts);
+   * the default is the CPU route (`--disable-gpu`) the picture tools use.
+   */
+  static async launch(opts: { gpu?: boolean } = {}): Promise<ArtBrowser> {
+    const gpuFlags = opts.gpu
+      ? process.platform === "win32"
+        ? ["--use-angle=d3d11"]
+        : []
+      : ["--disable-gpu"];
     const dir = await mkdtemp(join(tmpdir(), "dgu-art-edge-"));
     const child = spawn(
       findEdge(),
       [
         "--headless=new",
-        "--disable-gpu",
+        ...gpuFlags,
         "--no-first-run",
         "--no-default-browser-check",
         "--remote-debugging-port=0",
@@ -127,6 +139,18 @@ export class ArtBrowser {
     await this.send("Page.navigate", { url: pathToFileURL(file).href });
     await loaded;
     await new Promise((r) => setTimeout(r, 50));
+  }
+
+  /** Calls `fn` with the params of every CDP event named `method` (for example a dialog). */
+  on(method: string, fn: (params: unknown) => void): void {
+    this.listeners.set(method, [...(this.listeners.get(method) ?? []), fn]);
+  }
+
+  /** Navigates to a URL and waits for the load event (at most `timeoutMs`). */
+  async navigate(url: string, timeoutMs = 15000): Promise<void> {
+    const loaded = new Promise<void>((r) => this.loadWaiters.push(r));
+    await this.send("Page.navigate", { url });
+    await Promise.race([loaded, new Promise((r) => setTimeout(r, timeoutMs))]);
   }
 
   async evaluate<T>(expression: string): Promise<T> {

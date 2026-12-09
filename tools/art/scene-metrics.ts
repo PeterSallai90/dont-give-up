@@ -1,0 +1,427 @@
+// Pure logic of the scene gate tools (#79; reused by #75, #76 and #90): scene-diff.ts (pixel diff
+// of a scene file against a base) and scene-measure.ts (decode and drawImage timing in the game).
+// No browser, no file system, no process: everything here is unit-tested in Node.
+import { deflateSync, crc32 } from "node:zlib";
+import { coverFit } from "../../src/game/scene-fit";
+import type { Box } from "./lib";
+
+// ---- command line
+
+/** Parsed `--name value` options (a bare flag is "true") and the positional arguments. */
+export type CliArgs = { opts: Record<string, string>; rest: string[] };
+
+/** Splits argv into `--name value` / `--name=value` options and positional arguments. */
+export function parseCli(argv: readonly string[]): CliArgs {
+  const opts: Record<string, string> = {};
+  const rest: string[] = [];
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i] ?? "";
+    if (!a.startsWith("--")) {
+      rest.push(a);
+      continue;
+    }
+    const eq = a.indexOf("=");
+    if (eq > 0) {
+      opts[a.slice(2, eq)] = a.slice(eq + 1);
+      continue;
+    }
+    const next = argv[i + 1];
+    if (next !== undefined && !next.startsWith("--")) {
+      opts[a.slice(2)] = next;
+      i++;
+    } else opts[a.slice(2)] = "true";
+  }
+  return { opts, rest };
+}
+
+/** A comma-separated list option, empty entries dropped; `fallback` when the option is missing. */
+export function listOpt(value: string | undefined, fallback: readonly string[]): string[] {
+  if (value === undefined) return [...fallback];
+  return value
+    .split(",")
+    .map((s) => s.trim())
+    .filter((s) => s !== "");
+}
+
+/** A positive number option; `fallback` when missing; throws on anything else. */
+export function numberOpt(value: string | undefined, fallback: number, name: string): number {
+  if (value === undefined) return fallback;
+  const n = Number(value);
+  if (!Number.isFinite(n) || n <= 0) throw new Error("--" + name + " needs a positive number");
+  return n;
+}
+
+// ---- viewports and the scene texture
+
+/** A phone viewport in CSS px and its device pixel ratio, for example 360x640@2. */
+export type Viewport = { w: number; h: number; dpr: number; tag: string };
+
+/** "360x640@2", "360x640@2x" or "360x640" (dpr 1). Throws on another form. */
+export function parseViewport(s: string): Viewport {
+  const m = /^(\d+)x(\d+)(?:@(\d+(?:\.\d+)?)x?)?$/.exec(s.trim());
+  if (!m) throw new Error("viewport must look like 360x640@2, got " + JSON.stringify(s));
+  const w = Number(m[1]);
+  const h = Number(m[2]);
+  const dpr = m[3] === undefined ? 1 : Number(m[3]);
+  if (w <= 0 || h <= 0 || dpr <= 0) throw new Error("viewport sizes must be positive: " + s);
+  return { w, h, dpr, tag: w + "x" + h + "@" + dpr + "x" };
+}
+
+/**
+ * The scene texture resolution the game picks for a viewport (src/render/scene-layer.ts): the
+ * cover-fit scale times the device pixel ratio, rounded up to a quarter, at most 2.
+ */
+export function textureResolution(v: Viewport): number {
+  return Math.min(2, Math.ceil(coverFit(v.w, v.h).scale * v.dpr * 4) / 4);
+}
+
+/** A raster frame: the canvas size in device px and where the board is drawn in it. */
+export type Frame = { tag: string; W: number; H: number; scale: number; x: number; y: number };
+
+/** The screen picture of a viewport: the board cover-fitted and centred, in device px. */
+export function screenFrame(v: Viewport): Frame {
+  const f = coverFit(v.w, v.h);
+  return {
+    tag: v.tag,
+    W: Math.round(v.w * v.dpr),
+    H: Math.round(v.h * v.dpr),
+    scale: f.scale * v.dpr,
+    x: f.x * v.dpr,
+    y: f.y * v.dpr,
+  };
+}
+
+/** The whole board at the texture resolution the game rasterises for a viewport. */
+export function boardFrame(v: Viewport, board = { w: 1600, h: 1200 }): Frame {
+  const r = textureResolution(v);
+  return {
+    tag: "board-r" + r,
+    W: Math.ceil(board.w * r),
+    H: Math.ceil(board.h * r),
+    scale: r,
+    x: 0,
+    y: 0,
+  };
+}
+
+/** Frames for a list of viewports: each screen frame, then each distinct board frame. */
+export function framesFor(views: readonly Viewport[]): Frame[] {
+  const boards = new Map<string, Frame>();
+  for (const v of views) {
+    const b = boardFrame(v);
+    if (!boards.has(b.tag)) boards.set(b.tag, b);
+  }
+  return [...views.map(screenFrame), ...boards.values()];
+}
+
+// ---- pixel diff
+
+/** RGBA pixels, row by row. */
+export type Rgba = { w: number; h: number; data: Uint8Array | Uint8ClampedArray };
+
+/** Pixel rectangle, x1 and y1 exclusive. */
+export type PxRect = { x0: number; y0: number; x1: number; y1: number };
+
+/**
+ * Per pixel, whether any channel (alpha included) differs; the count of differing pixels and the
+ * largest channel difference. Throws when the sizes differ.
+ */
+export function diffMask(a: Rgba, b: Rgba): { mask: Uint8Array; count: number; max: number } {
+  if (a.w !== b.w || a.h !== b.h || a.data.length !== b.data.length)
+    throw new Error("diffMask: sizes differ");
+  if (a.data.length !== a.w * a.h * 4) throw new Error("diffMask: data is not w*h*4 bytes");
+  const mask = new Uint8Array(a.w * a.h);
+  let count = 0;
+  let max = 0;
+  for (let k = 0, i = 0; k < mask.length; k++, i += 4) {
+    let d = 0;
+    for (let c = 0; c < 4; c++) {
+      d = Math.max(d, Math.abs((a.data[i + c] ?? 0) - (b.data[i + c] ?? 0)));
+    }
+    if (d > 0) {
+      mask[k] = 1;
+      count++;
+      if (d > max) max = d;
+    }
+  }
+  return { mask, count, max };
+}
+
+/**
+ * The pixel rectangle of a board box (board units) in a frame: padded by pad units, scaled and
+ * moved like the board, widened to whole pixels and clamped to the frame. Null when nothing is
+ * left.
+ */
+export function boxToPixels(box: Box, frame: Frame, pad = 0): PxRect | null {
+  const x0 = Math.max(0, Math.floor(frame.x + (box.x0 - pad) * frame.scale));
+  const y0 = Math.max(0, Math.floor(frame.y + (box.y0 - pad) * frame.scale));
+  const x1 = Math.min(frame.W, Math.ceil(frame.x + (box.x1 + pad) * frame.scale));
+  const y1 = Math.min(frame.H, Math.ceil(frame.y + (box.y1 + pad) * frame.scale));
+  return x1 > x0 && y1 > y0 ? { x0, y0, x1, y1 } : null;
+}
+
+/** The number of set mask pixels inside a rectangle (the mask is w pixels wide). */
+export function countInRect(mask: Uint8Array, w: number, r: PxRect): number {
+  let n = 0;
+  for (let y = r.y0; y < r.y1; y++) for (let x = r.x0; x < r.x1; x++) n += mask[y * w + x] ?? 0;
+  return n;
+}
+
+/** The picture dimmed to grey with every differing pixel (grown by grow px) in magenta. */
+export function markDiff(img: Rgba, mask: Uint8Array, grow = 1): Rgba {
+  const { w, h } = img;
+  const out = new Uint8Array(w * h * 4);
+  for (let k = 0, i = 0; k < w * h; k++, i += 4) {
+    const r = img.data[i] ?? 0;
+    const g = img.data[i + 1] ?? 0;
+    const b = img.data[i + 2] ?? 0;
+    const grey = Math.round((r * 0.3 + g * 0.59 + b * 0.11) * 0.35);
+    out[i] = out[i + 1] = out[i + 2] = grey;
+    out[i + 3] = 255;
+  }
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      if (!mask[y * w + x]) continue;
+      for (let dy = -grow; dy <= grow; dy++)
+        for (let dx = -grow; dx <= grow; dx++) {
+          const xx = x + dx;
+          const yy = y + dy;
+          if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue;
+          const j = (yy * w + xx) * 4;
+          out[j] = 255;
+          out[j + 1] = 0;
+          out[j + 2] = 255;
+        }
+    }
+  return { w, h, data: out };
+}
+
+/** Pictures of one height side by side, gap px of the RGBA fill between them. */
+export function sideBySide(
+  imgs: readonly Rgba[],
+  gap = 12,
+  fill: readonly [number, number, number, number] = [255, 0, 255, 255],
+): Rgba {
+  const h = imgs[0]?.h ?? 0;
+  if (imgs.some((m) => m.h !== h)) throw new Error("sideBySide: heights differ");
+  const w = imgs.reduce((s, m) => s + m.w, 0) + gap * Math.max(0, imgs.length - 1);
+  const data = new Uint8Array(w * h * 4);
+  for (let i = 0; i < data.length; i += 4) data.set(fill, i);
+  let left = 0;
+  for (const m of imgs) {
+    for (let y = 0; y < h; y++) {
+      data.set(m.data.subarray(y * m.w * 4, (y + 1) * m.w * 4), (y * w + left) * 4);
+    }
+    left += m.w + gap;
+  }
+  return { w, h, data };
+}
+
+/** Every step-th pixel in both directions (nearest neighbour, for small preview strips). */
+export function shrink(img: Rgba, step: number): Rgba {
+  if (step <= 1) return img;
+  const w = Math.ceil(img.w / step);
+  const h = Math.ceil(img.h / step);
+  const data = new Uint8Array(w * h * 4);
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const s = (y * step * img.w + x * step) * 4;
+      data.set(img.data.subarray(s, s + 4), (y * w + x) * 4);
+    }
+  return { w, h, data };
+}
+
+/** An RGBA PNG (8 bit, no row filter, zlib level 9). */
+export function encodePng(img: Rgba): Buffer {
+  const chunk = (type: string, body: Buffer): Buffer => {
+    const len = Buffer.alloc(4);
+    len.writeUInt32BE(body.length);
+    const tb = Buffer.concat([Buffer.from(type, "ascii"), body]);
+    const crc = Buffer.alloc(4);
+    crc.writeUInt32BE(crc32(tb) >>> 0);
+    return Buffer.concat([len, tb, crc]);
+  };
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(img.w, 0);
+  ihdr.writeUInt32BE(img.h, 4);
+  ihdr.set([8, 6, 0, 0, 0], 8);
+  const raw = Buffer.alloc((img.w * 4 + 1) * img.h);
+  for (let y = 0; y < img.h; y++) {
+    raw.set(img.data.subarray(y * img.w * 4, (y + 1) * img.w * 4), y * (img.w * 4 + 1) + 1);
+  }
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    chunk("IHDR", ihdr),
+    chunk("IDAT", deflateSync(raw, { level: 9 })),
+    chunk("IEND", Buffer.alloc(0)),
+  ]);
+}
+
+/** The ids of a scene file outside <defs>, in document order (the default protected boxes). */
+export function sceneIds(svg: string): string[] {
+  const body = svg.replace(/<defs>[\s\S]*?<\/defs>/g, "");
+  return [...body.matchAll(/<[a-zA-Z]+\b[^>]*?\sid="([^"]+)"/g)].map((m) => m[1] ?? "");
+}
+
+// ---- timing
+
+export type Spread = { n: number; min: number; median: number; max: number };
+
+/** min, median (mean of the middle two for an even count) and max. Throws on an empty list. */
+export function spread(values: readonly number[]): Spread {
+  if (values.length === 0) throw new Error("spread of no values");
+  const s = [...values].sort((a, b) => a - b);
+  const mid = s.length >> 1;
+  const median = s.length % 2 ? (s[mid] ?? 0) : ((s[mid - 1] ?? 0) + (s[mid] ?? 0)) / 2;
+  return { n: s.length, min: s[0] ?? 0, median, max: s[s.length - 1] ?? 0 };
+}
+
+/**
+ * The scene name of a scene SVG from its leading comment ("<!-- cart_camp: ..."; a language
+ * suffix such as ".hu" is kept), or null.
+ */
+export function sceneNameOf(svgHead: string): string | null {
+  return /<!--\s*([a-z_]+(?:\.[a-z]{2})?):/.exec(svgHead)?.[1] ?? null;
+}
+
+/** One scene load seen in the game: decode and drawImage in ms, the load window, its task. */
+export type LoadSample = {
+  run: number;
+  build: string;
+  name: string;
+  decode: number;
+  draw: number;
+  t0: number;
+  end: number;
+  /** The whole load task (ms) when it was a long task (50 ms or more), else null. */
+  task: number | null;
+};
+
+/** The longest long task (ms) that overlaps [t0, end], or null when none did (under 50 ms). */
+export function taskOf(
+  longtasks: readonly (readonly [number, number])[],
+  t0: number,
+  end: number,
+): number | null {
+  let best: number | null = null;
+  for (const [start, dur] of longtasks) {
+    if (start <= end && start + dur >= t0) best = Math.max(best ?? 0, dur);
+  }
+  return best;
+}
+
+/** Per build and scene: decode, decode plus drawImage and the whole task. */
+export type SceneStats = {
+  build: string;
+  name: string;
+  runs: number;
+  decode: Spread;
+  decodeDraw: Spread;
+  /** Whole load task: runs with a long task (50 ms or more) and the longest; null when none. */
+  task: { over50: number; max: number | null };
+};
+
+/**
+ * Groups samples by build and scene and gives the spreads; only the first load of a scene in each
+ * run counts (a later load of the same scene hits a cache).
+ */
+export function sceneStats(samples: readonly LoadSample[]): SceneStats[] {
+  const first = new Map<string, LoadSample>();
+  for (const s of samples) {
+    const k = JSON.stringify([s.build, s.name, s.run]);
+    if (!first.has(k)) first.set(k, s);
+  }
+  const groups = new Map<string, LoadSample[]>();
+  for (const s of first.values()) {
+    const k = JSON.stringify([s.build, s.name]);
+    groups.set(k, [...(groups.get(k) ?? []), s]);
+  }
+  return [...groups.values()].map((g) => {
+    const tasks = g.map((s) => s.task).filter((t): t is number => t !== null);
+    return {
+      build: g[0]?.build ?? "",
+      name: g[0]?.name ?? "",
+      runs: g.length,
+      decode: spread(g.map((s) => s.decode)),
+      decodeDraw: spread(g.map((s) => s.decode + s.draw)),
+      task: { over50: tasks.length, max: tasks.length ? Math.max(...tasks) : null },
+    };
+  });
+}
+
+/** A per-scene budget; SCENE_BUDGET is #79's (AC 1 and 2), #75, #76 and #90 can pass their own. */
+export type Budget = { decodeMedian: number; decodeMax: number; decodeDrawMax: number };
+export const SCENE_BUDGET: Budget = { decodeMedian: 40, decodeMax: 45, decodeDrawMax: 50 };
+
+/**
+ * Whether one scene meets the budget: decode median under decodeMedian and no run over
+ * decodeMax; decode plus drawImage under decodeDrawMax in every run.
+ */
+export function meetsBudget(
+  s: SceneStats,
+  b: Budget = SCENE_BUDGET,
+): { decode: boolean; decodeDraw: boolean } {
+  return {
+    decode: s.decode.median < b.decodeMedian && s.decode.max <= b.decodeMax,
+    decodeDraw: s.decodeDraw.max < b.decodeDrawMax,
+  };
+}
+
+/** Milliseconds with one decimal. */
+export const ms1 = (v: number): string => (Math.round(v * 10) / 10).toFixed(1);
+const triple = (s: Spread): string => ms1(s.min) + " / " + ms1(s.median) + " / " + ms1(s.max);
+
+/**
+ * The Markdown table of the stats: scenes in the given order (others after, by name), each
+ * scene's builds by name.
+ */
+export function statsTable(
+  stats: readonly SceneStats[],
+  order: readonly string[] = [],
+  b: Budget = SCENE_BUDGET,
+): string {
+  const rank = (n: string): number => (order.includes(n) ? order.indexOf(n) : order.length);
+  const rows = [...stats].sort(
+    (x, y) =>
+      rank(x.name) - rank(y.name) || x.name.localeCompare(y.name) || x.build.localeCompare(y.build),
+  );
+  const head = [
+    "| scene | build | runs | decode min / median / max (ms) " +
+      "| decode + drawImage min / median / max (ms) | whole task: runs at 50 ms or more, max " +
+      "| budget |",
+    "| --- | --- | --- | --- | --- | --- | --- |",
+  ];
+  const lines = rows.map((s) => {
+    const ok = meetsBudget(s, b);
+    const task = s.task.max === null ? "0, -" : s.task.over50 + ", " + ms1(s.task.max);
+    const verdict =
+      (ok.decode ? "decode ok" : "decode over") +
+      ", " +
+      (ok.decodeDraw ? "decode + drawImage ok" : "decode + drawImage over");
+    const cells = [s.name, s.build, s.runs, triple(s.decode), triple(s.decodeDraw), task, verdict];
+    return "| " + cells.join(" | ") + " |";
+  });
+  return [...head, ...lines].join("\n");
+}
+
+/**
+ * Share of busy CPU time between two os.cpus() samples, 0 to 1 (the quiet-machine check of the
+ * measurement method wants under 0.15).
+ */
+export function cpuBusyShare(
+  before: readonly { times: Record<string, number> }[],
+  after: readonly { times: Record<string, number> }[],
+): number {
+  let busy = 0;
+  let all = 0;
+  after.forEach((c, i) => {
+    const b = before[i];
+    if (!b) return;
+    for (const [k, v] of Object.entries(c.times)) {
+      const d = v - (b.times[k] ?? 0);
+      all += d;
+      if (k !== "idle") busy += d;
+    }
+  });
+  return all > 0 ? busy / all : 0;
+}
