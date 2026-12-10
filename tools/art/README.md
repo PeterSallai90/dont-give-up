@@ -182,9 +182,20 @@ Notes
     sit with their centre x over a bigger, non-flat heap and their bottom edge at least 8 units
     below its top and not below its bottom. Snow on a hat or a shoulder is therefore kept flat (14
     units or less), so it is not a heap. Same measure as tests/helpers/intro.ts (contactGap,
-    snowParts). Pan for #19: layer and backdrop share the board and one cover fit; move, shake and
-    scale them together (one container), never one alone in beats 2 to 4 (the wheel stands on the
-    backdrop's rock), and pan only inside the part of the board the current aspect crops away.
+    snowParts). Move of #19: layer and backdrop share the board and one cover fit. The player
+    keeps them in two sibling containers and gives both the same view in the same frame, never one
+    alone in beats 2 to 4 (the wheel stands on the backdrop's rock). The window moves only inside
+    the room that the crop of the current aspect or a start zoom leaves, and every move ends on the
+    plain cover fit. The numbers are in src/game/intro-motion-values.ts.
+
+- Intro text box (#19, theme.css): the family lies at board x 590 to 941, y 636 to 888 in beats 3 to
+  5 and the story box would cover it on a small landscape phone. So in a window at most 480 px high
+  the intro box is one low row, and from 41:20 (and 740 px wide) a card in the bottom left corner,
+  at most 36.5 percent wide. Check both when a still or a line changes: 640x360 and 800x360.
+- Intro load timing (#19 AC 12): scene-measure.ts also takes the beats,
+  `--scenes beat_1,beat_2,beat_3,beat_4,beat_5`. The walk then plays the intro with Next; for every
+  other scene it presses Skip. A beat is named by its root id (it has no name comment). Use the same
+  dist for `--base-dist` and `--new-dist` when the base has no intro.
 
 - Pure logic (shade, ratio, difference, group check, look rules, applyLook, pixelDifference) is in
   lib.ts and tested in tests/art-tools.test.ts and tests/art-looks-tools.test.ts. The pure parts of

@@ -23,6 +23,9 @@
  *                  button.ui-button.story-screen__continue,
  *                  .story-screen__choices[role=group] > button.ui-button.story-choice (same class,
  *                  no modifier)
+ *   intro (#19)    section.story-screen[data-intro]: the same box and line, then
+ *                  .intro-controls > button.ui-button.intro-controls__pause, __next, __skip
+ *                  (until the hand-over, then Continue)
  *   tutorial card  div.tutorial-card[role=dialog] (sibling of .story-screen__box) >
  *                  p.tutorial-card__text, button.ui-button.tutorial-card__close
  *                  (::before header band, ::after "i" badge)
@@ -430,6 +433,90 @@
    The controls stay disabled for input but keep their look. */
 .story-screen__box .ui-button:disabled {
   opacity: 1;
+}
+
+/* ---------- Intro (#19): the story box with Pause, Next, Skip ---------- */
+
+/* A little tighter than the story box, so the family in the snow stays free on a phone. */
+.story-screen[data-intro] .story-screen__box {
+  gap: 12px;
+  padding: 12px;
+}
+
+/* Equal buttons: Pause keeps its place and size when it becomes Resume. They wrap when the text is
+   enlarged. The gap leaves room for the focus ring. */
+.intro-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-self: flex-end;
+  width: 100%;
+  max-width: 24rem;
+}
+
+.intro-controls[hidden] {
+  display: none;
+}
+
+.intro-controls .ui-button {
+  flex: 1 1 5rem;
+  padding-inline: 4px;
+}
+
+/*
+ * Small landscape phone: one low row, text left, buttons right, so the family stays in view above
+ * it. The right column has a fixed width: at the hand-over Continue takes the place of the three
+ * buttons and line 5 neither moves nor wraps anew. Position and max-height stay as in ui.css.
+ */
+@media (orientation: landscape) and (max-height: 480px) {
+  .story-screen[data-intro] .story-screen__box {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) min(16.5rem, 50%);
+    align-items: center;
+    margin-bottom: -2px; /* only the lip stays between the box and the edge of the screen */
+    padding: 4px 8px 4px max(12px, calc(env(safe-area-inset-left) - 8px));
+    border-width: var(--ui-line-interactive);
+  }
+
+  .story-screen[data-intro] .story-screen__line {
+    line-height: 1.35;
+  }
+
+  .story-screen[data-intro] :is(.intro-controls, .story-screen__continue) {
+    align-self: center;
+    justify-self: end;
+  }
+
+  .story-screen[data-intro] .ui-button {
+    padding-block: 8px;
+  }
+
+  #ui-root .story-screen[data-intro] .ui-button:focus-visible {
+    outline-offset: 1px; /* the whole focus ring stays inside the low box */
+  }
+}
+
+/*
+ * Wide phone (about 20:9): the cover fit crops so much sky and snow that even the low row would lie
+ * on the children in beats 3 and 4. So the box is a small card in the bottom left corner, over
+ * empty snow: the family starts at board x 590 of 1600, 36.9 percent of the width.
+ */
+@media (max-height: 480px) and (min-aspect-ratio: 41/20) and (min-width: 740px) {
+  .story-screen[data-intro] .story-screen__box {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+    width: calc(36.5vw - 8px);
+    margin-inline: 0 auto;
+  }
+
+  .story-screen[data-intro] .intro-controls {
+    gap: 6px;
+  }
+
+  .story-screen[data-intro] .intro-controls .ui-button {
+    flex-basis: 4.5rem;
+    padding-inline: 0;
+  }
 }
 
 /* ---------- Tutorial card (#17): a tip note over the story box, one Got it ---------- */
