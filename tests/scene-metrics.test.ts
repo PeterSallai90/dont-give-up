@@ -310,6 +310,13 @@ describe("scene gate tools: scene ids and names", () => {
     expect(sceneNameOf("<svg></svg>")).toBeNull();
     expect(sceneNameOf("<!-- Not A Name: x")).toBeNull();
   });
+  it("sceneNameOf also reads the root id of an intro beat file (#19)", () => {
+    expect(
+      sceneNameOf('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1200" id="beat_3">'),
+    ).toBe("beat_3");
+    expect(sceneNameOf('<svg id="beat_1" viewBox="0 0 1600 1200">')).toBe("beat_1");
+    expect(sceneNameOf('<svg id="other" viewBox="0 0 1600 1200">')).toBeNull();
+  });
 });
 
 describe("scene gate tools: timing", () => {
