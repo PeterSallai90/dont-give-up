@@ -1,1 +1,0 @@
-export{WebGLRenderer}from"./lib-BI41p2Co.js";
