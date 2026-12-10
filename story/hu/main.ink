@@ -18,7 +18,8 @@ VAR mg_patch = ""
 
 -> intro
 
-// 0. ütem. A tartalék narráció; ha elkészül az animáció, az váltja ki ezeket a sorokat.
+// 0. ütem. A bevezető öt sora. Az átvezetővel (# cutscene: intro_crash) minden sorhoz egy kép
+// tartozik; nélküle sima történetsorok.
 === intro ===
 Hó hull a keskeny erdei útra. Egy lovas szekér nyikorog előre. # scene: wood_road # cutscene: intro_crash
 A hó alatt egy szikla lapul. A szekér megbillen, és minden elfehéredik.

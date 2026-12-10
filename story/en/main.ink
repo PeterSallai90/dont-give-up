@@ -17,7 +17,8 @@ VAR mg_patch = ""
 
 -> intro
 
-// Beat 0. The fallback narration; the cutscene, when it exists, replaces these lines.
+// Beat 0. The five lines of the intro. With the cutscene (# cutscene: intro_crash) each line is
+// shown with one picture; without it they are plain story lines.
 === intro ===
 Snow falls on a narrow road through the wood. A horse cart creaks along. # scene: wood_road # cutscene: intro_crash
 A rock waits under the snow. The cart tips, and everything goes white.

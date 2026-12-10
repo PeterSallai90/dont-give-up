@@ -542,8 +542,8 @@ From the crash to the Lark Hill gate. Length: 2 to 4 days at the lodge. Start va
 
 ### 0. Intro (`wood_road`)
 
-`# cutscene: intro_crash` (proposed), then the fallback narration (see Intro storyboard). The text
-is the same with or without the animation.
+`# cutscene: intro_crash`, then the five story lines (see Intro storyboard). The text is the same
+with or without the pictures.
 
 ### 1. The cart, late afternoon (`cart_camp`): choice P0-1
 
@@ -888,18 +888,40 @@ Owner Q12 and round 3; D21.
 
 ## Intro storyboard
 
-Owner FP1 a: an animation if possible. Tag `# cutscene: intro_crash` (proposed, not promised). The
-fallback narration is in the ink either way; if the animation exists it replaces the lines, if not
-the lines carry the intro. Maximum 45 seconds. Fallback for the art: a still-image sequence with
-simple motion (pan, fade, shake) within the 45 seconds.
+Owner FP1 a: an animation if possible. Tag `# cutscene: intro_crash`, supported since #19: five
+still pictures with simple motion play together with the five story lines, one picture per line. The
+pictures never replace the lines; without them the lines are plain story lines. Maximum 45
+seconds, transitions included. Part-by-part animation of the figures is a later issue.
 
-| Beat | Picture                                                                                                                                                                                                                                                                                                                                                                                                      | Fallback narration EN                                                               | Fallback narration HU                                                      |
+| Beat | Picture                                                                                                                                                                                                                                                                                                                                                                                                      | Story line EN                                                                       | Story line HU                                                              |
 | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
 | 1    | A horse cart on a snowy road through the wood: old John on the seat, the family under the tarp with their heads out; the snow hump ahead looks like any drift                                                                                                                                                                                                                                                | Snow falls on a narrow road through the wood. A horse cart creaks along.            | Hó hull a keskeny erdei útra. Egy lovas szekér nyikorog előre.             |
-| 2    | The wheel rides up a snow-covered hump with a rock under it; a cartoon tumble with John and the family on the cart, cut to white before the impact (the still shows the moment before the impact; the cut to white is the animation's)                                                                                                                                                                       | A rock waits under the snow. The cart tips, and everything goes white.              | A hó alatt egy szikla lapul. A szekér megbillen, és minden elfehéredik.    |
+| 2    | The wheel rides up a snow-covered hump with a rock under it; a cartoon tumble with John and the family on the cart, cut to white before the impact (the still shows the moment before the impact; the cut to white belongs to the intro player)                                                                                                                                                              | A rock waits under the snow. The cart tips, and everything goes white.              | A hó alatt egy szikla lapul. A szekér megbillen, és minden elfehéredik.    |
 | 3    | The tipped cart at the hump; the carter on his feet, frozen in fear, his head turned toward the wolves; far off between the trees, wolves howl or stare out of the woods at him, flat silhouettes small by distance but plainly wolves (pointed ears, long snout, ruff). The family lies still in the snow next to the cart, stunned, not under the cart or the tarp, in the place where they wake in beat 5 | Far off, between the trees, wolves howl. The carter freezes.                        | Messze, a fák között farkasok üvöltenek. A kocsis megdermed.               |
 | 4    | He unties the horse and rides away down the road in front of the cart toward the frame edge, a full-sized rider, looking back over his shoulder at the wolves; the pack comes out of the trees behind him and sets off after him, away from the cart and the family. The family still lies where it fell, next to the cart                                                                                   | He unties the horse and rides away. The pack runs after him, and the howling fades. | Kifogja a lovat, és elvágtat. A falka utána iramodik, az üvöltés elhalkul. |
 | 5    | Mira still lies in the snow with her eyes open, cartoon stars round her head and no bump; the children are up first: Lili and Dani kneel awake beside her                                                                                                                                                                                                                                                    | Mira opens her eyes. Lili. Dani. She knows their names. She knows nothing else.     | Mira kinyitja a szemét. Lili. Dani. Tudja a nevüket. Mást semmit.          |
+
+Reading time (seconds with the whole line visible, without the transitions) and motion intent:
+
+| Beat | EN (s) | HU (s) | What the moment should feel like                       | Motion                                                                                                                           | Into the next beat                                                                                   |
+| ---- | ------ | ------ | ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| 1    | 8      | 8      | An ordinary ride; nobody suspects the hump             | Slow settle into the frame: landscape comes down from the sky and treetops to the cart, portrait drifts the way the cart travels | Cut or short cross-fade, up to 0.3 s                                                                 |
+| 2    | 8      | 8.5    | The jolt, held like a cartoon                          | One short shake at the start (about 0.4 s, dying away), then still; the text never shakes                                        | One cut to snow white when the beat is left, 0.9 s in all                                            |
+| 3    | 7      | 7      | Everything stops: the carter freezes                   | None; the stillness is the effect                                                                                                | Cross-fade, up to 0.4 s                                                                              |
+| 4    | 9.5    | 9.5    | Left behind: he goes, the camera stays with the family | Very slow widening from about 4 percent closer, centred on the cart and the family                                               | Slow dissolve to `cart_camp`, about 0.8 s: the cart stays in place, the rider and the pack fade away |
+| 5    | 9      | 8.5    | Waking up; the first quiet breath                      | None; the dissolve is Mira's eyes opening                                                                                        | The picture fades out, about 0.5 s, and the backdrop stays                                           |
+
+- The reading times add up to 41.5 s in both languages; the transitions, with the opening fade, add
+  at most 3.4 s. The times are a design assumption for a calm reader (about 8 to 9 characters a
+  second), not a measured value. If a line changes, its time is checked again.
+- One white only, between beats 2 and 3, never a flicker. Line 2 stays readable until the white
+  comes.
+- Every move ends on the frame approved in #66, is over within 5 s, and then the picture rests.
+- A line appears whole; it never types out, shakes or moves, and never waits for a slow picture.
+- With reduced motion there is no white, no motion and no timer: line and picture change together
+  and the line waits for the player.
+- Line 5 is the hand-over to the story: it stays on screen over `cart_camp` after a full play and is
+  the first story line after Skip.
 
 12+ limits: no blood, no injury shown (no bump drawn), no child lying unconscious on screen (in
 beats 3 and 4 the family lies still, stunned by the tumble, not unconscious: no closed-eye face is
@@ -1054,9 +1076,9 @@ the closing picture (see Timeline and endings).
 ## Tags
 
 Tag form is `# key: value`; values are lowercase English ids, identical in story/en and story/hu.
-`scene`, `minigame` and `tutorial` are supported by the game (docs/architecture.md). Every other
-tag is proposed, not promised: the story may carry it, the game ignores it until an issue adds it.
-New tags are added only through this file.
+`scene`, `minigame`, `tutorial` and `cutscene` are supported by the game (docs/architecture.md).
+Every other tag is proposed, not promised: the story may carry it, the game ignores it until an
+issue adds it. New tags are added only through this file.
 
 | Tag                | Values                                                  | Status                 | Meaning for the game                                                                                                                      |
 | ------------------ | ------------------------------------------------------- | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
@@ -1066,7 +1088,7 @@ New tags are added only through this file.
 | `# tutorial: <id>` | `slot_costs`, `band_result`, `night_cost`, `leave_cost` | Supported (#17)        | Show this tutorial hint as a card (UI string); only inside the lodge tutorial                                                             |
 | `# pov: <id>`      | `mira`, `lili`, `dani`                                  | Proposed, not promised | Whose turn it is from this line on; the UI shows it                                                                                       |
 | `# speaker: <id>`  | `mira`, `lili`, `dani`, `dog`, `carter`, `heir`         | Proposed, not promised | Who says this line; narration has no speaker tag. Ids are role-based and never translated                                                 |
-| `# cutscene: <id>` | `intro_crash`                                           | Proposed, not promised | Play this cutscene; the fallback narration lines follow in the ink                                                                        |
+| `# cutscene: <id>` | `intro_crash`                                           | Supported (#19)        | Play the intro pictures with the five lines that start here, one picture for each line; only on a fresh new game                          |
 | `# chapter: <id>`  | `wood`, `first_night`, ...                              | Proposed, inert (P3 a) | Chapter card and save point at a chapter start                                                                                            |
 | `# time: <id>`     | `dusk`, `night`, `dawn`, `day`                          | Proposed, inert (P3 a) | Lighting of the background                                                                                                                |
 | `# mood: <id>`     | `warm`, `hopeful`, `tense`, `sad`, `funny`, `calm`      | Proposed, inert (P3 a) | Music and light hint                                                                                                                      |
@@ -1162,7 +1184,7 @@ identical in both, only the text differs. The ink is the text source for the lin
 
 | Knot or stitch                                        | Beat | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | ----------------------------------------------------- | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `intro`                                               | 0    | `# scene: wood_road` and `# cutscene: intro_crash` on the first fallback line, then the other four lines                                                                                                                                                                                                                                                                                                                                                                 |
+| `intro`                                               | 0    | `# scene: wood_road` and `# cutscene: intro_crash` on the first line, then the other four lines                                                                                                                                                                                                                                                                                                                                                                          |
 | `cart`, `cart.stay`, `cart.explore`                   | 1    | `# scene: cart_camp`, choice P0-1 and its writers; each branch ends on the footpath (`# scene: wood_path`)                                                                                                                                                                                                                                                                                                                                                               |
 | `lodge`                                               | 2    | Reads `camp` (midday or dusk), `# scene: cabin`; the wall cue (grey light and cold air through the hole in the wall, Dani's second window); writes nothing                                                                                                                                                                                                                                                                                                               |
 | `day.first`                                           | 3    | `-> slot.menu(camp == "wood") ->`; for Stay a second `-> slot.menu(mg_fire == "" and mg_patch == "") ->`; then `dog_chance`. The pick count is the number of tunnel calls                                                                                                                                                                                                                                                                                                |
@@ -1325,3 +1347,6 @@ All answers recorded verbatim on issue #11; rows D19 to D25 in docs/decisions.md
   „megbillen” instead of „felborul” (overturns), here in Intro storyboard beat 2 too, and the Stay
   line says „megdőlt szekérre” instead of „felborult szekérre”. The English story keeps "tips" and
   "tipped cart". No variable, writer or tag row changed.
+- 2026-12-10: intro scene player (#19): `# cutscene: intro_crash` is supported; the five stills play
+  with the five lines and never replace them. Intro storyboard has the reading times, the motion
+  intent and the one-white rule. No story text, variable or tag value changed.
