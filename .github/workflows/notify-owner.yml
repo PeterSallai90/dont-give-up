@@ -2,10 +2,15 @@ name: Notify owner
 
 # Posts a comment as the GitHub Actions bot that mentions the product owner. The agents act as the
 # owner's account, and GitHub never notifies anyone about their own comments or labels.
+#
+# Trigger: pull_request, not pull_request_target. It runs the workflow file from the pull request
+# merge ref with a read-only token for fork pull requests, so a fork cannot get a write token or
+# secrets through it. Fork pull requests are skipped in the job condition below (they get no
+# comment from this workflow). pull_request_target is not used anywhere in this repository.
 on:
   issues:
     types: [labeled]
-  pull_request_target:
+  pull_request:
     types: [labeled]
   workflow_call:
     inputs:
@@ -20,11 +25,15 @@ permissions: {}
 
 jobs:
   notify:
-    # Called from labeler.yml (the caller's event is pull_request), or one of the two labels added.
+    # Two ways in. (1) Called from labeler.yml: the caller's event is also pull_request (opened,
+    # labeled with any label, ...), so the event name cannot tell the call apart; inputs.label is
+    # set only on a call (empty for issues and pull_request events), so test that. (2) One of the
+    # two labels added to an issue, or to a pull request from this repository (forks are skipped).
     if: >-
-      (github.event_name != 'issues' && github.event_name != 'pull_request_target') ||
-      github.event.label.name == 'needs:decision' ||
-      github.event.label.name == 'needs:owner'
+      inputs.label != '' ||
+      ((github.event_name == 'issues' ||
+      github.event.pull_request.head.repo.full_name == github.repository) &&
+      (github.event.label.name == 'needs:decision' || github.event.label.name == 'needs:owner'))
     runs-on: ubuntu-latest
     permissions:
       issues: write
