@@ -109,6 +109,78 @@ describe("AC 9: no board edge shows, in any window, during any move, shake or ea
   }
 });
 
+describe("AC 9: boardView on a motion reference { beat, t } (t = beat clock in ms, Infinity at rest)", () => {
+  const ref = (beat: Beat, t: number): { beat: Beat; t: number } => ({ beat, t });
+  const motion = (
+    from: { beat: Beat; t: number },
+    to: { beat: Beat; t: number },
+    mix: number,
+  ): IntroFrame["motion"] => ({
+    from,
+    to,
+    mix,
+  });
+
+  it("at rest (t = Infinity) every beat is exactly the cover fit, in every window", async () => {
+    const { boardView } = await motionApi();
+    for (const [w, h] of VIEWPORTS) {
+      const f = coverFit(w, h);
+      for (const n of BEATS) {
+        const v = boardView(w, h, motion(ref(n, Infinity), ref(n, Infinity), 0));
+        expect(v.scale).toBeCloseTo(f.scale, 6);
+        expect(v.x).toBeCloseTo(f.x, 3);
+        expect(v.y).toBeCloseTo(f.y, 3);
+      }
+    }
+  });
+
+  it("no board edge at the start view of any beat, at any t on a fine grid, mixed or not", async () => {
+    const { boardView } = await motionApi();
+    for (const [w, h] of VIEWPORTS)
+      for (const n of BEATS)
+        for (let t = 0; t <= 5200; t += 20)
+          for (const mix of [0, 0.5, 1]) {
+            const next = ((n % 5) + 1) as Beat;
+            const v = boardView(w, h, motion(ref(n, t), ref(next, 0), mix));
+            expect(coversBoard(v, w, h), `${w}x${h} beat ${n} t ${t} mix ${mix}`).toBe("");
+          }
+  });
+
+  it("the move is a real move: at least one beat starts off the cover fit in a 16:9 or a 9:16 window", async () => {
+    const { boardView } = await motionApi();
+    let moved = false;
+    for (const [w, h] of [VIEWPORTS[3], VIEWPORTS[5]] as [number, number][]) {
+      const f = coverFit(w, h);
+      for (const n of BEATS) {
+        const v = boardView(w, h, motion(ref(n, 0), ref(n, 0), 0));
+        if (
+          Math.abs(v.scale - f.scale) > 1e-6 ||
+          Math.abs(v.x - f.x) > 0.5 ||
+          Math.abs(v.y - f.y) > 0.5
+        )
+          moved = true;
+      }
+    }
+    expect(moved).toBe(true);
+  });
+
+  it("the move is smooth: no jump larger than 3 percent of the window between 16 ms steps", async () => {
+    const { boardView } = await motionApi();
+    const [w, h] = [1280, 720];
+    for (const n of BEATS) {
+      let prev = boardView(w, h, motion(ref(n, 0), ref(n, 0), 0));
+      for (let t = 16; t <= 5200; t += 16) {
+        const v = boardView(w, h, motion(ref(n, t), ref(n, t), 0));
+        if (n !== 2 || t > 600) {
+          expect(Math.abs(v.x - prev.x), `beat ${n} t ${t}`).toBeLessThan(w * 0.03);
+          expect(Math.abs(v.y - prev.y), `beat ${n} t ${t}`).toBeLessThan(h * 0.03);
+        }
+        prev = v;
+      }
+    }
+  });
+});
+
 describe("AC 9: every move ends exactly on the cover fit", () => {
   for (const [w, h] of VIEWPORTS) {
     it(`${w} x ${h}: 5.1 s into each beat the view equals coverFit`, async () => {

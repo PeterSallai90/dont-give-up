@@ -86,6 +86,33 @@ describe("AC 8: want() with options", () => {
   });
 });
 
+describe("AC 8 and AC 12: a want that overlaps another load", () => {
+  it("a want for a preload still in flight joins that load: one load, one picture", async () => {
+    const m = make();
+    void m.d.preload("cart_camp", "en");
+    await flush();
+    const wanted = m.d.want("cart_camp", "en", { fadeMs: 800 });
+    await flush();
+    expect(m.loads.filter((f) => f === "cart_camp.svg")).toHaveLength(1);
+    m.pending.get("cart_camp.svg")?.resolve({ id: 6 });
+    await wanted;
+    expect(m.shows[m.shows.length - 1]).toEqual({ art: { id: 6 }, ms: 800 });
+    expect(m.released).toEqual([]);
+  });
+
+  it("a second want for the picture already wanted keeps the load and takes the newer fade (Skip is not 800 ms)", async () => {
+    const m = make();
+    const first = m.d.want("cart_camp", "en", { fadeMs: 800, flatIfLate: true });
+    await flush();
+    const second = m.d.want("cart_camp", "en", { fadeMs: 0, flatIfLate: true });
+    await flush();
+    expect(m.loads.filter((f) => f === "cart_camp.svg")).toHaveLength(1);
+    m.pending.get("cart_camp.svg")?.resolve({ id: 7 });
+    await Promise.all([first, second]);
+    expect(m.shows[m.shows.length - 1]).toEqual({ art: { id: 7 }, ms: 0 });
+  });
+});
+
 describe("AC 12: preload holds one picture and want takes it over without a second load", () => {
   it("preload then want loads the file once and shows the same picture", async () => {
     const m = make();

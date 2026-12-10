@@ -99,6 +99,20 @@ describe("AC 12: n + 1 is loaded ahead, one load at a time, in order", () => {
 });
 
 describe("AC 8: failed and late loads", () => {
+  it("leave() while a still is loading frees the queue: a hanging load costs only its own picture", async () => {
+    const m = await make();
+    m.s.enter(1);
+    await flush();
+    expect(m.calls).toEqual(["load1"]);
+    m.s.leave(1);
+    m.s.enter(2);
+    await flush();
+    expect(m.calls).toContain("load2");
+    await land(m, 2);
+    expect(m.s.get(2)).toBe(m.art(2));
+    expect(m.ready).toContain(2);
+  });
+
   it("a failed load is logged, shows nothing, and does not stop the next one", async () => {
     const m = await make();
     m.s.enter(1);

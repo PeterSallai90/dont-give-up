@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { LANGS, mod, READING, type Lang } from "./helpers/intro-api";
+import { inkIntroLines, LANGS, mod, rig, type Lang } from "./helpers/intro-api";
 
-// Issue #19 AC 2: the numbers fixed by the issue and the Narrative section.
+// Issue #19 AC 2: the timing module is consistent with the story lines and with the player.
+// The exact per-beat times are checked through the player (tests/intro-player.test.ts), so these
+// tests tie the module to behaviour and to the ink text, not to a second copy of its constants.
 // Expected to fail until src/game/intro-timing.ts exists.
 
 interface TimingApi {
@@ -21,43 +23,60 @@ const api = (): Promise<TimingApi> =>
   ]);
 
 describe("AC 2: the intro timeline numbers", () => {
-  it("reading times: en 8, 8, 7, 9.5, 9 s and hu 8, 8.5, 7, 9.5, 8.5 s", async () => {
-    const { READING_MS } = await api();
-    expect(READING_MS.en).toEqual(READING.en);
-    expect(READING_MS.hu).toEqual(READING.hu);
-  });
-
-  it("transitions: opening 0.5, 0.3, 0.9, 0.4, 0.8 and the last fade 0.5 s", async () => {
-    const { TRANSITION_MS } = await api();
-    expect(TRANSITION_MS).toMatchObject({
-      opening: 500,
-      to2: 300,
-      to3: 900,
-      to4: 400,
-      to5: 800,
-      out: 500,
-    });
-  });
-
-  it("no transition is longer than 0.9 s", async () => {
-    const { TRANSITION_MS } = await api();
-    const to = ["to2", "to3", "to4", "to5"].map((k) => TRANSITION_MS[k] as number);
-    expect(Math.max(...to)).toBeLessThanOrEqual(900);
-  });
-
   for (const lang of LANGS) {
-    it(`${lang}: the timeline sums to reading time plus 3.4 s of transitions, at most 45 s`, async () => {
-      const { introTotalMs } = await api();
-      const reading = READING[lang].reduce((a, b) => a + b, 0);
-      expect(reading).toBe(41_500);
-      expect(introTotalMs(lang)).toBe(reading + 3400);
+    it(`${lang}: introTotalMs is the reading times plus every transition and stays within 45 s`, async () => {
+      const { READING_MS, TRANSITION_MS, introTotalMs } = await api();
+      expect(READING_MS[lang]).toHaveLength(5);
+      const sum =
+        READING_MS[lang].reduce((a, b) => a + b, 0) +
+        Object.values(TRANSITION_MS).reduce((a, b) => a + b, 0);
+      expect(introTotalMs(lang)).toBe(sum);
       expect(introTotalMs(lang)).toBeLessThanOrEqual(45_000);
+    });
+
+    it(`${lang}: the reading time of each beat suits its line (6 to 12 characters per second)`, async () => {
+      const { READING_MS } = await api();
+      const lines = inkIntroLines(lang);
+      lines.forEach((l, i) => {
+        const cps = l.text.length / ((READING_MS[lang][i] as number) / 1000);
+        expect(cps, `beat ${i + 1}: ${l.text.length} characters`).toBeGreaterThanOrEqual(6);
+        expect(cps, `beat ${i + 1}`).toBeLessThanOrEqual(12);
+      });
+    });
+
+    it(`${lang}: a run with no input takes the module's total, not more, and ends played`, async () => {
+      const { introTotalMs } = await api();
+      const r = await rig({ lang });
+      const took = r.until(() => r.p.state.phase === "done", 60_000);
+      expect(took).toBeGreaterThan(0);
+      expect(took).toBeLessThanOrEqual(introTotalMs(lang) + 60);
+      expect(r.ends).toEqual(["played"]);
     });
   }
 
-  it("a late still fades in over 0.3 s and one tick never counts more than 250 ms", async () => {
-    const m = await api();
-    expect(m.LATE_STILL_MS).toBe(300);
-    expect(m.MAX_TICK_MS).toBe(250);
+  it("no single transition is longer than 0.9 s", async () => {
+    const { TRANSITION_MS } = await api();
+    for (const [k, v] of Object.entries(TRANSITION_MS)) expect(v, k).toBeLessThanOrEqual(900);
+  });
+
+  it("a tick never counts more than MAX_TICK_MS: one huge tick moves at most that far", async () => {
+    const { MAX_TICK_MS } = await api();
+    const r = await rig();
+    const n = Math.ceil(8000 / MAX_TICK_MS);
+    for (let i = 0; i < n - 2; i++) r.p.tick(1_000_000);
+    expect(r.p.state).toMatchObject({ phase: "beat", beat: 1 });
+  });
+
+  it("a late still fades in over LATE_STILL_MS", async () => {
+    const { LATE_STILL_MS } = await api();
+    const r = await rig();
+    r.wait(2000);
+    r.p.stillReady(1);
+    r.wait(LATE_STILL_MS / 2);
+    const mid = r.p.frame.stills.find((s) => s.beat === 1)?.alpha ?? -1;
+    expect(mid).toBeGreaterThan(0.2);
+    expect(mid).toBeLessThan(0.8);
+    r.wait(LATE_STILL_MS);
+    expect(r.p.frame.stills.find((s) => s.beat === 1)?.alpha).toBe(1);
   });
 });

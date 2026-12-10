@@ -89,6 +89,20 @@ describe("AC 1: reading the tag", () => {
     expect(introLines(s)).toEqual(["L1", "L2", "L3", "L4", "L5"]);
   });
 
+  it("a tag on an empty-text line before line 1 starts no intro (only the first shown line counts)", async () => {
+    const { introLines } = await api();
+    const s = step([
+      line("", TAG),
+      line("L1", "scene: wood_road"),
+      line("L2"),
+      line("L3"),
+      line("L4"),
+      line("L5"),
+      line("L6"),
+    ]);
+    expect(introLines(s)).toBeUndefined();
+  });
+
   it("an unknown cutscene id starts nothing", async () => {
     const { introLines } = await api();
     const lines = five();
@@ -138,6 +152,26 @@ describe("AC 5: the step the story view gets after the intro", () => {
     const ended = afterIntro(step(five(), { ended: true }));
     expect(ended.ended).toBe(true);
     expect(ended.lines.map((l) => l.text)).toEqual(["L5"]);
+  });
+
+  it("drops everything before line 5 (tag-only lines too), keeps tag-only lines after it, scene tag comes last", async () => {
+    const { afterIntro } = await api();
+    const s = step([
+      line("L1", TAG),
+      line("", "mood: x"),
+      line("L2"),
+      line("L3"),
+      line("L4"),
+      line("L5", "scene: other", "mood: calm"),
+      line("", "after: tag-only"),
+      line("L6"),
+    ]);
+    const out = afterIntro(s);
+    expect(out.lines).toHaveLength(3);
+    expect(out.lines[0]?.tags[out.lines[0].tags.length - 1]).toBe("scene: cart_camp");
+    expect(out.lines[0]?.tags).toContain("mood: calm");
+    expect(out.lines[1]).toEqual(s.lines[6]);
+    expect(out.lines[2]).toEqual(s.lines[7]);
   });
 
   it("the scene of line 5 is cart_camp and the later lines carry on as usual", async () => {

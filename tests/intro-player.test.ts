@@ -463,7 +463,9 @@ describe("AC 5 and AC 11: skip works at every moment", () => {
     it(`skip ${name} ends the intro at once, once`, async () => {
       const r = await rig();
       setup(r);
+      const lineBefore = r.p.state.line;
       r.p.skip();
+      expect(r.p.state.line).toBe(lineBefore);
       expect(r.p.state.phase).toBe("done");
       expect(r.ends).toEqual(["skipped"]);
       expect(r.p.needsFrames).toBe(false);
@@ -552,6 +554,18 @@ describe("AC 8: pictures never hold the line or the timeline", () => {
 });
 
 describe("AC 7: reduced motion", () => {
+  it("the motion reference is always at rest (t = Infinity), also after taps", async () => {
+    const r = await rig({ motion: false });
+    const rest = (): number[] => {
+      const m = r.p.frame.motion as { from: { t: number }; to: { t: number } };
+      return [m.from.t, m.to.t];
+    };
+    expect(rest()).toEqual([Infinity, Infinity]);
+    r.pastGuard();
+    r.p.advance();
+    expect(rest()).toEqual([Infinity, Infinity]);
+  });
+
   it("has no Pause, no timer and no motion; the line waits for the player", async () => {
     const r = await rig({ motion: false });
     expect(r.p.state.canPause).toBe(false);
@@ -610,7 +624,7 @@ describe("AC 7: reduced motion", () => {
     }
     r.pastGuard();
     r.p.advance();
-    r.wait(1000);
+    // a 0 ms fade: done and onEnd in the same call, no frame needed
     expect(r.p.state.phase).toBe("done");
     expect(r.ends).toEqual(["played"]);
   });

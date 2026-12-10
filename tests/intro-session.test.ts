@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { LINES_TEXT, mod, READING, type IntroState } from "./helpers/intro-api";
 import { flush } from "./helpers/story-view-rig";
 
@@ -12,6 +12,9 @@ interface Session {
   readonly done: Promise<void>;
   interrupt(): void;
   destroy(): void;
+  advance(repeat?: boolean): void;
+  togglePause(): void;
+  skip(): void;
 }
 type Call = string;
 function ports(opts: { loadStill?: (b: number) => Promise<unknown>; drawThrows?: boolean } = {}): {
@@ -150,6 +153,8 @@ describe("AC 8 and AC 12: what is requested and when", () => {
         p.calls.filter((c) => c.startsWith("backdrop:")).lastIndexOf("backdrop:cart_camp")
       ];
     expect(o).toMatchObject({ fadeMs: 800, flatIfLate: true });
+    // on a full play cart_camp is shown once, not requested again at the end
+    expect(p.calls.filter((c) => c === "backdrop:cart_camp")).toHaveLength(1);
   });
 
   it("at the end the pictures are ended once, every loaded still is released and the clock stops", async () => {
@@ -178,12 +183,21 @@ describe("AC 4: interruptions and destroy", () => {
     expect(p.states.length).toBe(n);
   });
 
-  it("started paused: the clock does not start", async () => {
+  it("started paused: no reading time runs", async () => {
     const p = ports();
     await start(p, { startPaused: true });
+    // still 1 fades in also while paused, so the clock may run briefly; it must then stop
+    await p.run(2000);
     await p.run(2000);
     expect(p.running()).toBe(false);
-    expect(p.states[p.states.length - 1]).toMatchObject({ beat: 1, paused: true });
+    expect(p.states[p.states.length - 1]).toMatchObject({ beat: 1, paused: true, phase: "beat" });
+  });
+
+  it("the buttons are there from the first frame: onChange fires inside startIntro", async () => {
+    const p = ports();
+    await start(p);
+    expect(p.states.length).toBeGreaterThan(0);
+    expect(p.states[0]).toMatchObject({ beat: 1, line: LINES_TEXT[0], lineVisible: true });
   });
 
   it("destroy leaves no clock, no still and no further drawing, and settles done", async () => {
@@ -198,6 +212,61 @@ describe("AC 4: interruptions and destroy", () => {
     await p.run(5000);
     expect(p.calls.filter((c) => c === "draw").length).toBe(draws);
     await s.done;
+  });
+});
+
+describe("AC 5 and AC 11: skip through the session", () => {
+  const moments: [string, (p: ReturnType<typeof ports>, s: Session) => Promise<void>][] = [
+    ["on a beat", async (p) => p.run(3000)],
+    [
+      "in a transition",
+      async (p, s) => {
+        await p.run(500);
+        s.advance();
+        await p.run(100);
+      },
+    ],
+    [
+      "while paused",
+      async (p, s) => {
+        await p.run(500);
+        s.togglePause();
+        await p.run(500);
+      },
+    ],
+  ];
+  for (const [name, setup] of moments) {
+    it(`skip ${name}: done settles, cart_camp is cut in flat-safe, stills released, ended once, clock stopped`, async () => {
+      const p = ports();
+      const s = await start(p);
+      await setup(p, s);
+      const lineBefore = p.states[p.states.length - 1]?.line;
+      s.skip();
+      await flush();
+      await s.done;
+      const opts = p.backdropOpts.filter(
+        (_, i) => p.calls.filter((c) => c.startsWith("backdrop:"))[i] === "backdrop:cart_camp",
+      );
+      expect(opts[opts.length - 1]).toMatchObject({ fadeMs: 0, flatIfLate: true });
+      expect(p.calls).toContain("settle");
+      expect(p.calls.filter((c) => c === "end")).toHaveLength(1);
+      expect(p.releasedArts.length).toBe(p.loaded.length);
+      expect(p.running()).toBe(false);
+      expect(p.states[p.states.length - 1]?.phase).toBe("done");
+      expect(p.states[p.states.length - 1]?.line).toBe(lineBefore);
+    });
+  }
+
+  it("advance, togglePause and skip reach the player: a tap moves a beat, Pause stops time", async () => {
+    const p = ports();
+    const s = await start(p);
+    await p.run(400);
+    s.advance();
+    await p.run(1500);
+    expect(p.states[p.states.length - 1]).toMatchObject({ beat: 2, phase: "beat" });
+    s.togglePause();
+    await p.run(30_000);
+    expect(p.states[p.states.length - 1]).toMatchObject({ beat: 2, paused: true });
   });
 });
 
@@ -224,9 +293,12 @@ describe("AC 8 and AC 11: a failure of any picture part never stops the story", 
 
   it("all five stills fail: the five lines come in order and the intro ends", async () => {
     const p = ports({ loadStill: () => Promise.reject(new Error("decode")) });
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     const s = await start(p);
     await p.run(FULL);
     await s.done;
+    expect(warn).toHaveBeenCalled();
+    warn.mockRestore();
     const lines: string[] = [];
     for (const st of p.states) if (lines[lines.length - 1] !== st.line) lines.push(st.line);
     expect(lines).toEqual(LINES_TEXT);

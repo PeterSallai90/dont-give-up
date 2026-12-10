@@ -27,6 +27,9 @@ class FakeEl {
   writes = 0;
   private text = "";
   constructor(readonly tag: string) {}
+  get tagName(): string {
+    return this.tag.toUpperCase();
+  }
   get textContent(): string {
     return this.text;
   }
@@ -315,6 +318,36 @@ describe("AC 2, 4 and 10: keys and clicks", () => {
     });
     ui.beginIntro(actions).update(st());
     expect(add.mock.calls.filter((c) => /^key/u.test(String(c[0])))).toEqual([]);
+  });
+});
+
+describe("The gear and teardown", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("Enter and Space on the gear do not advance; Escape on the gear skips", () => {
+    const { ui, actions, gear } = setup();
+    ui.beginIntro(actions).update(st());
+    gear.fire("keydown", { key: "Enter", repeat: false });
+    gear.fire("keydown", { key: " ", repeat: false });
+    expect(actions.advance).not.toHaveBeenCalled();
+    gear.fire("keydown", { key: "Escape", repeat: false });
+    expect(actions.skip).toHaveBeenCalledTimes(1);
+  });
+
+  it("destroy() during the intro leaves no keydown handler on the root", () => {
+    const { ui, actions, root } = setup();
+    ui.beginIntro(actions).update(st());
+    ui.destroy();
+    expect(root.handlers.get("keydown") ?? []).toHaveLength(0);
+    root.fire("keydown", { key: "Escape", repeat: false });
+    expect(actions.skip).not.toHaveBeenCalled();
+  });
+
+  it("the hand-over removes the key handler as well", () => {
+    const { ui, actions, root } = setup();
+    ui.beginIntro(actions).update(st({ line: "L5" }));
+    ui.update(lineState("L5"));
+    expect(root.handlers.get("keydown") ?? []).toHaveLength(0);
   });
 });
 
