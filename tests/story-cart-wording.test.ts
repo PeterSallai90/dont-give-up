@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { lineKind, readInkFiles, splitTags, stripComments } from "../tools/ink-source";
 
@@ -37,8 +38,8 @@ const tagsOf = (line: string): string[] => splitTags(line).tags;
 // Old phrases. EN from develop; HU exact phrases from git history (the cart knot, trunk_walk and
 // the children "sit up" line). No bare "felül" or "oldalán": they are common words.
 const OLD: Record<string, RegExp[]> = {
-  en: [/lies on its side/i, /\bsits? up\b/i],
-  hu: [/az oldalán fekszik/i, /fekszik az oldalán/i, /felülnek/i],
+  en: [/lies on its side/i, /\bsits? up\b/i, /overturn/i],
+  hu: [/az oldalán fekszik/i, /fekszik az oldalán/i, /felülnek/i, /felborul/i],
 };
 
 describe("story cart wording (#83)", () => {
@@ -51,6 +52,21 @@ describe("story cart wording (#83)", () => {
         const hits = text.filter((l) => phrase.test(l));
         expect(hits, `${lang}: ${phrase}`).toEqual([]);
       }
+    });
+  }
+
+  // #91: the alt text of the cart picture says the cart is tilted, not tipped over.
+  const ALT_OLD: Record<string, RegExp> = { en: /\btipped\b|overturn/i, hu: /felborul/i };
+  for (const lang of LANGS) {
+    it(`#91: scene.cart_camp.alt in ${lang} does not say the cart is overturned`, () => {
+      const json = JSON.parse(readFileSync(`src/i18n/${lang}.json`, "utf8")) as Record<
+        string,
+        unknown
+      >;
+      const alt = json["scene.cart_camp.alt"];
+      expect(typeof alt).toBe("string");
+      expect((alt as string).length).toBeGreaterThan(0);
+      expect(alt as string).not.toMatch(ALT_OLD[lang] as RegExp);
     });
   }
 
