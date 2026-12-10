@@ -21,7 +21,7 @@ VAR mg_patch = ""
 // 0. ütem. A tartalék narráció; ha elkészül az animáció, az váltja ki ezeket a sorokat.
 === intro ===
 Hó hull a keskeny erdei útra. Egy lovas szekér nyikorog előre. # scene: wood_road # cutscene: intro_crash
-A hó alatt egy szikla lapul. A szekér felborul, és minden elfehéredik.
+A hó alatt egy szikla lapul. A szekér megbillen, és minden elfehéredik.
 Messze, a fák között farkasok üvöltenek. A kocsis megdermed.
 Kifogja a lovat, és elvágtat. A falka utána iramodik, az üvöltés elhalkul.
 Mira kinyitja a szemét. Lili. Dani. Tudja a nevüket. Mást semmit.
@@ -39,7 +39,7 @@ Lili: „Anya? Most mi lesz?”
 
 = stay
 ~ camp = "cart"
-Mira ráhúzza a ponyvát a felborult szekérre, és menedéket rak össze alatta.
+Mira ráhúzza a ponyvát a megdőlt szekérre, és menedéket rak össze alatta.
 ~ trunk = true
 ~ change(food, 2, 10)
 Az utazóládában takarókat, kenyeret, egy lámpást és egy üveg mézet találnak.
