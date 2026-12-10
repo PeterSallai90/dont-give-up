@@ -1,0 +1,1 @@
+export{WebGPURenderer}from"./lib-B0QKNyAZ.js";

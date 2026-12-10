@@ -1,5 +1,5 @@
 var e={inkVersion:21,root:[[{"->":`intro`},[`done`,{"#f":5,"#n":`g-0`}],null],`done`,{intro:[`^Hó hull a keskeny erdei útra. Egy lovas szekér nyikorog előre. `,`#`,`^scene: wood_road `,`/#`,`#`,`^cutscene: intro_crash`,`/#`,`
-`,`^A hó alatt egy szikla lapul. A szekér felborul, és minden elfehéredik.`,`
+`,`^A hó alatt egy szikla lapul. A szekér megbillen, és minden elfehéredik.`,`
 `,`^Messze, a fák között farkasok üvöltenek. A kocsis megdermed.`,`
 `,`^Kifogja a lovat, és elvágtat. A falka utána iramodik, az üvöltés elhalkul.`,`
 `,`^Mira kinyitja a szemét. Lili. Dani. Tudja a nevüket. Mást semmit.`,`
@@ -10,7 +10,7 @@ var e={inkVersion:21,root:[[{"->":`intro`},[`done`,{"#f":5,"#n":`g-0`}],null],`d
 `,`^Lili: „Anya? Most mi lesz?”`,`
 `,`ev`,`str`,`^„A szekérnél maradunk. Valaki majd jön.”`,`/str`,`/ev`,{"*":`.^.c-0`,flg:4},`ev`,`str`,`^„Sötétedés előtt fedelet keresünk.”`,`/str`,`/ev`,{"*":`.^.c-1`,flg:4},{"c-0":[`^ `,{"->":`cart.stay`},`
 `,{"#f":5}],"c-1":[`^ `,{"->":`cart.explore`},`
-`,{"#f":5}]}],{stay:[`ev`,`str`,`^cart`,`/str`,`/ev`,{"VAR=":`camp`,re:!0},`^Mira ráhúzza a ponyvát a felborult szekérre, és menedéket rak össze alatta.`,`
+`,{"#f":5}]}],{stay:[`ev`,`str`,`^cart`,`/str`,`/ev`,{"VAR=":`camp`,re:!0},`^Mira ráhúzza a ponyvát a megdőlt szekérre, és menedéket rak össze alatta.`,`
 `,`ev`,!0,`/ev`,{"VAR=":`trunk`,re:!0},`ev`,{"^var":`food`,ci:-1},2,10,{"f()":`change`},`pop`,`/ev`,`
 `,`^Az utazóládában takarókat, kenyeret, egy lámpást és egy üveg mézet találnak.`,`
 `,`ev`,{"^var":`memory`,ci:-1},1,5,{"f()":`change`},`pop`,`/ev`,`
@@ -305,4 +305,4 @@ var e={inkVersion:21,root:[[{"->":`intro`},[`done`,{"#f":5,"#n":`g-0`}],null],`d
 `,`ev`,{"^var":`food`,ci:-1},-1,10,{"f()":`change`},`pop`,`/ev`,`
 `,{"->":`.^.^.^.7`},null]}],`nop`,`
 `,{"#f":1}],"global decl":[`ev`,3,{"VAR=":`warmth`},1,{"VAR=":`food`},2,{"VAR=":`hope`},5,{"VAR=":`trust`},0,{"VAR=":`memory`},`str`,`^`,`/str`,{"VAR=":`camp`},!1,{"VAR=":`trunk`},0,{"VAR=":`cabin_days`},`str`,`^none`,`/str`,{"VAR=":`dog`},0,{"VAR=":`dog_care`},`str`,`^`,`/str`,{"VAR=":`mg_fire`},`str`,`^`,`/str`,{"VAR=":`mg_patch`},`/ev`,`end`,null],"#f":1}],listDefs:{}};export{e as default};
-//# sourceMappingURL=story.hu-CJ9HEcOm.js.map
+//# sourceMappingURL=story.hu-rJzoggrM.js.map
