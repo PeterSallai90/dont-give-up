@@ -38,10 +38,9 @@ export interface IntroSessionDeps<T> {
   /**
    * Called once when the intro was played or skipped, before done settles, never after destroy():
    * picture 5 and the pictures go to their new owner (D44), who ends them. If it throws, the
-   * session lets go of the art and ends the pictures itself. Without it (a host that wants no
-   * picture to stay) the session ends the pictures itself, as for destroy().
+   * session lets go of the art and ends the pictures itself.
    */
-  handOver?(h: StillHandover<T>): void;
+  handOver(h: StillHandover<T>): void;
 }
 
 export interface IntroSession {
@@ -165,12 +164,12 @@ export function startIntro<T>(deps: IntroSessionDeps<T>): IntroSession {
     }
     let taken: { art: T | undefined; load: Promise<T> | undefined } | undefined;
     try {
-      if (how && deps.handOver) taken = stills.take(5);
+      if (how) taken = stills.take(5);
       stills.destroy();
     } catch (e) {
       console.warn("intro stills failed to let go", e);
     }
-    if (how && deps.handOver) {
+    if (how) {
       const given = taken ?? { art: undefined, load: undefined };
       if (failed5 && given.art === undefined && given.load === undefined) {
         // One attempt: the owner is told that it failed, so it does not decode the file again.
