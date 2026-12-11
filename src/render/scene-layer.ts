@@ -7,6 +7,7 @@ import {
   type Application,
   type Renderer,
 } from "pixi.js";
+import type { BoardView } from "../game/intro-motion";
 import { coverFit } from "../game/scene-fit";
 import { SCENE_BOARD, sceneLoadData } from "../game/scene-art";
 
@@ -30,6 +31,10 @@ export interface SceneLayer {
   show(art: Texture | null, fadeMs: number): void;
   release(art: Texture): void;
   reducedMotion(): boolean;
+  /** A running fade jumps to its end (#19). */
+  settle(): void;
+  /** The view of the board for both pictures; undefined is the plain cover fit (#19). Does not draw. */
+  setView(view: BoardView | undefined): void;
 }
 
 /**
@@ -44,12 +49,13 @@ export function createSceneLayer(app: Application, urls: ReadonlyMap<string, str
   let current: { sprite: Sprite; tex: Texture } | undefined;
   let outgoing: { sprite: Sprite; tex: Texture } | undefined;
   let fade: { elapsed: number; total: number } | undefined;
+  let view: BoardView | undefined;
 
   const reducedMotion = (): boolean =>
     typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   function fit(sprite: Sprite, tex: Texture): void {
-    const f = coverFit(app.screen.width, app.screen.height);
+    const f = view ?? coverFit(app.screen.width, app.screen.height);
     const k = (f.scale * SCENE_BOARD.w) / tex.width;
     sprite.scale.set(k);
     sprite.position.set(f.x, f.y);
@@ -93,6 +99,11 @@ export function createSceneLayer(app: Application, urls: ReadonlyMap<string, str
 
   return {
     reducedMotion,
+    settle: finishFade,
+    setView(next) {
+      view = next;
+      for (const e of [current, outgoing]) if (e) fit(e.sprite, e.tex);
+    },
     async load(file) {
       const url = urls.get(file);
       if (url === undefined) throw new Error("unknown scene file " + file);

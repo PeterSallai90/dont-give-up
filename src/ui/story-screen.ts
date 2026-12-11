@@ -1,6 +1,8 @@
 import type { StoryViewModel, StoryViewState } from "../game/story-view";
 import { t } from "../i18n";
 import { el } from "./dom";
+import type { IntroState } from "../game/intro-player";
+import { mountIntro, type IntroActions, type IntroView } from "./intro-view";
 import { mountTutorialCard } from "./tutorial-card";
 
 /**
@@ -20,6 +22,11 @@ export function mountStoryScreen(
   focusBox(): void;
   /** The text alternative of the picture (a non-live label; the line keeps its own live region). */
   setSceneAlt(text: string): void;
+  /**
+   * The intro (#19): takes over the box until the story's first line arrives. A blank state is
+   * ignored meanwhile; the first other state hands the box over to the story.
+   */
+  beginIntro(actions: IntroActions): { update(state: IntroState): void };
 } {
   const screen = el("section", "story-screen");
   const scene = el("div", "story-screen__scene");
@@ -51,9 +58,21 @@ export function mountStoryScreen(
   let options: unknown;
   let buttons: HTMLButtonElement[] = [];
   let seq = -1;
+  let intro: IntroView | undefined;
+  /** The screen that came with the hand-over: the intro's layout stays until the next one. */
+  let layoutSeq: number | undefined;
 
   function update(state: StoryViewState): void {
     const s = state.screen;
+    if (intro) {
+      if (s.kind === "blank") return;
+      intro.handOver();
+      intro = undefined;
+      layoutSeq = state.seq;
+    } else if (layoutSeq !== undefined && state.seq !== layoutSeq) {
+      layoutSeq = undefined;
+      screen.removeAttribute("data-intro");
+    }
     if (state.scene === undefined) screen.removeAttribute("data-scene");
     else screen.dataset["scene"] = state.scene;
     // Stays in the DOM (the live region must exist before the first line); blank only hides it.
@@ -115,7 +134,16 @@ export function mountStoryScreen(
     stage,
     setSceneAlt: (text) => scene.setAttribute("aria-label", text),
     focusBox: () => box.focus({ preventScroll: true }),
+    beginIntro(actions) {
+      intro?.destroy();
+      layoutSeq = undefined;
+      const view = mountIntro({ screen, scene, box, line, cont, choices, root }, actions);
+      intro = view;
+      return { update: (state) => view.update(state) };
+    },
     destroy: () => {
+      intro?.destroy();
+      intro = undefined;
       card.destroy();
       screen.remove();
     },
