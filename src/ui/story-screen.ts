@@ -2,6 +2,7 @@ import type { StoryViewModel, StoryViewState } from "../game/story-view";
 import { t } from "../i18n";
 import { el } from "./dom";
 import type { IntroState } from "../game/intro-player";
+import type { OpeningState } from "../game/opening-still";
 import { mountIntro, type IntroActions, type IntroView } from "./intro-view";
 import { mountTutorialCard } from "./tutorial-card";
 
@@ -22,6 +23,11 @@ export function mountStoryScreen(
   focusBox(): void;
   /** The text alternative of the picture (a non-live label; the line keeps its own live region). */
   setSceneAlt(text: string): void;
+  /**
+   * Picture 5 stays over the cart camp until P0-1 is answered (D44). While it is shown, the one
+   * scene node carries its alt text; the low intro box stays until the state is off.
+   */
+  setOpening(state: OpeningState): void;
   /**
    * The intro (#19): takes over the box until the story's first line arrives. A blank state is
    * ignored meanwhile; the first other state hands the box over to the story.
@@ -59,8 +65,17 @@ export function mountStoryScreen(
   let buttons: HTMLButtonElement[] = [];
   let seq = -1;
   let intro: IntroView | undefined;
-  /** The screen that came with the hand-over: the intro's layout stays until the next one. */
+  /**
+   * Without an opening still (it never reported, e.g. the intro failed) the intro's layout stays
+   * until the screen after the hand-over; with one it stays until the state is off.
+   */
   let layoutSeq: number | undefined;
+  let opening: OpeningState | undefined;
+  let sceneAlt = t("scene.default.alt");
+
+  function applyAlt(): void {
+    scene.setAttribute("aria-label", opening === "shown" ? t("intro.beat.5.alt") : sceneAlt);
+  }
 
   function update(state: StoryViewState): void {
     const s = state.screen;
@@ -68,7 +83,8 @@ export function mountStoryScreen(
       if (s.kind === "blank") return;
       intro.handOver();
       intro = undefined;
-      layoutSeq = state.seq;
+      if (opening === undefined) layoutSeq = state.seq;
+      else if (opening === "off") screen.removeAttribute("data-intro");
     } else if (layoutSeq !== undefined && state.seq !== layoutSeq) {
       layoutSeq = undefined;
       screen.removeAttribute("data-intro");
@@ -77,6 +93,7 @@ export function mountStoryScreen(
     else screen.dataset["scene"] = state.scene;
     // Stays in the DOM (the live region must exist before the first line); blank only hides it.
     box.toggleAttribute("data-blank", s.kind === "blank");
+    box.toggleAttribute("data-choice", s.kind === "choice");
 
     const text = s.kind === "end" ? t("story.end") : s.kind === "blank" ? "" : (s.text ?? "");
     if (line.textContent !== text) line.textContent = text;
@@ -132,7 +149,19 @@ export function mountStoryScreen(
   return {
     update,
     stage,
-    setSceneAlt: (text) => scene.setAttribute("aria-label", text),
+    setSceneAlt: (text) => {
+      sceneAlt = text;
+      applyAlt();
+    },
+    setOpening: (state) => {
+      opening = state;
+      applyAlt();
+      layoutSeq = undefined;
+      // The intro's own layout belongs to the intro while it is mounted.
+      if (intro) return;
+      if (state === "off") screen.removeAttribute("data-intro");
+      else screen.setAttribute("data-intro", "");
+    },
     focusBox: () => box.focus({ preventScroll: true }),
     beginIntro(actions) {
       intro?.destroy();

@@ -7,6 +7,7 @@ import { mountMinigameHost, type MinigameHostView } from "./ui/minigame-host";
 import { SettingsMenu } from "./game/settings-menu";
 import { introFlow } from "./game/intro-flow";
 import { startIntro, type IntroSession } from "./game/intro-session";
+import { OpeningStill } from "./game/opening-still";
 import { SceneDisplay } from "./game/scene-display";
 import { createPixiView, storyBackdrop, type PixiView } from "./game/pixi-view";
 import { INTRO_URLS } from "./render/intro-files";
@@ -97,6 +98,8 @@ let storyLanguage: Language = language;
 let startScreen: { destroy(): void } | undefined;
 /** The running intro of a fresh game (#19), if any. */
 let intro: IntroSession | undefined;
+/** The owner of picture 5 of this game until P0-1 is answered (D44); one per game. */
+let opening: OpeningStill<Texture> | undefined;
 let storyScreen: ReturnType<typeof mountStoryScreen> | undefined;
 let hostView: MinigameHostView | undefined;
 
@@ -127,18 +130,23 @@ const storyView: StoryViewModel = new StoryViewModel({
   onTrigger: handoff.onTrigger,
 });
 
-/** Plays the intro of a fresh game over the story screen; resolves when it is over or dropped. */
-function playIntro(lines: readonly string[]): Promise<void> {
+const motionAllowed = (): boolean =>
+  typeof matchMedia !== "function" || !matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/**
+ * Plays the intro of a fresh game over the story screen; resolves when it is over or dropped. A
+ * late next() of a dropped game finds its own still no longer current and plays nothing.
+ */
+function playIntro(still: OpeningStill<Texture>, lines: readonly string[]): Promise<void> {
   const screen = storyScreen;
-  if (!screen) return Promise.resolve();
+  if (!screen || opening !== still) return Promise.resolve();
   const lang = storyLanguage;
   const view = screen.beginIntro({
     advance: (repeat) => session.advance(repeat),
     togglePause: () => session.togglePause(),
     skip: () => session.skip(),
   });
-  const motion =
-    typeof matchMedia !== "function" || !matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const motion = motionAllowed();
   const session: IntroSession = startIntro<Texture>({
     lines,
     lang,
@@ -148,6 +156,7 @@ function playIntro(lines: readonly string[]): Promise<void> {
     pictures: loadPixi().then((p) => p.intro(lang)),
     clock: createFrameClock(),
     onChange: (state) => view.update(state),
+    handOver: (h) => still.take(h),
   });
   intro = session;
   void session.done.then(() => {
@@ -179,19 +188,36 @@ const shell: GameShell = new GameShell({
     storyLanguage = flow.language;
     storyScreen = mountStoryScreen(root, storyView, () => settings.focusGear());
     storyScreen.setSceneAlt(t(sceneAlt));
+    const screen = storyScreen;
+    const lang = flow.language;
+    opening?.destroy();
+    const still = new OpeningStill<Texture>({
+      pictures: () => loadPixi().then((p) => p.intro(lang)),
+      clock: createFrameClock(),
+      motion: motionAllowed,
+      onChange: (state) => {
+        if (opening === still) screen.setOpening(state);
+      },
+    });
+    opening = still;
     // A fresh game starts with the intro, which loads its own backdrop; the story wants after it.
     if (step === undefined) void loadPixi().then((p) => p.reset(false));
     hostView = mountMinigameHost(storyScreen.stage, handoff, {
       focusGear: () => settings.focusGear(),
       focusStory: () => storyScreen?.focusBox(),
     });
-    storyView.attach(introFlow(flow, step, playIntro), step);
+    storyView.attach(
+      introFlow(flow, step, (lines) => playIntro(still, lines), still),
+      step,
+    );
     void loadPixi().then((p) => p.show(true));
     settings.update();
   },
   onGameDropped: () => {
     intro?.destroy();
     intro = undefined;
+    opening?.destroy();
+    opening = undefined;
     storyView.detach();
     hostView?.destroy();
     hostView = undefined;

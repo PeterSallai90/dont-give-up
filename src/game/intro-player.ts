@@ -13,7 +13,7 @@ export interface MotionRef {
 export interface IntroState {
   /** In a transition: the beat being entered. */
   readonly beat: Beat;
-  readonly phase: "beat" | "transition" | "out" | "done";
+  readonly phase: "beat" | "transition" | "done";
   /** The text in the live region. */
   readonly line: string;
   /** False while a transition hides the old line (opacity only, the text stays). */
@@ -140,9 +140,6 @@ export class IntroPlayer {
         to: { beat: this.beat, t: 0 },
         mix: cross,
       };
-    } else if (this.phase === "out" && mv) {
-      const p = clamp01(mv.elapsed / mv.total);
-      stills.push({ beat: this.beat, alpha: this.slotAlpha(this.beat) * (1 - p) });
     } else {
       stills.push({ beat: this.beat, alpha: this.slotAlpha(this.beat) });
     }
@@ -197,8 +194,7 @@ export class IntroPlayer {
       }
       this.move.elapsed += dt;
       if (this.move.elapsed >= this.move.total) {
-        if (this.phase === "out") this.finish("played");
-        else this.arrive();
+        this.arrive();
         return;
       }
     }
@@ -228,10 +224,6 @@ export class IntroPlayer {
     if (this.destroyed || this.phase === "done" || !this.deps.motion) return;
     for (const b of BEATS) if (this.slots[b].late !== undefined) this.slots[b].late = LATE_STILL_MS;
     this.paused = true;
-    if (this.phase === "out") {
-      this.finish("played");
-      return;
-    }
     if (this.phase === "transition") {
       this.arrive();
       return;
@@ -275,21 +267,9 @@ export class IntroPlayer {
     const from = this.beat;
     const leftAlpha = this.slotAlpha(from);
     const leftClock = this.beatClock;
+    // Picture 5 stays on screen after the last beat (D44): no fade out, the intro is simply over.
     if (from === 5) {
-      if (!this.deps.motion) {
-        this.finish("played");
-        return;
-      }
-      this.phase = "out";
-      this.move = {
-        from: undefined,
-        elapsed: 0,
-        total: TRANSITION_MS.out,
-        armed: false,
-        leftClock,
-        leftAlpha,
-      };
-      this.emit();
+      this.finish("played");
       return;
     }
     const to = (from + 1) as Beat;

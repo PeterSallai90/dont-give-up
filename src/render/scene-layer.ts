@@ -5,6 +5,7 @@ import {
   Sprite,
   Texture,
   type Application,
+  type Filter,
   type Renderer,
 } from "pixi.js";
 import type { BoardView } from "../game/intro-motion";
@@ -13,10 +14,12 @@ import { SCENE_BOARD, sceneLoadData } from "../game/scene-art";
 
 /**
  * Moves the first WebGL program link out of the first scene fade: draws one 1x1 opaque sprite
- * into a 1x1 off-screen texture, so nothing shows and the ticker is untouched.
+ * into a 1x1 off-screen texture, so nothing shows and the ticker is untouched. With a filter the
+ * sprite is drawn through it, so the filter's program is linked here and not in a fade (#19).
  */
-export function warmUpRenderer(renderer: Renderer): void {
+export function warmUpRenderer(renderer: Renderer, filter?: Filter): void {
   const sprite = new Sprite(Texture.WHITE);
+  if (filter) sprite.filters = [filter];
   const target = RenderTexture.create({ width: 1, height: 1 });
   try {
     renderer.render({ container: sprite, target });
@@ -35,6 +38,11 @@ export interface SceneLayer {
   settle(): void;
   /** The view of the board for both pictures; undefined is the plain cover fit (#19). No draw. */
   setView(view: BoardView | undefined): void;
+  /**
+   * Puts c right under the picture that is fading in (#19); false, and nothing moves, when none
+   * is. The guest is not fitted by the layer: its owner gives it a view. The owner takes it out.
+   */
+  under(c: Container): boolean;
 }
 
 /**
@@ -129,6 +137,11 @@ export function createSceneLayer(app: Application, urls: ReadonlyMap<string, str
     setView(next) {
       view = next;
       for (const e of [current, outgoing]) if (e) fit(e.sprite, e.tex);
+    },
+    under(c) {
+      if (!fade || !current) return false;
+      container.addChildAt(c, container.getChildIndex(current.sprite));
+      return true;
     },
     async load(file) {
       const url = urls.get(file);

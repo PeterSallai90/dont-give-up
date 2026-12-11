@@ -2,6 +2,8 @@ import type { Language } from "../i18n";
 import { IntroPlayer, type Beat, type IntroFrame, type IntroState } from "./intro-player";
 import { IntroStills } from "./intro-stills";
 import { READING_MS, TRANSITION_MS } from "./intro-timing";
+import type { StillHandover } from "./opening-still";
+import { guard } from "./picture-guard";
 
 /** What the intro needs to draw; the Pixi side implements it. Its promises settle, never reject. */
 export interface IntroPictures<T> {
@@ -33,6 +35,13 @@ export interface IntroSessionDeps<T> {
   pictures: Promise<IntroPictures<T>>;
   clock: FrameClock;
   onChange(state: IntroState): void;
+  /**
+   * Called once when the intro was played or skipped, before done settles, never after destroy():
+   * picture 5 and the pictures go to their new owner (D44), who ends them. If it throws, the
+   * session lets go of the art and ends the pictures itself. Without it (a host that wants no
+   * picture to stay) the session ends the pictures itself, as for destroy().
+   */
+  handOver?(h: StillHandover<T>): void;
 }
 
 export interface IntroSession {
@@ -55,6 +64,11 @@ const BACKDROP_END = "cart_camp";
 export function startIntro<T>(deps: IntroSessionDeps<T>): IntroSession {
   let pics: IntroPictures<T> | undefined;
   let ended = false;
+  let handedOver = false;
+  /** The load of still 5 failed: the new owner must not try a second time. */
+  let failed5 = false;
+  /** The alpha of still 5 in the last frame that was drawn. */
+  let lastAlpha5 = 0;
   let running = false;
   let cartAsked = false;
   let preloadAsked = false;
@@ -64,18 +78,6 @@ export function startIntro<T>(deps: IntroSessionDeps<T>): IntroSession {
   const done = new Promise<void>((resolve) => {
     resolveDone = resolve;
   });
-
-  /** One picture call: a throw or a rejection goes to the console, never into the intro. */
-  function guard(name: string, call: () => void | Promise<void>): Promise<void> {
-    try {
-      return Promise.resolve(call()).catch((e: unknown) => {
-        console.warn("intro picture call failed: " + name, e);
-      });
-    } catch (e) {
-      console.warn("intro picture call failed: " + name, e);
-      return Promise.resolve();
-    }
-  }
 
   const picsLoaded: Promise<IntroPictures<T>> = deps.pictures;
   const stills = new IntroStills<T>({
@@ -94,6 +96,7 @@ export function startIntro<T>(deps: IntroSessionDeps<T>): IntroSession {
     },
     warn: (beat, e) => {
       console.warn("intro still " + String(beat) + " failed to load", e);
+      if (beat === 5) failed5 = true;
       if (beat === 4 && atBeat3) preload();
     },
   });
@@ -137,7 +140,7 @@ export function startIntro<T>(deps: IntroSessionDeps<T>): IntroSession {
         void guard("settle", () => p.settle());
       }
     }
-    teardown();
+    teardown(how);
   }
 
   const player = new IntroPlayer({
@@ -150,21 +153,70 @@ export function startIntro<T>(deps: IntroSessionDeps<T>): IntroSession {
     onEnd: finish,
   });
 
-  /** Clock, stills and pictures let go; whatever throws, done settles. */
-  function teardown(): void {
+  /**
+   * Clock, stills and pictures let go; whatever throws, done settles. After a play or a skip
+   * picture 5 and the pictures go to their new owner instead of being ended here.
+   */
+  function teardown(how?: "played" | "skipped"): void {
     try {
       stop();
     } catch (e) {
       console.warn("intro clock failed to stop", e);
     }
+    let taken: { art: T | undefined; load: Promise<T> | undefined } | undefined;
     try {
+      if (how && deps.handOver) taken = stills.take(5);
       stills.destroy();
     } catch (e) {
       console.warn("intro stills failed to let go", e);
     }
-    const p = pics;
-    if (p) void guard("end", () => p.end());
+    if (how && deps.handOver) {
+      const given = taken ?? { art: undefined, load: undefined };
+      if (failed5 && given.art === undefined && given.load === undefined) {
+        // One attempt: the owner is told that it failed, so it does not decode the file again.
+        const failure = Promise.reject<T>(new Error("intro still 5 failed to load"));
+        failure.catch(() => undefined);
+        given.load = failure;
+      }
+      hand(deps.handOver, how, given);
+    } else {
+      const p = pics;
+      if (p) void guard("end", () => p.end());
+    }
     resolveDone();
+  }
+
+  function hand(
+    handOver: (h: StillHandover<T>) => void,
+    how: "played" | "skipped",
+    taken: { art: T | undefined; load: Promise<T> | undefined },
+  ): void {
+    try {
+      handOver({
+        pictures: picsLoaded,
+        art: taken.art,
+        load: taken.load,
+        alpha: how === "skipped" ? 1 : lastAlpha5,
+      });
+      handedOver = true;
+    } catch (e) {
+      console.warn("intro hand-over failed", e);
+      // Nobody owns picture 5 now: let go of it and of the pictures here.
+      const give = (p: IntroPictures<T>, art: T): void =>
+        void guard("releaseStill", () => p.releaseStill(art));
+      picsLoaded.then(
+        (p) => {
+          if (taken.art !== undefined) give(p, taken.art);
+          void taken.load?.then(
+            (art) => give(p, art),
+            () => undefined,
+          );
+          void guard("end", () => p.end());
+        },
+        () => undefined,
+      );
+      handedOver = true;
+    }
   }
 
   function stop(): void {
@@ -176,7 +228,9 @@ export function startIntro<T>(deps: IntroSessionDeps<T>): IntroSession {
   function draw(): void {
     if (!pics || ended) return;
     try {
-      pics.draw(player.frame, (b) => stills.get(b));
+      const frame = player.frame;
+      pics.draw(frame, (b) => stills.get(b));
+      lastAlpha5 = frame.stills.find((s) => s.beat === 5)?.alpha ?? 0;
     } catch (e) {
       console.warn("intro picture failed to draw", e);
     }
@@ -205,8 +259,9 @@ export function startIntro<T>(deps: IntroSessionDeps<T>): IntroSession {
   picsLoaded.then(
     (p) => {
       if (ended) {
-        // The intro was over before the pictures came: they never drew, but they must let go.
-        void guard("end", () => p.end());
+        // The intro was over before the pictures came: they never drew. After a hand-over their
+        // new owner has them; after destroy they must let go here.
+        if (!handedOver) void guard("end", () => p.end());
         return;
       }
       pics = p;

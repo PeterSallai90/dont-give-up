@@ -117,6 +117,22 @@ wiring tests share. The buttons and the
 line are DOM in the story box (src/ui/intro-view.ts); the line node is the story's own, so the
 hand-over to line 5 does not move or announce twice. A failing picture never stops the intro.
 
+Picture 5 (the family) stays over the cart camp until the first choice (P0-1) is answered (D44).
+At its end the session hands picture 5 and the Pixi side (`IntroPictures`, so also the stage) to
+src/game/opening-still.ts, one object per game, which fades it out when src/game/intro-flow.ts
+sees the answer (`next()` after the pick) and then releases it and ends the pictures. A resumed
+game never plays the intro, but at P0-1 it shows picture 5 through the same object
+(`isOpeningChoice` in cutscene-tag.ts reads the saved scene `cart_camp` and the choices). There
+is one owner and one load per file; every call on the pictures goes through the guard in
+src/game/picture-guard.ts, so a failing picture never stops the story. The story screen
+(`setOpening`) shows one alt text and keeps the low intro box until the picture has left.
+
+What is the same in two pictures stays solid in the cross-fades (src/render/intro-stage.ts). 3 to
+4: both stills are mixed in their own layer (one `AlphaFilter`, blend mode "add") and that layer is
+drawn over the backdrop. 4 to 5: still 4 goes between the two backdrops at full strength (a guest
+container that `SceneLayer.under` puts under the picture that fades in), so the cart dissolves
+into the same cart. Reduced motion has no transition frames and stays a cut.
+
 ## Languages
 
 UI strings: dotted keys (`area.subject.detail`) in src/i18n/<lang>.json; `npm run check:i18n`

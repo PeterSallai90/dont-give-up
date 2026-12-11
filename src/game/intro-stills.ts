@@ -18,6 +18,10 @@ export class IntroStills<T> {
   /** Beats that were asked for once (loading, loaded or failed): never loaded twice. */
   private readonly asked = new Set<Beat>();
   private readonly left = new Set<Beat>();
+  /** The load that is running for a beat (gone once it lands or fails). */
+  private readonly pending = new Map<Beat, Promise<T>>();
+  /** Beats given to a new owner: this queue never releases their art. */
+  private readonly taken = new Set<Beat>();
   private loading: Beat | undefined;
   private destroyed = false;
 
@@ -49,6 +53,19 @@ export class IntroStills<T> {
     return this.art.get(beat);
   }
 
+  /**
+   * Gives the art of a beat, or its running load, to a new owner (#19, D44). The queue then never
+   * releases it and never loads that beat again: one owner, one load, one user per file.
+   */
+  take(beat: Beat): { art: T | undefined; load: Promise<T> | undefined } {
+    this.taken.add(beat);
+    this.asked.add(beat);
+    this.wanted.delete(beat);
+    const art = this.art.get(beat);
+    this.art.delete(beat);
+    return { art, load: this.pending.get(beat) };
+  }
+
   destroy(): void {
     this.destroyed = true;
     this.wanted.clear();
@@ -69,9 +86,11 @@ export class IntroStills<T> {
     } catch (e) {
       p = Promise.reject(e instanceof Error ? e : new Error(String(e)));
     }
+    this.pending.set(next, p);
     p.then(
       (art) => this.landed(next, art),
       (e: unknown) => {
+        this.pending.delete(next);
         this.deps.warn(next, e);
         this.settled(next);
       },
@@ -79,11 +98,15 @@ export class IntroStills<T> {
   }
 
   private landed(beat: Beat, art: T): void {
-    if (this.destroyed || this.left.has(beat)) {
-      this.deps.release(art);
-    } else {
-      this.art.set(beat, art);
-      this.deps.onReady(beat);
+    this.pending.delete(beat);
+    // A taken beat: the new owner got the art through the load itself.
+    if (!this.taken.has(beat)) {
+      if (this.destroyed || this.left.has(beat)) {
+        this.deps.release(art);
+      } else {
+        this.art.set(beat, art);
+        this.deps.onReady(beat);
+      }
     }
     this.settled(beat);
   }

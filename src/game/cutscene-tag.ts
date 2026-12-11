@@ -12,7 +12,8 @@ export const INTRO_BEATS = 5;
 
 const CUTSCENE = /^cutscene\s*:\s*(\S+)$/;
 /** The scene shown from line 5 on: the intro ends on the cart (AC 5). */
-const END_SCENE = "scene: cart_camp";
+const OPENING_SCENE = "cart_camp";
+const END_SCENE = "scene: " + OPENING_SCENE;
 
 /** The id of the first "cutscene: <id>" tag, or undefined. */
 export function cutsceneOf(tags: readonly string[]): string | undefined {
@@ -36,6 +37,14 @@ export function introLines(step: Step): readonly string[] | undefined {
   if (first === undefined || shown.length < INTRO_BEATS) return undefined;
   if (cutsceneOf(step.lines[first]?.tags ?? []) !== INTRO_CUTSCENE) return undefined;
   return shown.slice(0, INTRO_BEATS).map((i) => step.lines[i]?.text ?? "");
+}
+
+/**
+ * P0-1: a step with choices and no minigame at the saved scene cart_camp. Picture 5 stays for it
+ * (D44). A story test pins that no other choice stop of the story has this shape.
+ */
+export function isOpeningChoice(step: Step, scene: string | undefined): boolean {
+  return step.choices.length > 0 && step.minigame === undefined && scene === OPENING_SCENE;
 }
 
 /**

@@ -6,15 +6,20 @@ export const READING_MS: Readonly<Record<Language, readonly number[]>> = {
   hu: [8000, 8500, 7000, 9500, 8500],
 };
 
-/** Transitions in ms: the opening fade of the backdrop, into beats 2 to 5, the last fade out. */
+/**
+ * Transitions in ms: the opening fade of the backdrop and into beats 2 to 5. Picture 5 has no fade
+ * out here: it stays after the intro (D44) and leaves with STILL_LEAVE_MS.
+ */
 export const TRANSITION_MS = {
   opening: 500,
   to2: 300,
   to3: 900,
   to4: 400,
   to5: 800,
-  out: 500,
 } as const;
+
+/** Picture 5 fades out over this long once P0-1 is answered (D44). */
+export const STILL_LEAVE_MS = 500;
 
 /** A still that is ready while its beat is on fades in over this long (AC 8). */
 export const LATE_STILL_MS = 300;
