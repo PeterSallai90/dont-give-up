@@ -82,6 +82,20 @@ describe("#61 AC 12: the release bundle has no dev stub", () => {
       for (const f of js) expect(readFileSync(f, "utf8"), n + " in " + f).not.toContain(mid);
     }
   });
+  it("#19: each intro beat is its own asset file and none is inlined into the js", () => {
+    const assets = walk(out).map((f) => f.replace(/\\/gu, "/"));
+    const js = assets.filter((f) => f.endsWith(".js"));
+    for (let n = 1; n <= 5; n++) {
+      const name = "beat_" + n;
+      expect(
+        assets.some((f) => new RegExp("/" + name + "-[^/]+\\.svg$", "u").test(f)),
+        name,
+      ).toBe(true);
+      const svg = readFileSync(join(root, "src/assets/intro", name + ".svg"), "utf8");
+      const mid = svg.slice(Math.floor(svg.length / 2), Math.floor(svg.length / 2) + 80);
+      for (const f of js) expect(readFileSync(f, "utf8"), name + " in " + f).not.toContain(mid);
+    }
+  });
   it("no js or html file contains the devband parameter or the stub marker", () => {
     const files = walk(out).filter((f) => /\.(js|html)$/u.test(f));
     expect(files.length).toBeGreaterThan(0);

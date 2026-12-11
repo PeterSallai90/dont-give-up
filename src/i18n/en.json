@@ -40,5 +40,15 @@
   "tutorial.hint.night_cost": "Every evening costs a meal; with none left, supper is thin and spirits sink. A cold stove or an unpatched wall makes the night colder.",
   "tutorial.hint.leave_cost": "One more day gives time for one more thing. It costs a meal, like every evening, and leaves less kindling to take along.",
   "tutorial.card.close": "Got it",
-  "tutorial.card.label": "Good to know"
+  "tutorial.card.label": "Good to know",
+  "intro.region.label": "The opening of the story, in five pictures",
+  "intro.pause": "Pause",
+  "intro.resume": "Resume",
+  "intro.next": "Next",
+  "intro.skip": "Skip",
+  "intro.beat.1.alt": "An old carter holds the reins of a horse cart. Behind him, under the tarp, a mother has an arm around each child: a girl in a green scarf and a small boy in a yellow hat, grinning. A hump of snow lies by the front wheel.",
+  "intro.beat.2.alt": "The front wheel rides up the hump, where dark stone shows under the snow, and the cart tilts steeply. The carter flings up both arms, everyone's mouth is a round O, and the boy's yellow hat flies off.",
+  "intro.beat.3.alt": "The cart stands tilted. Beside it the mother and both children lie in the snow, eyes open, dazed. The carter stands stiff, arms at his sides. At the far tree line are two small, dark wolves, one with its nose to the sky.",
+  "intro.beat.4.alt": "The carter gallops off to the right on the horse, one arm over his head, looking back. Behind him two dark wolves stand at the far tree line, front paws raised. Loose harness straps lie by the cart, and the mother and both children are still in the snow beside it, eyes open.",
+  "intro.beat.5.alt": "The mother lies in the snow, wide-eyed, with yellow cartoon stars around her head. The girl and the boy kneel close beside her, awake. The cart's shafts are empty; the carter and the wolves are gone."
 }

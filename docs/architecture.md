@@ -98,8 +98,40 @@ of each shown line, src/game/scene-art.ts the files to try (`<id>.<lang>.svg`, t
 then `default.svg`, then the flat colour #1b1430), src/game/scene-display.ts the controller (the
 latest wanted scene wins, a late load is dropped, a failed file falls back, nothing blocks Continue)
 and src/render/scene-layer.ts the sprites and the 400 ms cross-fade (instant with reduced motion).
-The pictures are separate files loaded one at a time on first show (src/render/scene-files.ts, `?url`).
+The pictures are separate files loaded one at a time on first show (src/render/scene-files.ts,
+`?url`).
 The DOM label is `.story-screen__scene` (`role="img"`, no live region).
+
+The intro (#19) plays on the first step of a fresh game, in the browser only. src/game/intro-flow.ts
+wraps the story flow: the real first `next()` runs (and autosaves) first, then the intro plays and
+the story view gets the step from line 5 on (src/game/cutscene-tag.ts, the tag `# cutscene:
+intro_crash`). A resumed game never plays it. All rules are one Node-tested state machine,
+src/game/intro-player.ts (beats, reading time, transitions, input guard, Pause, interruptions,
+Skip), fed `tick(dtMs)` and `now()`; src/game/intro-session.ts wires it to the stills loader
+(intro-stills.ts, one load at a time, the next beat ahead), the backdrops and a
+requestAnimationFrame clock (src/ui/frame-clock.ts, not the Pixi ticker, which scene fades stop).
+The pictures are a plain output: `IntroFrame` objects that src/render/intro-stage.ts draws as a
+still container above the backdrop and a white on top, with one board view (intro-motion.ts) for
+both. The Pixi side is put together in src/game/pixi-view.ts (Pixi injected), which main.ts and the
+wiring tests share. The buttons and the
+line are DOM in the story box (src/ui/intro-view.ts); the line node is the story's own, so the
+hand-over to line 5 does not move or announce twice. A failing picture never stops the intro.
+
+Picture 5 (the family) stays over the cart camp until the first choice (P0-1) is answered (D44).
+At its end the session hands picture 5 and the Pixi side (`IntroPictures`, so also the stage) to
+src/game/opening-still.ts, one object per game, which fades it out when src/game/intro-flow.ts
+sees the answer (`next()` after the pick) and then releases it and ends the pictures. A resumed
+game never plays the intro, but at P0-1 it shows picture 5 through the same object
+(`isOpeningChoice` in cutscene-tag.ts reads the saved scene `cart_camp` and the choices). There
+is one owner and one load per file; every call on the pictures goes through the guard in
+src/game/picture-guard.ts, so a failing picture never stops the story. The story screen
+(`setOpening`) shows one alt text and keeps the low intro box until the picture has left.
+
+What is the same in two pictures stays solid in the cross-fades (src/render/intro-stage.ts). 3 to
+4: both stills are mixed in their own layer (one `AlphaFilter`, blend mode "add") and that layer is
+drawn over the backdrop. 4 to 5: still 4 goes between the two backdrops at full strength (a guest
+container that `SceneLayer.under` puts under the picture that fades in), so the cart dissolves
+into the same cart. Reduced motion has no transition frames and stays a cut.
 
 ## Languages
 

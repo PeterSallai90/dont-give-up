@@ -138,3 +138,59 @@ describe("#74: the character look module is pure logic", () => {
     expect(code).not.toMatch(/\b(?:document|window|localStorage)\s*[.[]/u);
   });
 });
+
+describe("#19: the intro modules keep to the layer rules", () => {
+  const LOGIC = [
+    "src/game/cutscene-tag.ts",
+    "src/game/intro-flow.ts",
+    "src/game/intro-timing.ts",
+    "src/game/intro-player.ts",
+    "src/game/intro-motion.ts",
+    "src/game/intro-motion-values.ts",
+    "src/game/intro-stills.ts",
+    "src/game/intro-session.ts",
+  ];
+  const view = "src/ui/intro-view.ts";
+  const ALL = [...LOGIC, view, "src/ui/frame-clock.ts", "src/platform/visibility.ts"];
+
+  it("the new modules exist", () => {
+    for (const f of [...ALL, "src/render/intro-files.ts", "src/render/intro-stage.ts"])
+      expect(existsSync(f), f).toBe(true);
+  });
+
+  it("the logic modules use no timer, no requestAnimationFrame, no pixi.js and no DOM global", () => {
+    for (const f of LOGIC) {
+      expect(existsSync(f), f).toBe(true);
+      const code = stripComments(readFileSync(f, "utf8"));
+      expect(code, f).not.toMatch(/\b(?:setTimeout|setInterval|requestAnimationFrame)\b/u);
+      expect(code, f).not.toMatch(/from\s+["']pixi\.js["']/u);
+      expect(code, f).not.toMatch(/\b(?:document|window)\s*[.[]/u);
+    }
+  });
+
+  it("the intro view has no key listener on window or document and sets no HTML", () => {
+    expect(existsSync(view), view).toBe(true);
+    const code = stripComments(readFileSync(view, "utf8"));
+    expect(code).not.toMatch(/\b(?:window|document)\s*\.\s*addEventListener\s*\(\s*["'`]key/u);
+    expect(code).not.toMatch(/\b(?:innerHTML|outerHTML|insertAdjacentHTML)\b/u);
+  });
+
+  it("the intro never calls characterLook, never writes a story variable and never imports src/story", () => {
+    for (const f of ALL) {
+      expect(existsSync(f), f).toBe(true);
+      const code = stripComments(readFileSync(f, "utf8"));
+      expect(code, f).not.toMatch(/characterLook|character-look/u);
+      expect(code, f).not.toMatch(/from\s+["'](?:\.\.?\/)+story\/runner["']/u);
+      expect(code, f).not.toMatch(/\b(?:setVariable|completeMinigame)\b/u);
+    }
+  });
+
+  it("the beat files are imported as urls and stay out of the scene file list", () => {
+    const f = "src/render/intro-files.ts";
+    expect(existsSync(f), f).toBe(true);
+    const code = stripComments(readFileSync(f, "utf8"));
+    expect(code).toMatch(/\?url/u);
+    expect(code).not.toMatch(/\?raw/u);
+    expect(readFileSync("src/render/scene-files.ts", "utf8")).not.toMatch(/beat_/u);
+  });
+});

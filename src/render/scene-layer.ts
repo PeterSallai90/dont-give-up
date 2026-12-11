@@ -5,17 +5,21 @@ import {
   Sprite,
   Texture,
   type Application,
+  type Filter,
   type Renderer,
 } from "pixi.js";
+import type { BoardView } from "../game/intro-motion";
 import { coverFit } from "../game/scene-fit";
 import { SCENE_BOARD, sceneLoadData } from "../game/scene-art";
 
 /**
- * Moves the first WebGL program link out of the first scene fade: draws one 1x1 opaque sprite into a
- * 1x1 off-screen texture, so nothing shows and the ticker is untouched.
+ * Moves the first WebGL program link out of the first scene fade: draws one 1x1 opaque sprite
+ * into a 1x1 off-screen texture, so nothing shows and the ticker is untouched. With a filter the
+ * sprite is drawn through it, so the filter's program is linked here and not in a fade (#19).
  */
-export function warmUpRenderer(renderer: Renderer): void {
+export function warmUpRenderer(renderer: Renderer, filter?: Filter): void {
   const sprite = new Sprite(Texture.WHITE);
+  if (filter) sprite.filters = [filter];
   const target = RenderTexture.create({ width: 1, height: 1 });
   try {
     renderer.render({ container: sprite, target });
@@ -30,26 +34,60 @@ export interface SceneLayer {
   show(art: Texture | null, fadeMs: number): void;
   release(art: Texture): void;
   reducedMotion(): boolean;
+  /** A running fade jumps to its end (#19). */
+  settle(): void;
+  /** The view of the board for both pictures; undefined is the plain cover fit (#19). No draw. */
+  setView(view: BoardView | undefined): void;
+  /**
+   * Puts c right under the picture that is fading in (#19); false, and nothing moves, when none
+   * is. The guest is not fitted by the layer: its owner gives it a view. The owner takes it out.
+   */
+  under(c: Container): boolean;
 }
 
 /**
  * The scene picture under the DOM text (ADR 0004): at most two sprites (the shown one and, during a
- * fade, the outgoing one). The fade runs on the Pixi ticker; the ticker only runs during a fade, the
- * rest of the time the stage is drawn on demand.
+ * fade, the outgoing one). The fade runs on the Pixi ticker; the ticker only runs during a fade,
+ * the rest of the time the stage is drawn on demand.
  */
 export function createSceneLayer(app: Application, urls: ReadonlyMap<string, string>): SceneLayer {
   const container = new Container();
   app.stage.addChildAt(container, 0);
   const urlOf = new Map<Texture, string>();
+  // Users per file: the old and the new intro can both hold one file. The file is unloaded when the
+  // last user lets go, and a load made while that unload runs waits for it, so nobody ever gets a
+  // texture that is being destroyed.
+  const files = new Map<string, { users: number; unloading: Promise<void> | undefined }>();
+  function entry(url: string): { users: number; unloading: Promise<void> | undefined } {
+    let e = files.get(url);
+    if (!e) {
+      e = { users: 0, unloading: undefined };
+      files.set(url, e);
+    }
+    return e;
+  }
+  function letGo(url: string): void {
+    const e = entry(url);
+    e.users = Math.max(0, e.users - 1);
+    if (e.users > 0) return;
+    const run = Assets.unload(url)
+      .catch(() => undefined)
+      .then(() => {
+        if (e.unloading === run) e.unloading = undefined;
+        if (e.users === 0 && !e.unloading) files.delete(url);
+      });
+    e.unloading = run;
+  }
   let current: { sprite: Sprite; tex: Texture } | undefined;
   let outgoing: { sprite: Sprite; tex: Texture } | undefined;
   let fade: { elapsed: number; total: number } | undefined;
+  let view: BoardView | undefined;
 
   const reducedMotion = (): boolean =>
     typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   function fit(sprite: Sprite, tex: Texture): void {
-    const f = coverFit(app.screen.width, app.screen.height);
+    const f = view ?? coverFit(app.screen.width, app.screen.height);
     const k = (f.scale * SCENE_BOARD.w) / tex.width;
     sprite.scale.set(k);
     sprite.position.set(f.x, f.y);
@@ -64,8 +102,10 @@ export function createSceneLayer(app: Application, urls: ReadonlyMap<string, str
 
   function release(tex: Texture): void {
     const url = urlOf.get(tex);
-    urlOf.delete(tex);
-    if (url !== undefined) void Assets.unload(url).catch(() => undefined);
+    if (url === undefined) return;
+    letGo(url);
+    // The texture stays known while other users hold the same file.
+    if (entry(url).users === 0) urlOf.delete(tex);
   }
 
   function tick(): void {
@@ -93,18 +133,36 @@ export function createSceneLayer(app: Application, urls: ReadonlyMap<string, str
 
   return {
     reducedMotion,
+    settle: finishFade,
+    setView(next) {
+      view = next;
+      for (const e of [current, outgoing]) if (e) fit(e.sprite, e.tex);
+    },
+    under(c) {
+      if (!fade || !current) return false;
+      container.addChildAt(c, container.getChildIndex(current.sprite));
+      return true;
+    },
     async load(file) {
       const url = urls.get(file);
       if (url === undefined) throw new Error("unknown scene file " + file);
       const f = coverFit(app.screen.width, app.screen.height);
       const resolution = Math.min(2, Math.ceil(f.scale * app.renderer.resolution * 4) / 4);
-      const tex = await Assets.load<Texture>({
-        src: url,
-        parser: "loadSvg",
-        data: sceneLoadData(resolution),
-      });
-      urlOf.set(tex, url);
-      return tex;
+      const e = entry(url);
+      e.users++;
+      try {
+        await e.unloading;
+        const tex = await Assets.load<Texture>({
+          src: url,
+          parser: "loadSvg",
+          data: sceneLoadData(resolution),
+        });
+        urlOf.set(tex, url);
+        return tex;
+      } catch (err) {
+        letGo(url);
+        throw err;
+      }
     },
     show(art, fadeMs) {
       if (art !== null && current?.tex === art) return;
