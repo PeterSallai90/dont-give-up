@@ -116,7 +116,8 @@ it("a preloaded picture that is wanted is shown without a second load or release
   expect(t.destroyed).toBe(false);
 });
 
-// Issue #19 addendum 3: layer.under(c) puts a guest container right under the picture that fades in.
+// Issue #19 addendum 3: layer.under(c) puts a guest container right under the picture that fades
+// in.
 it("under: false with no fade, true during one at the right index, the guest survives a resize and the end", async () => {
   const { layer, stage, ticks } = make();
   const root = stage.children[0];

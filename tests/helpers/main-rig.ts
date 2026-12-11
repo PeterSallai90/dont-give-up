@@ -153,6 +153,8 @@ export function makeWiring(opts: WiringOptions = {}) {
     openingClock: Clock;
   }
   let current: Game | undefined;
+  // Mirrors the `opening` variable of main.ts: the still of the game that is on now.
+  let openingRef: any;
   let storyScreen: any;
 
   const storyView = new StoryViewModel({
@@ -237,6 +239,8 @@ export function makeWiring(opts: WiringOptions = {}) {
       failNext: 0,
       answerGate: undefined,
     };
+    // main.ts: opening?.destroy() runs before the new still is made.
+    openingRef?.destroy();
     introStates.length = 0;
     openingStates.length = 0;
     const openingClock = newClock("still");
@@ -247,7 +251,7 @@ export function makeWiring(opts: WiringOptions = {}) {
       setOpening: (s: string) => openingStates.push(s),
     };
     if (OpeningStill) {
-      game.opening = new OpeningStill({
+      const still: any = new OpeningStill({
         pictures: () => pixi.then((p) => p.intro(lang)),
         clock: {
           start: (f: (dt: number) => void) => {
@@ -258,9 +262,12 @@ export function makeWiring(opts: WiringOptions = {}) {
         },
         motion: () => motion,
         onChange: (s: string) => {
-          openingStates.push(s);
+          // main.ts forwards to the screen only while the still is the current one.
+          if (openingRef === still) openingStates.push(s);
         },
       });
+      game.opening = still;
+      openingRef = still;
     }
     const flow = makeFlow(ctl, restored);
     const resumed = restored ? restoredStep() : undefined;
@@ -322,6 +329,7 @@ export function makeWiring(opts: WiringOptions = {}) {
       game?.intro?.destroy();
       if (game) game.intro = undefined;
       game?.opening?.destroy();
+      openingRef = undefined;
       storyView.detach();
       storyScreen = undefined;
       void pixi.then((p) => p.show(false));

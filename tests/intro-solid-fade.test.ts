@@ -11,11 +11,11 @@ import {
 
 vi.mock("pixi.js", async () => await import("./helpers/strict-pixi"));
 
-// Issue #19, owner feedback of 2026-12-11 (addendum 3): the cart stays solid in the cross-fades 3 to
-// 4 (two stills mixed in their own layer, one filter, only during the transition) and 4 to 5 (still
-// 4 stays at full strength between the two backdrops). A test cannot see pixels in Node, so
-// seeThrough computes from the scene tree the share of the background that shows behind a pixel
-// that is opaque in both pictures. Real wiring on the strict Pixi fake, 16 ms frames.
+// Issue #19, owner feedback of 2026-12-11 (addendum 3): the cart stays solid in the cross-fades
+// 3 to 4 (two stills mixed in their own layer, one filter, only during the transition) and 4 to 5
+// (still 4 stays at full strength between the two backdrops). A test cannot see pixels in Node,
+// so seeThrough computes from the scene tree the share of the background that shows behind a
+// pixel that is opaque in both pictures. Real wiring on the strict Pixi fake, 16 ms frames.
 
 vi.setConfig({ testTimeout: 90000, hookTimeout: 120000 });
 

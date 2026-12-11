@@ -82,7 +82,8 @@ export class Sprite extends Node {
     super();
   }
 }
-// Mirrors Pixi 8 Assets/Loader: unload awaits the cached promise before deleting it; load reuses the cached promise.
+// Mirrors Pixi 8 Assets/Loader: unload awaits the cached promise before deleting it; load reuses
+// the cached promise.
 export const Assets = {
   async load(a: any) {
     const url = a.src;
