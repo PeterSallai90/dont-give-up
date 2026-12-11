@@ -109,8 +109,8 @@ intro_crash`). A resumed game never plays it. All rules are one Node-tested stat
 src/game/intro-player.ts (beats, reading time, transitions, input guard, Pause, interruptions,
 Skip), fed `tick(dtMs)` and `now()`; src/game/intro-session.ts wires it to the stills loader
 (intro-stills.ts, one load at a time, the next beat ahead), the backdrops and a
-requestAnimationFrame clock (src/ui/frame-clock.ts, not the Pixi ticker, which scene fades stop). The pictures are a plain
-output: `IntroFrame` objects that src/render/intro-stage.ts draws as a still container above the
+requestAnimationFrame clock (src/ui/frame-clock.ts, not the Pixi ticker, which scene fades stop).
+The pictures are a plain output: `IntroFrame` objects that src/render/intro-stage.ts draws as a still container above the
 backdrop and a white on top, with one board view (intro-motion.ts) for both. The buttons and the
 line are DOM in the story box (src/ui/intro-view.ts); the line node is the story's own, so the
 hand-over to line 5 does not move or announce twice. A failing picture never stops the intro.

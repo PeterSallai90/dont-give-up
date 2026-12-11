@@ -1,4 +1,6 @@
-/* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/explicit-function-return-type, @typescript-eslint/no-dynamic-delete */
+/* eslint-disable @typescript-eslint/no-explicit-any */
+/* eslint-disable @typescript-eslint/explicit-function-return-type */
+/* eslint-disable @typescript-eslint/no-dynamic-delete */
 /* Fake of the Pixi parts scene-layer uses; copies Pixi 8 load/unload caching. */
 export const cache: Record<string, Promise<any>> = {};
 let n = 0;

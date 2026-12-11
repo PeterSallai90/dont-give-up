@@ -140,8 +140,8 @@
 /*
  * Hit layer. The press moves the button down by the lip, so without this a mouse press on the top
  * outline (or on the lip) is released outside the moved box and the browser fires no click. The
- * transparent ::after covers the outline and the lip at rest, and while pressed it also reaches back
- * up to where the top outline was (plus 2 px for the bounce overshoot), so the area the player sees
+ * transparent ::after covers the outline and the lip at rest, and while pressed it also reaches
+ * back up to where the top outline was (plus 2 px for the bounce overshoot), so the area the player sees
  * as the button stays clickable through the whole press. Invisible; no layout change.
  */
 :is(.ui-button, .mode-card, .mode-toggle__option)::after {

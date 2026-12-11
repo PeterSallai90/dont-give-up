@@ -1,4 +1,5 @@
-/* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/explicit-function-return-type */
+/* eslint-disable @typescript-eslint/no-explicit-any */
+/* eslint-disable @typescript-eslint/explicit-function-return-type */
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import { boardView } from "../src/game/intro-motion";
