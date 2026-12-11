@@ -54,7 +54,11 @@ export class OpeningStill<T> {
       this.discard(h);
       return;
     }
-    if (this.phase !== "idle") return;
+    if (this.phase !== "idle") {
+      // An extra hand-over (after restore() or a second take()): release it, keep the current one.
+      this.discard(h, h.pictures !== this.pictures);
+      return;
+    }
     this.phase = "waiting";
     this.adopt(h.pictures);
     this.emit("open");
@@ -273,7 +277,7 @@ export class OpeningStill<T> {
   }
 
   /** A hand-over after destroy: the art goes, the pictures end, nothing is drawn. */
-  private discard(h: StillHandover<T>): void {
+  private discard(h: StillHandover<T>, ownEnd = false): void {
     const give = (art: T): void =>
       void h.pictures.then(
         (p) => void guard("releaseStill", () => p.releaseStill(art)),
@@ -281,6 +285,13 @@ export class OpeningStill<T> {
       );
     if (h.art !== undefined) give(h.art);
     h.load?.then(give, () => undefined);
+    if (ownEnd) {
+      h.pictures.then(
+        (p) => void guard("end", () => p.end()),
+        () => undefined,
+      );
+      return;
+    }
     if (this.ended) return;
     this.ended = true;
     h.pictures.then(

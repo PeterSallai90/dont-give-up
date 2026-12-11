@@ -417,6 +417,32 @@ describe("leave", () => {
   });
 });
 
+describe("take when not idle: the extra hand-over is released", () => {
+  for (const how of ["restore", "second take"] as const) {
+    it(`take after ${how} releases and ends the extra hand-over once, current picture untouched`, async () => {
+      const r = make();
+      const extra = make();
+      const s = await create(r);
+      if (how === "restore") s.restore();
+      else s.take(r.handover({ art: art(1) }));
+      await flush();
+      const drawsBefore = r.draws.length;
+      const releasedBefore = r.released.length;
+      const endsBefore = r.calls.filter((c) => c === "end").length;
+      const statesBefore = [...r.states];
+      const a = art(9);
+      s.take(extra.handover({ art: a }));
+      await flush();
+      expect(extra.released).toEqual([a]);
+      expect(extra.calls.filter((c) => c === "end")).toHaveLength(1);
+      expect(r.draws).toHaveLength(drawsBefore);
+      expect(r.released).toHaveLength(releasedBefore);
+      expect(r.calls.filter((c) => c === "end")).toHaveLength(endsBefore);
+      expect(r.states).toEqual(statesBefore);
+    });
+  }
+});
+
 describe("destroy (Start a new game, the game is dropped)", () => {
   const states: [string, (r: Rig, s: Still) => Promise<void>][] = [
     [
