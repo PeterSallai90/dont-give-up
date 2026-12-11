@@ -12,8 +12,8 @@ import { coverFit } from "../game/scene-fit";
 import { SCENE_BOARD, sceneLoadData } from "../game/scene-art";
 
 /**
- * Moves the first WebGL program link out of the first scene fade: draws one 1x1 opaque sprite into a
- * 1x1 off-screen texture, so nothing shows and the ticker is untouched.
+ * Moves the first WebGL program link out of the first scene fade: draws one 1x1 opaque sprite
+ * into a 1x1 off-screen texture, so nothing shows and the ticker is untouched.
  */
 export function warmUpRenderer(renderer: Renderer): void {
   const sprite = new Sprite(Texture.WHITE);
@@ -33,14 +33,14 @@ export interface SceneLayer {
   reducedMotion(): boolean;
   /** A running fade jumps to its end (#19). */
   settle(): void;
-  /** The view of the board for both pictures; undefined is the plain cover fit (#19). Does not draw. */
+  /** The view of the board for both pictures; undefined is the plain cover fit (#19). No draw. */
   setView(view: BoardView | undefined): void;
 }
 
 /**
  * The scene picture under the DOM text (ADR 0004): at most two sprites (the shown one and, during a
- * fade, the outgoing one). The fade runs on the Pixi ticker; the ticker only runs during a fade, the
- * rest of the time the stage is drawn on demand.
+ * fade, the outgoing one). The fade runs on the Pixi ticker; the ticker only runs during a fade,
+ * the rest of the time the stage is drawn on demand.
  */
 export function createSceneLayer(app: Application, urls: ReadonlyMap<string, string>): SceneLayer {
   const container = new Container();

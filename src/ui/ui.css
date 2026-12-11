@@ -189,8 +189,8 @@ canvas {
   }
 }
 
-/* Intro (#19): the tap layer sits under the box and the gear (no z-index: the gear is fixed and later
-   in the DOM, so it stays above); the box needs a position so it paints over the layer. */
+/* Intro (#19): the tap layer sits under the box and the gear (no z-index: the gear is fixed and
+   later in the DOM, so it stays above); the box needs a position so it paints over the layer. */
 .story-screen[data-intro] .story-screen__box {
   position: relative;
 }

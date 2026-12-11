@@ -1,6 +1,9 @@
 import type { FrameClock } from "../game/intro-session";
 
-/** The requestAnimationFrame clock of the intro (#19): not the Pixi ticker, which the scene fades stop. */
+/**
+ * The requestAnimationFrame clock of the intro (#19): not the Pixi ticker, which the scene fades
+ * stop.
+ */
 export function createFrameClock(): FrameClock {
   let generation = 0;
   let handle: number | undefined;

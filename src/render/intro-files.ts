@@ -1,4 +1,7 @@
-/** The five intro stills as hashed asset URLs (never ?raw: each is its own file, loaded when its beat is near). */
+/**
+ * The five intro stills as hashed asset URLs (never ?raw: each is its own file, loaded when its
+ * beat is near).
+ */
 const urls = import.meta.glob<string>("../assets/intro/beat_*.svg", {
   query: "?url",
   import: "default",

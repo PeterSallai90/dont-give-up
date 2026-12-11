@@ -14,7 +14,7 @@ export interface SceneDisplayDeps<T> {
 /** Options of a want (#19): a longer or shorter fade, and a flat colour while the file is late. */
 export interface WantOptions {
   readonly fadeMs?: number;
-  /** A picture that is not ready is replaced by the flat colour at once; the picture fades in later. */
+  /** A picture that is not ready is replaced by the flat colour at once; it fades in later. */
   readonly flatIfLate?: boolean;
 }
 
@@ -29,7 +29,8 @@ interface Held<T> {
 
 /**
  * Decides which picture is on screen. Never blocks: the latest want wins, an older load that
- * finishes late is released unseen. A failed file falls back to the default, then to the flat colour.
+ * finishes late is released unseen. A failed file falls back to the default, then to the flat
+ * colour.
  */
 export class SceneDisplay<T> {
   private token = 0;
@@ -77,7 +78,13 @@ export class SceneDisplay<T> {
    */
   preload(id: string | undefined, lang: Language): Promise<void> {
     const file = sceneCandidates(id, lang, this.deps.files)[0]?.file;
-    if (file === undefined || file === this.shown?.key || this.held?.file === file)
+    // Not when it is on screen, already held or already wanted (its load is running).
+    if (
+      file === undefined ||
+      file === this.shown?.key ||
+      file === this.wanted ||
+      this.held?.file === file
+    )
       return Promise.resolve();
     this.releaseHeld();
     const held: Held<T> = {
@@ -108,22 +115,27 @@ export class SceneDisplay<T> {
     if (h.art !== undefined) this.deps.release(h.art);
   }
 
-  /** New game: the old picture is gone at once (flat colour), then the default loads. */
-  reset(): void {
+  /**
+   * New game: the old picture is gone at once (flat colour), then the default loads. With
+   * loadDefault false (the intro asks for its own backdrop) the default is not loaded; the next
+   * want shows its picture.
+   */
+  reset(loadDefault = true): void {
     this.token++;
     this.releaseHeld();
     this.flush();
     this.opts = {};
     const list = sceneCandidates(undefined, "en", this.deps.files);
-    this.wanted = list[0]?.file ?? "flat";
-    if (this.shown?.art != null && this.shown.key === this.wanted) {
-      // The default is already on screen: keep it (clearing would unload the file we reload at once).
+    this.wanted = loadDefault ? (list[0]?.file ?? "flat") : undefined;
+    if (loadDefault && this.shown?.art != null && this.shown.key === this.wanted) {
+      // The default is already on screen: keep it (clearing would unload the file we reload).
       this.deps.onShown(sceneAltKey(list[0]?.id ?? "flat"));
       return;
     }
     this.shown = { key: "flat", art: null };
     this.deps.show(null, 0);
     this.deps.onShown(sceneAltKey("flat"));
+    if (!loadDefault) return;
     // Deferred one microtask so a want() in the same tick cancels the default load (token changes).
     const t = this.token;
     queueMicrotask(() => {

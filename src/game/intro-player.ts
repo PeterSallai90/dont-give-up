@@ -48,7 +48,7 @@ export interface IntroPlayerDeps {
 
 interface StillSlot {
   ready: boolean;
-  /** Elapsed ms of a late fade; undefined: ready before its transition, it follows the transition. */
+  /** Elapsed ms of a late fade; undefined: ready before its transition, it follows it. */
   late: number | undefined;
 }
 

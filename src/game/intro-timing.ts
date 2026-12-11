@@ -6,7 +6,7 @@ export const READING_MS: Readonly<Record<Language, readonly number[]>> = {
   hu: [8000, 8500, 7000, 9500, 8500],
 };
 
-/** Transitions in ms: the opening fade of the backdrop, into beats 2 to 5, and the last fade out. */
+/** Transitions in ms: the opening fade of the backdrop, into beats 2 to 5, the last fade out. */
 export const TRANSITION_MS = {
   opening: 500,
   to2: 300,

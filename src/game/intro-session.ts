@@ -167,7 +167,11 @@ export function startIntro<T>(deps: IntroSessionDeps<T>): IntroSession {
 
   picsLoaded.then(
     (p) => {
-      if (ended) return;
+      if (ended) {
+        // The intro was over before the pictures came: they never drew, but they must let go.
+        p.end();
+        return;
+      }
       pics = p;
       void p.backdrop(BACKDROP_FIRST, { fadeMs: TRANSITION_MS.opening, flatIfLate: true }).then(
         () => stills.enter(1),

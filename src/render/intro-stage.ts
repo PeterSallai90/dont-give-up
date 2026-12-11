@@ -14,7 +14,7 @@ export interface IntroStage {
 }
 
 /**
- * Draws an IntroFrame (#19): the stills in a container above the backdrop, the white on top.
+ * Draws an IntroFrame (#19); one stage per intro, end() is final: the stills in a container above the backdrop, the white on top.
  * One board view is computed per frame and given to the backdrop (through the layer) and to the
  * still container in the same call, so they never move apart (ADR 0007 point 6).
  */
@@ -27,6 +27,7 @@ export function createIntroStage(app: Application, layer: SceneLayer): IntroStag
   const sprites = new Map<Texture, Sprite>();
   let shownKey = "";
   let over = false;
+  let viewSet = false;
   let again: (() => void) | undefined;
   const onResize = (): void => again?.();
   app.renderer.on("resize", onResize);
@@ -79,6 +80,7 @@ export function createIntroStage(app: Application, layer: SceneLayer): IntroStag
       if (key === shownKey) return;
       shownKey = key;
       layer.setView(view);
+      viewSet = true;
       stills.position.set(view.x, view.y);
       stills.scale.set(view.scale);
       const live = new Set<Texture>();
@@ -103,7 +105,8 @@ export function createIntroStage(app: Application, layer: SceneLayer): IntroStag
       if (over) return;
       over = true;
       app.renderer.off("resize", onResize);
-      layer.setView(undefined);
+      // Only a stage that set the board view clears it (a later intro may own it by now).
+      if (viewSet) layer.setView(undefined);
       for (const tex of [...sprites.keys()]) drop(tex);
       app.stage.removeChild(stills, white);
       stills.destroy();

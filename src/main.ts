@@ -37,7 +37,8 @@ applyLanguage(language, document);
 interface PixiView {
   show(visible: boolean): void;
   want(id: string | undefined, lang: Language): void;
-  reset(): void;
+  /** loadDefault false: the intro asks for its own first backdrop, so default.svg is not loaded. */
+  reset(loadDefault?: boolean): void;
   /** The pictures of the intro (#19): the backdrops, the five stills, the white and the move. */
   intro(lang: Language): IntroPictures<Texture>;
 }
@@ -79,7 +80,6 @@ function loadPixi(): Promise<PixiView> {
       });
       warmUpRenderer(app.renderer);
       const layer = createSceneLayer(app, new Map([...SCENE_URLS, ...INTRO_URLS]));
-      const stage = createIntroStage(app, layer);
       const display = new SceneDisplay({
         files: SCENE_FILES,
         load: (file) => layer.load(file),
@@ -97,16 +97,20 @@ function loadPixi(): Promise<PixiView> {
           app.render();
         },
         want: (id, lang) => void display.want(id, lang),
-        reset: () => display.reset(),
-        intro: (lang) => ({
-          backdrop: (id, opts) => display.want(id, lang, opts),
-          preload: (id) => display.preload(id, lang),
-          loadStill: (beat) => stage.load(beat),
-          releaseStill: (art) => stage.release(art),
-          draw: (frame, still) => stage.draw(frame, still),
-          settle: () => stage.settle(),
-          end: () => stage.end(),
-        }),
+        reset: (loadDefault) => display.reset(loadDefault),
+        intro: (lang) => {
+          // One stage per intro: end() is final and takes its containers and listener with it.
+          const stage = createIntroStage(app, layer);
+          return {
+            backdrop: (id, opts) => display.want(id, lang, opts),
+            preload: (id) => display.preload(id, lang),
+            loadStill: (beat) => stage.load(beat),
+            releaseStill: (art) => stage.release(art),
+            draw: (frame, still) => stage.draw(frame, still),
+            settle: () => stage.settle(),
+            end: () => stage.end(),
+          };
+        },
       };
     });
   return pixi;
@@ -198,7 +202,8 @@ const shell: GameShell = new GameShell({
     storyLanguage = flow.language;
     storyScreen = mountStoryScreen(root, storyView, () => settings.focusGear());
     storyScreen.setSceneAlt(t(sceneAlt));
-    if (step === undefined) void loadPixi().then((p) => p.reset());
+    // A fresh game starts with the intro, which loads its own backdrop; the story wants after it.
+    if (step === undefined) void loadPixi().then((p) => p.reset(false));
     hostView = mountMinigameHost(storyScreen.stage, handoff, {
       focusGear: () => settings.focusGear(),
       focusStory: () => storyScreen?.focusBox(),
