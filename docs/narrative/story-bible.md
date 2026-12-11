@@ -927,17 +927,17 @@ Reading time (seconds with the whole line visible, without the transitions) and 
 - Line 5 is the hand-over to the story: it stays on screen over `cart_camp` after a full play and is
   the first story line after Skip.
 - Picture 5 stays with the story after line 5 (owner feedback on #19, 2026-12-11: the family should
-  stay in the picture). It rests without motion over `cart_camp` through the cart lines and while P0-1
-  is open, because every one of those lines finds Mira where she woke, with Lili and Dani right
-  beside her. It is the same after a full play, after Skip, with reduced motion and after a reload
-  that lands on P0-1.
-- Picture 5 leaves when the player answers P0-1: it fades out in about 0.5 s (a plain cut with reduced
-  motion) while the first line of the answer shows at once, because in both branches Mira is up (she
-  builds the shelter, or takes Dani's hand). From there M1 is text over the backdrop again. It does
-  not come back: the trunk walk (days 2 to 4) shows `cart_camp` without figures.
-- While picture 5 stays, a screen reader gets its alt text in place of the `cart_camp` alt text, never
-  both; the `cart_camp` alt text is back when the picture leaves. If picture 5 is late, it joins while
-  P0-1 is still open; if it fails, only the backdrop and its own alt text are there.
+  stay in the picture). It rests without motion over `cart_camp` through the cart lines and while
+  P0-1 is open, because every one of those lines finds Mira where she woke, with Lili and Dani
+  right beside her. It is the same after a full play, after Skip, with reduced motion and after a
+  reload that lands on P0-1.
+- Picture 5 leaves when the player answers P0-1: it fades out in about 0.5 s (a plain cut with
+  reduced motion) while the first line of the answer shows at once, because in both branches Mira
+  is up (she builds the shelter, or takes Dani's hand). From there M1 is text over the backdrop
+  again. It does not come back: the trunk walk (days 2 to 4) shows `cart_camp` without figures.
+- While picture 5 stays, a screen reader gets its alt text in place of the `cart_camp` alt text,
+  never both; the `cart_camp` alt text is back when the picture leaves. If picture 5 is late, it
+  joins while P0-1 is still open; if it fails, only the backdrop and its own alt text are there.
 
 12+ limits: no blood, no injury shown (no bump drawn), no child lying unconscious on screen (in
 beats 3 and 4 the family lies still, stunned by the tumble, not unconscious: no closed-eye face is
