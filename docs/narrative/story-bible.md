@@ -129,7 +129,8 @@ the minigame rounds (#21). Every other M1 scene is text over a background. Mira:
 to 5 (in beats 3 and 4 lying still on the snow in front of the cart, next to it, not under the
 tarp, dazed with open eyes), the fire and patch rounds. Lili: intro beats 1 to 5, a round only
 if #21 shows her. Dani: intro beats 1 to 5. Old John: intro beats 1 to 4. Patch: nowhere in M1
-(see The dog).
+(see The dog). Intro picture 5 stays on screen through the cart scene until P0-1 is answered (#19,
+see Intro storyboard).
 
 ### Mira (`mira`)
 
@@ -543,12 +544,14 @@ From the crash to the Lark Hill gate. Length: 2 to 4 days at the lodge. Start va
 ### 0. Intro (`wood_road`)
 
 `# cutscene: intro_crash`, then the five story lines (see Intro storyboard). The text is the same
-with or without the pictures.
+with or without the pictures. Picture 5 stays into the cart scene below.
 
 ### 1. The cart, late afternoon (`cart_camp`): choice P0-1
 
 Mira wakes by the tipped cart. Lili. Dani. She knows their names, and nothing else. The carter is
-gone, and so is the horse. Writes `camp`.
+gone, and so is the horse. Writes `camp`. Intro picture 5 (Mira lying in the snow, Lili and Dani
+kneeling beside her) stays over `cart_camp` for the cart lines and the open choice, and leaves when
+P0-1 is answered (see Intro storyboard).
 
 - a) **Stay.** EN: "We stay with the cart. Someone will come." / HU: „A szekérnél maradunk. Valaki
   majd jön.” A shelter under the cart with the tarp, a lantern and a story. They search the trunk:
@@ -841,11 +844,12 @@ Owner Q8 b, FP1 a, FP2, FN5; D23.
   is tudja az utat. Okos kutya.” / Lili: „Nem megy el. Csak gondolkodik.” He trots back towards the
   wood. After this there is no further chance; in the epilogue a stray at the mill wags at them.
 - M1 owns the first chance and the gate lines over `manor_gate`; M2 owns the second chance.
-- Pictures: under owner decision 2 a on #20, M1 draws no character in a scene, so in M1 Patch is
-  text only (the woodshed, the cabin nights, the gate lines). `dog.svg` is drawn early at the
-  owner's request (#20 gate 1). His first picture comes in M2: with the family from the first night
-  at Lark Hill if `dog` = "ours", otherwise at the second chance in the courtyard the next morning;
-  later the closing picture when `dog` = "ours".
+- Pictures: under owner decision 2 a on #20, M1 draws characters only in the intro pictures
+  (picture 5 stays until P0-1 is answered, #19) and the minigame rounds, so in M1 Patch is text
+  only (the woodshed, the cabin nights, the gate lines). `dog.svg` is drawn early at the owner's
+  request (#20 gate 1). His first picture comes in M2: with the family from the first night at Lark
+  Hill if `dog` = "ours", otherwise at the second chance in the courtyard the next morning; later
+  the closing picture when `dog` = "ours".
 - `dog_care` (0 to 10) writes only rewards for care: each reader adds a bonus on top of a neutral
   baseline (root cellar `food` +2 at ≥ 7; Patch by the bed `hope` +1 at ≥ 5; the storm bark at ≥ 7,
   where the baseline is `manor` -2 and a well Patch makes it -1). No low `dog_care` branch writes a
@@ -909,10 +913,10 @@ Reading time (seconds with the whole line visible, without the transitions) and 
 | 2    | 8      | 8.5    | The jolt, held like a cartoon                          | One short shake at the start (about 0.4 s, dying away), then still; the text never shakes                                        | One cut to snow white when the beat is left, 0.9 s in all                                            |
 | 3    | 7      | 7      | Everything stops: the carter freezes                   | None; the stillness is the effect                                                                                                | Cross-fade, up to 0.4 s                                                                              |
 | 4    | 9.5    | 9.5    | Left behind: he goes, the camera stays with the family | Very slow widening from about 4 percent closer, centred on the cart and the family                                               | Slow dissolve to `cart_camp`, about 0.8 s: the cart stays in place, the rider and the pack fade away |
-| 5    | 9      | 8.5    | Waking up; the first quiet breath                      | None; the dissolve is Mira's eyes opening                                                                                        | The picture fades out, about 0.5 s, and the backdrop stays                                           |
+| 5    | 9      | 8.5    | Waking up; the first quiet breath                      | None; the dissolve is Mira's eyes opening                                                                                        | None: the picture stays over `cart_camp` until P0-1 is answered, then fades out, about 0.5 s         |
 
 - The reading times add up to 41.5 s in both languages; the transitions, with the opening fade, add
-  at most 3.4 s. The times are a design assumption for a calm reader (about 8 to 9 characters a
+  at most 2.9 s. The times are a design assumption for a calm reader (about 8 to 9 characters a
   second), not a measured value. If a line changes, its time is checked again.
 - One white only, between beats 2 and 3, never a flicker. Line 2 stays readable until the white
   comes.
@@ -922,6 +926,18 @@ Reading time (seconds with the whole line visible, without the transitions) and 
   and the line waits for the player.
 - Line 5 is the hand-over to the story: it stays on screen over `cart_camp` after a full play and is
   the first story line after Skip.
+- Picture 5 stays with the story after line 5 (owner feedback on #19, 2026-12-11: the family should
+  stay in the picture). It rests without motion over `cart_camp` through the cart lines and while P0-1
+  is open, because every one of those lines finds Mira where she woke, with Lili and Dani right
+  beside her. It is the same after a full play, after Skip, with reduced motion and after a reload
+  that lands on P0-1.
+- Picture 5 leaves when the player answers P0-1: it fades out in about 0.5 s (a plain cut with reduced
+  motion) while the first line of the answer shows at once, because in both branches Mira is up (she
+  builds the shelter, or takes Dani's hand). From there M1 is text over the backdrop again. It does
+  not come back: the trunk walk (days 2 to 4) shows `cart_camp` without figures.
+- While picture 5 stays, a screen reader gets its alt text in place of the `cart_camp` alt text, never
+  both; the `cart_camp` alt text is back when the picture leaves. If picture 5 is late, it joins while
+  P0-1 is still open; if it fails, only the backdrop and its own alt text are there.
 
 12+ limits: no blood, no injury shown (no bump drawn), no child lying unconscious on screen (in
 beats 3 and 4 the family lies still, stunned by the tumble, not unconscious: no closed-eye face is
@@ -1080,18 +1096,18 @@ Tag form is `# key: value`; values are lowercase English ids, identical in story
 Every other tag is proposed, not promised: the story may carry it, the game ignores it until an
 issue adds it. New tags are added only through this file.
 
-| Tag                | Values                                                  | Status                 | Meaning for the game                                                                                                                      |
-| ------------------ | ------------------------------------------------------- | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `# scene: <id>`    | The values in Places and scene values                   | Supported              | The background to show from this line on                                                                                                  |
-| `# minigame: <id>` | `fire`, `patch`                                         | Supported              | Start this minigame at its trigger point; the game writes `mg_<id>` with the band                                                         |
-| `# target: <id>`   | `wall_hole`, `roof_hole`, `window`, `chimney`           | Proposed, not promised | Patch input where no variable carries it (`wall_hole` the lodge, `roof_hole` the phase 2 manor hall); the minigame issue settles the form |
-| `# tutorial: <id>` | `slot_costs`, `band_result`, `night_cost`, `leave_cost` | Supported (#17)        | Show this tutorial hint as a card (UI string); only inside the lodge tutorial                                                             |
-| `# pov: <id>`      | `mira`, `lili`, `dani`                                  | Proposed, not promised | Whose turn it is from this line on; the UI shows it                                                                                       |
-| `# speaker: <id>`  | `mira`, `lili`, `dani`, `dog`, `carter`, `heir`         | Proposed, not promised | Who says this line; narration has no speaker tag. Ids are role-based and never translated                                                 |
-| `# cutscene: <id>` | `intro_crash`                                           | Supported (#19)        | Play the intro pictures with the five lines that start here, one picture for each line; only on a fresh new game                          |
-| `# chapter: <id>`  | `wood`, `first_night`, ...                              | Proposed, inert (P3 a) | Chapter card and save point at a chapter start                                                                                            |
-| `# time: <id>`     | `dusk`, `night`, `dawn`, `day`                          | Proposed, inert (P3 a) | Lighting of the background                                                                                                                |
-| `# mood: <id>`     | `warm`, `hopeful`, `tense`, `sad`, `funny`, `calm`      | Proposed, inert (P3 a) | Music and light hint                                                                                                                      |
+| Tag                | Values                                                  | Status                 | Meaning for the game                                                                                                                                                        |
+| ------------------ | ------------------------------------------------------- | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `# scene: <id>`    | The values in Places and scene values                   | Supported              | The background to show from this line on                                                                                                                                    |
+| `# minigame: <id>` | `fire`, `patch`                                         | Supported              | Start this minigame at its trigger point; the game writes `mg_<id>` with the band                                                                                           |
+| `# target: <id>`   | `wall_hole`, `roof_hole`, `window`, `chimney`           | Proposed, not promised | Patch input where no variable carries it (`wall_hole` the lodge, `roof_hole` the phase 2 manor hall); the minigame issue settles the form                                   |
+| `# tutorial: <id>` | `slot_costs`, `band_result`, `night_cost`, `leave_cost` | Supported (#17)        | Show this tutorial hint as a card (UI string); only inside the lodge tutorial                                                                                               |
+| `# pov: <id>`      | `mira`, `lili`, `dani`                                  | Proposed, not promised | Whose turn it is from this line on; the UI shows it                                                                                                                         |
+| `# speaker: <id>`  | `mira`, `lili`, `dani`, `dog`, `carter`, `heir`         | Proposed, not promised | Who says this line; narration has no speaker tag. Ids are role-based and never translated                                                                                   |
+| `# cutscene: <id>` | `intro_crash`                                           | Supported (#19)        | Play the intro pictures with the five lines that start here, one picture for each line; only on a fresh new game. Picture 5 stays until P0-1 is answered (Intro storyboard) |
+| `# chapter: <id>`  | `wood`, `first_night`, ...                              | Proposed, inert (P3 a) | Chapter card and save point at a chapter start                                                                                                                              |
+| `# time: <id>`     | `dusk`, `night`, `dawn`, `day`                          | Proposed, inert (P3 a) | Lighting of the background                                                                                                                                                  |
+| `# mood: <id>`     | `warm`, `hopeful`, `tense`, `sad`, `funny`, `calm`      | Proposed, inert (P3 a) | Music and light hint                                                                                                                                                        |
 
 No tag ever shows story text to the player; the tutorial hints are UI strings with t() keys.
 
@@ -1350,3 +1366,8 @@ All answers recorded verbatim on issue #11; rows D19 to D25 in docs/decisions.md
 - 2026-12-10: intro scene player (#19): `# cutscene: intro_crash` is supported; the five stills play
   with the five lines and never replace them. Intro storyboard has the reading times, the motion
   intent and the one-white rule. No story text, variable or tag value changed.
+- 2026-12-11: the family stays in the picture (#19, owner feedback from the playtest): intro picture
+  5 no longer fades out after line 5. It stays over `cart_camp` through the cart lines and P0-1 and
+  leaves when P0-1 is answered, also after Skip, with reduced motion and after a reload on P0-1
+  (Intro storyboard, Phase 0 beats 0 and 1, Characters, The dog, Tags). The transitions add at most
+  2.9 s, without the end fade. No story text, variable or tag value changed, no new art or string.
