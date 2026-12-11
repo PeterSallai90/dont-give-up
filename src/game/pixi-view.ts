@@ -4,7 +4,7 @@ import type { IntroPictures } from "./intro-session";
 import type { SceneDisplay } from "./scene-display";
 import type { StoryViewState } from "./story-view";
 
-/** The Pixi side as the game sees it. The texture type T is Pixi's Texture; this file has no Pixi. */
+/** The Pixi side as the game sees it. T is Pixi's Texture type; this file has no Pixi. */
 export interface PixiView<T> {
   show(visible: boolean): void;
   want(id: string | undefined, lang: Language): void;

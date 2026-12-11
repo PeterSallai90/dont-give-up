@@ -81,8 +81,11 @@ export function startIntro<T>(deps: IntroSessionDeps<T>): IntroSession {
   const stills = new IntroStills<T>({
     load: (beat) => picsLoaded.then((p) => p.loadStill(beat)),
     release: (art) => {
-      const p = pics;
-      if (p) void guard("releaseStill", () => p.releaseStill(art));
+      const give = (p: IntroPictures<T>): void =>
+        void guard("releaseStill", () => p.releaseStill(art));
+      // Without pics (the intro ended before they came) go through the resolved pictures.
+      if (pics) give(pics);
+      else picsLoaded.then(give, () => undefined);
     },
     onReady: (beat) => {
       player.stillReady(beat);
