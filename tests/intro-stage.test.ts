@@ -31,6 +31,7 @@ function make() {
     release: vi.fn(),
     settle: vi.fn(),
     setView: (v: unknown) => views.push(v),
+    under: vi.fn(() => false),
   };
   return { app, layer, views, listeners };
 }

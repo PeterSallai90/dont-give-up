@@ -100,6 +100,14 @@ export function makeWiring(opts: WiringOptions = {}) {
     onShown: () => undefined,
     reducedMotion: () => layer.reducedMotion(),
   });
+  // Counts the calls of layer.under (addendum 3); it does not exist before the change.
+  let underCalls = 0;
+  const realUnder = (layer as any).under as undefined | ((c: unknown) => boolean);
+  if (typeof realUnder === "function")
+    (layer as any).under = (c: unknown) => {
+      underCalls++;
+      return realUnder.call(layer, c);
+    };
   // The same module main.ts uses for the PixiView.
   const real = createPixiView<any>({
     app: app as any,
@@ -279,6 +287,17 @@ export function makeWiring(opts: WiringOptions = {}) {
     }
     await settle(1);
   }
+  /** A hitch: the clocks count clockMs while the Pixi ticker only gets tickerMs. */
+  async function hitch(clockMs: number, tickerMs = 16) {
+    time.now += clockMs;
+    for (const c of [...clocks]) c.tick?.(clockMs);
+    try {
+      app.frame(tickerMs);
+    } catch {
+      // recorded in app.renderErrors
+    }
+    await settle(1);
+  }
   async function run(ms: number, dt = 200) {
     for (let left = ms; left > 0; left -= dt) await step(Math.min(dt, left));
     await settle(6);
@@ -315,6 +334,9 @@ export function makeWiring(opts: WiringOptions = {}) {
       return d;
     },
     run,
+    step,
+    hitch,
+    underCalls: () => underCalls,
     /** Runs until pred holds (false when maxMs of game time passed first). */
     async until(pred: () => boolean, maxMs = 60000, dt = 200): Promise<boolean> {
       for (let t = 0; t < maxMs; t += dt) {

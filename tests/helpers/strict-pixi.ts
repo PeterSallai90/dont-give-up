@@ -21,6 +21,8 @@ export interface FakeTexture {
 /** Every Assets.load call, in order. */
 export const loadLog: string[] = [];
 export const cache: Record<string, Promise<FakeTexture>> = {};
+/** Every renderer.render({ container, target }) call: the filters the container had then. */
+export const renderCalls: { filters: any[] }[] = [];
 /** Every Assets.unload call, in order (#19 addendum 2: one release per file). */
 export const unloadLog: string[] = [];
 /** Urls that contain one of these strings do not land until open() is called. */
@@ -36,6 +38,8 @@ export const control = {
   },
 };
 export function resetPixi(): void {
+  filtersCreated.length = 0;
+  renderCalls.length = 0;
   loadLog.length = 0;
   unloadLog.length = 0;
   control.fail.clear();
@@ -52,6 +56,9 @@ class Node {
   width = 0;
   height = 0;
   destroyed = false;
+  parent: Node | null = null;
+  filters: any[] | null = null;
+  blendMode = "normal";
   position = {
     x: 0,
     y: 0,
@@ -68,20 +75,50 @@ class Node {
       this.y = s;
     },
   };
-  addChildAt(c: any) {
-    this.children.unshift(c);
+  /** As Pixi: the child goes to this index (the front of the child list is index 0). */
+  addChildAt(c: any, index = 0) {
+    c.removeFromParent?.();
+    this.children.splice(index, 0, c);
+    c.parent = this;
   }
   addChild(...cs: any[]) {
-    this.children.push(...cs);
+    for (const c of cs) {
+      c.removeFromParent?.();
+      this.children.push(c);
+      c.parent = this;
+    }
   }
   removeChild(...cs: any[]) {
     this.children = this.children.filter((x: any) => !cs.includes(x));
+    for (const c of cs) if (c.parent === this) c.parent = null;
+  }
+  getChildIndex(c: any) {
+    const i = this.children.indexOf(c);
+    if (i < 0) throw new Error("The supplied Container must be a child of the caller");
+    return i;
+  }
+  removeFromParent() {
+    this.parent?.removeChild(this);
   }
   destroy() {
     this.destroyed = true;
   }
 }
 export class Container extends Node {}
+
+/** Every AlphaFilter made, in order (#19 addendum 3). */
+export const filtersCreated: AlphaFilter[] = [];
+export class AlphaFilter {
+  alpha: number;
+  destroyed = false;
+  constructor(public options: any = {}) {
+    this.alpha = options.alpha ?? 1;
+    filtersCreated.push(this);
+  }
+  destroy() {
+    this.destroyed = true;
+  }
+}
 export class Sprite extends Node {
   constructor(public texture: any) {
     super();
@@ -177,6 +214,10 @@ export function makeApp() {
     renderer: {
       resolution: 1,
       texture: {},
+      /** Off-screen draws (the warm-up): the filters of the container are noted. */
+      render(opts: any) {
+        renderCalls.push({ filters: [...(opts?.container?.filters ?? [])] });
+      },
       on(ev: string, f: (...a: any[]) => void) {
         if (!listeners.has(ev)) listeners.set(ev, new Set());
         listeners.get(ev)?.add(f);
@@ -223,4 +264,67 @@ export function makeApp() {
     },
   };
   return app;
+}
+
+/** The nodes under the node that carry a filter now. */
+export function filteredNodes(node: any): any[] {
+  const out: any[] = [];
+  const walk = (n: any) => {
+    for (const c of n.children) {
+      if (c.destroyed) continue;
+      if (Array.isArray(c.filters) && c.filters.length > 0) out.push(c);
+      walk(c);
+    }
+  };
+  walk(node);
+  return out;
+}
+
+/** The sprites under the node whose blend mode is not "normal". */
+export function oddBlends(node: any): string[] {
+  const out: string[] = [];
+  const walk = (n: any) => {
+    for (const c of n.children) {
+      if (c.destroyed) continue;
+      if (c instanceof Sprite && c.blendMode !== "normal")
+        out.push(c.texture.url + ":" + c.blendMode);
+      walk(c);
+    }
+  };
+  walk(node);
+  return out;
+}
+
+/**
+ * The share of the background left behind a pixel that is opaque in every named picture (the same
+ * art in both). In paint order a normal sprite multiplies the share by 1 - alpha; a container with
+ * a filter counts once, as 1 - min(1, the sum of the alphas of its "add" sprites).
+ */
+export function seeThrough(root: any, named: RegExp[]): number {
+  const match = (s: any): boolean => named.some((r) => r.test(s.texture.url));
+  let share = 1;
+  const walk = (n: any) => {
+    for (const c of n.children) {
+      if (c.destroyed || !c.visible) continue;
+      if (c instanceof Sprite) {
+        if (match(c)) share *= 1 - c.alpha;
+      } else if (Array.isArray(c.filters) && c.filters.length > 0) {
+        let sum = 0;
+        const collect = (m: any) => {
+          for (const k of m.children) {
+            if (k.destroyed || !k.visible) continue;
+            if (k instanceof Sprite) {
+              if (!match(k)) continue;
+              if (k.blendMode === "add") sum += k.alpha * (c.filters[0].alpha ?? 1);
+              else share *= 1 - k.alpha;
+            } else collect(k);
+          }
+        };
+        collect(c);
+        share *= 1 - Math.min(1, sum);
+      } else walk(c);
+    }
+  };
+  walk(root);
+  return share;
 }

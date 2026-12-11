@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/explicit-function-return-type */
 import { expect, it, vi } from "vitest";
-import { cache } from "./helpers/fake-pixi";
+import { cache, Container } from "./helpers/fake-pixi";
 import { createSceneLayer } from "../src/render/scene-layer";
 import { SceneDisplay } from "../src/game/scene-display";
 
@@ -114,4 +114,33 @@ it("a preloaded picture that is wanted is shown without a second load or release
   expect(Object.values(cache).length).toBeGreaterThan(0);
   const t = (await Object.values(cache)[0]) as any;
   expect(t.destroyed).toBe(false);
+});
+
+// Issue #19 addendum 3: layer.under(c) puts a guest container right under the picture that fades in.
+it("under: false with no fade, true during one at the right index, the guest survives a resize and the end", async () => {
+  const { layer, stage, ticks } = make();
+  const root = stage.children[0];
+  const a = await layer.load("cabin.svg");
+  const b = await layer.load("wood_road.svg");
+  const guest = new Container();
+  expect((layer as any).under(guest)).toBe(false);
+  expect(guest.parent).toBeFalsy();
+  layer.show(a, 0);
+  expect((layer as any).under(guest)).toBe(false);
+  expect(root.children).toHaveLength(1);
+  layer.show(b, 800);
+  expect((layer as any).under(guest)).toBe(true);
+  expect(root.children).toHaveLength(3);
+  expect(root.children[0].texture).toBe(a);
+  expect(root.children[1]).toBe(guest);
+  expect(root.children[2].texture).toBe(b);
+  layer.setView({ x: 1, y: 2, scale: 0.5 });
+  expect(root.children[1]).toBe(guest);
+  for (let i = 0; i < 100 && ticks.length > 0; i++) ticks[0]();
+  expect(ticks).toHaveLength(0);
+  expect(guest.parent).toBe(root);
+  expect(root.children.map((c: any) => c.texture ?? "guest")).toEqual(["guest", b]);
+  guest.removeFromParent();
+  expect(root.children).toHaveLength(1);
+  expect((layer as any).under(guest)).toBe(false);
 });
