@@ -101,6 +101,19 @@ and src/render/scene-layer.ts the sprites and the 400 ms cross-fade (instant wit
 The pictures are separate files loaded one at a time on first show (src/render/scene-files.ts, `?url`).
 The DOM label is `.story-screen__scene` (`role="img"`, no live region).
 
+The intro (#19) plays on the first step of a fresh game, in the browser only. src/game/intro-flow.ts
+wraps the story flow: the real first `next()` runs (and autosaves) first, then the intro plays and
+the story view gets the step from line 5 on (src/game/cutscene-tag.ts, the tag `# cutscene:
+intro_crash`). A resumed game never plays it. All rules are one Node-tested state machine,
+src/game/intro-player.ts (beats, reading time, transitions, input guard, Pause, interruptions,
+Skip), fed `tick(dtMs)` and `now()`; src/game/intro-session.ts wires it to the stills loader
+(intro-stills.ts, one load at a time, the next beat ahead), the backdrops and a requestAnimationFrame
+clock (src/ui/frame-clock.ts, not the Pixi ticker, which scene fades stop). The pictures are a plain
+output: `IntroFrame` objects that src/render/intro-stage.ts draws as a still container above the
+backdrop and a white on top, with one board view (intro-motion.ts) for both. The buttons and the
+line are DOM in the story box (src/ui/intro-view.ts); the line node is the story's own, so the
+hand-over to line 5 does not move or announce twice. A failing picture never stops the intro.
+
 ## Languages
 
 UI strings: dotted keys (`area.subject.detail`) in src/i18n/<lang>.json; `npm run check:i18n`
