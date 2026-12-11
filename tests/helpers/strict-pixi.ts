@@ -21,9 +21,13 @@ export interface FakeTexture {
 /** Every Assets.load call, in order. */
 export const loadLog: string[] = [];
 export const cache: Record<string, Promise<FakeTexture>> = {};
+/** Every Assets.unload call, in order (#19 addendum 2: one release per file). */
+export const unloadLog: string[] = [];
 /** Urls that contain one of these strings do not land until open() is called. */
 export const control = {
   hold: new Set<string>(),
+  /** Urls that contain one of these strings fail to load (a rejected promise, not cached). */
+  fail: new Set<string>(),
   waiting: [] as { url: string; go: () => void }[],
   open(part: string): void {
     control.hold.delete(part);
@@ -33,6 +37,8 @@ export const control = {
 };
 export function resetPixi(): void {
   loadLog.length = 0;
+  unloadLog.length = 0;
+  control.fail.clear();
   for (const k of Object.keys(cache)) delete cache[k];
   control.hold.clear();
   control.waiting = [];
@@ -86,6 +92,10 @@ export const Assets = {
   async load(a: any) {
     const url: string = a.src;
     loadLog.push(url);
+    if ([...control.fail].some((f) => url.includes(f))) {
+      await new Promise((r) => setTimeout(r, 0));
+      throw new Error("load failed: " + url);
+    }
     cache[url] ??= new Promise<FakeTexture>((resolve) => {
       const tex: FakeTexture = { url, width: 2000, height: 1000, source: {}, destroyed: false };
       const go = () => resolve(tex);
@@ -95,6 +105,7 @@ export const Assets = {
     return await cache[url];
   },
   async unload(url: string) {
+    unloadLog.push(url);
     const p = cache[url];
     if (!p) return;
     const t = await p;
@@ -110,19 +121,40 @@ export const RenderTexture = {
 };
 
 /** Every live sprite under the node with its texture. */
-export function spritesOf(node: any): { url: string; destroyed: boolean; visible: boolean }[] {
-  const out: { url: string; destroyed: boolean; visible: boolean }[] = [];
-  const walk = (n: any, shown: boolean) => {
+export function spritesOf(node: any): {
+  url: string;
+  destroyed: boolean;
+  visible: boolean;
+  /** The sprite's own alpha. */
+  alpha: number;
+  /** Scale and position in stage space (the parents' scale and position applied). */
+  scale: number;
+  x: number;
+  y: number;
+}[] {
+  const out: ReturnType<typeof spritesOf> = [];
+  const walk = (n: any, shown: boolean, k: number, ox: number, oy: number) => {
     for (const c of n.children) {
       if (c.destroyed) continue;
+      const scale = k * c.scale.x;
+      const x = ox + k * c.position.x;
+      const y = oy + k * c.position.y;
       if (c instanceof Sprite) {
         const t = c.texture;
-        out.push({ url: t.url, destroyed: t.destroyed, visible: shown && c.visible });
+        out.push({
+          url: t.url,
+          destroyed: t.destroyed,
+          visible: shown && c.visible,
+          alpha: c.alpha,
+          scale,
+          x,
+          y,
+        });
       }
-      walk(c, shown && c.visible);
+      walk(c, shown && c.visible, scale, x, y);
     }
   };
-  walk(node, node.visible !== false);
+  walk(node, node.visible !== false, 1, 0, 0);
   return out;
 }
 
@@ -137,11 +169,30 @@ function render(node: any): void {
 
 /** A fake Application: a stage, a screen, a renderer that can resize, a ticker the test drives. */
 export function makeApp() {
+  const listeners = new Map<string, Set<(...a: any[]) => void>>();
   const fns = new Set<(...a: any[]) => void>();
   const app: any = {
     stage: new Container(),
     screen: { width: 1000, height: 600 },
-    renderer: { resolution: 1, texture: {}, on() {}, off() {} },
+    renderer: {
+      resolution: 1,
+      texture: {},
+      on(ev: string, f: (...a: any[]) => void) {
+        if (!listeners.has(ev)) listeners.set(ev, new Set());
+        listeners.get(ev)?.add(f);
+      },
+      off(ev: string, f: (...a: any[]) => void) {
+        listeners.get(ev)?.delete(f);
+      },
+    },
+    /** How many listeners of an event are registered on the renderer right now. */
+    listenerCount: (ev: string) => listeners.get(ev)?.size ?? 0,
+    /** A window resize: the screen changes, then the renderer's resize listeners run. */
+    resize(w: number, h: number) {
+      app.screen.width = w;
+      app.screen.height = h;
+      for (const f of [...(listeners.get("resize") ?? [])]) f(w, h);
+    },
     renderErrors: [] as unknown[],
     ticker: {
       started: false,

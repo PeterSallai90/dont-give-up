@@ -52,6 +52,16 @@ describe("AC 2: the intro timeline numbers", () => {
     });
   }
 
+  it("D44: no fade out after beat 5; the leave of picture 5 is 0.5 s; a run takes at most 44.4 s", async () => {
+    const { TRANSITION_MS, introTotalMs } = await api();
+    const timing = await mod<{ STILL_LEAVE_MS: number }>("src/game/intro-timing.ts", [
+      "STILL_LEAVE_MS",
+    ]);
+    expect("out" in TRANSITION_MS).toBe(false);
+    expect(timing.STILL_LEAVE_MS).toBe(500);
+    for (const lang of LANGS) expect(introTotalMs(lang)).toBe(44_400);
+  });
+
   it("no single transition is longer than 0.9 s", async () => {
     const { TRANSITION_MS } = await api();
     for (const [k, v] of Object.entries(TRANSITION_MS)) expect(v, k).toBeLessThanOrEqual(900);

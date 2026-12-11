@@ -16,14 +16,13 @@ export const READING: Record<Lang, readonly number[]> = {
   en: [8000, 8000, 7000, 9500, 9000],
   hu: [8000, 8500, 7000, 9500, 8500],
 };
-/** Transitions into beat 2, 3, 4, 5, and the fade out after beat 5, in ms. */
+/** Transitions into beat 2, 3, 4, 5, in ms. The last beat has no fade out any more (D44). */
 export const INTO: Record<Beat, number> = { 1: 0, 2: 300, 3: 900, 4: 400, 5: 800 };
-export const OUT_MS = 500;
 export const GUARD_MS = 250;
 
 export interface IntroState {
   readonly beat: Beat;
-  readonly phase: "beat" | "transition" | "out" | "done";
+  readonly phase: "beat" | "transition" | "done";
   readonly line: string;
   readonly lineVisible: boolean;
   readonly paused: boolean;

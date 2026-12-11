@@ -17,6 +17,13 @@ interface Session {
   skip(): void;
 }
 type Call = string;
+/** What the session hands over at the end (addendum 2, section 4). */
+interface Handover {
+  pictures: Promise<unknown>;
+  art: unknown;
+  load: Promise<unknown> | undefined;
+  alpha: number;
+}
 function ports(opts: { loadStill?: (b: number) => Promise<unknown>; drawThrows?: boolean } = {}): {
   calls: Call[];
   backdropOpts: Record<string, unknown>[];
@@ -29,11 +36,13 @@ function ports(opts: { loadStill?: (b: number) => Promise<unknown>; drawThrows?:
   states: IntroState[];
   loaded: unknown[];
   releasedArts: unknown[];
+  handovers: Handover[];
 } {
   const calls: Call[] = [];
   const backdropOpts: Record<string, unknown>[] = [];
   const loaded: unknown[] = [];
   const releasedArts: unknown[] = [];
+  const handovers: Handover[] = [];
   let tick: ((dt: number) => void) | undefined;
   let starts = 0;
   const t = { now: 1000 };
@@ -94,6 +103,7 @@ function ports(opts: { loadStill?: (b: number) => Promise<unknown>; drawThrows?:
     states,
     loaded,
     releasedArts,
+    handovers,
   };
 }
 async function start(
@@ -114,6 +124,7 @@ async function start(
     pictures: pictures ?? Promise.resolve(p.pictures),
     clock: p.clock,
     onChange: (s: IntroState) => p.states.push(s),
+    handOver: (h: Handover) => p.handovers.push(h),
     ...extra,
   });
 }
@@ -157,15 +168,74 @@ describe("AC 8 and AC 12: what is requested and when", () => {
     expect(p.calls.filter((c) => c === "backdrop:cart_camp")).toHaveLength(1);
   });
 
-  it("at the end the pictures are ended once, every loaded still is released and the clock stops", async () => {
+  it("at the end picture 5 and the pictures are handed over once, before done; stills 1 to 4 are released", async () => {
     const p = ports();
+    const s = await start(p);
+    let handedBeforeDone = -1;
+    void s.done.then(() => (handedBeforeDone = p.handovers.length));
+    await p.run(FULL);
+    await s.done;
+    expect(p.handovers).toHaveLength(1);
+    expect(handedBeforeDone).toBe(1);
+    const h = p.handovers[0] as Handover;
+    const five = p.loaded.find((a) => (a as { still: number }).still === 5);
+    expect(five).toBeDefined();
+    expect(h.art).toBe(five);
+    expect(h.alpha).toBe(1);
+    expect(p.releasedArts).toHaveLength(p.loaded.length - 1);
+    expect(p.releasedArts).not.toContain(five);
+    // the owner of picture 5 ends the pictures: the session does not
+    expect(p.calls.filter((c) => c === "end")).toHaveLength(0);
+    expect(p.running()).toBe(false);
+    expect(p.states[p.states.length - 1]?.phase).toBe("done");
+    expect(await Promise.race([h.pictures, Promise.reject(new Error("x"))])).toBe(p.pictures);
+  });
+
+  it("a full play with still 5 landing late hands over its running load, never a second one", async () => {
+    let land: (a: unknown) => void = () => undefined;
+    const p = ports({
+      loadStill: (b) =>
+        b === 5 ? new Promise((resolve) => (land = resolve)) : Promise.resolve({ still: b }),
+    });
     const s = await start(p);
     await p.run(FULL);
     await s.done;
-    expect(p.calls.filter((c) => c === "end")).toHaveLength(1);
-    expect(p.releasedArts.length).toBe(p.loaded.length);
-    expect(p.running()).toBe(false);
-    expect(p.states[p.states.length - 1]?.phase).toBe("done");
+    expect(p.calls.filter((c) => c === "loadStill:5")).toHaveLength(1);
+    const h = p.handovers[0] as Handover;
+    expect(h.art).toBeUndefined();
+    expect(h.load).toBeDefined();
+    const art = { still: 5 };
+    land(art);
+    expect(await h.load).toBe(art);
+    await flush();
+    // the queue never releases it: the new owner does
+    expect(p.releasedArts).not.toContain(art);
+    expect(p.calls.filter((c) => c === "loadStill:5")).toHaveLength(1);
+  });
+
+  it("alpha is the alpha last drawn when a late still 5 is fading in at the end", async () => {
+    let land: (a: unknown) => void = () => undefined;
+    const p = ports({
+      loadStill: (b) =>
+        b === 5 ? new Promise((resolve) => (land = resolve)) : Promise.resolve({ still: b }),
+    });
+    const alphas: number[] = [];
+    const draw = p.pictures["draw"] as (f: { stills: { beat: number; alpha: number }[] }) => void;
+    p.pictures["draw"] = (f: { stills: { beat: number; alpha: number }[] }) => {
+      draw(f);
+      const a = f.stills.find((x) => x.beat === 5)?.alpha;
+      if (a !== undefined) alphas.push(a);
+    };
+    const s = await start(p);
+    await p.run(FULL - 9000 + 500);
+    expect(p.states[p.states.length - 1]).toMatchObject({ beat: 5, phase: "beat" });
+    land({ still: 5 });
+    await p.run(100);
+    s.advance();
+    await p.run(500);
+    await s.done;
+    const h = p.handovers[0] as Handover;
+    expect(h.alpha).toBeCloseTo(alphas[alphas.length - 1] as number, 5);
   });
 });
 
@@ -236,7 +306,7 @@ describe("AC 5 and AC 11: skip through the session", () => {
     ],
   ];
   for (const [name, setup] of moments) {
-    it(`skip ${name}: done settles, cart_camp is cut in flat-safe, stills released, ended once, clock stopped`, async () => {
+    it(`skip ${name}: done settles, cart_camp is cut in flat-safe, stills released, handed over once, clock stopped`, async () => {
       const p = ports();
       const s = await start(p);
       await setup(p, s);
@@ -249,7 +319,11 @@ describe("AC 5 and AC 11: skip through the session", () => {
       );
       expect(opts[opts.length - 1]).toMatchObject({ fadeMs: 0, flatIfLate: true });
       expect(p.calls).toContain("settle");
-      expect(p.calls.filter((c) => c === "end")).toHaveLength(1);
+      // The pictures go to the owner of picture 5 (addendum 2): the session does not end them.
+      expect(p.calls.filter((c) => c === "end")).toHaveLength(0);
+      expect(p.handovers).toHaveLength(1);
+      expect(p.handovers[0]).toMatchObject({ alpha: 1, art: undefined, load: undefined });
+      expect(p.handovers[0]?.pictures).toBeInstanceOf(Promise);
       expect(p.releasedArts.length).toBe(p.loaded.length);
       expect(p.running()).toBe(false);
       expect(p.states[p.states.length - 1]?.phase).toBe("done");
@@ -344,4 +418,84 @@ describe("AC 8 and AC 11: no still leaks when the intro ends before the pictures
       expect(p.releasedArts).toHaveLength(p.loaded.length);
     });
   }
+});
+
+describe("addendum 2: the hand-over of picture 5 and the pictures", () => {
+  it("skip before Pixi: the late pictures are handed over and the session never ends them", async () => {
+    const p = ports();
+    let arrive: (v: unknown) => void = () => undefined;
+    const late = new Promise<unknown>((resolve) => {
+      arrive = resolve;
+    });
+    const s = await start(p, {}, late);
+    await p.run(1500);
+    s.skip();
+    await p.run(100);
+    expect(p.handovers).toHaveLength(1);
+    expect(p.handovers[0]?.pictures).toBe(late);
+    arrive(p.pictures);
+    await p.run(500);
+    expect(p.calls.filter((c) => c === "end")).toHaveLength(0);
+    expect(p.loaded).toEqual([]);
+  });
+
+  it("destroy: no hand-over, and pictures that come later are ended once as before", async () => {
+    const p = ports();
+    let arrive: (v: unknown) => void = () => undefined;
+    const late = new Promise<unknown>((resolve) => {
+      arrive = resolve;
+    });
+    const s = await start(p, {}, late);
+    await p.run(1500);
+    s.destroy();
+    arrive(p.pictures);
+    await p.run(300);
+    expect(p.handovers).toEqual([]);
+    expect(p.calls.filter((c) => c === "end")).toHaveLength(1);
+  });
+
+  it("destroy with the pictures there: no hand-over, art released, ended once", async () => {
+    const p = ports();
+    const s = await start(p);
+    await p.run(12_000);
+    s.destroy();
+    await flush();
+    expect(p.handovers).toEqual([]);
+    expect(p.releasedArts).toHaveLength(p.loaded.length);
+    expect(p.calls.filter((c) => c === "end")).toHaveLength(1);
+  });
+
+  for (const how of ["played", "skipped"] as const) {
+    it(`${how}: a hand-over that throws releases the art, ends the pictures, and done settles`, async () => {
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+      const p = ports();
+      const s = await start(p, {
+        handOver: () => {
+          throw new Error("hand-over failed");
+        },
+      });
+      if (how === "played") await p.run(FULL);
+      else {
+        await p.run(40_000);
+        s.skip();
+      }
+      await flush();
+      await s.done;
+      expect(p.releasedArts).toHaveLength(p.loaded.length);
+      expect(p.calls.filter((c) => c === "end")).toHaveLength(1);
+      warn.mockRestore();
+    });
+  }
+
+  it("nothing is handed over twice: skip after the end does nothing", async () => {
+    const p = ports();
+    const s = await start(p);
+    await p.run(FULL);
+    await s.done;
+    s.skip();
+    s.destroy();
+    await flush();
+    expect(p.handovers).toHaveLength(1);
+    expect(p.calls.filter((c) => c === "end")).toHaveLength(0);
+  });
 });

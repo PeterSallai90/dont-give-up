@@ -5,7 +5,6 @@ import {
   INTO,
   LANGS,
   LINES_TEXT,
-  OUT_MS,
   READING,
   rig,
   type Beat,
@@ -41,13 +40,11 @@ describe("AC 2: order, reading time and the 45 s ceiling", () => {
           near(into, INTO[(n + 1) as Beat]);
         }
       }
-      expect(r.p.state.phase).toBe("out");
+      // Picture 5 stays after the intro (D44): the last beat goes straight to done, no fade out.
+      expect(r.p.state.phase).toBe("done");
       expect(r.p.state.line).toBe(LINES_TEXT[4]);
       expect(r.p.state.lineVisible).toBe(true);
-      near(
-        r.until(() => r.p.state.phase === "done"),
-        OUT_MS,
-      );
+      expect(r.states.some((s) => (s.phase as string) === "out")).toBe(false);
       expect(r.ends).toEqual(["played"]);
     });
 
@@ -57,6 +54,8 @@ describe("AC 2: order, reading time and the 45 s ceiling", () => {
       const reading = READING[lang].reduce((a, b) => a + b, 0);
       expect(total).toBeGreaterThanOrEqual(reading);
       expect(total).toBeLessThanOrEqual(45_000);
+      // without the 0.5 s fade out: reading plus the four transitions (2.4 s), at most 44.4 s
+      expect(total).toBeLessThanOrEqual(reading + 2400 + 100);
       expect(r.ends).toEqual(["played"]);
     });
   }
@@ -205,8 +204,9 @@ describe("AC 2: input rules (guard, repeat, one beat per input)", () => {
     toBeat(r, 5);
     r.pastGuard();
     r.p.advance();
-    expect(r.p.state.phase).toBe("out");
+    expect(r.p.state.phase).toBe("done");
     expect(r.p.state.lineVisible).toBe(true);
+    expect(r.ends).toEqual(["played"]);
     r.p.advance();
     r.until(() => r.p.state.phase === "done");
     expect(r.ends).toEqual(["played"]);

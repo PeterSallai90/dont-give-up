@@ -13,9 +13,19 @@ import { deferred, FakeFlow, flush, line, step } from "./helpers/story-view-rig"
 
 type PlayIntro = (lines: readonly string[]) => Promise<void>;
 const api = (): Promise<{
-  introFlow(flow: StoryFlow, resumed: StoryStep | undefined, play: PlayIntro): StoryFlow;
+  introFlow(
+    flow: StoryFlow,
+    resumed: StoryStep | undefined,
+    play: PlayIntro,
+    opening: { restore(): void; leave(): void },
+  ): StoryFlow;
 }> => mod("src/game/intro-flow.ts", ["introFlow"]);
 
+/** The hook of picture 5 (addendum 2); what it does is tested in intro-opening-flow.test.ts. */
+const noOpening = {
+  restore: (): void => undefined,
+  leave: (): void => undefined,
+};
 const KEY = "intro";
 const IDS = { en: "en-build", hu: "hu-build" };
 
@@ -84,7 +94,7 @@ describe("AC 5: a fresh game plays the intro, then line 5 and the cart lines fol
       const plain = await playToChoice((await fresh(lang)).flow);
       const play = vi.fn<PlayIntro>(() => Promise.resolve());
       const { flow } = await fresh(lang);
-      const out = await playToChoice(introFlow(flow, undefined, play));
+      const out = await playToChoice(introFlow(flow, undefined, play, noOpening));
       expect(play).toHaveBeenCalledTimes(1);
       expect(play.mock.calls[0]?.[0]).toEqual(ink);
       expect(out.texts[0]).toBe(ink[4]);
@@ -100,9 +110,14 @@ describe("AC 5: a fresh game plays the intro, then line 5 and the cart lines fol
     const { introFlow } = await api();
     const { flow, storage } = await fresh("en");
     let savedWhenPlayed: string | null | undefined;
-    const wrapped = introFlow(flow, undefined, async () => {
-      savedWhenPlayed = await storage.get(KEY);
-    });
+    const wrapped = introFlow(
+      flow,
+      undefined,
+      async () => {
+        savedWhenPlayed = await storage.get(KEY);
+      },
+      noOpening,
+    );
     await wrapped.next();
     expect(savedWhenPlayed).not.toBeNull();
     expect(savedWhenPlayed).not.toBeUndefined();
@@ -113,7 +128,7 @@ describe("AC 5: a fresh game plays the intro, then line 5 and the cart lines fol
     const raw = await fresh("en");
     await raw.flow.next();
     const { flow } = await fresh("en");
-    const wrapped = introFlow(flow, undefined, () => Promise.resolve());
+    const wrapped = introFlow(flow, undefined, () => Promise.resolve(), noOpening);
     await wrapped.next();
     expect(wrapped.scene).toBe(raw.flow.scene);
     expect(wrapped.scene).toBe("cart_camp");
@@ -132,20 +147,25 @@ describe("AC 5: a fresh game plays the intro, then line 5 and the cart lines fol
       let session: ReturnType<typeof startIntro> | undefined;
       let over = false;
       const play: PlayIntro = (lines) => {
-        session = startIntro<string>({
+        const deps = {
           lines,
           lang: "en",
           motion: true,
           startPaused: false,
           now: () => t,
           pictures: new Promise(() => undefined),
-          clock: { start: (f) => (tick = f), stop: () => (tick = undefined) },
-          onChange: (s) => beats.push(s.beat),
-        });
+          clock: {
+            start: (f: (dt: number) => void) => (tick = f),
+            stop: () => (tick = undefined),
+          },
+          onChange: (s: { beat: number }) => beats.push(s.beat),
+          handOver: () => undefined,
+        };
+        session = startIntro<string>(deps as never);
         void session.done.then(() => (over = true));
         return session.done;
       };
-      const wrapped = introFlow(flow, undefined, play);
+      const wrapped = introFlow(flow, undefined, play, noOpening);
       const pending = wrapped.next();
       await flush();
       const drive = (dt: number): void => {
@@ -196,7 +216,7 @@ describe("AC 5: a fresh game plays the intro, then line 5 and the cart lines fol
     const later = step(["M1"], { minigame: "fire", checkpoint: "{}" });
     fake.script.push(intro, later, step(["bye"], { ended: true }));
     const play = vi.fn<PlayIntro>(() => Promise.resolve());
-    const wrapped = introFlow(fake, undefined, play);
+    const wrapped = introFlow(fake, undefined, play, noOpening);
     const a = await wrapped.next();
     expect(a.lines.map((l) => l.text)).toEqual(["L5", "L6"]);
     expect(a.choices).toEqual([{ index: 0, text: "A" }]);
@@ -224,7 +244,7 @@ describe("AC 6: the intro never plays for a restored game", () => {
     const next = step(["X"]);
     fake.script.push(next);
     const play = vi.fn<PlayIntro>(() => Promise.resolve());
-    const wrapped = introFlow(fake, resumed, play);
+    const wrapped = introFlow(fake, resumed, play, noOpening);
     expect(await wrapped.next()).toEqual(next);
     expect(play).not.toHaveBeenCalled();
   });
@@ -234,13 +254,13 @@ describe("AC 6: the intro never plays for a restored game", () => {
     const play = vi.fn<PlayIntro>(() => Promise.resolve());
     for (let i = 0; i < 2; i++) {
       const { flow } = await fresh("en");
-      await introFlow(flow, undefined, play).next();
+      await introFlow(flow, undefined, play, noOpening).next();
     }
     expect(play).toHaveBeenCalledTimes(2);
     const { flow, storage } = await fresh("en");
     const first = await flow.next();
     await storage.get(KEY);
-    await introFlow(flow, first, play)
+    await introFlow(flow, first, play, noOpening)
       .next()
       .catch(() => undefined);
     expect(play).toHaveBeenCalledTimes(2);
@@ -257,7 +277,7 @@ describe("AC 1 edges and AC 11: the story never depends on the intro", () => {
     const s = plainFive(["cutscene: other"]);
     fake.script.push(s);
     const play = vi.fn<PlayIntro>(() => Promise.resolve());
-    expect(await introFlow(fake, undefined, play).next()).toEqual(s);
+    expect(await introFlow(fake, undefined, play, noOpening).next()).toEqual(s);
     expect(play).not.toHaveBeenCalled();
   });
 
@@ -267,7 +287,7 @@ describe("AC 1 edges and AC 11: the story never depends on the intro", () => {
     const s = step([line("L1", "cutscene: intro_crash"), line("L2"), line("L3"), line("L4")]);
     fake.script.push(s);
     const play = vi.fn<PlayIntro>(() => Promise.resolve());
-    expect(await introFlow(fake, undefined, play).next()).toEqual(s);
+    expect(await introFlow(fake, undefined, play, noOpening).next()).toEqual(s);
     expect(play).not.toHaveBeenCalled();
   });
 
@@ -286,7 +306,7 @@ describe("AC 1 edges and AC 11: the story never depends on the intro", () => {
               throw new Error("boom");
             }
           : () => Promise.reject(new Error("boom"));
-      const out = await introFlow(fake, undefined, play).next();
+      const out = await introFlow(fake, undefined, play, noOpening).next();
       expect(out).toEqual(s);
       expect(log.reduce((n, spy) => n + spy.mock.calls.length, 0)).toBeGreaterThan(0);
       vi.restoreAllMocks();
@@ -304,7 +324,7 @@ describe("AC 1 edges and AC 11: the story never depends on the intro", () => {
       now: () => 0,
       logError: (e) => errors.push(e),
     });
-    vm.attach(introFlow(flow, undefined, () => gate.promise));
+    vm.attach(introFlow(flow, undefined, () => gate.promise, noOpening));
     await flush();
     expect(vm.state.screen.kind).toBe("blank");
     expect(vm.state.busy).toBe(true);

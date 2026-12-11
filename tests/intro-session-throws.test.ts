@@ -52,7 +52,7 @@ function rig(throwing: Method[]): Rig {
       boom("end");
     },
   };
-  const session = startIntro<unknown>({
+  const deps = {
     lines: ["a", "b", "c", "d", "e"],
     lang: "en",
     motion: true,
@@ -60,11 +60,14 @@ function rig(throwing: Method[]): Rig {
     now: () => now,
     pictures: Promise.resolve(pictures as any),
     clock: {
-      start: (f) => (tick = f),
+      start: (f: (dt: number) => void) => (tick = f),
       stop: () => (tick = undefined),
     },
-    onChange: (s) => states.push(s),
-  });
+    onChange: (s: { phase: string }) => states.push(s),
+    // addendum 2: the owner of picture 5 takes it and the pictures over at the end
+    handOver: () => calls.push("handOver"),
+  };
+  const session = startIntro<unknown>(deps as never);
   async function run(ms: number): Promise<void> {
     for (let left = ms; left > 0; left -= 50) {
       now += 50;
@@ -147,7 +150,9 @@ describe("B2: done settles and nothing throws, whichever picture call throws", (
     await r.run(FULL);
     expect(r.calls).toContain("preload:cart_camp");
     expect(r.calls).toContain("backdrop:cart_camp");
-    expect(r.calls).toContain("end");
+    // after a full play the pictures go to the owner of picture 5; the session does not end them
+    expect(r.calls).toContain("handOver");
+    expect(r.calls).not.toContain("end");
   });
 });
 

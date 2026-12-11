@@ -408,7 +408,7 @@ describe("Owner addition: the settings gear stays reachable during the intro", (
       st({ phase: "transition", lineVisible: false, beat: 2 }),
       st({ beat: 3, stillShown: true }),
       st({ canPause: false }),
-      st({ phase: "out", beat: 5 }),
+      st({ phase: "done", beat: 5 }),
     ]) {
       intro.update(s);
       expect(gear.parent).toBe(root);
