@@ -4,18 +4,42 @@ export const cache: Record<string, Promise<any>> = {};
 let n = 0;
 export class Container {
   children: any[] = [];
+  destroyed = false;
+  position = {
+    x: 0,
+    y: 0,
+    set(x: number, y: number) {
+      this.x = x;
+      this.y = y;
+    },
+  };
+  scale = {
+    x: 1,
+    y: 1,
+    set(s: number) {
+      this.x = s;
+      this.y = s;
+    },
+  };
   addChildAt(c: any) {
     this.children.unshift(c);
   }
-  addChild(c: any) {
-    this.children.push(c);
+  addChild(...cs: any[]) {
+    this.children.push(...cs);
   }
-  removeChild(c: any) {
-    this.children = this.children.filter((x: any) => x !== c);
+  removeChild(...cs: any[]) {
+    this.children = this.children.filter((x: any) => !cs.includes(x));
+  }
+  destroy() {
+    this.destroyed = true;
   }
 }
 export class Sprite {
   alpha = 1;
+  visible = true;
+  tint = 0;
+  width = 0;
+  height = 0;
   scale = { set() {} };
   position = { set() {} };
   destroyed = false;

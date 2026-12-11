@@ -22,7 +22,7 @@ function rig(): { d: SceneDisplay<string>; loads: string[] } {
 }
 
 describe("M1: a new game with an intro", () => {
-  it("reset(false) then a later want(wood_road) loads wood_road only, never default.svg", async () => {
+  it("reset(false), then want(wood_road): loads wood_road only, never default.svg", async () => {
     const r = rig();
     r.d.reset(false);
     await flush();

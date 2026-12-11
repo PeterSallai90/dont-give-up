@@ -1,9 +1,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-// Shared helpers for the #19 intro-player tests. The modules do not exist yet (tests first), so they
-// are loaded lazily by path (the way tests/helpers/intro.ts loads the #66 tools): a missing module
-// fails the test that needs it with a clear message, not the whole run, and typecheck stays green.
-// The types below mirror the technical plan (issue #19, sections 2, 3 and 5). When the modules land,
-// the developer may switch these to real imports.
+// Shared helpers for the #19 intro-player tests. The modules are loaded lazily by path (the way
+// tests/helpers/intro.ts loads the #66 tools): a missing module fails the test that needs it with
+// a clear message, not the whole run, and typecheck stays green. The types below mirror the
+// technical plan (issue #19, sections 2, 3 and 5).
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
@@ -55,7 +54,7 @@ export const rel = (p: string): string => fileURLToPath(new URL("../../" + p, im
 
 /** Imports src/... by path; throws a clear error when the file or an export is missing. */
 export async function mod<T>(path: string, names: string[]): Promise<T> {
-  if (!existsSync(rel(path))) throw new Error(`${path} does not exist yet (#19: tests first)`);
+  if (!existsSync(rel(path))) throw new Error(`${path} does not exist (#19)`);
   const m = (await import(/* @vite-ignore */ rel(path))) as Record<string, unknown>;
   for (const n of names) if (m[n] === undefined) throw new Error(`${path} does not export ${n}`);
   return m as unknown as T;

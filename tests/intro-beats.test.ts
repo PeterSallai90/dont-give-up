@@ -6,8 +6,6 @@ import { line, step } from "./helpers/story-view-rig";
 import { storyJson } from "./helpers/story-day1";
 
 // Issue #19 AC 1 (the tag, the five lines, the edge cases) and the data side of AC 5.
-// Expected to fail until src/game/cutscene-tag.ts exists (the ink checks pass today).
-
 interface TagApi {
   INTRO_CUTSCENE: string;
   INTRO_BEATS: number;

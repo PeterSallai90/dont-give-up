@@ -4,8 +4,6 @@ import { inkIntroLines, LANGS, mod, rig, type Lang } from "./helpers/intro-api";
 // Issue #19 AC 2: the timing module is consistent with the story lines and with the player.
 // The exact per-beat times are checked through the player (tests/intro-player.test.ts), so these
 // tests tie the module to behaviour and to the ink text, not to a second copy of its constants.
-// Expected to fail until src/game/intro-timing.ts exists.
-
 interface TimingApi {
   READING_MS: Record<Lang, readonly number[]>;
   TRANSITION_MS: Record<string, number>;

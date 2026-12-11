@@ -82,8 +82,8 @@ it("reset while default is on screen", async () => {
   });
 });
 
-// Issue #19: settle() ends a running fade at once, setView() moves the board, a preloaded picture is
-// taken over without a second load. Expected to fail until scene-layer.ts has settle and setView.
+// Issue #19: settle() ends a running fade at once, setView() moves the board, a preloaded picture
+// is taken over without a second load.
 it("settle() jumps a running backdrop fade to its end", async () => {
   const { layer, top, ticks } = make();
   const tex = await layer.load("cabin.svg");

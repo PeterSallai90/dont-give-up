@@ -2,11 +2,11 @@ import { describe, expect, it, vi } from "vitest";
 import { LINES_TEXT, mod, READING, type IntroState } from "./helpers/intro-api";
 import { flush } from "./helpers/story-view-rig";
 
-// Issue #19 AC 4, 5, 8, 11, 12 on the session that wires player, stills, backdrops, clock and view.
+// Issue #19 AC 4, 5, 8, 11, 12 on the session that wires player, stills, backdrops, clock and
+// view.
 // ASSUMPTION (the plan shows only "{...}"): startIntro({ lines, lang, motion, startPaused, now,
-// pictures, clock, onChange }) with the ports of the plan; skip and taps reach the player through the
-// view, so these tests drive the timeline with the clock only. Expected to fail until
-// src/game/intro-session.ts exists.
+// pictures, clock, onChange }) with the ports of the plan; skip and taps reach the player through
+// the view, so these tests drive the timeline with the clock only.
 
 interface Session {
   readonly done: Promise<void>;

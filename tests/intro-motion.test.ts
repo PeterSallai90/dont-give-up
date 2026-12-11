@@ -4,8 +4,7 @@ import { SCENE_BOARD } from "../src/game/scene-art";
 import { BEATS, mod, rig, type Beat, type IntroFrame, type Rig } from "./helpers/intro-api";
 
 // Issue #19 AC 9 (no board edge ever shows, every move ends on the cover fit, the motion numbers).
-// Expected to fail until src/game/intro-motion.ts and intro-motion-values.ts exist. The motion
-// reference type is not fixed by the plan, so frames come from the real IntroPlayer.
+// The motion reference type is not fixed by the plan, so frames come from the real IntroPlayer.
 
 interface View {
   scale: number;

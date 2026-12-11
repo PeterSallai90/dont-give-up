@@ -8,9 +8,8 @@ import { inkIntroLines, LANGS, mod, type Lang } from "./helpers/intro-api";
 import { storyJson } from "./helpers/story-day1";
 import { deferred, FakeFlow, flush, line, step } from "./helpers/story-view-rig";
 
-// Issue #19 AC 1 (edges), AC 5, AC 6 and AC 11: the wrapper between the save flow and the story view,
-// with the real StoryRunner, SaveFlow and StoryViewModel. Expected to fail until
-// src/game/intro-flow.ts exists (the sanity tests pass today).
+// Issue #19 AC 1 (edges), AC 5, AC 6 and AC 11: the wrapper between the save flow and the story
+// view, with the real StoryRunner, SaveFlow and StoryViewModel.
 
 type PlayIntro = (lines: readonly string[]) => Promise<void>;
 const api = (): Promise<{
@@ -122,21 +121,62 @@ describe("AC 5: a fresh game plays the intro, then line 5 and the cart lines fol
 
   it("ink state and save are identical after a full play and after a skip", async () => {
     const { introFlow } = await api();
-    const run = async (delay: number): Promise<{ saved: string | null; first: StoryStep }> => {
+    const { startIntro } = await import("../src/game/intro-session");
+    const run = async (
+      how: "play" | "skip",
+    ): Promise<{ saved: string | null; first: StoryStep; beats: number[] }> => {
       const { flow, storage } = await fresh("en");
-      const wrapped = introFlow(
-        flow,
-        undefined,
-        () => new Promise((res) => setTimeout(res, delay)),
-      );
-      const first = await wrapped.next();
+      const beats: number[] = [];
+      let t = 0;
+      let tick: ((dt: number) => void) | undefined;
+      let session: ReturnType<typeof startIntro> | undefined;
+      let over = false;
+      const play: PlayIntro = (lines) => {
+        session = startIntro<string>({
+          lines,
+          lang: "en",
+          motion: true,
+          startPaused: false,
+          now: () => t,
+          pictures: new Promise(() => undefined),
+          clock: { start: (f) => (tick = f), stop: () => (tick = undefined) },
+          onChange: (s) => beats.push(s.beat),
+        });
+        void session.done.then(() => (over = true));
+        return session.done;
+      };
+      const wrapped = introFlow(flow, undefined, play);
+      const pending = wrapped.next();
+      await flush();
+      const drive = (dt: number): void => {
+        t += dt;
+        tick?.(dt);
+      };
+      drive(300);
+      if (how === "skip") session?.skip();
+      for (let i = 0; i < 2000 && !over; i++) {
+        drive(100);
+        await flush();
+      }
+      expect(over).toBe(true);
+      const first = await pending;
       await wrapped.choose(first.choices[0]?.index ?? 0);
       await wrapped.next();
-      return { saved: await storage.get(KEY), first };
+      return { saved: await storage.get(KEY), first, beats };
     };
-    const [skipped, played] = [await run(0), await run(30)];
-    expect(played.saved).toBe(skipped.saved);
-    expect(played.first).toEqual(skipped.first);
+    // Only the clock of the date is frozen: inkjs derives its story seed from new Date().
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-03-01T10:00:00Z") });
+    try {
+      const played = await run("play");
+      const skipped = await run("skip");
+      expect(Math.max(...played.beats)).toBe(5);
+      expect(Math.max(...skipped.beats)).toBeLessThan(5);
+      expect(played.saved).not.toBeNull();
+      expect(played.saved).toBe(skipped.saved);
+      expect(played.first).toEqual(skipped.first);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("only the first next() can play the intro; choices, ended and minigame pass through", async () => {

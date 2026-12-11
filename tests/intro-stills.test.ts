@@ -2,10 +2,10 @@ import { describe, expect, it, vi } from "vitest";
 import { mod, type Beat } from "./helpers/intro-api";
 import { deferred, flush, type Deferred } from "./helpers/story-view-rig";
 
-// Issue #19 AC 8 and AC 12 (loader side): one load at a time, beat n + 1 ahead, release, late landing.
+// Issue #19 AC 8 and AC 12 (loader side): one load at a time, beat n + 1 ahead, release, late
+// landing.
 // ASSUMPTION (the plan lists only the members): new IntroStills<T>({ load(beat), release(art),
-// onReady(beat), warn(beat, error) }). Expected to fail until src/game/intro-stills.ts exists.
-
+// onReady(beat), warn(beat, error) }).
 interface StillsApi {
   enter(beat: Beat): void;
   leave(beat: Beat): void;

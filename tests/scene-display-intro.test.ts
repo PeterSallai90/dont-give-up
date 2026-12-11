@@ -6,8 +6,7 @@ import { deferred, flush, type Deferred } from "./helpers/story-view-rig";
 // Issue #19 AC 8 and AC 12 (backdrops): want() with options returns a promise that settles when the
 // want is shown, failed or replaced; preload() holds one picture until it is wanted. ASSUMPTION on
 // names: want(id, lang, { fadeMs, flatIfLate }) : Promise<void>, preload(id, lang) : Promise<void>,
-// releaseHeld(). Expected to fail until src/game/scene-display.ts has them.
-
+// releaseHeld().
 function make(): {
   d: any;
   loads: string[];

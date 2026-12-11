@@ -4,12 +4,11 @@ import en from "../src/i18n/en.json";
 import { mountStoryScreen } from "../src/ui/story-screen";
 import type { IntroState } from "./helpers/intro-api";
 
-// Issue #19 AC 4 (Escape), AC 5 (hand-over), AC 7, AC 10 and the gear rule: the intro view in a fake DOM
-// (as in tests/story-screen-keys.test.ts). ASSUMPTION (the plan names only beginIntro(actions)):
-// screen.beginIntro({ advance(repeat), togglePause(), skip() }) returns { update(state: IntroState) },
-// the Pause button shows only when state.canPause. Class names are the ones fixed in the plan.
-// Expected to fail until src/ui/story-screen.ts has beginIntro.
-
+// Issue #19 AC 4 (Escape), AC 5 (hand-over), AC 7, AC 10 and the gear rule: the intro view in a
+// fake DOM (as in tests/story-screen-keys.test.ts). ASSUMPTION (the plan names only
+// beginIntro(actions)): screen.beginIntro({ advance(repeat), togglePause(), skip() }) returns
+// { update(state: IntroState) }, the Pause button shows only when state.canPause. Class names are
+// the ones fixed in the plan.
 const text = en as unknown as Record<string, string>;
 
 class FakeEl {

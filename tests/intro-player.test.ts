@@ -13,8 +13,7 @@ import {
 } from "./helpers/intro-api";
 
 // Issue #19 AC 2 to 5, 7, 8 (player side), 11. Pure state machine in Node on a fake clock: no real
-// waits, no DOM, no Pixi. Expected to fail until src/game/intro-player.ts exists.
-
+// waits, no DOM, no Pixi.
 const near = (ms: number, want: number, tol = 60): void => {
   expect(ms, `took ${ms} ms, wanted about ${want}`).toBeGreaterThanOrEqual(0);
   expect(Math.abs(ms - want)).toBeLessThanOrEqual(tol);
