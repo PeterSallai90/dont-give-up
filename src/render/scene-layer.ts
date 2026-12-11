@@ -46,6 +46,30 @@ export function createSceneLayer(app: Application, urls: ReadonlyMap<string, str
   const container = new Container();
   app.stage.addChildAt(container, 0);
   const urlOf = new Map<Texture, string>();
+  // Users per file: the old and the new intro can both hold one file. The file is unloaded when the
+  // last user lets go, and a load made while that unload runs waits for it, so nobody ever gets a
+  // texture that is being destroyed.
+  const files = new Map<string, { users: number; unloading: Promise<void> | undefined }>();
+  function entry(url: string): { users: number; unloading: Promise<void> | undefined } {
+    let e = files.get(url);
+    if (!e) {
+      e = { users: 0, unloading: undefined };
+      files.set(url, e);
+    }
+    return e;
+  }
+  function letGo(url: string): void {
+    const e = entry(url);
+    e.users = Math.max(0, e.users - 1);
+    if (e.users > 0) return;
+    const run = Assets.unload(url)
+      .catch(() => undefined)
+      .then(() => {
+        if (e.unloading === run) e.unloading = undefined;
+        if (e.users === 0 && !e.unloading) files.delete(url);
+      });
+    e.unloading = run;
+  }
   let current: { sprite: Sprite; tex: Texture } | undefined;
   let outgoing: { sprite: Sprite; tex: Texture } | undefined;
   let fade: { elapsed: number; total: number } | undefined;
@@ -70,8 +94,10 @@ export function createSceneLayer(app: Application, urls: ReadonlyMap<string, str
 
   function release(tex: Texture): void {
     const url = urlOf.get(tex);
-    urlOf.delete(tex);
-    if (url !== undefined) void Assets.unload(url).catch(() => undefined);
+    if (url === undefined) return;
+    letGo(url);
+    // The texture stays known while other users hold the same file.
+    if (entry(url).users === 0) urlOf.delete(tex);
   }
 
   function tick(): void {
@@ -109,13 +135,21 @@ export function createSceneLayer(app: Application, urls: ReadonlyMap<string, str
       if (url === undefined) throw new Error("unknown scene file " + file);
       const f = coverFit(app.screen.width, app.screen.height);
       const resolution = Math.min(2, Math.ceil(f.scale * app.renderer.resolution * 4) / 4);
-      const tex = await Assets.load<Texture>({
-        src: url,
-        parser: "loadSvg",
-        data: sceneLoadData(resolution),
-      });
-      urlOf.set(tex, url);
-      return tex;
+      const e = entry(url);
+      e.users++;
+      try {
+        await e.unloading;
+        const tex = await Assets.load<Texture>({
+          src: url,
+          parser: "loadSvg",
+          data: sceneLoadData(resolution),
+        });
+        urlOf.set(tex, url);
+        return tex;
+      } catch (err) {
+        letGo(url);
+        throw err;
+      }
     },
     show(art, fadeMs) {
       if (art !== null && current?.tex === art) return;

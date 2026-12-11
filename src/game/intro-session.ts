@@ -65,10 +65,25 @@ export function startIntro<T>(deps: IntroSessionDeps<T>): IntroSession {
     resolveDone = resolve;
   });
 
+  /** One picture call: a throw or a rejection goes to the console, never into the intro. */
+  function guard(name: string, call: () => void | Promise<void>): Promise<void> {
+    try {
+      return Promise.resolve(call()).catch((e: unknown) => {
+        console.warn("intro picture call failed: " + name, e);
+      });
+    } catch (e) {
+      console.warn("intro picture call failed: " + name, e);
+      return Promise.resolve();
+    }
+  }
+
   const picsLoaded: Promise<IntroPictures<T>> = deps.pictures;
   const stills = new IntroStills<T>({
     load: (beat) => picsLoaded.then((p) => p.loadStill(beat)),
-    release: (art) => pics?.releaseStill(art),
+    release: (art) => {
+      const p = pics;
+      if (p) void guard("releaseStill", () => p.releaseStill(art));
+    },
     onReady: (beat) => {
       player.stillReady(beat);
       if (beat === 4 && atBeat3) preload();
@@ -83,7 +98,8 @@ export function startIntro<T>(deps: IntroSessionDeps<T>): IntroSession {
   function preload(): void {
     if (preloadAsked || !pics) return;
     preloadAsked = true;
-    void pics.preload(BACKDROP_END);
+    const p = pics;
+    void guard("preload", () => p.preload(BACKDROP_END));
   }
 
   function onBeatOn(beat: Beat): void {
@@ -98,10 +114,11 @@ export function startIntro<T>(deps: IntroSessionDeps<T>): IntroSession {
   function onState(s: IntroState): void {
     if (s.beat === 5 && !cartAsked && s.phase !== "done") {
       cartAsked = true;
-      void pics?.backdrop(BACKDROP_END, {
-        fadeMs: deps.motion ? TRANSITION_MS.to5 : 0,
-        flatIfLate: true,
-      });
+      const p = pics;
+      if (p) {
+        const fadeMs = deps.motion ? TRANSITION_MS.to5 : 0;
+        void guard("backdrop", () => p.backdrop(BACKDROP_END, { fadeMs, flatIfLate: true }));
+      }
     }
     if (s.phase === "beat") onBeatOn(s.beat);
     deps.onChange(s);
@@ -111,13 +128,13 @@ export function startIntro<T>(deps: IntroSessionDeps<T>): IntroSession {
     if (ended) return;
     ended = true;
     if (how === "skipped") {
-      void pics?.backdrop(BACKDROP_END, { fadeMs: 0, flatIfLate: true });
-      pics?.settle();
+      const p = pics;
+      if (p) {
+        void guard("backdrop", () => p.backdrop(BACKDROP_END, { fadeMs: 0, flatIfLate: true }));
+        void guard("settle", () => p.settle());
+      }
     }
-    stop();
-    stills.destroy();
-    pics?.end();
-    resolveDone();
+    teardown();
   }
 
   const player = new IntroPlayer({
@@ -129,6 +146,23 @@ export function startIntro<T>(deps: IntroSessionDeps<T>): IntroSession {
     onChange: onState,
     onEnd: finish,
   });
+
+  /** Clock, stills and pictures let go; whatever throws, done settles. */
+  function teardown(): void {
+    try {
+      stop();
+    } catch (e) {
+      console.warn("intro clock failed to stop", e);
+    }
+    try {
+      stills.destroy();
+    } catch (e) {
+      console.warn("intro stills failed to let go", e);
+    }
+    const p = pics;
+    if (p) void guard("end", () => p.end());
+    resolveDone();
+  }
 
   function stop(): void {
     if (!running) return;
@@ -169,15 +203,16 @@ export function startIntro<T>(deps: IntroSessionDeps<T>): IntroSession {
     (p) => {
       if (ended) {
         // The intro was over before the pictures came: they never drew, but they must let go.
-        p.end();
+        void guard("end", () => p.end());
         return;
       }
       pics = p;
-      void p.backdrop(BACKDROP_FIRST, { fadeMs: TRANSITION_MS.opening, flatIfLate: true }).then(
-        () => stills.enter(1),
-        () => stills.enter(1),
-      );
-      if (cartAsked) void p.backdrop(BACKDROP_END, { fadeMs: 0, flatIfLate: true });
+      void guard("backdrop", () =>
+        p.backdrop(BACKDROP_FIRST, { fadeMs: TRANSITION_MS.opening, flatIfLate: true }),
+      ).then(() => stills.enter(1));
+      if (cartAsked) {
+        void guard("backdrop", () => p.backdrop(BACKDROP_END, { fadeMs: 0, flatIfLate: true }));
+      }
       draw();
     },
     (e: unknown) => console.warn("intro pictures are not available", e),
@@ -188,17 +223,19 @@ export function startIntro<T>(deps: IntroSessionDeps<T>): IntroSession {
     interrupt() {
       if (ended) return;
       player.interrupt();
-      pics?.settle();
+      const p = pics;
+      if (p) void guard("settle", () => p.settle());
       sync();
     },
     destroy() {
       if (ended) return;
       ended = true;
-      player.destroy();
-      stop();
-      stills.destroy();
-      pics?.end();
-      resolveDone();
+      try {
+        player.destroy();
+      } catch (e) {
+        console.warn("intro player failed to stop", e);
+      }
+      teardown();
     },
     advance(repeat) {
       player.advance(repeat);

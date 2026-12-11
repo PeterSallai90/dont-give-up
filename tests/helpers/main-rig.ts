@@ -2,11 +2,11 @@
 /* eslint-disable @typescript-eslint/explicit-function-return-type */
 // The wiring of src/main.ts (#19 review round 2), with the real SceneDisplay, createSceneLayer,
 // createIntroStage, StoryViewModel, introFlow and startIntro on the strict Pixi fake. The test file
-// must mock "pixi.js" with ./strict-pixi. Keep this in step with main.ts: the lines that matter are
-// the PixiView in loadPixi(), the story view's onChange, playIntro, onGameReady and onGameDropped.
-// A fix that lives only in main.ts cannot be tested here: it has to be extracted (see the report).
+// must mock "pixi.js" with ./strict-pixi. The PixiView and the story view's backdrop call come from src/game/pixi-view.ts, the module main.ts uses,
+// so they cannot drift; the rest (playIntro, onGameReady, onGameDropped) mirrors main.ts.
 import { introFlow } from "../../src/game/intro-flow";
 import { startIntro, type IntroSession } from "../../src/game/intro-session";
+import { createPixiView, storyBackdrop } from "../../src/game/pixi-view";
 import { SceneDisplay } from "../../src/game/scene-display";
 import { StoryViewModel } from "../../src/game/story-view";
 import { INTRO_URLS } from "../../src/render/intro-files";
@@ -41,27 +41,12 @@ export function makeWiring() {
     onShown: () => undefined,
     reducedMotion: () => layer.reducedMotion(),
   });
-  // Mirrors the PixiView of loadPixi() in main.ts.
-  const view = {
-    show(visible: boolean) {
-      app.stage.visible = visible;
-      app.render();
-    },
-    want: (id: string | undefined, lang: "en" | "hu") => void display.want(id, lang),
-    reset: (loadDefault?: boolean) => display.reset(loadDefault),
-    intro: (lang: "en" | "hu") => {
-      const stage = createIntroStage(app, layer);
-      return {
-        backdrop: (id: string, opts?: any) => display.want(id, lang, opts),
-        preload: (id: string) => display.preload(id, lang),
-        loadStill: (beat: any) => stage.load(beat),
-        releaseStill: (art: any) => stage.release(art),
-        draw: (frame: any, still: any) => stage.draw(frame, still),
-        settle: () => stage.settle(),
-        end: () => stage.end(),
-      };
-    },
-  };
+  // The same module main.ts uses for the PixiView.
+  const view = createPixiView<any>({
+    app: app as any,
+    display,
+    createIntroStage: () => createIntroStage(app as any, layer),
+  });
   const pixi = Promise.resolve(view);
 
   const clock = { tick: undefined as undefined | ((dt: number) => void) };
@@ -71,8 +56,8 @@ export function makeWiring() {
   const storyLanguage = "en" as const;
 
   const storyView = new StoryViewModel({
-    onChange: (state: { scene: string | undefined }) => {
-      void pixi.then((p) => p.want(state.scene, storyLanguage));
+    onChange: (state: unknown) => {
+      storyBackdrop(pixi, state as any, storyLanguage);
     },
     onTrigger: () => undefined,
   } as any);

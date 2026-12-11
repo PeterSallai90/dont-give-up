@@ -15,8 +15,9 @@ export interface IntroStage {
 
 /**
  * Draws an IntroFrame (#19); one stage per intro, end() is final: the stills in a container above
- * the backdrop, the white on top. One board view is computed per frame and given to the backdrop (through the layer) and to the
- * still container in the same call, so they never move apart (ADR 0007 point 6).
+ * the backdrop, the white on top. One board view is computed per frame and given to the backdrop
+ * (through the layer) and to the still container in the same call, so they never move apart
+ * (ADR 0007 point 6).
  */
 export function createIntroStage(app: Application, layer: SceneLayer): IntroStage {
   const stills = new Container();
