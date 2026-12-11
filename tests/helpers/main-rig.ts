@@ -2,8 +2,9 @@
 /* eslint-disable @typescript-eslint/explicit-function-return-type */
 // The wiring of src/main.ts (#19 review round 2), with the real SceneDisplay, createSceneLayer,
 // createIntroStage, StoryViewModel, introFlow and startIntro on the strict Pixi fake. The test file
-// must mock "pixi.js" with ./strict-pixi. The PixiView and the story view's backdrop call come from src/game/pixi-view.ts, the module main.ts uses,
-// so they cannot drift; the rest (playIntro, onGameReady, onGameDropped) mirrors main.ts.
+// must mock "pixi.js" with ./strict-pixi. The PixiView and the story view's backdrop call come
+// from src/game/pixi-view.ts, the module main.ts uses, so they cannot drift; the rest (playIntro,
+// onGameReady, onGameDropped) mirrors main.ts.
 import { introFlow } from "../../src/game/intro-flow";
 import { startIntro, type IntroSession } from "../../src/game/intro-session";
 import { createPixiView, storyBackdrop } from "../../src/game/pixi-view";

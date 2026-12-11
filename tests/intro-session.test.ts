@@ -320,3 +320,28 @@ describe("AC 8 and AC 11: a failure of any picture part never stops the story", 
     expect(p.states[p.states.length - 1]?.phase).toBe("done");
   });
 });
+
+describe("AC 8 and AC 11: no still leaks when the intro ends before the pictures arrive", () => {
+  for (const how of ["skip", "destroy"] as const) {
+    it(`${how} at beat 2 before Pixi: every still that was loaded is released exactly once`, async () => {
+      const p = ports();
+      let arrive: (v: unknown) => void = () => undefined;
+      const late = new Promise<unknown>((resolve) => {
+        arrive = resolve;
+      });
+      const s = await start(p, {}, late);
+      await p.run(8700);
+      expect(p.states[p.states.length - 1]).toMatchObject({ beat: 2 });
+      s[how]();
+      await p.run(100);
+      arrive(p.pictures);
+      await p.run(500);
+      await flush();
+      // Not loading at all after the end is also fine: then nothing was loaded.
+      for (const art of p.loaded) {
+        expect(p.releasedArts.filter((a) => a === art)).toHaveLength(1);
+      }
+      expect(p.releasedArts).toHaveLength(p.loaded.length);
+    });
+  }
+});
