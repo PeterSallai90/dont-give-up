@@ -25,7 +25,8 @@
  *                  no modifier)
  *   intro (#19)    section.story-screen[data-intro]: the same box and line, then
  *                  .intro-controls > button.ui-button.intro-controls__pause, __next, __skip
- *                  (until the hand-over, then Continue)
+ *                  (until the hand-over, then Continue); the section keeps [data-intro] while
+ *                  picture 5 stays, and the box gets [data-choice] while choices show (P0-1)
  *   tutorial card  div.tutorial-card[role=dialog] (sibling of .story-screen__box) >
  *                  p.tutorial-card__text, button.ui-button.tutorial-card__close
  *                  (::before header band, ::after "i" badge)
@@ -519,6 +520,53 @@
   }
 }
 
+/*
+ * P0-1 while picture 5 stays (#19, technical plan addendum 2). The box with the cart question and
+ * the two choices keeps clear of the family (board x 593 to 941, y 636 to 885). A little tighter
+ * everywhere: shorter line height, smaller gaps, lower choices (still at least 44 px, 16 px text).
+ */
+.story-screen[data-intro] .story-screen__box[data-choice] {
+  gap: 8px;
+}
+
+.story-screen[data-intro] .story-screen__box[data-choice] :is(.story-screen__line, .story-choice) {
+  line-height: 1.35;
+}
+
+.story-screen[data-intro] .story-screen__box[data-choice] .story-screen__choices {
+  gap: 8px;
+}
+
+.story-screen[data-intro] .story-screen__box[data-choice] .story-choice {
+  padding: 8px 12px;
+}
+
+/*
+ * Landscape, 4:3 or wider: in the cover fit the family starts at 36.9 percent of the width, so the
+ * box becomes the bottom-left card of the wide phone, over empty snow, with the choices stacked
+ * under the line. It grows upwards from the bottom edge and the line keeps its left edge. Position,
+ * max-height and safe areas stay as in ui.css and the rules above. Narrower windows keep the box.
+ */
+@media (orientation: landscape) and (min-aspect-ratio: 4/3) {
+  .story-screen[data-intro] .story-screen__box[data-choice] {
+    display: flex;
+    align-items: stretch; /* the low row centres its items; the card's line starts at the left */
+    width: calc(36.5vw - 8px);
+    margin-inline: 0 auto;
+  }
+}
+
+/*
+ * Portrait: no free side, and stacked choices cover the lower half of the family. So the two
+ * choices stand side by side, equal columns and equal height (the box is about 70 px lower). They
+ * stack again where two columns of 9rem do not fit (narrow phones, enlarged text).
+ */
+@media (orientation: portrait) {
+  .story-screen[data-intro] .story-screen__box[data-choice] .story-screen__choices {
+    grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  }
+}
+
 /* ---------- Tutorial card (#17): a tip note over the story box, one Got it ---------- */
 
 /*
@@ -567,7 +615,10 @@
 
 /* Badge on the band: a deep-shadow disc with the "i" cut out, so the warm band shows through. */
 .tutorial-card::after {
-  --tutorial-badge: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 26'%3E%3Cpath fill-rule='evenodd' d='M0 13a13 13 0 1 0 26 0a13 13 0 1 0-26 0zM10.8 7.4a2.2 2.2 0 1 0 4.4 0a2.2 2.2 0 1 0-4.4 0zM11 12.4a2 2 0 0 1 4 0v6.4a2 2 0 0 1-4 0z'/%3E%3C/svg%3E");
+  --tutorial-badge: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' \
+viewBox='0 0 26 26'%3E%3Cpath fill-rule='evenodd' d='M0 13a13 13 0 1 0 26 0a13 13 0 1 0-26 0z\
+M10.8 7.4a2.2 2.2 0 1 0 4.4 0a2.2 2.2 0 1 0-4.4 0zM11 12.4a2 2 0 0 1 4 0v6.4a2 2 0 0 1-4 0z'\
+/%3E%3C/svg%3E");
 
   content: "";
   position: absolute;
