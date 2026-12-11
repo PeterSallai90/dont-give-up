@@ -362,20 +362,20 @@ describe("AC 4: interruptions", () => {
     expect(r.p.frame.white).toBe(0);
   });
 
-  it("interrupt in the last fade jumps to the end of the intro (hand-over)", async () => {
+  it("interrupt in the transition 4 to 5 jumps to the beat-5 rest frame", async () => {
     const r = await rig();
-    for (const n of [1, 2, 3, 4] as Beat[]) {
+    for (const n of [1, 2, 3] as Beat[]) {
       toBeat(r, n);
       r.pastGuard();
       r.p.advance();
     }
-    toBeat(r, 5);
+    toBeat(r, 4);
     r.pastGuard();
     r.p.advance();
     r.wait(100);
     r.p.interrupt();
-    expect(r.p.state.phase).toBe("done");
-    expect(r.ends).toEqual(["played"]);
+    expect(r.p.state).toMatchObject({ phase: "beat", beat: 5, paused: true, line: LINES_TEXT[4] });
+    expect(r.p.frame.white).toBe(0);
   });
 
   it("interrupt jumps a late still's fade to its end", async () => {
@@ -444,7 +444,21 @@ describe("AC 5 and AC 11: skip works at every moment", () => {
     ],
     ["while paused", (r) => r.p.togglePause()],
     [
-      "in the last fade",
+      "in the fade to the last beat",
+      (r) => {
+        for (const n of [1, 2, 3] as Beat[]) {
+          toBeat(r, n);
+          r.pastGuard();
+          r.p.advance();
+        }
+        toBeat(r, 4);
+        r.pastGuard();
+        r.p.advance();
+        r.wait(100);
+      },
+    ],
+    [
+      "on the last beat",
       (r) => {
         for (const n of [1, 2, 3, 4] as Beat[]) {
           toBeat(r, n);
@@ -452,9 +466,7 @@ describe("AC 5 and AC 11: skip works at every moment", () => {
           r.p.advance();
         }
         toBeat(r, 5);
-        r.pastGuard();
-        r.p.advance();
-        r.wait(100);
+        r.wait(1000);
       },
     ],
   ];

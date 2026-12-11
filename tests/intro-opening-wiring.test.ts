@@ -50,6 +50,7 @@ async function reach(w: Wiring, how: "full" | "white" | 1 | 2 | 3 | 4 | 5 = "ful
 /** Reduced motion: no timer, the player moves on with Next. */
 async function reachReduced(w: Wiring): Promise<void> {
   w.startGame();
+  expect(await w.until(() => w.lastIntro() !== undefined, 2000)).toBe(true);
   for (let k = 0; k < 5; k++) {
     await w.run(400);
     w.intro?.advance(false);
@@ -128,6 +129,31 @@ describe("AC 5: the picture stays through line 5, the cart lines and P0-1", () =
     w.intro?.skip();
     expect(await w.until(() => w.text() === "Line five.", 2000)).toBe(true);
     expect(live5(w)).toEqual([]);
+    w.dropGame();
+    await settle();
+  });
+
+  it("a drop while cart_camp is pending after an early skip: the old game never asks for picture 5", async () => {
+    const w = makeWiring();
+    control.hold.add("cart_camp.svg");
+    w.startGame();
+    expect(await w.toBeat(2)).toBe(true);
+    w.intro?.skip();
+    await w.run(300);
+    w.dropGame();
+    await settle();
+    const mark = w.mark();
+    control.open("cart_camp.svg");
+    await w.run(1000);
+    expect(w.loadedSince(mark).filter(is5)).toEqual([]);
+    expect(live5(w)).toEqual([]);
+    const mark2 = w.mark();
+    await reach(w, 1);
+    expect(w.loadedSince(mark2).filter(is5)).toHaveLength(1);
+    expectResting(w, 1);
+    await w.answer(0);
+    await w.run(1500);
+    expectGone(w, 1);
   });
 
   it("the answer: the next line shows at once, the picture fades out and is released once", async () => {
@@ -184,7 +210,7 @@ describe("AC 5: the picture stays through line 5, the cart lines and P0-1", () =
     await settle();
     const mark = w.mark();
     await reach(w, 1);
-    expectResting(w, 1);
+    expectResting(w, 2);
     expect(w.loadedSince(mark).filter(is5)).toHaveLength(1);
     gate.resolve(undefined);
     await w.run(1500);
@@ -363,6 +389,7 @@ describe("AC 8: a picture 5 that is late, failed, or arrives after the answer", 
     await w.run(1500);
     w.intro?.skip();
     expect(await w.toChoice()).toBe(true);
+    await w.run(700);
     await w.answer(0);
     await w.run(1500);
     w.pixiArrives();
@@ -382,6 +409,7 @@ describe("AC 8: a picture 5 that is late, failed, or arrives after the answer", 
     await w.run(1000);
     w.intro?.skip();
     expect(await w.toChoice()).toBe(true);
+    await w.run(700);
     await w.answer(0);
     expect(w.text()).toBe("The answer line.");
     await w.run(1000);

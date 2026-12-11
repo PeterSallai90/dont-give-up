@@ -166,12 +166,14 @@ describe("B2: a throwing backdrop() when the pictures arrive", () => {
 
   it("a rejecting backdrop() does not stop still 1 either (guard)", async () => {
     const calls: string[] = [];
+    const handOver = vi.fn();
     const s = startIntro<unknown>({
       lines: ["a", "b", "c", "d", "e"],
       lang: "en",
       motion: true,
       startPaused: false,
       now: () => 0,
+      handOver,
       pictures: Promise.resolve({
         backdrop: () => Promise.reject(new Error("no")),
         preload: () => Promise.resolve(),
@@ -190,5 +192,6 @@ describe("B2: a throwing backdrop() when the pictures arrive", () => {
     await flush();
     expect(calls).toContain("loadStill:1");
     s.destroy();
+    expect(handOver).not.toHaveBeenCalled();
   });
 });

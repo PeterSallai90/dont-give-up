@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { SceneDisplay } from "../src/game/scene-display";
 import { startIntro, type IntroPictures } from "../src/game/intro-session";
 import { flush } from "./helpers/story-view-rig";
@@ -45,6 +45,7 @@ describe("m1: preload of a picture that is already wanted", () => {
 describe("B1: pictures that arrive after the intro is over", () => {
   it("are ended at once", async () => {
     let ended = 0;
+    const handOver = vi.fn();
     let resolve: (p: IntroPictures<string>) => void = () => undefined;
     const pictures = new Promise<IntroPictures<string>>((r) => (resolve = r));
     const s = startIntro<string>({
@@ -53,6 +54,7 @@ describe("B1: pictures that arrive after the intro is over", () => {
       motion: false,
       startPaused: true,
       now: () => 0,
+      handOver,
       pictures,
       clock: { start: () => undefined, stop: () => undefined },
       onChange: () => undefined,
@@ -69,5 +71,6 @@ describe("B1: pictures that arrive after the intro is over", () => {
     });
     await flush();
     expect(ended).toBe(1);
+    expect(handOver).not.toHaveBeenCalled();
   });
 });
