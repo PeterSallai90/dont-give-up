@@ -443,6 +443,67 @@ describe("take when not idle: the extra hand-over is released", () => {
   }
 });
 
+describe("take with the same pictures or after destroy (#19 review)", () => {
+  it("a second take with the same pictures promise ends nothing; leave ends once", async () => {
+    const r = make({ motion: false });
+    const s = await create(r);
+    const a = art(1);
+    s.take(r.handover({ art: a }));
+    await flush();
+    s.take(r.handover({ art: art(2) }));
+    await flush();
+    expect(r.calls.filter((c) => c === "end")).toHaveLength(0);
+    expect(r.released).not.toContain(a);
+    s.leave();
+    await flush();
+    expect(r.calls.filter((c) => c === "end")).toHaveLength(1);
+    expect(r.released.filter((x) => x === a)).toHaveLength(1);
+  });
+
+  it("the same art handed over twice is not released twice", async () => {
+    const r = make({ motion: false });
+    const s = await create(r);
+    const a = art(1);
+    s.take(r.handover({ art: a }));
+    await flush();
+    s.take(r.handover({ art: a }));
+    await flush();
+    expect(r.released).toHaveLength(0);
+    s.leave();
+    await flush();
+    expect(r.released.filter((x) => x === a)).toHaveLength(1);
+  });
+
+  for (const from of ["waiting", "on", "restored"] as const) {
+    for (const early of [false, true]) {
+      it(`late hand-over after destroy from ${from}${early ? ", before the pictures resolve" : ""} ends it once and the own pictures once`, async () => {
+        const d = deferred<any>();
+        const r = make(early ? { picturesPromise: d.promise } : {});
+        const b = make();
+        const s = await create(r);
+        if (from === "restored") s.restore();
+        else
+          s.take(
+            r.handover({
+              art: from === "on" ? art(1) : undefined,
+              load: from === "waiting" ? new Promise<Art>(() => undefined) : undefined,
+            }),
+          );
+        if (!early) await flush();
+        s.destroy();
+        const x = art(9);
+        s.take(b.handover({ art: x }));
+        if (early) d.resolve(r.pictures);
+        await flush();
+        await flush();
+        expect(b.calls.filter((c) => c === "end")).toHaveLength(1);
+        expect(b.released).toEqual([x]);
+        expect(r.calls.filter((c) => c === "end")).toHaveLength(1);
+      });
+    }
+  }
+});
+
 describe("destroy (Start a new game, the game is dropped)", () => {
   const states: [string, (r: Rig, s: Still) => Promise<void>][] = [
     [

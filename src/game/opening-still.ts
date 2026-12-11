@@ -51,7 +51,7 @@ export class OpeningStill<T> {
   take(h: StillHandover<T>): void {
     if (this.phase === "gone") {
       // A hand-over after destroy (a late next() of a dropped game): let go of it unseen.
-      this.discard(h);
+      this.discard(h, h.pictures !== this.pictures);
       return;
     }
     if (this.phase !== "idle") {
@@ -277,27 +277,20 @@ export class OpeningStill<T> {
   }
 
   /** A hand-over after destroy: the art goes, the pictures end, nothing is drawn. */
-  private discard(h: StillHandover<T>, ownEnd = false): void {
+  private discard(h: StillHandover<T>, ownEnd: boolean): void {
     const give = (art: T): void =>
       void h.pictures.then(
         (p) => void guard("releaseStill", () => p.releaseStill(art)),
         () => undefined,
       );
-    if (h.art !== undefined) give(h.art);
+    if (h.art !== undefined && h.art !== this.art) give(h.art);
     h.load?.then(give, () => undefined);
     if (ownEnd) {
       h.pictures.then(
         (p) => void guard("end", () => p.end()),
         () => undefined,
       );
-      return;
     }
-    if (this.ended) return;
-    this.ended = true;
-    h.pictures.then(
-      (p) => void guard("end", () => p.end()),
-      () => undefined,
-    );
   }
 
   /** The resting frame: picture 5 at this alpha, or none. */
