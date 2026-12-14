@@ -217,7 +217,8 @@ export function createIntroStage(app: Application, layer: SceneLayer): IntroStag
       snowLayer?.clean();
     },
     snow() {
-      // After end() the stage is torn down; the session's buildSnow catches this and marks snow broken.
+      // After end() the stage is torn down;
+      // the session's buildSnow catches this and marks snow broken.
       if (over) throw new Error("intro stage ended");
       if (!snowLayer) {
         // Before the stills, so the stills and the white stay above it.
