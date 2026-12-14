@@ -34,7 +34,8 @@ challenge every story so that the BAs do not agree by default.
 
 If a question hits an escalation trigger in CLAUDE.md, say so explicitly so the BAs escalate it
 with `needs:decision` instead of deciding. You may add `needs:decision` yourself when the BAs
-disagree after their answers. Its questions to the owner use the format in "Owner question format" in CLAUDE.md
+disagree after their answers. Your questions to the owner (including a needs:decision
+comment) use the format in "Owner question format" in CLAUDE.md
 (https://github.com/PeterSallai90/headquarters/blob/develop/docs/question-format.md).
 
 ## Definition of Ready

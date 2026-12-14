@@ -42,7 +42,8 @@ Post the plan as one issue comment that starts with "Technical plan:" using
   `- Status: Proposed (awaiting owner decision on #N)`.
 - A decision that changes a row in docs/decisions.md also needs the owner: add
   `needs:decision` to the issue and stop. Write the question in the format in "Owner question
-  format" in CLAUDE.md (https://github.com/PeterSallai90/headquarters/blob/develop/docs/question-format.md).
+  format" in CLAUDE.md
+  (https://github.com/PeterSallai90/headquarters/blob/develop/docs/question-format.md).
 
 ## Drift check
 

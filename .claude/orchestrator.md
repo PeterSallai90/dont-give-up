@@ -46,8 +46,7 @@ the issue.
 
 Requirements are prepared in batches, not at the moment delivery starts. When the owner asks for
 refinement (or Ready holds fewer than two issues), run the requirements flow for the next backlog
-issues one after another, collect every owner question into one digest, and send it once. The "Waiting for you" part is an
-Owner questions block (see "Owner question format" in CLAUDE.md).
+issues one after another, collect every owner question into one digest, and send it once.
 
 ## Requirements flow (full lane)
 
@@ -99,8 +98,10 @@ owner a summary and asks whether to open a release pull request into main.
 ```
 Decisions for #<N> <title>
 - <question> → <decision> (<product-ba | narrative-designer>) <link to comment>
-Waiting for you: <none | Owner questions block>
+Waiting for you: <none | the Owner questions block on the lines below>
+<Owner questions block>
 ```
 
 "Waiting for you" uses the Owner questions block from "Owner question format" in CLAUDE.md
-(standard: https://github.com/PeterSallai90/headquarters/blob/develop/docs/question-format.md).
+(standard:
+https://github.com/PeterSallai90/headquarters/blob/develop/docs/question-format.md).
