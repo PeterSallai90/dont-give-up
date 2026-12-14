@@ -20,13 +20,18 @@ function rules(src: string): { selectors: string[]; body: string }[] {
 }
 
 describe("#17 AC 9: card colours", () => {
-  it("--ui-surface and --ui-text resolve to --pal-shadow and --pal-paper, ratio at least 4.5", () => {
-    expect(css).toMatch(/--ui-surface:\s*var\(--pal-shadow\)/u);
-    expect(css).toMatch(/--ui-text:\s*var\(--pal-paper\)/u);
-    const hex = (name: string): string =>
-      new RegExp(`--${name}:\\s*(#[0-9a-fA-F]{6})`, "u").exec(css)?.[1] ?? "#000000";
-    const a = lum(hex("pal-paper"));
-    const b = lum(hex("pal-shadow"));
+  it("--ui-surface and --ui-text resolve to palette colours, ratio at least 4.5", () => {
+    const resolve = (token: string): string => {
+      let v = new RegExp(`--${token}:\\s*([^;]+);`, "u").exec(css)?.[1]?.trim() ?? "";
+      for (let i = 0; i < 6 && v.startsWith("var("); i++) {
+        const name = /var\(--([\w-]+)\)/u.exec(v)?.[1] ?? "";
+        v = new RegExp(`--${name}:\\s*([^;]+);`, "u").exec(css)?.[1]?.trim() ?? "";
+      }
+      expect(v, token).toMatch(/^#[0-9a-fA-F]{6}$/u);
+      return v;
+    };
+    const a = lum(resolve("ui-text"));
+    const b = lum(resolve("ui-surface"));
     const ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
     expect(ratio).toBeGreaterThanOrEqual(4.5);
   });

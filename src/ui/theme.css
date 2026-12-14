@@ -14,7 +14,9 @@
  *   panel          dialog.settings-dialog > .settings-dialog__header > .settings-dialog__title (h2)
  *                  + button.ui-button.settings-dialog__close;
  *                  .settings-dialog__section > .settings-dialog__subtitle (h3),
- *                  .mode-toggle > button.mode-toggle__option[aria-pressed] (x2),
+ *                  .option-row (src/ui/option-row.ts): .option-row__title (h3),
+ *                  .option-row__group > button.option-row__option[aria-pressed] (x2),
+ *                  .option-row__note (p),
  *                  .settings-dialog__note (p); button.ui-button (New game)
  *   confirm        same dialog: .settings-dialog__title, .settings-dialog__body (p),
  *                  .button-pair > button.ui-button (x2, same class, no modifier)
@@ -30,37 +32,51 @@
  *   tutorial card  div.tutorial-card[role=dialog] (sibling of .story-screen__box) >
  *                  p.tutorial-card__text, button.ui-button.tutorial-card__close
  *                  (::before header band, ::after "i" badge)
+ * Look (#54, Phase 0, bleak): every control is a pale snow board (ash) with a bold dark outline,
+ * an uneven hand-drawn corner and a 2 px lip; panels and the story box are deep slate with a cold
+ * frame; text on the start picture sits on --ui-plate. The focus ring is two-tone (blue ring with a
+ * dark edge), so it reads on dark panels and on the pale picture alike.
  * Equal-weight rule (AC 11, BA Q14; #47 AC 3): the two mode cards, the two mode options, the two
  * confirm buttons and the story choice options never get a modifier class, colour, badge or
  * order-based style that ranks one of them.
  */
 
 :root {
-  /* Palette, docs/art-style.md */
-  --pal-night: #1b1430;
-  --pal-shadow: #2e2347;
-  --pal-paper: #f4e9d8;
-  --pal-warm: #ffd166;
-  --pal-fire: #f77f00;
-  --pal-brick: #d62828;
-  --pal-green: #5fad56;
+  /* Palette: the bleak set of docs/art-style.md (BLEAK_SET in tools/art/palette.ts) and the one
+     darker shade of an entry; the blue is the focus ring only (owner 2026-11-28). */
+  --pal-night-slate: #1d222b;
+  --pal-night-shade: #15181f;
+  --pal-deep-slate: #2e3642;
+  --pal-mist-blue: #8d99a7;
+  --pal-ash: #d6dbdf;
+  --pal-frost: #eceff1;
+  --pal-lichen: #6c786f;
   --pal-blue: #4d9de0;
 
   /* Roles */
-  --ui-bg: var(--pal-night);
-  --ui-surface: var(--pal-shadow);
-  --ui-text: var(--pal-paper);
-  --ui-accent: var(--pal-warm);
-  --ui-lip: var(--pal-fire);
+  --ui-bg: var(--pal-night-slate);
+  --ui-surface: var(--pal-deep-slate);
+  --ui-text: var(--pal-frost);
+  --ui-accent: var(--pal-ash); /* pale things on dark: the gear, the tip-card frame */
+  --ui-control: var(--pal-ash); /* the snow board every control is made of */
+  --ui-ink: var(--pal-night-slate); /* text and outline on a control */
+  --ui-frame: var(--pal-mist-blue); /* frame of the story box and the settings panel */
+  --ui-lip: var(--pal-night-shade);
+  --ui-tip: var(--pal-lichen); /* the tutorial card's own colour (owner 2026-11-29) */
   --ui-focus: var(--pal-blue);
-  --ui-scrim: rgb(27 20 48 / 80%); /* night at 80 % */
+  --ui-focus-edge: var(--pal-night-slate);
+  --ui-scrim: rgb(29 34 43 / 80%); /* night slate at 80 % */
+  --ui-plate: rgb(29 34 43 / 88%); /* night slate at 88 %: text that sits on the start picture */
 
-  /* Shape: bold outlines; interactive things get the thicker one (art-style "Shapes and lines") */
+  /* Shape: bold outlines; interactive things get the thicker one (art-style "Shapes and lines").
+     The uneven corners are the hand-drawn edge: plain CSS, no image, so forced colours keep it. */
   --ui-line: 2px;
   --ui-line-interactive: 3px;
-  --ui-lip-size: 4px;
+  --ui-lip-size: 2px;
   --ui-radius: 18px;
   --ui-radius-small: 12px;
+  --ui-hand: 10px 20px 9px 18px / 18px 9px 20px 10px;
+  --ui-hand-big: 16px 30px 14px 28px / 28px 14px 30px 16px;
   --ui-target: 44px; /* minimum touch target, AC 4 */
   --ui-gap: 16px;
 
@@ -70,8 +86,10 @@
   --ui-text-body: 1rem;
   --ui-text-name: 1.375rem;
 
-  /* Motion: bouncy */
+  /* Motion (#54 AC 6): a press moves at most the 2 px lip, state changes at most 160 ms, nothing
+     loops. The bounce curve is kept for the gear's turn only. */
   --ui-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ui-ease: cubic-bezier(0.2, 0.8, 0.3, 1);
   --ui-quick: 160ms;
 
   color-scheme: dark;
@@ -84,6 +102,9 @@
   font-size: var(--ui-text-body);
   line-height: 1.4;
   color: var(--ui-text);
+  /* Scrollbars (a squeezed story box, the settings panel at large text): a cold thumb on a clear
+     track, never the system white. Inherited by every scroller in the UI layer. */
+  scrollbar-color: var(--ui-frame) transparent;
 }
 
 /* :where keeps this reset weaker than the component classes below. */
@@ -93,21 +114,26 @@
   hyphens: auto;
 }
 
+/* Two-tone ring (#54 AC 3 d): the blue ring sits between two dark bands (the halo is drawn under
+   the outline), so one of the two meets 3:1 on any panel, control or the pale picture. */
 #ui-root :is(button, a, [tabindex]):focus-visible {
   outline: var(--ui-line-interactive) solid var(--ui-focus);
-  outline-offset: 3px;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 calc(4px + var(--ui-line-interactive)) var(--ui-focus-edge);
 }
 
 /* Headings that receive focus on open (tabindex="-1") show no ring, so no button looks chosen. */
 #ui-root [tabindex="-1"]:focus {
   outline: none;
+  box-shadow: none;
 }
 
 /* ---------- Buttons: one shared chunky style ---------- */
 
+/* A pale snow board with a bold dark outline, an uneven hand-drawn corner and a short dark lip. */
 .ui-button,
 .mode-card,
-.mode-toggle__option {
+.option-row__option {
   --ui-button-border: var(--ui-line-interactive);
 
   position: relative; /* containing block for the hit layer (::after) */
@@ -116,24 +142,25 @@
   min-height: var(--ui-target);
   margin: 0 0 var(--ui-lip-size);
   padding: 10px 18px;
-  border: var(--ui-button-border) solid var(--ui-accent);
-  border-radius: var(--ui-radius-small);
-  background: var(--ui-bg);
+  border: var(--ui-button-border) solid var(--ui-ink);
+  border-radius: var(--ui-hand);
+  background: var(--ui-control);
   box-shadow: 0 var(--ui-lip-size) 0 var(--ui-lip);
-  color: var(--ui-text);
+  color: var(--ui-ink);
   font: inherit;
   font-weight: 600;
   text-align: center;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   transition:
-    transform var(--ui-quick) var(--ui-bounce),
-    box-shadow var(--ui-quick) var(--ui-bounce);
+    transform var(--ui-quick) var(--ui-ease),
+    box-shadow var(--ui-quick) var(--ui-ease);
 }
 
+/* The press sinks the board onto its lip: 2 px, no bounce. */
 .ui-button:active,
 .mode-card:active,
-.mode-toggle__option:active {
+.option-row__option:active {
   transform: translateY(var(--ui-lip-size));
   box-shadow: 0 0 0 var(--ui-lip);
 }
@@ -142,10 +169,10 @@
  * Hit layer. The press moves the button down by the lip, so without this a mouse press on the top
  * outline (or on the lip) is released outside the moved box and the browser fires no click. The
  * transparent ::after covers the outline and the lip at rest, and while pressed it also reaches
- * back up to where the top outline was (plus 2 px for the bounce overshoot), so the area the player
- * sees as the button stays clickable through the whole press. Invisible; no layout change.
+ * back up to where the top outline was, so the area the player sees as the button stays clickable
+ * through the whole press. Invisible; no layout change.
  */
-:is(.ui-button, .mode-card, .mode-toggle__option)::after {
+:is(.ui-button, .mode-card, .option-row__option)::after {
   content: "";
   position: absolute;
   inset: calc(-1 * var(--ui-button-border)) calc(-1 * var(--ui-button-border))
@@ -153,11 +180,11 @@
   border-radius: inherit;
 }
 
-:is(.ui-button, .mode-card, .mode-toggle__option):active::after {
-  top: calc(-1 * (var(--ui-button-border) + var(--ui-lip-size) + 2px));
+:is(.ui-button, .mode-card, .option-row__option):active::after {
+  top: calc(-1 * (var(--ui-button-border) + var(--ui-lip-size)));
 }
 
-:is(.ui-button, .mode-card, .mode-toggle__option):disabled {
+:is(.ui-button, .mode-card, .option-row__option):disabled {
   cursor: default;
   opacity: 0.6;
   transform: none;
@@ -165,37 +192,68 @@
 
 /* ---------- Start screen ---------- */
 
+/* The start screen (#54) has the plain night colour of its own, so the text and cards show at once
+   and work without the picture (AC 9). */
 .start-screen {
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 20px;
+  gap: clamp(12px, 2.5vh, 20px);
   width: 100%;
   min-height: 100dvh;
   margin: 0;
-  /* Content column at most 720 px wide; the night background fills the whole screen. */
+  /* Content column at most 720 px wide; the picture fills the whole screen. */
   padding: max(24px, env(safe-area-inset-top))
     max(16px, env(safe-area-inset-right), calc((100% - 720px) / 2))
     max(24px, env(safe-area-inset-bottom))
     max(16px, env(safe-area-inset-left), calc((100% - 720px) / 2));
   background: var(--ui-bg);
+  isolation: isolate; /* the picture layer below sits under the plates and the cards */
   text-align: center;
 }
 
+/* The winter wood joins later (plan addendum, review round 1): the layer is empty and clear until
+   showArt() sets .start-screen--art after Pixi has loaded, so the browser does not request the
+   picture before then. Fixed to the screen like the old background (the screen scrolls inside). */
+.start-screen::before {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  content: "";
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--ui-quick) var(--ui-ease);
+}
+
+.start-screen--art::before {
+  background: url("../assets/ui/start-backdrop.svg") 50% 100% / cover no-repeat;
+  opacity: 1;
+  pointer-events: none;
+}
+
+/* Text on the picture sits on a plate, never on the picture itself (AC 3 c; no drop shadow). */
+.start-screen__title,
+.start-screen__heading,
+.start-screen__note {
+  border-radius: var(--ui-hand);
+  background: var(--ui-plate);
+  color: var(--ui-text);
+}
+
 .start-screen__title {
+  padding: 4px 20px 8px;
   font-family: var(--ui-font-title);
   font-size: clamp(2.25rem, 11vw, 3.5rem);
   font-weight: 700;
   line-height: 1.05;
-  color: var(--ui-accent);
 }
 
 .start-screen__heading {
+  padding: 4px 14px;
   font-family: var(--ui-font-title);
-  font-size: 1.5rem;
+  font-size: clamp(1.3125rem, 6vw, 1.5rem); /* one line in Hungarian at 360 px */
   font-weight: 700;
-  color: var(--ui-text);
 }
 
 .mode-cards {
@@ -214,32 +272,59 @@
   gap: 8px;
   --ui-button-border: 4px;
 
-  padding: 18px 16px;
-  border-radius: var(--ui-radius);
-  background: var(--ui-surface);
+  padding: 16px 16px 18px;
+  border-radius: var(--ui-hand-big);
 }
 
 .mode-card__name {
   font-family: var(--ui-font-title);
   font-size: var(--ui-text-name);
   font-weight: 700;
-  color: var(--ui-accent);
+  color: var(--ui-ink);
 }
 
 .mode-card__hint {
   font-size: var(--ui-text-body);
   font-weight: 400;
-  color: var(--ui-text);
+  color: var(--ui-surface);
 }
 
 .start-screen__note {
   max-width: 34rem;
+  padding: 8px 14px;
   font-size: var(--ui-text-body);
-  color: var(--ui-text);
+}
+
+/* Landscape phones (640 x 360, 844 x 390): a smaller title and tighter cards, so the whole screen
+   fits without scrolling and the wood stays in view at the sides. */
+@media (orientation: landscape) and (max-height: 480px) {
+  .start-screen {
+    padding-block: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-bottom));
+  }
+
+  .start-screen__title {
+    padding: 2px 16px 4px;
+    font-size: 2.25rem;
+  }
+
+  .start-screen__heading {
+    padding: 2px 12px;
+    font-size: 1.25rem;
+  }
+
+  .mode-card {
+    gap: 4px;
+    padding: 10px 14px 12px;
+  }
+
+  .start-screen__note {
+    padding: 6px 12px;
+  }
 }
 
 /* ---------- Settings button (gear) ---------- */
 
+/* A dark knob with a pale rim and the pale cog (currentColor in settings.svg). */
 .settings-button {
   box-sizing: border-box;
   display: grid;
@@ -252,7 +337,8 @@
   border: var(--ui-line-interactive) solid var(--ui-accent);
   border-radius: 50%;
   background: var(--ui-surface);
-  box-shadow: 0 3px 0 var(--ui-lip);
+  box-shadow: 0 var(--ui-lip-size) 0 var(--ui-lip);
+  color: var(--ui-accent);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
@@ -262,14 +348,16 @@
   content: "";
   position: absolute;
   inset: calc(-1 * var(--ui-line-interactive)) calc(-1 * var(--ui-line-interactive))
-    calc(-1 * var(--ui-line-interactive) - 3px);
+    calc(-1 * var(--ui-line-interactive) - var(--ui-lip-size));
   border-radius: 50%;
 }
 
+/* The one motion that is not quick: the cog turns an eighth (AC 6 allows it; eight teeth, so it
+   lands on the same shape). Off with reduced motion. */
 .settings-button svg {
   display: block;
-  width: 30px;
-  height: 30px;
+  width: 32px;
+  height: 32px;
   transition: transform 320ms var(--ui-bounce);
 }
 
@@ -288,10 +376,10 @@
   box-sizing: border-box;
   width: min(30rem, calc(100vw - 24px));
   padding: 20px;
-  border: 4px solid var(--ui-accent);
-  border-radius: var(--ui-radius);
+  border: 4px solid var(--ui-frame);
+  border-radius: var(--ui-hand-big);
   background: var(--ui-surface);
-  box-shadow: 0 6px 0 var(--ui-lip);
+  box-shadow: 0 4px 0 var(--ui-lip);
   color: var(--ui-text);
 }
 
@@ -311,7 +399,7 @@
   font-family: var(--ui-font-title);
   font-size: 1.625rem;
   font-weight: 700;
-  color: var(--ui-accent);
+  color: var(--ui-text);
 }
 
 .settings-dialog__close {
@@ -325,7 +413,7 @@
   gap: 12px;
   margin-bottom: 20px;
   padding-bottom: 20px;
-  border-bottom: var(--ui-line) solid var(--ui-bg);
+  border-bottom: var(--ui-line) solid var(--ui-frame);
 }
 
 .settings-dialog__subtitle {
@@ -350,37 +438,42 @@
   width: auto;
 }
 
-/* Mode selector: the marked option is filled and shows a filled dot, so it is not colour alone. */
-.mode-toggle {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-}
+/*
+ * Option row (#54 AC 3 e, AC 11; the Game mode row, later #100 and #48). The pressed option is not
+ * colour alone: it turns dark (pressed into the panel), its outline is thicker, and its ring mark
+ * is filled.
+ */
+.option-row__option {
+  --ui-button-border: 3px;
 
-.mode-toggle__option {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 10px;
 }
 
-.mode-toggle__option::before {
+:is(.option-row__option)::before {
   content: "";
   box-sizing: border-box;
   flex: none;
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
   border: var(--ui-line-interactive) solid currentColor;
   border-radius: 50%;
 }
 
-.mode-toggle__option[aria-pressed="true"] {
-  background: var(--ui-accent);
-  color: var(--ui-surface);
+.option-row__option[aria-pressed="true"] {
+  --ui-button-border: 5px;
+
+  padding-block: 8px; /* the thicker outline keeps the same outer size */
+  border-color: var(--ui-control);
+  background: var(--ui-bg);
+  color: var(--ui-text);
 }
 
-.mode-toggle__option[aria-pressed="true"]::before {
+:is(.option-row__option)[aria-pressed="true"]::before {
   background: currentColor;
+  box-shadow: inset 0 0 0 2px var(--ui-bg);
 }
 
 /* Confirmation: two equal buttons, side by side when they fit, stacked on narrow phones. */
@@ -392,8 +485,9 @@
 
 /* ---------- Story view (#47): one line in a box, Continue, choices under the line ---------- */
 
-/* Same frame as the settings panel: surface, accent outline, orange lip. Layout, scroll and safe
-   areas are in ui.css. */
+/* Same frame as the settings panel: surface, cold frame, dark lip. Layout, scroll and safe areas
+   are in ui.css. The metrics (border, padding, gap, type) stay as #103 and scene-fit measure
+   them. */
 .story-screen__box {
   box-sizing: border-box;
   display: flex;
@@ -403,10 +497,10 @@
   max-width: 720px;
   margin-inline: auto;
   padding: 18px 16px;
-  border: 4px solid var(--ui-accent);
-  border-radius: var(--ui-radius);
+  border: 4px solid var(--ui-frame);
+  border-radius: var(--ui-hand-big);
   background: var(--ui-surface);
-  box-shadow: 0 6px 0 var(--ui-lip);
+  box-shadow: 0 4px 0 var(--ui-lip);
   color: var(--ui-text);
 }
 
@@ -494,6 +588,7 @@
 
   #ui-root .story-screen[data-intro] .ui-button:focus-visible {
     outline-offset: 1px; /* the whole focus ring stays inside the low box */
+    box-shadow: 0 0 0 1px var(--ui-focus-edge);
   }
 }
 
@@ -572,14 +667,14 @@
 /*
  * Owner decision 2026-11-29: the card looks different from the story box and from the choices, and
  * it may cover them (the box is inert while the card shows). So it reads as a tip note pinned over
- * the story, not as another story box:
- *   - paper frame and a friendly-green lip (the story box has a warm frame and a fire lip);
- *   - a warm-light header band with a round "i" badge (::before band, ::after badge; no text, so
- *     nothing to translate);
+ * the story, not as another story box (bleak colours since #54):
+ *   - an ash frame and a lichen-green lip (the story box has a mist-blue frame and a dark lip);
+ *   - an ash header band with a round "i" badge (::before band, ::after badge; no text, so nothing
+ *     to translate);
  *   - the rest of the story view is dimmed with the night scrim (the gear corner stays on top);
- *   - Got it is a filled warm-light button with deep-shadow text and a green lip (the choices and
- *     Continue are night buttons with a warm outline and a fire lip).
- * Text stays paper on deep shadow, about 12:1; Got it is deep shadow on warm light, about 10:1.
+ *   - Got it is a frost board with a lichen outline and lip (the choices and Continue are ash
+ *     boards with a dark outline and a dark lip).
+ * Text stays frost on deep slate, about 11:1; Got it is night slate on frost, about 14:1.
  * Position, max-height, scroll and the gear-corner clearance are in ui.css. No motion.
  */
 .tutorial-card {
@@ -593,17 +688,17 @@
   max-width: 720px;
   margin-inline: auto;
   padding: 0 16px 18px;
-  border: 4px solid var(--pal-paper);
+  border: 4px solid var(--ui-accent);
   border-radius: var(--ui-radius);
   background: var(--ui-surface);
   box-shadow:
-    0 6px 0 var(--pal-green),
+    0 6px 0 var(--ui-tip),
     0 0 0 100vmax var(--ui-scrim);
   color: var(--ui-text);
   font-size: var(--ui-text-body);
 }
 
-/* Header band: warm light across the top, inside the frame. */
+/* Header band: ash across the top, inside the frame. */
 .tutorial-card::before {
   content: "";
   flex: none;
@@ -613,7 +708,7 @@
   background: var(--ui-accent);
 }
 
-/* Badge on the band: a deep-shadow disc with the "i" cut out, so the warm band shows through. */
+/* Badge on the band: a deep-slate disc with the "i" cut out, so the ash band shows through. */
 .tutorial-card::after {
   --tutorial-badge: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' \
 viewBox='0 0 26 26'%3E%3Cpath fill-rule='evenodd' d='M0 13a13 13 0 1 0 26 0a13 13 0 1 0-26 0z\
@@ -642,30 +737,30 @@ M10.8 7.4a2.2 2.2 0 1 0 4.4 0a2.2 2.2 0 1 0-4.4 0zM11 12.4a2 2 0 0 1 4 0v6.4a2 2
   flex: none;
   align-self: flex-end;
   padding-inline: 24px;
-  border-color: var(--pal-paper);
-  background: var(--ui-accent);
-  box-shadow: 0 var(--ui-lip-size) 0 var(--pal-green);
-  color: var(--ui-surface);
+  border-color: var(--ui-tip);
+  background: var(--ui-text);
+  box-shadow: 0 var(--ui-lip-size) 0 var(--ui-tip);
+  color: var(--ui-ink);
   font-weight: 700;
 }
 
 .tutorial-card__close:active {
-  box-shadow: 0 0 0 var(--pal-green);
+  box-shadow: 0 0 0 var(--ui-tip);
 }
 
-/* ---------- Reduced motion: no bounce, no spin ---------- */
+/* ---------- Reduced motion: no press, no spin, no fade (#54 AC 6) ---------- */
 
 @media (prefers-reduced-motion: reduce) {
   .ui-button,
   .mode-card,
-  .mode-toggle__option,
+  .option-row__option,
   .settings-button svg {
     transition: none;
   }
 
   .ui-button:active,
   .mode-card:active,
-  .mode-toggle__option:active {
+  .option-row__option:active {
     transform: none;
   }
 
@@ -673,5 +768,51 @@ M10.8 7.4a2.2 2.2 0 1 0 4.4 0a2.2 2.2 0 1 0-4.4 0zM11 12.4a2 2 0 0 1 4 0v6.4a2 2
   .settings-button:focus-visible svg,
   .settings-button:active svg {
     transform: none;
+  }
+
+  /* The start picture appears without a fade. */
+  .start-screen::before,
+  .start-screen--art::before {
+    transition: none;
+  }
+}
+
+/* ---------- Forced colours (#54 AC 3 f): system colours, solid borders, a visible ring ------- */
+
+@media (forced-colors: active) {
+  .ui-button,
+  .mode-card,
+  .option-row__option,
+  .settings-button,
+  .settings-dialog {
+    border: 3px solid ButtonText;
+  }
+
+  .option-row__option[aria-pressed="true"] {
+    border-width: 5px;
+  }
+
+  /* The pressed mark keeps its fill (a background alone would be dropped). */
+  :is(.option-row__option)[aria-pressed="true"]::before {
+    forced-color-adjust: none;
+    background: ButtonText;
+  }
+
+  .settings-button {
+    color: ButtonText;
+  }
+
+  .start-screen {
+    background: Canvas;
+  }
+
+  .start-screen--art::before {
+    display: none;
+  }
+
+  #ui-root :is(button, a, [tabindex]):focus-visible,
+  .settings-button:focus-visible {
+    outline: 3px solid Highlight;
+    outline-offset: 2px;
   }
 }

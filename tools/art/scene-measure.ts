@@ -94,7 +94,7 @@ const MIME: Record<string, string> = {
 };
 
 /** A static server for one dist dir (unknown paths get index.html), on a free local port. */
-async function serve(dist: string): Promise<Server> {
+export async function serve(dist: string): Promise<Server> {
   const root = resolve(dist);
   const s = createServer((req, res) => {
     const u = new URL(req.url ?? "/", "http://x");
