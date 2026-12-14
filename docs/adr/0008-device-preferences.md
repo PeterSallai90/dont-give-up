@@ -57,5 +57,5 @@ migration, so the contract is recorded here. No row of docs/decisions.md changes
   asks for one record.
 - A key without the base path: one value for develop and every preview on the shared origin, so a
   tester switching effects Off in a preview would change develop for the owner.
-- Storing the switch in the save header or an ink variable: deleted on "New game", and ink would hold
-  state the story never reads.
+- Storing the switch in the save header or an ink variable: deleted on "New game", and ink would
+  hold state the story never reads.
