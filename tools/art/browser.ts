@@ -141,6 +141,14 @@ export class ArtBrowser {
     await new Promise((r) => setTimeout(r, 50));
   }
 
+  /**
+   * Runs a script in every document before its own scripts, for example to seed localStorage
+   * before the game reads it. The script string is page code, never player code.
+   */
+  async addScriptOnNewDocument(source: string): Promise<void> {
+    await this.send("Page.addScriptToEvaluateOnNewDocument", { source });
+  }
+
   /** Calls `fn` with the params of every CDP event named `method` (for example a dialog). */
   on(method: string, fn: (params: unknown) => void): void {
     this.listeners.set(method, [...(this.listeners.get(method) ?? []), fn]);

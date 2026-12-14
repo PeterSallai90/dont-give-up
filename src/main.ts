@@ -17,7 +17,9 @@ import { t, type Language, type StringKey } from "./i18n";
 import { StoryViewModel } from "./game/story-view";
 import { loadStory, STORY_BUILD_IDS } from "./game/story-source";
 import { applyLanguage, resolveLanguage } from "./i18n/document";
+import { PreferenceStore } from "./game/preferences";
 import { createLocalStorage } from "./platform/local-storage";
+import { prefsKey } from "./platform/prefs-key";
 import { saveKey } from "./platform/save-key";
 import { onHidden } from "./platform/visibility";
 import { createFrameClock } from "./ui/frame-clock";
@@ -98,6 +100,8 @@ let storyLanguage: Language = language;
 let startScreen: { showArt(): void; destroy(): void } | undefined;
 /** The running intro of a fresh game (#19), if any. */
 let intro: IntroSession | undefined;
+/** Its view, so the settings panel can hand the focus back to Pause/Resume (#100). */
+let introView: { focusControl(): boolean } | undefined;
 /** The owner of picture 5 of this game until P0-1 is answered (D44); one per game. */
 let opening: OpeningStill<Texture> | undefined;
 let storyScreen: ReturnType<typeof mountStoryScreen> | undefined;
@@ -137,9 +141,12 @@ const motionAllowed = (): boolean =>
  * Plays the intro of a fresh game over the story screen; resolves when it is over or dropped. A
  * late next() of a dropped game finds its own still no longer current and plays nothing.
  */
-function playIntro(still: OpeningStill<Texture>, lines: readonly string[]): Promise<void> {
+async function playIntro(still: OpeningStill<Texture>, lines: readonly string[]): Promise<void> {
+  // The stored switch has settled before the intro starts (ADR 0008 point 3), so no snow shows
+  // and then goes. The read is capped, so this never holds the intro back for long.
+  await prefsReady;
   const screen = storyScreen;
-  if (!screen || opening !== still) return Promise.resolve();
+  if (!screen || opening !== still) return;
   const lang = storyLanguage;
   const view = screen.beginIntro({
     advance: (repeat) => session.advance(repeat),
@@ -155,15 +162,25 @@ function playIntro(still: OpeningStill<Texture>, lines: readonly string[]): Prom
     now: () => performance.now(),
     pictures: loadPixi().then((p) => p.intro(lang)),
     clock: createFrameClock(),
+    effects: prefs.effects,
+    snowRand: Math.random,
     onChange: (state) => view.update(state),
     handOver: (h) => still.take(h),
   });
+  introView = view;
   intro = session;
   void session.done.then(() => {
-    if (intro === session) intro = undefined;
+    if (intro === session) {
+      intro = undefined;
+      introView = undefined;
+    }
   });
   return session.done;
 }
+
+// Device preferences (ADR 0008): read once at start, long before a player can start a game.
+const prefs = new PreferenceStore({ storage: createLocalStorage(), key: prefsKey(document.URL) });
+const prefsReady: Promise<void> = prefs.load();
 
 const shell: GameShell = new GameShell({
   storage: createLocalStorage(),
@@ -228,6 +245,7 @@ const shell: GameShell = new GameShell({
   onGameDropped: () => {
     intro?.destroy();
     intro = undefined;
+    introView = undefined;
     opening?.destroy();
     opening = undefined;
     storyView.detach();
@@ -245,10 +263,19 @@ const menu = new SettingsMenu({
     handoff.setPaused(true);
     intro?.interrupt();
   },
-  onPanelClose: () => handoff.setPaused(false),
+  onPanelClose: () => {
+    handoff.setPaused(false);
+    // The change applies when the panel closes (#100): Off removes the snow, On shows it on Resume.
+    intro?.setEffects(prefs.effects);
+  },
   onChange: () => settings.update(),
+  effects: {
+    current: () => prefs.effects,
+    set: (on) => void prefs.setEffects(on),
+    reduced: () => !motionAllowed(),
+  },
 });
-const settings = mountSettings(root, menu);
+const settings = mountSettings(root, menu, () => introView?.focusControl() ?? false);
 
 onHidden(() => intro?.interrupt());
 

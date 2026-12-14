@@ -60,7 +60,9 @@ function run(cmd: string, args: string[], cwd: string): void {
  * The production build of a ref: a clean git archive export in a temp dir (node_modules linked
  * from the repository), built with npm run build. "worktree" builds the repository itself.
  */
-async function buildOf(ref: string): Promise<{ dist: string; cleanup: () => Promise<void> }> {
+export async function buildOf(
+  ref: string,
+): Promise<{ dist: string; cleanup: () => Promise<void> }> {
   if (ref === "worktree") {
     run("npm", ["run", "build"], ROOT);
     return { dist: join(ROOT, "dist"), cleanup: async () => undefined };

@@ -32,7 +32,11 @@ export function mountStoryScreen(
    * The intro (#19): takes over the box until the story's first line arrives. A blank state is
    * ignored meanwhile; the first other state hands the box over to the story.
    */
-  beginIntro(actions: IntroActions): { update(state: IntroState): void };
+  beginIntro(actions: IntroActions): {
+    update(state: IntroState): void;
+    /** Focus to the intro's Pause/Resume (Next without Pause); false when the intro is over. */
+    focusControl(): boolean;
+  };
 } {
   const screen = el("section", "story-screen");
   const scene = el("div", "story-screen__scene");
@@ -168,7 +172,7 @@ export function mountStoryScreen(
       layoutSeq = undefined;
       const view = mountIntro({ screen, scene, box, line, cont, choices, root }, actions);
       intro = view;
-      return { update: (state) => view.update(state) };
+      return { update: (state) => view.update(state), focusControl: () => view.focusControl() };
     },
     destroy: () => {
       intro?.destroy();

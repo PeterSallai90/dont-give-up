@@ -2,6 +2,7 @@ import type { Language } from "../i18n";
 import type { Beat, IntroFrame } from "./intro-player";
 import type { IntroPictures } from "./intro-session";
 import type { SceneDisplay } from "./scene-display";
+import type { SnowView } from "./snow";
 import type { StoryViewState } from "./story-view";
 
 /** The Pixi side as the game sees it. T is Pixi's Texture type; this file has no Pixi. */
@@ -20,6 +21,7 @@ export interface IntroStageLike<T> {
   release(art: T): void;
   draw(frame: IntroFrame, still: (beat: Beat) => T | undefined): void;
   settle(): void;
+  snow(): SnowView;
   end(): void;
 }
 
@@ -49,6 +51,7 @@ export function createPixiView<T>(deps: PixiViewDeps<T>): PixiView<T> {
         releaseStill: (art) => stage.release(art),
         draw: (frame, still) => stage.draw(frame, still),
         settle: () => stage.settle(),
+        snow: () => stage.snow(),
         end: () => stage.end(),
       };
     },
