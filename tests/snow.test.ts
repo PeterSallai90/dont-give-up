@@ -104,7 +104,8 @@ describe("AC 5: calm and limited over a long simulated run", () => {
     const before = f.flakes.map((k) => k.y);
     f.step(60_000, 360, 640, v.SNOW_MAX_FLAKES);
     expect(f.flakes.length).toBeLessThanOrEqual(v.SNOW_MAX_FLAKES);
-    // 250 ms is the cap of every tick of the intro (MAX_TICK_MS); at calm speeds that is far less than the screen
+    // 250 ms is the cap of every tick of the intro (MAX_TICK_MS);
+    // at calm speeds that is far less than the screen
     const moved = f.flakes.filter(
       (k, i) => before[i] !== undefined && k.y - (before[i] ?? 0) > 640,
     );

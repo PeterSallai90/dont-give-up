@@ -159,7 +159,8 @@ describe("AC 6.3: one clock, Pause and the dissolve", () => {
       expect(now).not.toBe(last);
       last = now;
     }
-    // the backdrop fade ends (the promise of the backdrop call settles) in the middle of the dissolve
+    // the backdrop fade ends (the promise of the backdrop call settles)
+    // in the middle of the dissolve
     r.releaseCart();
     await r.step();
     expect(r.running()).toBe(true);
