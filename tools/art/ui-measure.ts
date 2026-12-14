@@ -312,6 +312,35 @@ const SHOWN_AT =
   " (e.transferSize > 0 || e.decodedBodySize > 0));" +
   " return r && window.__artAt >= 0 ? Math.max(r.responseEnd, window.__artAt) : -1; })()";
 
+/**
+ * After the tasks are read: the picture's own URL must decode (img.decode()) and draw visible
+ * pixels on a canvas, and the start screen's layer must carry it at full opacity, so a file the
+ * browser cannot decode never counts as "loaded".
+ */
+const DRAWN =
+  "(async () => { const r = performance.getEntriesByType('resource').find((e) =>" +
+  " e.name.includes('start-backdrop')); if (!r) return 'no request';" +
+  " const img = new Image(); img.src = r.name;" +
+  " try { await img.decode(); } catch (e) { return 'decode failed: ' + e; }" +
+  " const c = document.createElement('canvas'); c.width = 64; c.height = 36;" +
+  " const x = c.getContext('2d'); x.drawImage(img, 0, 0, 64, 36);" +
+  " const d = x.getImageData(0, 0, 64, 36).data; let n = 0;" +
+  " for (let i = 3; i < d.length; i += 4) if (d[i] > 0) n++;" +
+  " if (n === 0) return 'drew no pixels';" +
+  " const el = document.querySelector('.start-screen--art'); if (!el) return 'no art class';" +
+  " const s = getComputedStyle(el, '::before');" +
+  " if (!s.backgroundImage.includes('start-backdrop')) return 'layer has no picture';" +
+  " return s.opacity === '1' ? 'ok' : 'layer opacity ' + s.opacity; })()";
+
+/** ms from setting .start-screen--art until the picture's response ended, or -1. */
+const ARRIVE_AFTER_CLASS =
+  "(() => { const r = performance.getEntriesByType('resource').find((e) =>" +
+  " e.name.includes('start-backdrop') && e.responseEnd > 0);" +
+  " return r && window.__artAt >= 0 ? r.responseEnd - window.__artAt : -1; })()";
+
+/** Layer fade (ui-quick token in theme.css); the picture fades in only if it is there by then. */
+const FADE_MS = 160;
+
 /** A run with the picture waits this long for it to be shown, then reads the tasks anyway. */
 const PICTURE_TIMEOUT = 15000;
 
@@ -323,6 +352,10 @@ type TaskRun = {
   loaded: boolean;
   /** ms from navigation, -1 when not shown (blocked, or the 15 s timeout passed) */
   shownAt: number;
+  /** "ok" when the picture decoded and drew in the page (DRAWN), else the reason; "-" blocked */
+  drawn: string;
+  /** ms from the class being set until the picture arrived; -1 when it did not */
+  arrive: number;
 };
 
 async function measureTasks(
@@ -360,13 +393,17 @@ async function measureTasks(
         await sleep(Math.max(0, 4000 - (Date.now() - cardsAt)));
         const lt = await b.evaluate<[number, number][]>("window.__longtasks");
         if (shownAt < 0) shownAt = await b.evaluate<number>(SHOWN_AT);
+        const drawn = picture ? await b.evaluate<string>(DRAWN) : "-";
+        const arrive = picture ? await b.evaluate<number>(ARRIVE_AFTER_CLASS) : -1;
         out.push({
           run,
           picture,
           longest: Math.max(0, ...lt.map((x) => x[1])),
           total: lt.reduce((s, x) => s + x[1], 0),
-          loaded: shownAt >= 0,
+          loaded: shownAt >= 0 && drawn === "ok",
           shownAt,
+          drawn,
+          arrive,
         });
       } finally {
         await b.close();
@@ -374,6 +411,41 @@ async function measureTasks(
     }
   }
   return out;
+}
+
+/** Part 3 pass line (plan addendum): with picture median <= blocked median + 50 ms, all drawn. */
+function taskVerdict(t: readonly TaskRun[]): string {
+  const withPic = t.filter((r) => r.picture);
+  const med = (p: boolean): number =>
+    spread(t.filter((r) => r.picture === p).map((r) => r.longest)).median;
+  const within = med(true) <= med(false) + 50;
+  const allLoaded = withPic.every((r) => r.loaded);
+  const fades = withPic.filter((r) => r.arrive >= 0 && r.arrive < FADE_MS).length;
+  return (
+    "with picture median " +
+    ms1(med(true)) +
+    " ms <= blocked median " +
+    ms1(med(false)) +
+    " + 50 ms: " +
+    (within ? "yes" : "no") +
+    "; picture loaded, decoded and drawn in every run: " +
+    (allLoaded ? "yes" : "no") +
+    " -> " +
+    (within && allLoaded ? "PASS" : "FAIL") +
+    "\n\n" +
+    "fade (" +
+    FADE_MS +
+    " ms): the picture arrived inside the fade in " +
+    fades +
+    " of " +
+    withPic.length +
+    " runs" +
+    (fades === withPic.length
+      ? " (it fades in)"
+      : fades === 0
+        ? " (it pops in after the fade has ended)"
+        : " (mixed)")
+  );
 }
 
 // ---------- CLI ----------
@@ -499,8 +571,8 @@ async function main(argv: readonly string[]): Promise<number> {
             "x (information)",
           "",
           "| run | picture | longest task ms | all long tasks ms | picture loaded |" +
-            " picture shown at ms |",
-          "| --- | --- | --- | --- | --- | --- |",
+            " picture shown at ms | decoded + drawn | arrived after class ms |",
+          "| --- | --- | --- | --- | --- | --- | --- | --- |",
           ...t.map(
             (r) =>
               "| " +
@@ -515,6 +587,10 @@ async function main(argv: readonly string[]): Promise<number> {
               (r.loaded ? "yes" : "no") +
               " | " +
               (r.shownAt >= 0 ? ms1(r.shownAt) : "-") +
+              " | " +
+              r.drawn +
+              " | " +
+              (r.arrive >= 0 ? ms1(r.arrive) : "-") +
               " |",
           ),
           "",
@@ -524,7 +600,10 @@ async function main(argv: readonly string[]): Promise<number> {
             side(false) +
             " ms",
           "",
+          taskVerdict(t),
+          "",
         );
+        if (!t.filter((r) => r.picture).every((r) => r.loaded)) ok = false;
       }
     } finally {
       server.close();
