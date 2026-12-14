@@ -14,9 +14,9 @@
  *   panel          dialog.settings-dialog > .settings-dialog__header > .settings-dialog__title (h2)
  *                  + button.ui-button.settings-dialog__close;
  *                  .settings-dialog__section > .settings-dialog__subtitle (h3),
- *                  .mode-toggle > button.mode-toggle__option[aria-pressed] (x2; becomes the
- *                  option row of #54: .option-row__group >
- *                  button.option-row__option[aria-pressed]),
+ *                  .option-row (src/ui/option-row.ts): .option-row__title (h3),
+ *                  .option-row__group > button.option-row__option[aria-pressed] (x2),
+ *                  .option-row__note (p),
  *                  .settings-dialog__note (p); button.ui-button (New game)
  *   confirm        same dialog: .settings-dialog__title, .settings-dialog__body (p),
  *                  .button-pair > button.ui-button (x2, same class, no modifier)
@@ -133,8 +133,7 @@
 /* A pale snow board with a bold dark outline, an uneven hand-drawn corner and a short dark lip. */
 .ui-button,
 .mode-card,
-.option-row__option,
-.mode-toggle__option {
+.option-row__option {
   --ui-button-border: var(--ui-line-interactive);
 
   position: relative; /* containing block for the hit layer (::after) */
@@ -161,8 +160,7 @@
 /* The press sinks the board onto its lip: 2 px, no bounce. */
 .ui-button:active,
 .mode-card:active,
-.option-row__option:active,
-.mode-toggle__option:active {
+.option-row__option:active {
   transform: translateY(var(--ui-lip-size));
   box-shadow: 0 0 0 var(--ui-lip);
 }
@@ -174,7 +172,7 @@
  * back up to where the top outline was, so the area the player sees as the button stays clickable
  * through the whole press. Invisible; no layout change.
  */
-:is(.ui-button, .mode-card, .option-row__option, .mode-toggle__option)::after {
+:is(.ui-button, .mode-card, .option-row__option)::after {
   content: "";
   position: absolute;
   inset: calc(-1 * var(--ui-button-border)) calc(-1 * var(--ui-button-border))
@@ -182,11 +180,11 @@
   border-radius: inherit;
 }
 
-:is(.ui-button, .mode-card, .option-row__option, .mode-toggle__option):active::after {
+:is(.ui-button, .mode-card, .option-row__option):active::after {
   top: calc(-1 * (var(--ui-button-border) + var(--ui-lip-size)));
 }
 
-:is(.ui-button, .mode-card, .option-row__option, .mode-toggle__option):disabled {
+:is(.ui-button, .mode-card, .option-row__option):disabled {
   cursor: default;
   opacity: 0.6;
   transform: none;
@@ -423,17 +421,9 @@
 /*
  * Option row (#54 AC 3 e, AC 11; the Game mode row, later #100 and #48). The pressed option is not
  * colour alone: it turns dark (pressed into the panel), its outline is thicker, and its ring mark
- * is filled. .mode-toggle is today's markup of the same row (the developer moves it to the
- * option-row builder in this issue; then the .mode-toggle selectors go).
+ * is filled.
  */
-.mode-toggle {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-}
-
-.option-row__option,
-.mode-toggle__option {
+.option-row__option {
   --ui-button-border: 3px;
 
   display: flex;
@@ -442,7 +432,7 @@
   gap: 10px;
 }
 
-:is(.option-row__option, .mode-toggle__option)::before {
+:is(.option-row__option)::before {
   content: "";
   box-sizing: border-box;
   flex: none;
@@ -452,8 +442,7 @@
   border-radius: 50%;
 }
 
-.option-row__option[aria-pressed="true"],
-.mode-toggle__option[aria-pressed="true"] {
+.option-row__option[aria-pressed="true"] {
   --ui-button-border: 5px;
 
   padding-block: 8px; /* the thicker outline keeps the same outer size */
@@ -462,7 +451,7 @@
   color: var(--ui-text);
 }
 
-:is(.option-row__option, .mode-toggle__option)[aria-pressed="true"]::before {
+:is(.option-row__option)[aria-pressed="true"]::before {
   background: currentColor;
   box-shadow: inset 0 0 0 2px var(--ui-bg);
 }
@@ -745,15 +734,13 @@ M10.8 7.4a2.2 2.2 0 1 0 4.4 0a2.2 2.2 0 1 0-4.4 0zM11 12.4a2 2 0 0 1 4 0v6.4a2 2
   .ui-button,
   .mode-card,
   .option-row__option,
-  .mode-toggle__option,
   .settings-button svg {
     transition: none;
   }
 
   .ui-button:active,
   .mode-card:active,
-  .option-row__option:active,
-  .mode-toggle__option:active {
+  .option-row__option:active {
     transform: none;
   }
 
@@ -770,19 +757,17 @@ M10.8 7.4a2.2 2.2 0 1 0 4.4 0a2.2 2.2 0 1 0-4.4 0zM11 12.4a2 2 0 0 1 4 0v6.4a2 2
   .ui-button,
   .mode-card,
   .option-row__option,
-  .mode-toggle__option,
   .settings-button,
   .settings-dialog {
     border: 3px solid ButtonText;
   }
 
-  .option-row__option[aria-pressed="true"],
-  .mode-toggle__option[aria-pressed="true"] {
+  .option-row__option[aria-pressed="true"] {
     border-width: 5px;
   }
 
   /* The pressed mark keeps its fill (a background alone would be dropped). */
-  :is(.option-row__option, .mode-toggle__option)[aria-pressed="true"]::before {
+  :is(.option-row__option)[aria-pressed="true"]::before {
     forced-color-adjust: none;
     background: ButtonText;
   }

@@ -82,7 +82,8 @@ the host and the Retry and Continue buttons (#61).
 Menus and dialogs (start screen, settings, confirmations) are DOM elements in `#ui-root` over the
 Pixi canvas (ADR 0003). Their state and actions live in src/game and are tested in Node; the views
 in src/ui only render and forward input. A modal panel blocks input to the canvas and tells the
-game through `onPanelOpen` / `onPanelClose`. Pixi is loaded after the first screen is shown.
+game through `onPanelOpen` / `onPanelClose`. Pixi is loaded after the first screen is shown. Option rows (title, button group, note) are built
+with src/ui/option-row.ts; #100 and #48 reuse it.
 
 The story view (lines, Continue, choice options, the end text) is DOM in `#ui-root` too
 (ADR 0004). Its state and actions are src/game/story-view.ts, the first caller of the save flow's

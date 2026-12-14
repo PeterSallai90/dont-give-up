@@ -3,6 +3,7 @@ import { t } from "../i18n";
 import type { GameMode } from "../game/mode";
 import type { SettingsMenu, MenuView } from "../game/settings-menu";
 import { el } from "./dom";
+import { optionRow, type OptionRow } from "./option-row";
 
 const MODES: readonly GameMode[] = ["easy", "normal"];
 
@@ -35,7 +36,7 @@ export function mountSettings(
   root.append(gear, dialog);
 
   let rendered: MenuView = "closed";
-  let toggles: { mode: GameMode; button: HTMLButtonElement }[] = [];
+  let modeRow: OptionRow<GameMode> | undefined;
 
   function button(label: string, className: string, onClick: () => void): HTMLButtonElement {
     const b = el("button", className, label);
@@ -60,20 +61,17 @@ export function mountSettings(
       button(t("settings.close"), "ui-button settings-dialog__close", () => menu.close()),
     );
     const section = el("div", "settings-dialog__section");
-    section.append(el("h3", "settings-dialog__subtitle", t("settings.mode.title")));
-    const toggle = el("div", "mode-toggle");
-    toggle.setAttribute("role", "group");
-    toggle.setAttribute("aria-label", t("settings.mode.title"));
-    toggles = MODES.map((mode) => {
-      const b = button(
-        t(mode === "easy" ? "mode.easy.name" : "mode.normal.name"),
-        "mode-toggle__option",
-        () => menu.setMode(mode),
-      );
-      toggle.append(b);
-      return { mode, button: b };
+    modeRow = optionRow<GameMode>({
+      id: "settings-mode",
+      title: t("settings.mode.title"),
+      options: MODES.map((value) => ({
+        value,
+        label: t(value === "easy" ? "mode.easy.name" : "mode.normal.name"),
+      })),
+      note: t("mode.change.note"),
+      onPick: (mode) => menu.setMode(mode),
     });
-    section.append(toggle, el("p", "settings-dialog__note", t("mode.change.note")));
+    section.append(modeRow.element);
     frag.append(header, section);
     if (menu.showNewGame) {
       frag.append(button(t("settings.newgame.button"), "ui-button", () => menu.askNewGame()));
@@ -113,9 +111,7 @@ export function mountSettings(
       if (!dialog.open) dialog.showModal();
       dialog.querySelector<HTMLElement>("#settings-title")?.focus();
     }
-    for (const { mode, button: b } of toggles) {
-      b.setAttribute("aria-pressed", String(menu.mode === mode));
-    }
+    if (view === "panel" && menu.mode !== undefined) modeRow?.setPressed(menu.mode);
   }
 
   update();
