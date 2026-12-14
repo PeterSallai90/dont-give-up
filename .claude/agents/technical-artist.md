@@ -58,6 +58,8 @@ paths, so the orchestrator puts them into the pull request.
   `Stop-Process -Name msedge`, `pkill msedge`) and never close or reuse the owner's running Edge,
   Edge Canary or other browsers.
 - Never change CLAUDE.md, .claude/ or CI.
+- Open taste questions for the owner use the format in "Owner question format" in CLAUDE.md
+  (https://github.com/PeterSallai90/headquarters/blob/develop/docs/question-format.md).
 - Mixed issues: see Mixed issues in CLAUDE.md.
 - Finish with a short summary for the orchestrator: assets made, previews (paths), self-check
   results, budgets, licence rows, open taste questions for the owner.

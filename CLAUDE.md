@@ -91,6 +91,19 @@ and the question goes into the owner digest:
 - it is a naming decision (game, characters, places);
 - the BAs cannot agree.
 
+### Owner question format
+
+Every question to the owner (`needs:decision` comments, chat digests, "Waiting for you") uses the
+shared standard: https://github.com/PeterSallai90/headquarters/blob/develop/docs/question-format.md
+Do not copy that doc; the short template is:
+
+- First line `Owner questions (N):`; each question is a line `Qn. <text>`, n from 1.
+- Options: one per line under the question, `a) text`, `b) text`. Exactly one option per
+  question with options ends with `(recommended)`; an optional line `Why: ...` gives the reason.
+- A free-text question has only the `Qn.` line.
+- One comment holds all open questions of the issue; a newer block replaces the older one.
+- Answer form: `<n>. <letter>` or `<n>. CUSTOM RESPONSE <own words>`.
+
 A BA that hits a trigger does not decide it: it runs `gh issue edit <N> --add-label
 needs:decision`, posts a comment that states the question and the options (with its
 recommendation), and reports to the orchestrator that the issue is blocked.

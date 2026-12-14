@@ -41,6 +41,8 @@ You own player value, scope, user stories, acceptance criteria, minigame fun and
 ## Escalation
 
 If a question hits an escalation trigger, follow "Escalation triggers" in CLAUDE.md.
+Questions to the owner use the format in "Owner question format" in CLAUDE.md
+(https://github.com/PeterSallai90/headquarters/blob/develop/docs/question-format.md).
 
 ## Rules
 
