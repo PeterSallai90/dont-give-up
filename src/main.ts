@@ -95,7 +95,7 @@ function loadPixi(): Promise<PixiView<Texture>> {
 }
 let storyLanguage: Language = language;
 
-let startScreen: { destroy(): void } | undefined;
+let startScreen: { showArt(): void; destroy(): void } | undefined;
 /** The running intro of a fresh game (#19), if any. */
 let intro: IntroSession | undefined;
 /** The owner of picture 5 of this game until P0-1 is answered (D44); one per game. */
@@ -177,8 +177,20 @@ const shell: GameShell = new GameShell({
   },
   onStart: () => {
     startScreen?.destroy();
-    startScreen = mountStartScreen(root, (mode) => shell.pick(mode));
-    void loadPixi().then((p) => p.show(false));
+    const screen = mountStartScreen(root, (mode) => shell.pick(mode));
+    startScreen = screen;
+    // The picture waits for Pixi and an idle moment, so a tap on a card never queues behind it.
+    const joinArt = (): void => {
+      const show = (): void => {
+        if (startScreen === screen) screen.showArt();
+      };
+      if (typeof requestIdleCallback === "function") requestIdleCallback(show, { timeout: 1000 });
+      else setTimeout(show, 0);
+    };
+    loadPixi().then((p) => {
+      p.show(false);
+      joinArt();
+    }, joinArt);
     settings.update();
   },
   onGameReady: (flow, step) => {

@@ -66,11 +66,9 @@ canvas {
   box-sizing: border-box;
 }
 
-/* 300 px when there is room; on a short landscape screen it shrinks to what is free (not below
-   200 px) so the stage does not scroll and the story box keeps its size (#54, #103). */
 .minigame-host {
-  min-height: 200px;
-  flex: 0 1 300px;
+  min-height: 300px;
+  flex: 0 0 auto;
 }
 
 /* Option row (#54, #100, #48): equal 44 px targets side by side; stacked on a very narrow panel. */

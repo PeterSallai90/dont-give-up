@@ -8,7 +8,7 @@ const MODES: readonly GameMode[] = ["easy", "normal"];
 export function mountStartScreen(
   root: HTMLElement,
   onPick: (mode: GameMode) => Promise<boolean>,
-): { destroy(): void } {
+): { showArt(): void; destroy(): void } {
   const screen = el("main", "start-screen");
   screen.append(el("h1", "start-screen__title", t("app.title")));
   screen.append(el("h2", "start-screen__heading", t("mode.pick.title")));
@@ -34,5 +34,15 @@ export function mountStartScreen(
   }
   screen.append(cards, el("p", "start-screen__note", t("mode.pick.note")));
   root.append(screen);
-  return { destroy: () => screen.remove() };
+  let gone = false;
+  return {
+    /** The picture joins later, on its own layer; the screen works without it (#54). */
+    showArt: () => {
+      if (!gone) screen.classList.add("start-screen--art");
+    },
+    destroy: () => {
+      gone = true;
+      screen.remove();
+    },
+  };
 }
