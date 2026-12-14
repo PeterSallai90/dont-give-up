@@ -278,6 +278,42 @@ describe("#54 AC 6: motion", () => {
   });
 });
 
+describe("#54 AC 8, 9: the start picture is requested only under .start-screen--art", () => {
+  const withUrl = all.filter((r) => r.entries.some(([, v]) => v.includes("start-backdrop")));
+  it("start-backdrop.svg is referenced, and only under a selector with .start-screen--art", () => {
+    expect(withUrl.length).toBeGreaterThan(0);
+    for (const r of withUrl)
+      expect(
+        r.selectors.every((s) => s.includes(".start-screen--art")),
+        r.selectors.join(", "),
+      ).toBe(true);
+  });
+  it("a plain .start-screen rule has no url( and keeps the plain background colour", () => {
+    const plain = theme.filter((r) => r.selectors.some((s) => s.trim() === ".start-screen"));
+    expect(plain.length).toBeGreaterThan(0);
+    for (const r of plain) for (const [k, v] of r.entries) expect(v, k).not.toMatch(/url\(/u);
+    const bg = lastOf(entriesFor(theme, [".start-screen"]), ["background", "background-color"]);
+    expect(bg).toBeDefined();
+    expect(resolved2(bg ?? "")).toMatch(/#|rgb|hsl/u);
+  });
+  it("the picture layer does not catch taps (pointer-events: none)", () => {
+    const art = withUrl.flatMap((r) => r.entries);
+    const layer = theme.filter((r) => r.selectors.some((s) => s.includes(".start-screen--art")));
+    const pe = layer.flatMap((r) => r.entries).filter(([k]) => k === "pointer-events");
+    expect([...art, ...pe]).toContainEqual(["pointer-events", "none"]);
+  });
+  it("the picture fade is off under prefers-reduced-motion: reduce", () => {
+    const rm = all.filter(
+      (r) =>
+        r.media?.includes("prefers-reduced-motion") &&
+        r.selectors.some((s) => s.includes(".start-screen--art")),
+    );
+    expect(rm.length).toBeGreaterThan(0);
+    const entries = rm.flatMap((r) => r.entries);
+    expect(entries.some(([k, v]) => k.startsWith("transition") && v.trim() === "none")).toBe(true);
+  });
+});
+
 function resolved2(v: string): string {
   try {
     return parseCssValue(v);

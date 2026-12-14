@@ -88,6 +88,39 @@ describe("#54 AC 2: picking a mode", () => {
   });
 });
 
+describe("#54 AC 8, 9: the picture joins later through showArt()", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const mountWithHandle = (): { screen: FakeEl; handle: { showArt(): void; destroy(): void } } => {
+    vi.stubGlobal("document", { createElement: (tag: string) => new FakeEl(tag) });
+    const root = new FakeEl("div");
+    const handle = mountStartScreen(root as unknown as HTMLElement, async () => true) as {
+      showArt(): void;
+      destroy(): void;
+    };
+    return { screen: one(root, "start-screen"), handle };
+  };
+  const hasArt = (e: FakeEl): boolean => e.className.split(/\s+/u).includes("start-screen--art");
+
+  it("the screen has no start-screen--art class right after mount", () => {
+    const { screen, handle } = mountWithHandle();
+    expect(typeof handle.showArt).toBe("function");
+    expect(hasArt(screen)).toBe(false);
+  });
+
+  it("showArt() adds start-screen--art and keeps the start-screen class", () => {
+    const { screen, handle } = mountWithHandle();
+    handle.showArt();
+    expect(hasArt(screen)).toBe(true);
+    expect(screen.className.split(/\s+/u)).toContain("start-screen");
+  });
+
+  it("showArt() after destroy() does not throw", () => {
+    const { handle } = mountWithHandle();
+    handle.destroy();
+    expect(() => handle.showArt()).not.toThrow();
+  });
+});
+
 describe("#54 AC 9: the picture is decorative and never awaited", () => {
   afterEach(() => vi.unstubAllGlobals());
 

@@ -97,7 +97,7 @@ export function resolve(value: string, vars: Map<string, string>, depth = 0): st
   );
 }
 
-/** All declarations of the rules (outside media) whose selector list has one of `sels`, in order. */
+/** All declarations of the rules (outside media) whose selector list has one of `sels`. */
 export function entriesFor(rules: Rule[], sels: string[]): [string, string][] {
   const want = sels.map(norm);
   return rules
