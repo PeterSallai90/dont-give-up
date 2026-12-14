@@ -98,5 +98,10 @@ owner a summary and asks whether to open a release pull request into main.
 ```
 Decisions for #<N> <title>
 - <question> → <decision> (<product-ba | narrative-designer>) <link to comment>
-Waiting for you: <none | question with options>
+Waiting for you: <none | the Owner questions block on the lines below>
+<Owner questions block>
 ```
+
+"Waiting for you" uses the Owner questions block from "Owner question format" in CLAUDE.md
+(standard:
+https://github.com/PeterSallai90/headquarters/blob/develop/docs/question-format.md).

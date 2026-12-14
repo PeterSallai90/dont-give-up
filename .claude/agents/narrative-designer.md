@@ -64,6 +64,8 @@ your report under "Disputed tests"; the code-reviewer decides.
 
 ## Rules
 
+- Questions to the owner use the format in "Owner question format" in CLAUDE.md
+  (https://github.com/PeterSallai90/headquarters/blob/develop/docs/question-format.md).
 - Edit only story/, docs/narrative/ and scratchpad files. Never edit TypeScript, tests, CI or
   CLAUDE.md.
 - Finish with a short summary for the orchestrator: what you wrote (knots added or changed,
