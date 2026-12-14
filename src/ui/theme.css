@@ -15,7 +15,8 @@
  *                  + button.ui-button.settings-dialog__close;
  *                  .settings-dialog__section > .settings-dialog__subtitle (h3),
  *                  .mode-toggle > button.mode-toggle__option[aria-pressed] (x2; becomes the
- *                  option row of #54: .option-row__group > button.option-row__option[aria-pressed]),
+ *                  option row of #54: .option-row__group >
+ *                  button.option-row__option[aria-pressed]),
  *                  .settings-dialog__note (p); button.ui-button (New game)
  *   confirm        same dialog: .settings-dialog__title, .settings-dialog__body (p),
  *                  .button-pair > button.ui-button (x2, same class, no modifier)
@@ -46,7 +47,6 @@
   --pal-night-slate: #1d222b;
   --pal-night-shade: #15181f;
   --pal-deep-slate: #2e3642;
-  --pal-storm-grey: #66717f;
   --pal-mist-blue: #8d99a7;
   --pal-ash: #d6dbdf;
   --pal-frost: #eceff1;
@@ -102,6 +102,9 @@
   font-size: var(--ui-text-body);
   line-height: 1.4;
   color: var(--ui-text);
+  /* Scrollbars (a squeezed story box, the settings panel at large text): a cold thumb on a clear
+     track, never the system white. Inherited by every scroller in the UI layer. */
+  scrollbar-color: var(--ui-frame) transparent;
 }
 
 /* :where keeps this reset weaker than the component classes below. */
@@ -419,9 +422,9 @@
 
 /*
  * Option row (#54 AC 3 e, AC 11; the Game mode row, later #100 and #48). The pressed option is not
- * colour alone: it turns dark (pressed into the panel), its outline is thicker, and its ring mark is
- * filled. .mode-toggle is today's markup of the same row (the developer moves it to the option-row
- * builder in this issue; then the .mode-toggle selectors go).
+ * colour alone: it turns dark (pressed into the panel), its outline is thicker, and its ring mark
+ * is filled. .mode-toggle is today's markup of the same row (the developer moves it to the
+ * option-row builder in this issue; then the .mode-toggle selectors go).
  */
 .mode-toggle {
   display: grid;
@@ -474,7 +477,8 @@
 /* ---------- Story view (#47): one line in a box, Continue, choices under the line ---------- */
 
 /* Same frame as the settings panel: surface, cold frame, dark lip. Layout, scroll and safe areas
-   are in ui.css. The metrics (border, padding, gap, type) stay as #103 and scene-fit measure them. */
+   are in ui.css. The metrics (border, padding, gap, type) stay as #103 and scene-fit measure
+   them. */
 .story-screen__box {
   box-sizing: border-box;
   display: flex;
@@ -659,8 +663,8 @@
  *   - an ash header band with a round "i" badge (::before band, ::after badge; no text, so nothing
  *     to translate);
  *   - the rest of the story view is dimmed with the night scrim (the gear corner stays on top);
- *   - Got it is a frost board with a lichen outline and lip (the choices and Continue are ash boards
- *     with a dark outline and a dark lip).
+ *   - Got it is a frost board with a lichen outline and lip (the choices and Continue are ash
+ *     boards with a dark outline and a dark lip).
  * Text stays frost on deep slate, about 11:1; Got it is night slate on frost, about 14:1.
  * Position, max-height, scroll and the gear-corner clearance are in ui.css. No motion.
  */
@@ -760,7 +764,7 @@ M10.8 7.4a2.2 2.2 0 1 0 4.4 0a2.2 2.2 0 1 0-4.4 0zM11 12.4a2 2 0 0 1 4 0v6.4a2 2
   }
 }
 
-/* ---------- Forced colours (#54 AC 3 f): system colours, solid borders, a visible ring ---------- */
+/* ---------- Forced colours (#54 AC 3 f): system colours, solid borders, a visible ring ------- */
 
 @media (forced-colors: active) {
   .ui-button,

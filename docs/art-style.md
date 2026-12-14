@@ -117,9 +117,9 @@ family rows here for Mira, Lili and Dani.
   use it.
 - Eye whites and white stubble use snow #F4E9D8, pupils deep shadow #2E2347. #000000 is never used.
 - Rim: any dark part of a character (a deep-shadow coat, cap, legs or boots) may have a thin, flat
-  warm-light #FFD166 or snow #F4E9D8 rim on the outer silhouette, no thicker than the outline, so the
-  silhouette reads on a dark background such as the night background (owner decisions 8 b and
-  2026-11-29, #20).
+  warm-light #FFD166 or snow #F4E9D8 rim on the outer silhouette, no thicker than the outline, so
+  the silhouette reads on a dark background such as the night background (owner decisions 8 b
+  and 2026-11-29, #20).
 - No light or snow-coloured coat on a person; the only light coat in the game is Miss Agnes's at the
   thaw. Patch's snow coat is fur, not clothing.
 
@@ -142,6 +142,60 @@ family rows here for Mira, Lili and Dani.
 
 - Bouncy, squash-and-stretch motion with a lively rhythm.
 - Respect `prefers-reduced-motion`: large motion becomes small motion or a fade.
+
+## UI (#54)
+
+The DOM layer (start screen, story box, choices, settings panel, tutorial card, intro controls,
+minigame host) in the bleak set. The owner approved the direction at the #54 gate (2026-12-14,
+Q1 a): pale snow boards with a bold dark outline and hand-drawn corners on dark slate panels, and a
+snowy pine wood behind the start screen. Source of truth: the `--pal-*` and `--ui-*` tokens in
+src/ui/theme.css; tests/ui-theme.test.ts checks the rules below on the token values.
+
+| Token             | Bleak entry                    | Used for                                              |
+| ----------------- | ------------------------------ | ----------------------------------------------------- |
+| `--ui-bg`         | night_slate #1D222B            | page, canvas and `theme-color`; the pressed option    |
+| `--ui-surface`    | deep_slate #2E3642             | story box, settings panel, tutorial card, gear knob   |
+| `--ui-text`       | frost #ECEFF1                  | text on dark; the tutorial card's Got it board        |
+| `--ui-control`    | ash #D6DBDF                    | the snow board every control is made of               |
+| `--ui-ink`        | night_slate #1D222B            | text and outline on a control                         |
+| `--ui-accent`     | ash #D6DBDF                    | the gear and its rim, the tip card's frame and band   |
+| `--ui-frame`      | mist_blue #8D99A7              | frame of the story box and the panel, scrollbar thumb |
+| `--ui-lip`        | night_slate shade #15181F      | the 2 px lip under controls and panels                |
+| `--ui-tip`        | lichen #6C786F                 | the tutorial card's own lip and Got it outline        |
+| `--ui-focus`      | cold blue #4D9DE0 (focus only) | the focus ring (owner 2026-11-28)                     |
+| `--ui-focus-edge` | night_slate #1D222B            | the dark ring next to the blue one                    |
+| `--ui-scrim`      | night_slate at 80 %            | dims the story under the tutorial card and the panel  |
+| `--ui-plate`      | night_slate at 88 %            | the plates under text on the start picture            |
+
+- Colours: only bleak entries and their one shade; cold blue only in the focus ring; no warm
+  accent (rust) in the UI; never #000000. No hex outside `:root` in theme.css.
+- Contrast: text at least 4.5:1 on its own background (card, button, pressed option, panel, story
+  box, tutorial card); the gear at least 3:1 on its knob and on `--ui-bg`.
+- Plates: text on a picture always sits on a plate of at least 85 percent alpha, never on the
+  picture and never with a drop shadow. The title, the heading and the note each get their own
+  plate (owner 2026-12-14, Q3 a). The text reaches 4.5:1 over the plate composited on the lightest
+  colour of the picture; `npx tsx tools/art/ui-measure.ts` samples it at 360 x 640, 640 x 360 and
+  1280 x 720.
+- Focus ring: two-tone, a blue ring with a night-slate edge next to it, so one of the two reaches
+  3:1 against every control, panel, plate and picture colour around it.
+- Edges: the hand-drawn look is plain CSS (uneven `border-radius`, a solid border, a lip of at
+  most 2 px). A gradient, mask or image is never the only edge, so forced colours keep every border
+  (`ButtonText`), the focus ring (`Highlight`), the pressed mark and the gear.
+- Pressed state is never colour alone: the pressed option turns dark, gets a thicker border and a
+  filled ring mark drawn in CSS.
+- Targets: every control at least 44 x 44 px.
+- Motion: a press moves a control down at most 2 px (onto its lip); transitions at most 160 ms
+  (`--ui-quick`), no bounce curve on controls, nothing loops. The one exception is the gear's
+  eighth turn on hover or focus (320 ms; eight teeth, so it lands on the same shape; owner
+  2026-12-14, Q2 a). Reduced motion removes every transition, press shift and turn.
+- Art files (tools/art/ui-art.ts writes both): src/assets/ui/settings.svg is one path in
+  `currentColor`, at most 2 KB gzip; src/assets/ui/start-backdrop.svg is a CSS background only (no
+  `<img>`), bleak set without the accent, no colour in the luminance band where neither half of the
+  focus ring reaches 3:1, target 8 KB gzip, cap 20 KB gzip, decode plus draw under 50 ms in every
+  run at 360 x 640 @2 under 4x CPU throttle (D36; `tools/art/ui-measure.ts`). Any other UI SVG at
+  most 8 KB gzip.
+- Story box metrics stay as #103 and tests/scene-fit.test.ts measure them (16 px text, line height
+  1.5, padding 18 / 16, border 4, gap 16, Continue at least 44 px).
 
 ## Typography
 
@@ -233,8 +287,9 @@ only looks a per-look tone may appear in; "all" tones are the same in every look
   or contains another look group. A part may keep shared content beside its variants; a nested
   #20 id (Lili's `accent_arm_left` and `accent_arm_right`) stays shared, outside every variant.
 - The face groups (`eyes_open`, `eyes_closed`, `face_neutral`, `face_happy`, `face_worried`)
-  get no variants (the mended smile above is the one exception): the face outline, eye and mouth positions and the head pivot are the same in
-  every look, and tired eyes are a shadow drawn inside the head variants, under the eye groups.
+  get no variants (the mended smile above is the one exception): the face outline, eye and mouth
+  positions and the head pivot are the same in every look, and tired eyes are a shadow drawn
+  inside the head variants, under the eye groups.
 - Posture changes stay inside the body, arm and leg variants with the pivots unchanged; the top of
   the head and the feet line do not move, so each look's height is within 1 percent of worn
   (tools/art/looks.ts).
