@@ -74,12 +74,16 @@ canvas {
 /* Option row (#54, #100, #48): equal 44 px targets side by side; stacked on a very narrow panel. */
 .option-row__group {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(8rem, 100%), 1fr));
   gap: 12px;
 }
 
 .option-row__option {
-  min-width: 44px;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  white-space: normal;
+  overflow-wrap: break-word;
   min-height: 44px;
 }
 
@@ -187,10 +191,21 @@ canvas {
   display: none;
 }
 
+.settings-dialog__header {
+  flex-wrap: wrap;
+}
+
+.settings-dialog__title {
+  min-width: 0;
+}
+
 .settings-dialog {
   max-height: calc(100dvh - 16px);
   max-width: calc(100vw - 16px);
+  overflow-x: hidden;
   overflow-y: auto;
+  box-sizing: border-box;
+  overflow-wrap: break-word;
   touch-action: pan-y;
 }
 
@@ -227,4 +242,22 @@ canvas {
 /* A transition hides the old line; it stays in the live region and in the accessibility tree. */
 .story-screen__line[data-out] {
   opacity: 0;
+}
+
+/* 200% zoom on a phone is about 180 px wide (#54 AC 3 g): tighter panel, smaller title, so nothing
+   is cut off and the panel never scrolls sideways. Normal sizes are unchanged. */
+@media (max-width: 260px) {
+  .settings-dialog {
+    padding: 10px;
+  }
+
+  .settings-dialog__title {
+    font-size: 1.0625rem;
+    hyphens: auto;
+  }
+
+  .option-row__option {
+    gap: 6px;
+    padding-inline: 6px;
+  }
 }
