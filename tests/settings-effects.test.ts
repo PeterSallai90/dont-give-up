@@ -1,4 +1,5 @@
-/* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/explicit-function-return-type */
+/* eslint-disable @typescript-eslint/no-explicit-any,
+   @typescript-eslint/explicit-function-return-type */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SettingsMenu } from "../src/game/settings-menu";
 import { mountSettings } from "../src/ui/settings-panel";

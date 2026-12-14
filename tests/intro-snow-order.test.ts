@@ -1,4 +1,5 @@
-/* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/explicit-function-return-type */
+/* eslint-disable @typescript-eslint/no-explicit-any,
+   @typescript-eslint/explicit-function-return-type */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createIntroStage } from "../src/render/intro-stage";
 import { loadValues, type Flake } from "./helpers/snow-api";
@@ -133,6 +134,26 @@ describe("AC 6.1: the draw order", () => {
     stage.end();
     expect(app.stage.children).not.toContain(snow.container);
     expect(snow.container.destroyed).toBe(true);
+  });
+});
+
+describe("AC 6.1 and 3: the snow layer after it ended (Off, then On in the same intro)", () => {
+  it("snow() after the layer ended gives a live layer between the scene layer and the stills", () => {
+    const { app, layer } = make();
+    const stage: any = createIntroStage(app, layer);
+    const first = stage.snow();
+    first.set(flakes, 1);
+    first.end();
+    const second = stage.snow();
+    expect(second).not.toBe(first);
+    expect(second.container.destroyed).toBe(false);
+    stage.draw(frame(2), () => tex);
+    const kids = app.stage.children as any[];
+    expect(kids).not.toContain(first.container);
+    expect(kids.filter((k) => k === second.container)).toHaveLength(1);
+    expect(kids.indexOf(second.container)).toBeGreaterThanOrEqual(0);
+    expect(kids.indexOf(second.container)).toBeLessThan(kids.length - 2);
+    expect(stage.snow()).toBe(second);
   });
 });
 

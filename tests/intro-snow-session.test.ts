@@ -49,6 +49,25 @@ describe("AC 3: the switch flipped while the intro is paused by the settings pan
     expect(JSON.stringify(r.live())).not.toBe(a);
   });
 
+  it("Off, close, then On, close, then Resume makes the flakes move again", async () => {
+    const r = rig();
+    const s = await begin(r);
+    await r.run(6000);
+    s.interrupt();
+    s.setEffects(false);
+    s.togglePause();
+    await r.run(1000);
+    expect(r.live()).toHaveLength(0);
+    s.interrupt();
+    s.setEffects(true);
+    s.togglePause();
+    await r.run(3000);
+    const a = JSON.stringify(r.live());
+    expect(r.live().length).toBeGreaterThan(0);
+    await r.step();
+    expect(JSON.stringify(r.live())).not.toBe(a);
+  });
+
   it("the lines, the states and their timing are the same with the snow On and Off, and Skip works", async () => {
     const on = rig();
     const off = rig();
@@ -128,7 +147,7 @@ describe("AC 6.3: one clock, Pause and the dissolve", () => {
     for (const d of draws) expect(order[d.i - 1]).toBe("set");
   });
 
-  it("the flakes move in every frame of the beat 4 to 5 dissolve, and a backdrop fade ending does not stop them", async () => {
+  it("the flakes move in every frame of the beat 4 to 5 dissolve, a backdrop fade end changes nothing", async () => {
     const r = rig({ holdCart: true });
     await begin(r);
     await r.until((f) => f.beat === 5 && f.motion.from.beat === 4);

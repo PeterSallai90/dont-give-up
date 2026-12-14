@@ -21,7 +21,7 @@ function luma(h: string): number {
 }
 
 describe("AC 5: the named look limits", () => {
-  it("the beat 5 limit is lower than the beats 1 to 4 limit, both positive whole numbers", async () => {
+  it("the beat 5 limit is lower than the beats 1 to 4 limit, both positive integers", async () => {
     const v = await loadValues();
     expect(Number.isInteger(v.SNOW_MAX_FLAKES)).toBe(true);
     expect(Number.isInteger(v.SNOW_BEAT5_MAX)).toBe(true);
@@ -54,31 +54,49 @@ describe("AC 5: calm and limited over a long simulated run", () => {
       const rand = seeded(w * 1000 + h);
       const field = new SnowField({ rand: seeded(42) });
       let t = 0;
+      let step = 0;
       let maxSeen = 0;
-      let anyFlake = false;
+      let minSize = Infinity;
+      let maxSize = 0;
+      let minAlpha = Infinity;
+      let maxAlpha = -Infinity;
+      let allFinite = true;
+      let firstBad = -1;
       while (t < 10 * 60 * 1000) {
         // even frames, uneven frames and now and then a long hitch
         const roll = rand();
         const dt = roll < 0.6 ? 16.7 : roll < 0.98 ? 1 + rand() * 120 : 1000 + rand() * 4000;
         field.step(dt, w, h, v.SNOW_MAX_FLAKES);
         t += dt;
-        maxSeen = Math.max(maxSeen, field.flakes.length);
-        expect(field.flakes.length).toBeLessThanOrEqual(v.SNOW_MAX_FLAKES);
+        step++;
+        const count = field.flakes.length;
+        maxSeen = Math.max(maxSeen, count);
+        let bad = count > v.SNOW_MAX_FLAKES;
         for (const f of field.flakes) {
-          anyFlake = true;
-          expect(f.size).toBeGreaterThan(0);
-          expect(f.size).toBeLessThanOrEqual(v.SNOW_MAX_SIZE_PX);
-          expect(f.alpha).toBeGreaterThan(0);
-          expect(f.alpha).toBeLessThan(1);
-          expect(Number.isFinite(f.x) && Number.isFinite(f.y)).toBe(true);
+          minSize = Math.min(minSize, f.size);
+          maxSize = Math.max(maxSize, f.size);
+          minAlpha = Math.min(minAlpha, f.alpha);
+          maxAlpha = Math.max(maxAlpha, f.alpha);
+          const finite = Number.isFinite(f.x) && Number.isFinite(f.y);
+          allFinite = allFinite && finite;
+          bad ||= !finite || f.size <= 0 || f.size > v.SNOW_MAX_SIZE_PX;
+          bad ||= f.alpha <= 0 || f.alpha >= 1;
         }
+        if (bad && firstBad < 0) firstBad = step;
       }
-      expect(anyFlake).toBe(true);
+      // one assertion set after the loop (fast); firstBad names the step of the first violation
+      expect(firstBad, "step of the first violation").toBe(-1);
       expect(maxSeen).toBeGreaterThan(0);
+      expect(maxSeen).toBeLessThanOrEqual(v.SNOW_MAX_FLAKES);
+      expect(minSize).toBeGreaterThan(0);
+      expect(maxSize).toBeLessThanOrEqual(v.SNOW_MAX_SIZE_PX);
+      expect(minAlpha).toBeGreaterThan(0);
+      expect(maxAlpha).toBeLessThan(1);
+      expect(allFinite).toBe(true);
     },
   );
 
-  it("a long hitch (one huge dt) is capped: no flake jumps across the screen or past the limit", async () => {
+  it("a long hitch (one huge dt) is capped: no flake jumps across the screen", async () => {
     const { SnowField } = await loadSnow();
     const v = await loadValues();
     const f = new SnowField({ rand: seeded(5) });

@@ -100,7 +100,10 @@ export const Assets = {
   },
 };
 export const Texture = { WHITE: {} };
-/** A Graphics that draws nothing: every drawing call returns itself (the snow layer makes one texture with it, #100). */
+/**
+ * A Graphics that draws nothing: every drawing call returns itself (the snow layer makes one
+ * texture with it, #100).
+ */
 export class Graphics extends Node {
   circle() {
     return this;

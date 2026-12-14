@@ -1,4 +1,5 @@
-/* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/explicit-function-return-type */
+/* eslint-disable @typescript-eslint/no-explicit-any,
+   @typescript-eslint/explicit-function-return-type */
 // A rig for the intro session with snow (#100, plan section 1D): fake pictures that count their
 // snow views, a fake clock and a fake time, as in tests/intro-session.test.ts. The session is
 // loaded by path. ASSUMPTION (plan): startIntro deps get effects: boolean and snowRand;

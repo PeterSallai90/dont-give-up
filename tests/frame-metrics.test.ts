@@ -4,7 +4,8 @@ import { mod } from "./helpers/intro-api";
 // Issue #100 AC 8, the pure part: rAF intervals to numbers and the verdict of the 5 + 5 + 5 runs.
 // ASSUMPTION (the plan names only "rAF intervals to { frames, median, over25Share }, plus the
 // AC 8 verdict" for tools/art/frame-metrics.ts), the names and shapes used here:
-//   intervalsInWindow(timestampsMs, startMs, endMs): number[]   gaps of consecutive frames in the window
+//   intervalsInWindow(timestampsMs, startMs, endMs): number[]
+//        gaps of consecutive frames in the window
 //   summarise(intervalsMs): { frames, median, over25Share }     over25Share is a fraction, 0 to 1
 //   judge({ base, on, off }: each Summary[]): { status: "pass" | "fail" | "setup",
 //        on: { ok: boolean }[], off: { ok: boolean }[] }
