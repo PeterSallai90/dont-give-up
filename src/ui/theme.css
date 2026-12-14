@@ -192,8 +192,8 @@
 
 /* ---------- Start screen ---------- */
 
-/* The winter wood behind the start screen (#54): a decorative CSS background over the plain night
-   colour, so the text and cards show at once and work without it (AC 9). */
+/* The start screen (#54) has the plain night colour of its own, so the text and cards show at once
+   and work without the picture (AC 9). */
 .start-screen {
   box-sizing: border-box;
   display: flex;
@@ -208,8 +208,28 @@
     max(16px, env(safe-area-inset-right), calc((100% - 720px) / 2))
     max(24px, env(safe-area-inset-bottom))
     max(16px, env(safe-area-inset-left), calc((100% - 720px) / 2));
-  background: url("../assets/ui/start-backdrop.svg") 50% 100% / cover no-repeat var(--ui-bg);
+  background: var(--ui-bg);
+  isolation: isolate; /* the picture layer below sits under the plates and the cards */
   text-align: center;
+}
+
+/* The winter wood joins later (plan addendum, review round 1): the layer is empty and clear until
+   showArt() sets .start-screen--art after Pixi has loaded, so the browser does not request the
+   picture before then. Fixed to the screen like the old background (the screen scrolls inside). */
+.start-screen::before {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  content: "";
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--ui-quick) var(--ui-ease);
+}
+
+.start-screen--art::before {
+  background: url("../assets/ui/start-backdrop.svg") 50% 100% / cover no-repeat;
+  opacity: 1;
+  pointer-events: none;
 }
 
 /* Text on the picture sits on a plate, never on the picture itself (AC 3 c; no drop shadow). */
@@ -728,7 +748,7 @@ M10.8 7.4a2.2 2.2 0 1 0 4.4 0a2.2 2.2 0 1 0-4.4 0zM11 12.4a2 2 0 0 1 4 0v6.4a2 2
   box-shadow: 0 0 0 var(--ui-tip);
 }
 
-/* ---------- Reduced motion: no press, no spin (#54 AC 6) ---------- */
+/* ---------- Reduced motion: no press, no spin, no fade (#54 AC 6) ---------- */
 
 @media (prefers-reduced-motion: reduce) {
   .ui-button,
@@ -748,6 +768,12 @@ M10.8 7.4a2.2 2.2 0 1 0 4.4 0a2.2 2.2 0 1 0-4.4 0zM11 12.4a2 2 0 0 1 4 0v6.4a2 2
   .settings-button:focus-visible svg,
   .settings-button:active svg {
     transform: none;
+  }
+
+  /* The start picture appears without a fade. */
+  .start-screen::before,
+  .start-screen--art::before {
+    transition: none;
   }
 }
 
@@ -778,6 +804,10 @@ M10.8 7.4a2.2 2.2 0 1 0 4.4 0a2.2 2.2 0 1 0-4.4 0zM11 12.4a2 2 0 0 1 4 0v6.4a2 2
 
   .start-screen {
     background: Canvas;
+  }
+
+  .start-screen--art::before {
+    display: none;
   }
 
   #ui-root :is(button, a, [tabindex]):focus-visible,

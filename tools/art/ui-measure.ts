@@ -13,7 +13,10 @@
 //      note) at 360x640, 640x360 and 1280x720, sampled in the built game; the plate composited over
 //      it and the text colour against the result (at least 4.5:1).
 //   3. Plan R3: the longest main-thread task while the start screen loads, with the picture and
-//      with its request blocked, under the same throttle.
+//      with its request blocked, under the same throttle. The picture joins late (showArt() after
+//      Pixi has loaded, plan addendum of review round 1), so a run with the picture waits until it
+//      is shown (at most 15 s) before it reads the long tasks; "picture shown at" is the time from
+//      navigation to the later of .start-screen--art being set and the picture's response end.
 // Parts 2 and 3 serve a production build: run `npm run build` first (or pass --dist).
 // Run:  npx tsx tools/art/ui-measure.ts [--runs 5] [--throttle 4] [--view 360x640@2] [--dist dist]
 //       [--only decode|plates|task]
@@ -295,7 +298,32 @@ const LONGTASKS =
   " for (const e of l.getEntries()) t.push([e.startTime, e.duration]); })" +
   ".observe({ type: 'longtask', buffered: true }); })()";
 
-type TaskRun = { run: number; picture: boolean; longest: number; total: number; loaded: boolean };
+/** Records when .start-screen--art is first set (ms from navigation) in window.__artAt. */
+const ART_AT =
+  "(() => { window.__artAt = -1; const seen = () => { if (window.__artAt < 0 &&" +
+  " document.querySelector('.start-screen--art')) window.__artAt = performance.now(); };" +
+  " new MutationObserver(seen).observe(document, { subtree: true, childList: true," +
+  " attributes: true, attributeFilter: ['class'] }); })()";
+
+/** The time the picture is shown (ms from navigation), or -1 while it is not yet. */
+const SHOWN_AT =
+  "(() => { const r = performance.getEntriesByType('resource').find((e) =>" +
+  " e.name.includes('start-backdrop') && e.responseEnd > 0 &&" +
+  " (e.transferSize > 0 || e.decodedBodySize > 0));" +
+  " return r && window.__artAt >= 0 ? Math.max(r.responseEnd, window.__artAt) : -1; })()";
+
+/** A run with the picture waits this long for it to be shown, then reads the tasks anyway. */
+const PICTURE_TIMEOUT = 15000;
+
+type TaskRun = {
+  run: number;
+  picture: boolean;
+  longest: number;
+  total: number;
+  loaded: boolean;
+  /** ms from navigation, -1 when not shown (blocked, or the 15 s timeout passed) */
+  shownAt: number;
+};
 
 async function measureTasks(
   url: string,
@@ -312,22 +340,33 @@ async function measureTasks(
         await b.send("Network.enable");
         if (!picture) await b.send("Network.setBlockedURLs", { urls: ["*start-backdrop*"] });
         await b.send("Page.addScriptToEvaluateOnNewDocument", { source: LONGTASKS });
+        await b.send("Page.addScriptToEvaluateOnNewDocument", { source: ART_AT });
         await b.send("Emulation.setCPUThrottlingRate", { rate: throttle });
         await b.navigate(url, 30000);
         for (let t = 0; t < 30000 && !(await b.evaluate<boolean>(VIS(".mode-card"))); t += 100)
           await sleep(100);
-        await sleep(4000);
+        // Both sides settle 4 s after the cards; a run with the picture also waits for it to be
+        // shown (at most PICTURE_TIMEOUT), then 1 s more for the tasks that follow it.
+        const cardsAt = Date.now();
+        let shownAt = -1;
+        if (picture) {
+          for (let t = 0; t < PICTURE_TIMEOUT; t += 100) {
+            shownAt = await b.evaluate<number>(SHOWN_AT);
+            if (shownAt >= 0) break;
+            await sleep(100);
+          }
+          if (shownAt >= 0) await sleep(1000);
+        }
+        await sleep(Math.max(0, 4000 - (Date.now() - cardsAt)));
         const lt = await b.evaluate<[number, number][]>("window.__longtasks");
-        const loaded = await b.evaluate<boolean>(
-          "performance.getEntriesByType('resource').some((e) => e.name.includes('start-backdrop')" +
-            " && e.responseEnd > 0 && (e.transferSize > 0 || e.decodedBodySize > 0))",
-        );
+        if (shownAt < 0) shownAt = await b.evaluate<number>(SHOWN_AT);
         out.push({
           run,
           picture,
           longest: Math.max(0, ...lt.map((x) => x[1])),
           total: lt.reduce((s, x) => s + x[1], 0),
-          loaded,
+          loaded: shownAt >= 0,
+          shownAt,
         });
       } finally {
         await b.close();
@@ -459,8 +498,9 @@ async function main(argv: readonly string[]): Promise<number> {
             throttle +
             "x (information)",
           "",
-          "| run | picture | longest task ms | all long tasks ms | picture loaded |",
-          "| --- | --- | --- | --- | --- |",
+          "| run | picture | longest task ms | all long tasks ms | picture loaded |" +
+            " picture shown at ms |",
+          "| --- | --- | --- | --- | --- | --- |",
           ...t.map(
             (r) =>
               "| " +
@@ -473,6 +513,8 @@ async function main(argv: readonly string[]): Promise<number> {
               ms1(r.total) +
               " | " +
               (r.loaded ? "yes" : "no") +
+              " | " +
+              (r.shownAt >= 0 ? ms1(r.shownAt) : "-") +
               " |",
           ),
           "",

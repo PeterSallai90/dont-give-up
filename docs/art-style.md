@@ -190,7 +190,8 @@ src/ui/theme.css; tests/ui-theme.test.ts checks the rules below on the token val
   2026-12-14, Q2 a). Reduced motion removes every transition, press shift and turn.
 - Art files (tools/art/ui-art.ts writes both): src/assets/ui/settings.svg is one path in
   `currentColor`, at most 2 KB gzip; src/assets/ui/start-backdrop.svg is a CSS background only (no
-  `<img>`), bleak set without the accent, no colour in the luminance band where neither half of the
+  `<img>`) on the `.start-screen--art::before` layer, requested only after Pixi has loaded and
+  faded in on `opacity` (`--ui-quick`, none under reduced motion), bleak set without the accent, no colour in the luminance band where neither half of the
   focus ring reaches 3:1, target 8 KB gzip, cap 20 KB gzip, decode plus draw under 50 ms in every
   run at 360 x 640 @2 under 4x CPU throttle (D36; `tools/art/ui-measure.ts`). Any other UI SVG at
   most 8 KB gzip.
