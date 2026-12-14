@@ -188,3 +188,31 @@ canvas {
     animation-duration: 0.01ms !important;
   }
 }
+
+/* Intro (#19): the tap layer sits under the box and the gear (no z-index: the gear is fixed and
+   later in the DOM, so it stays above); the box needs a position so it paints over the layer. */
+.story-screen[data-intro] .story-screen__box {
+  position: relative;
+}
+
+.intro-tap {
+  position: absolute;
+  inset: 0;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.intro-still {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.intro-still[hidden] {
+  display: none;
+}
+
+/* A transition hides the old line; it stays in the live region and in the accessibility tree. */
+.story-screen__line[data-out] {
+  opacity: 0;
+}

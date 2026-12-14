@@ -5,14 +5,22 @@ import { MinigameHandoff } from "./game/minigame-handoff";
 import { createRegistry } from "./minigames/registry";
 import { mountMinigameHost, type MinigameHostView } from "./ui/minigame-host";
 import { SettingsMenu } from "./game/settings-menu";
+import { introFlow } from "./game/intro-flow";
+import { startIntro, type IntroSession } from "./game/intro-session";
+import { OpeningStill } from "./game/opening-still";
 import { SceneDisplay } from "./game/scene-display";
+import { createPixiView, storyBackdrop, type PixiView } from "./game/pixi-view";
+import { INTRO_URLS } from "./render/intro-files";
 import { SCENE_FILES, SCENE_URLS } from "./render/scene-files";
+import type { Texture } from "pixi.js";
 import { t, type Language, type StringKey } from "./i18n";
 import { StoryViewModel } from "./game/story-view";
 import { loadStory, STORY_BUILD_IDS } from "./game/story-source";
 import { applyLanguage, resolveLanguage } from "./i18n/document";
 import { createLocalStorage } from "./platform/local-storage";
 import { saveKey } from "./platform/save-key";
+import { onHidden } from "./platform/visibility";
+import { createFrameClock } from "./ui/frame-clock";
 import { mountStoryScreen } from "./ui/story-screen";
 import { mountSettings } from "./ui/settings-panel";
 import { mountStartScreen } from "./ui/start-screen";
@@ -26,13 +34,6 @@ let language = resolveLanguage(
 );
 applyLanguage(language, document);
 
-// Pixi loads after the first screen (ADR 0003). The story text is DOM (ADR 0004); Pixi draws the
-// background and the scene picture under it.
-interface PixiView {
-  show(visible: boolean): void;
-  want(id: string | undefined, lang: Language): void;
-  reset(): void;
-}
 function afterFirstPaint(): Promise<void> {
   return new Promise((resolve) => {
     if (typeof requestAnimationFrame !== "function") return resolve();
@@ -40,13 +41,21 @@ function afterFirstPaint(): Promise<void> {
   });
 }
 let sceneAlt: StringKey = "scene.default.alt";
-let pixi: Promise<PixiView> | undefined;
-function loadPixi(): Promise<PixiView> {
+// Pixi loads after the first screen (ADR 0003). The story text is DOM (ADR 0004); Pixi draws the
+// background and the scene picture under it.
+let pixi: Promise<PixiView<Texture>> | undefined;
+function loadPixi(): Promise<PixiView<Texture>> {
   // Pixi and the first scene load after the first paint, so they are not in the same task as game
   // start and the first draw; the story text is DOM and does not wait for them.
   pixi ??= afterFirstPaint()
-    .then(() => Promise.all([import("pixi.js"), import("./render/scene-layer")]))
-    .then(async ([{ Application }, { createSceneLayer, warmUpRenderer }]) => {
+    .then(() =>
+      Promise.all([
+        import("pixi.js"),
+        import("./render/scene-layer"),
+        import("./render/intro-stage"),
+      ]),
+    )
+    .then(async ([{ Application }, { createSceneLayer, warmUpRenderer }, { createIntroStage }]) => {
       const app = new Application();
       await app.init({
         resizeTo: window,
@@ -64,7 +73,7 @@ function loadPixi(): Promise<PixiView> {
         else setTimeout(resolve, 0);
       });
       warmUpRenderer(app.renderer);
-      const layer = createSceneLayer(app, SCENE_URLS);
+      const layer = createSceneLayer(app, new Map([...SCENE_URLS, ...INTRO_URLS]));
       const display = new SceneDisplay({
         files: SCENE_FILES,
         load: (file) => layer.load(file),
@@ -76,20 +85,21 @@ function loadPixi(): Promise<PixiView> {
         },
         reducedMotion: () => layer.reducedMotion(),
       });
-      return {
-        show(visible: boolean) {
-          app.stage.visible = visible;
-          app.render();
-        },
-        want: (id, lang) => display.want(id, lang),
-        reset: () => display.reset(),
-      };
+      return createPixiView<Texture>({
+        app,
+        display,
+        createIntroStage: () => createIntroStage(app, layer),
+      });
     });
   return pixi;
 }
 let storyLanguage: Language = language;
 
 let startScreen: { destroy(): void } | undefined;
+/** The running intro of a fresh game (#19), if any. */
+let intro: IntroSession | undefined;
+/** The owner of picture 5 of this game until P0-1 is answered (D44); one per game. */
+let opening: OpeningStill<Texture> | undefined;
 let storyScreen: ReturnType<typeof mountStoryScreen> | undefined;
 let hostView: MinigameHostView | undefined;
 
@@ -114,11 +124,46 @@ const storyView: StoryViewModel = new StoryViewModel({
   onChange: (state) => {
     storyScreen?.update(state);
     const lang = storyLanguage;
-    void loadPixi().then((p) => p.want(state.scene, lang));
+    storyBackdrop(loadPixi(), state, lang);
     hostView?.update(handoff.state, state.busy);
   },
   onTrigger: handoff.onTrigger,
 });
+
+const motionAllowed = (): boolean =>
+  typeof matchMedia !== "function" || !matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/**
+ * Plays the intro of a fresh game over the story screen; resolves when it is over or dropped. A
+ * late next() of a dropped game finds its own still no longer current and plays nothing.
+ */
+function playIntro(still: OpeningStill<Texture>, lines: readonly string[]): Promise<void> {
+  const screen = storyScreen;
+  if (!screen || opening !== still) return Promise.resolve();
+  const lang = storyLanguage;
+  const view = screen.beginIntro({
+    advance: (repeat) => session.advance(repeat),
+    togglePause: () => session.togglePause(),
+    skip: () => session.skip(),
+  });
+  const motion = motionAllowed();
+  const session: IntroSession = startIntro<Texture>({
+    lines,
+    lang,
+    motion,
+    startPaused: document.hidden || menu.view !== "closed",
+    now: () => performance.now(),
+    pictures: loadPixi().then((p) => p.intro(lang)),
+    clock: createFrameClock(),
+    onChange: (state) => view.update(state),
+    handOver: (h) => still.take(h),
+  });
+  intro = session;
+  void session.done.then(() => {
+    if (intro === session) intro = undefined;
+  });
+  return session.done;
+}
 
 const shell: GameShell = new GameShell({
   storage: createLocalStorage(),
@@ -143,16 +188,36 @@ const shell: GameShell = new GameShell({
     storyLanguage = flow.language;
     storyScreen = mountStoryScreen(root, storyView, () => settings.focusGear());
     storyScreen.setSceneAlt(t(sceneAlt));
-    if (step === undefined) void loadPixi().then((p) => p.reset());
+    const screen = storyScreen;
+    const lang = flow.language;
+    opening?.destroy();
+    const still = new OpeningStill<Texture>({
+      pictures: () => loadPixi().then((p) => p.intro(lang)),
+      clock: createFrameClock(),
+      motion: motionAllowed,
+      onChange: (state) => {
+        if (opening === still) screen.setOpening(state);
+      },
+    });
+    opening = still;
+    // A fresh game starts with the intro, which loads its own backdrop; the story wants after it.
+    if (step === undefined) void loadPixi().then((p) => p.reset(false));
     hostView = mountMinigameHost(storyScreen.stage, handoff, {
       focusGear: () => settings.focusGear(),
       focusStory: () => storyScreen?.focusBox(),
     });
-    storyView.attach(flow, step);
+    storyView.attach(
+      introFlow(flow, step, (lines) => playIntro(still, lines), still),
+      step,
+    );
     void loadPixi().then((p) => p.show(true));
     settings.update();
   },
   onGameDropped: () => {
+    intro?.destroy();
+    intro = undefined;
+    opening?.destroy();
+    opening = undefined;
     storyView.detach();
     hostView?.destroy();
     hostView = undefined;
@@ -164,11 +229,16 @@ const shell: GameShell = new GameShell({
 
 const menu = new SettingsMenu({
   shell,
-  onPanelOpen: () => handoff.setPaused(true),
+  onPanelOpen: () => {
+    handoff.setPaused(true);
+    intro?.interrupt();
+  },
   onPanelClose: () => handoff.setPaused(false),
   onChange: () => settings.update(),
 });
 const settings = mountSettings(root, menu);
+
+onHidden(() => intro?.interrupt());
 
 void dev
   .then(() => shell.boot())

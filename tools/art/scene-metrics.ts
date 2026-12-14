@@ -281,7 +281,10 @@ export function spread(values: readonly number[]): Spread {
  * suffix such as ".hu" is kept), or null.
  */
 export function sceneNameOf(svgHead: string): string | null {
-  return /<!--\s*([a-z_]+(?:\.[a-z]{2})?):/.exec(svgHead)?.[1] ?? null;
+  const named = /<!--\s*([a-z_]+(?:\.[a-z]{2})?):/.exec(svgHead)?.[1];
+  if (named !== undefined) return named;
+  // An intro beat (#19) has no name comment: its root id is the name.
+  return /<svg\b[^>]*\sid="(beat_[1-5])"/.exec(svgHead)?.[1] ?? null;
 }
 
 /** One scene load seen in the game: decode and drawImage in ms, the load window, its task. */

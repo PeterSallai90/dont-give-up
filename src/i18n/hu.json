@@ -40,5 +40,15 @@
   "tutorial.hint.night_cost": "Minden este elfogy egy adag étel; ha nincs több, sovány a vacsora, és lohad a kedv. Hideg kályhával vagy foltozatlan fallal hidegebb az éjszaka.",
   "tutorial.hint.leave_cost": "Még egy nap még egy dologra ad időt. Ez is egy adag ételbe kerül, mint minden este, és kevesebb gyújtós marad az útra.",
   "tutorial.card.close": "Értem",
-  "tutorial.card.label": "Jó tudni"
+  "tutorial.card.label": "Jó tudni",
+  "intro.region.label": "A történet kezdete, öt képben",
+  "intro.pause": "Szünet",
+  "intro.resume": "Folytatás",
+  "intro.next": "Tovább",
+  "intro.skip": "Kihagyás",
+  "intro.beat.1.alt": "Idős kocsis fogja egy lovas szekér gyeplőjét. Mögötte, a ponyva alatt egy anya öleli magához két gyerekét: egy zöld sálas kislányt és egy sárga sapkás, vigyorgó kisfiút. Az első kerék mellett hóbucka.",
+  "intro.beat.2.alt": "Az első kerék felfut a hóbuckára, a hó alól sötét kő bukkan elő, és a szekér meredeken megdől. A kocsis égnek emeli mindkét karját, mindenkinek kerekre nyílik a szája, a kisfiú sárga sapkája pedig elrepül.",
+  "intro.beat.3.alt": "A szekér ferdén áll. Mellette a hóban fekszik az anya és a két gyerek: a szemük nyitva, kábán néznek. A kocsis mereven áll, a karja a teste mellett. Távol, a fák szélén két apró, sötét farkas látszik, az egyik felszegi a fejét.",
+  "intro.beat.4.alt": "A kocsis lóháton vágtat jobbra, egyik karját a feje fölé kapva hátranéz. Mögötte, a távoli fák szélén két sötét farkas áll, felemelt mellső manccsal. A szekér mellett leoldott hámszíjak hevernek, az anya és a két gyerek még mindig ott fekszik a hóban, nyitott szemmel.",
+  "intro.beat.5.alt": "Az anya tágra nyílt szemmel fekszik a hóban, a feje körül sárga rajzfilmcsillagok. A kislány és a kisfiú szorosan mellette térdel, ébren. A szekér rúdjai között nincs ló, a kocsis és a farkasok is eltűntek."
 }

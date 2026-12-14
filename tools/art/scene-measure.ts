@@ -173,16 +173,17 @@ const HOOK =
   ")()";
 
 /** One click on the first visible control of the story flow; its selector and text, or "none". */
-const STEP =
+const stepScript = (introSel: string): string =>
   PAGE_SHIM +
   "(" +
-  (() => {
+  ((introSel: string) => {
     const vis = (b: HTMLButtonElement): boolean =>
       !b.disabled && b.offsetParent !== null && !b.closest("[hidden]");
     const order = [
       ".tutorial-card__close",
       ".mode-card",
       ".minigame-actions__button",
+      introSel,
       ".story-screen__continue",
       ".story-choice",
     ];
@@ -197,7 +198,9 @@ const STEP =
     }
     return "none";
   }).toString() +
-  ")()";
+  ")(" +
+  JSON.stringify(introSel) +
+  ")";
 
 const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 
@@ -236,10 +239,16 @@ async function walk(
     await b.navigate(url);
     await sleep(1500);
     await b.send("Emulation.setCPUThrottlingRate", { rate: o.throttle });
+    // The intro (#19): Skip by default; for the beats Next, which plays the five beats.
+    const script = stepScript(
+      o.scenes.some((s) => s.startsWith("beat_"))
+        ? ".intro-controls__next"
+        : ".intro-controls__skip",
+    );
     const seen = new Set<string>();
     const route: string[] = [];
     for (let step = 0; step < o.maxSteps; step++) {
-      route.push(await b.evaluate<string>(STEP));
+      route.push(await b.evaluate<string>(script));
       await sleep(o.stepMs);
       const heads = await b.evaluate<string[]>("window.__loads.map((l) => l.head)");
       for (const h of heads) seen.add(sceneNameOf(h) ?? "?");

@@ -1,30 +1,89 @@
-/* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/explicit-function-return-type, @typescript-eslint/no-dynamic-delete */
+/* eslint-disable @typescript-eslint/no-explicit-any */
+/* eslint-disable @typescript-eslint/explicit-function-return-type */
+/* eslint-disable @typescript-eslint/no-dynamic-delete */
 /* Fake of the Pixi parts scene-layer uses; copies Pixi 8 load/unload caching. */
 export const cache: Record<string, Promise<any>> = {};
 let n = 0;
-export class Container {
-  children: any[] = [];
-  addChildAt(c: any) {
-    this.children.unshift(c);
-  }
-  addChild(c: any) {
-    this.children.push(c);
-  }
-  removeChild(c: any) {
-    this.children = this.children.filter((x: any) => x !== c);
-  }
-}
-export class Sprite {
-  alpha = 1;
-  scale = { set() {} };
-  position = { set() {} };
+
+/** Every AlphaFilter made, in order (#19 addendum 3: one filter per intro stage). */
+export const filtersCreated: AlphaFilter[] = [];
+export class AlphaFilter {
+  alpha: number;
   destroyed = false;
-  constructor(public texture: any) {}
+  constructor(public options: any = {}) {
+    this.alpha = options.alpha ?? 1;
+    filtersCreated.push(this);
+  }
   destroy() {
     this.destroyed = true;
   }
 }
-// Mirrors Pixi 8 Assets/Loader: unload awaits the cached promise before deleting it; load reuses the cached promise.
+
+/** What Pixi's Container and Sprite share: a parent, a child order, filters and a blend mode. */
+class Node {
+  children: any[] = [];
+  parent: Node | null = null;
+  destroyed = false;
+  filters: any[] | null = null;
+  blendMode = "normal";
+  alpha = 1;
+  visible = true;
+  position = {
+    x: 0,
+    y: 0,
+    set(x: number, y: number) {
+      this.x = x;
+      this.y = y;
+    },
+  };
+  scale = {
+    x: 1,
+    y: 1,
+    set(s: number) {
+      this.x = s;
+      this.y = s;
+    },
+  };
+  /** As Pixi: the child goes to this index (the front of the child list is index 0). */
+  addChildAt(c: any, index = 0) {
+    c.removeFromParent?.();
+    this.children.splice(index, 0, c);
+    c.parent = this;
+  }
+  addChild(...cs: any[]) {
+    for (const c of cs) {
+      c.removeFromParent?.();
+      this.children.push(c);
+      c.parent = this;
+    }
+  }
+  removeChild(...cs: any[]) {
+    this.children = this.children.filter((x: any) => !cs.includes(x));
+    for (const c of cs) if (c.parent === this) c.parent = null;
+  }
+  getChildIndex(c: any) {
+    const i = this.children.indexOf(c);
+    if (i < 0) throw new Error("The supplied Container must be a child of the caller");
+    return i;
+  }
+  removeFromParent() {
+    this.parent?.removeChild(this);
+  }
+  destroy() {
+    this.destroyed = true;
+  }
+}
+export class Container extends Node {}
+export class Sprite extends Node {
+  tint = 0;
+  width = 0;
+  height = 0;
+  constructor(public texture: any) {
+    super();
+  }
+}
+// Mirrors Pixi 8 Assets/Loader: unload awaits the cached promise before deleting it; load reuses
+// the cached promise.
 export const Assets = {
   async load(a: any) {
     const url = a.src;
