@@ -58,7 +58,7 @@ export interface IntroSession {
   advance(repeat?: boolean): void;
   togglePause(): void;
   skip(): void;
-  /** The switch changed (applies when the settings panel closed; the intro is paused until then). */
+  /** The switch changed (applies when the settings panel closed; the intro waits until then). */
   setEffects(on: boolean): void;
 }
 

@@ -1,6 +1,6 @@
 import type { KeyValueStorage } from "../platform/storage";
 
-/** The device preferences (#100, ADR 0008): display tastes, never story state, never in the save. */
+/** The device preferences (#100, ADR 0008): display tastes, never story state or save. */
 export interface Preferences {
   /** Extra effects such as the falling snow of the intro. */
   effects: boolean;

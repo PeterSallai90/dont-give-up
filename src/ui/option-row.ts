@@ -22,8 +22,8 @@ export function optionRow<V extends string>(spec: OptionRowSpec<V>): OptionRow<V
   if (spec.options.length < 2) throw new Error("An option row needs at least two options.");
   const root = el("div", "option-row");
   const title = el("h3", "settings-dialog__subtitle option-row__title", spec.title);
-  title.setAttribute("id", `${spec.id}-title`);
   const titleId = `${spec.id}-title`;
+  title.setAttribute("id", titleId);
   const noteIds = [`${spec.id}-note`];
   if (spec.note2 !== undefined) noteIds.push(`${spec.id}-note2`);
   const group = el("div", "option-row__group");

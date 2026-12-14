@@ -221,6 +221,12 @@ export function createIntroStage(app: Application, layer: SceneLayer): IntroStag
         // Before the stills, so the stills and the white stay above it.
         const at = app.stage.getChildIndex(stills);
         const made = createSnowLayer(app);
+        const endMade = made.end.bind(made);
+        // An ended layer is dead for good: the next snow() makes a new one in the same place.
+        made.end = () => {
+          endMade();
+          if (snowLayer === made) snowLayer = undefined;
+        };
         app.stage.addChildAt(made.container, at);
         snowLayer = made;
       }

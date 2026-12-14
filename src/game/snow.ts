@@ -22,7 +22,7 @@ export interface Flake {
   alpha: number;
 }
 
-/** What the intro needs to show the snow; the Pixi side implements it (src/render/snow-layer.ts). */
+/** What the intro needs to show the snow; the Pixi side implements it (snow-layer.ts). */
 export interface SnowView {
   set(flakes: readonly Flake[], alpha: number): void;
   /** Draws the layer if only the snow changed since the last draw. */

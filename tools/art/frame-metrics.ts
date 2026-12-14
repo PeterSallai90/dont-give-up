@@ -1,5 +1,5 @@
 // The pure part of the intro frame-time measurement (#100 AC 8): requestAnimationFrame
-// timestamps to intervals, a run to numbers, and the verdict of the base, snow-On and snow-Off runs.
+// timestamps to intervals, a run to numbers, and the verdict of the base, snow-On, snow-Off runs.
 // The measuring itself is tools/art/intro-frames.ts. A CPU-side proxy: it cannot see GPU fill.
 
 /** One frame this long or longer than this counts as a clearly missed frame. */
