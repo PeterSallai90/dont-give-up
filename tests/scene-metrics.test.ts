@@ -9,6 +9,7 @@ import {
   diffMask,
   encodePng,
   framesFor,
+  isSceneAsset,
   listOpt,
   markDiff,
   meetsBudget,
@@ -507,5 +508,43 @@ describe("scene gate tools: cpuBusyShare", () => {
   });
   it("skips a core missing from the first sample", () => {
     expect(cpuBusyShare([cpu(0, 0)], [cpu(50, 50), cpu(0, 1000)])).toBeCloseTo(0.5, 6);
+  });
+});
+
+describe("isSceneAsset (#90, --fail option)", () => {
+  const scenes = ["wood_road", "default"];
+
+  it("matches a scene's hashed file", () => {
+    expect(isSceneAsset("/assets/wood_road-Ab12Cd.svg", scenes)).toBe(true);
+    expect(isSceneAsset("/assets/default-x9.svg", scenes)).toBe(true);
+  });
+
+  it("matches a language-suffixed file", () => {
+    expect(isSceneAsset("/assets/wood_road.hu-Ab12Cd.svg", scenes)).toBe(true);
+    expect(isSceneAsset("/assets/wood_road.en-Ab12Cd.svg", scenes)).toBe(true);
+  });
+
+  it("matches a hash that holds - or _", () => {
+    expect(isSceneAsset("/assets/wood_road-Ab_12-Cd.svg", scenes)).toBe(true);
+    expect(isSceneAsset("/assets/wood_road.hu-_a-b_.svg", scenes)).toBe(true);
+  });
+
+  it("does not match a scene whose name only starts the same", () => {
+    expect(isSceneAsset("/assets/cabin_loft-Ab12Cd.svg", ["cabin"])).toBe(false);
+    expect(isSceneAsset("/assets/cabin-Ab12Cd.svg", ["cabin"])).toBe(true);
+    expect(isSceneAsset("/assets/wood_road-Ab12Cd.svg", ["wood_path"])).toBe(false);
+    expect(isSceneAsset("/assets/wood_path-Ab12Cd.svg", ["wood_road"])).toBe(false);
+  });
+
+  it("matches nothing for an empty list, a script file or the root", () => {
+    expect(isSceneAsset("/assets/wood_road-Ab12Cd.svg", [])).toBe(false);
+    expect(isSceneAsset("/assets/wood_road-Ab12Cd.js", scenes)).toBe(false);
+    expect(isSceneAsset("/", scenes)).toBe(false);
+    expect(isSceneAsset("", scenes)).toBe(false);
+  });
+
+  it("matches nothing outside /assets/", () => {
+    expect(isSceneAsset("/wood_road-Ab12Cd.svg", scenes)).toBe(false);
+    expect(isSceneAsset("/other/wood_road-Ab12Cd.svg", scenes)).toBe(false);
   });
 });
