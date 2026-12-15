@@ -4,6 +4,8 @@ import { parseMinigameTag } from "./minigame-tag";
 export interface StoryLine {
   text: string;
   tags: string[];
+  /** Only when the runner was given lineVars: their values right after ink made this line. */
+  vars?: Readonly<Record<string, unknown>>;
 }
 
 export type Stop =
@@ -27,10 +29,17 @@ export function readLine(story: Story): StoryLine {
   return { text: (story.currentText ?? "").trim(), tags: [...(story.currentTags ?? [])] };
 }
 
+function readVars(story: Story, names: readonly string[]): Record<string, unknown> {
+  const vars: Record<string, unknown> = {};
+  for (const name of names) vars[name] = story.variablesState.$(name);
+  return vars;
+}
+
 /** Reads lines until the first trigger line, a choice point, the end, or maxLines lines. */
 export function advance(
   story: Story,
   maxLines: number = Infinity,
+  lineVars: readonly string[] = [],
 ): { lines: StoryLine[]; stop: Stop } {
   const lines: StoryLine[] = [];
   let read = 0;
@@ -38,7 +47,12 @@ export function advance(
     if (read >= maxLines) return { lines, stop: { kind: "limit" } };
     read++;
     const { text, tags } = readLine(story);
-    if (text || tags.length > 0) lines.push({ text, tags });
+    if (text || tags.length > 0) {
+      const line: StoryLine = { text, tags };
+      // Read now, before ink goes on: a later line of the same step can change the variables.
+      if (lineVars.length > 0) line.vars = readVars(story, lineVars);
+      lines.push(line);
+    }
     const tag = parseMinigameTag(tags);
     if (tag.kind === "error") throw new MinigameTagError(tag.message);
     if (tag.kind === "trigger") return { lines, stop: { kind: "trigger", id: tag.id } };
