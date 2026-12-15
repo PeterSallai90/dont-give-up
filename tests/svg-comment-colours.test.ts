@@ -24,8 +24,7 @@ describe("extractHexes", () => {
 });
 
 const BASE = '<svg><path fill="#2E2347"/></svg>';
-const withComment = (c: string): string =>
-  BASE.replace("<path", "<!-- " + c + " --><path");
+const withComment = (c: string): string => BASE.replace("<path", "<!-- " + c + " --><path");
 
 describe("checkLooks", () => {
   it("gives no palette finding for colour-like numbers in comments", () => {
@@ -36,9 +35,7 @@ describe("checkLooks", () => {
 
   it("reports a wrong colour after a comment as without it, with the look id", () => {
     const variant = (c: string): string =>
-      '<svg><g id="hair"><g id="look_worn_hair">' +
-      c +
-      '<path fill="#123456"/></g></g></svg>';
+      '<svg><g id="hair"><g id="look_worn_hair">' + c + '<path fill="#123456"/></g></g></svg>';
     const plain = checkLooks(variant(""), CHARACTER_SET).problems;
     const commented = checkLooks(variant("<!-- issue #114 -->"), CHARACTER_SET).problems;
     expect(plain.some((p) => p.includes("#123456 in look_worn_hair"))).toBe(true);
