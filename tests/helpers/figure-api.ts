@@ -131,6 +131,13 @@ export const shown = (cast: readonly CastId[], look: Look = "worn"): ShownCast =
   look,
 });
 
+/** Plan entries in the cast order (mira, lili, dani, then the rest by name): for real scenes,
+ * whose feet lines are tuned by eye, so a test of what is drawn does not depend on them. */
+export function inCastOrder<T extends { entry: string }>(plan: readonly T[]): T[] {
+  const rank = (e: string): number => TRIO.indexOf(e as CastId) + 1 || 99;
+  return [...plan].sort((a, b) => rank(a.entry) - rank(b.entry) || a.entry.localeCompare(b.entry));
+}
+
 export const PATCH: readonly string[] = ["dog", "dog_sleep"];
 export const withoutPatch = (cast: readonly string[]): string[] =>
   cast.filter((c) => !PATCH.includes(c));

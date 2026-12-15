@@ -1,8 +1,17 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { FILES, planApi, placementApi, shown, TRIO, type CastId } from "./helpers/figure-api";
+import {
+  FILES,
+  inCastOrder,
+  planApi,
+  placementApi,
+  shown,
+  TRIO,
+  type CastId,
+} from "./helpers/figure-api";
 
 // #107 AC 2 and 4: which pictures to draw for a cast (src/game/figure-plan.ts), with the real
-// placement data. The cases that need a pose file and a pose placement are in
+// placement data; the paint order is in tests/figure-plan-order.test.ts (mocked scenes), so the
+// cases here compare in cast order. The cases that need a pose file and a pose placement are in
 // tests/figure-plan-poses.test.ts (they add rows to the placement data).
 
 afterEach(() => vi.restoreAllMocks());
@@ -28,7 +37,7 @@ describe("AC 2: figurePlan with the standing figures", () => {
   it("the trio in the cabin: three figures in tag order, in the look of the cast", async () => {
     const { figurePlan } = await planApi();
     const { PLACEMENTS } = await placementApi();
-    const plan = figurePlan("cabin", shown(TRIO, "mended"), FILES);
+    const plan = inCastOrder(figurePlan("cabin", shown(TRIO, "mended"), FILES));
     expect(plan.map((p) => [p.entry, p.file, p.look])).toEqual([
       ["mira", "mira", "mended"],
       ["lili", "lili", "mended"],
@@ -37,17 +46,11 @@ describe("AC 2: figurePlan with the standing figures", () => {
     for (const p of plan) expect(p.place).toEqual(PLACEMENTS.cabin?.[p.entry]);
   });
 
-  it("the tag order decides the paint order of figures with the same feet line", async () => {
-    const { figurePlan } = await planApi();
-    const plan = figurePlan("wood_path", shown(["dani", "mira", "lili"]), FILES);
-    expect(plan.map((p) => p.entry)).toEqual(["dani", "mira", "lili"]);
-  });
-
   it("each scene of the table gives its own placement to the same figure", async () => {
     const { figurePlan } = await planApi();
     const { PLACEMENTS } = await placementApi();
     for (const scene of ["cabin", "cart_camp", "wood_path", "manor_gate"]) {
-      const plan = figurePlan(scene, shown(TRIO), FILES);
+      const plan = inCastOrder(figurePlan(scene, shown(TRIO), FILES));
       expect(plan, scene).toHaveLength(3);
       for (const p of plan) expect(p.place, scene).toEqual(PLACEMENTS[scene]?.[p.entry]);
     }
@@ -61,7 +64,7 @@ describe("AC 2: figurePlan with the standing figures", () => {
     const { figurePlan } = await planApi();
     const { PLACEMENTS } = await placementApi();
     for (const entry of ["family_huddle", "family_walk"] as const) {
-      const plan = figurePlan("cabin", shown([entry], "gaunt"), FILES);
+      const plan = inCastOrder(figurePlan("cabin", shown([entry], "gaunt"), FILES));
       expect(
         plan.map((p) => [p.entry, p.file, p.look]),
         entry,
@@ -113,7 +116,7 @@ describe("AC 4: nothing to draw, and nothing to complain about", () => {
       for (const files of [FILES, new Set<CastId>(["mira", "lili", "dani"])]) {
         const plan = figurePlan("cabin", shown([...TRIO, dog]), files);
         expect(
-          plan.map((p) => p.entry),
+          inCastOrder(plan).map((p) => p.entry),
           dog,
         ).toEqual(["mira", "lili", "dani"]);
       }
@@ -126,13 +129,19 @@ describe("AC 4: nothing to draw, and nothing to complain about", () => {
     const { figurePlan } = await planApi();
     const cast = ["mira", "wizard", "dani"] as unknown as readonly CastId[];
     expect(() => figurePlan("cabin", shown(cast), FILES)).not.toThrow();
-    expect(figurePlan("cabin", shown(cast), FILES).map((p) => p.entry)).toEqual(["mira", "dani"]);
+    expect(inCastOrder(figurePlan("cabin", shown(cast), FILES)).map((p) => p.entry)).toEqual([
+      "mira",
+      "dani",
+    ]);
   });
 
   it("a standing figure whose own file is missing is skipped, the others stay", async () => {
     const { figurePlan } = await planApi();
     const files = new Set<CastId>(["mira", "lili"]);
-    expect(figurePlan("cabin", shown(TRIO), files).map((p) => p.entry)).toEqual(["mira", "lili"]);
+    expect(inCastOrder(figurePlan("cabin", shown(TRIO), files)).map((p) => p.entry)).toEqual([
+      "mira",
+      "lili",
+    ]);
     expect(figurePlan("cabin", shown(TRIO), new Set())).toEqual([]);
   });
 

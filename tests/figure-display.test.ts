@@ -10,13 +10,19 @@ afterEach(() => vi.restoreAllMocks());
 
 const TRIO_KEYS = ["mira", "lili", "dani"];
 
+// The paint order is the business of the plan tests (tests/figure-plan.test.ts, mocked scenes). The
+// feet lines of the real scenes are tuned by eye, so these cases compare in cast order instead.
+const rank = (e: string): number => TRIO_KEYS.indexOf(e);
+const inCast = <T extends { spec: { entry: string } }>(xs: readonly T[]): T[] =>
+  [...xs].sort((a, b) => rank(a.spec.entry) - rank(b.spec.entry));
+
 describe("AC 2: a cast is drawn in front of its own backdrop, in one fade", () => {
   it("loads each figure once, then fades the group in over 300 ms to alpha 1", async () => {
     const r = await figureRig();
     expect(r.FADE).toBe(300);
     r.d.want("cabin", shown(TRIO, "worn"), r.own(true));
     await micro();
-    expect(r.loads.map((s) => s.file)).toEqual(TRIO_KEYS);
+    expect(r.loads.map((s) => s.file).sort((a, b) => rank(a) - rank(b))).toEqual(TRIO_KEYS);
     expect(r.loads.map((s) => s.look)).toEqual(["worn", "worn", "worn"]);
     expect(r.clock.running).toBe(true);
     r.clock.run(r.FADE / 2);
@@ -25,7 +31,7 @@ describe("AC 2: a cast is drawn in front of its own backdrop, in one fade", () =
       expect(f.alpha).toBeLessThan(0.7);
     }
     r.clock.run(r.FADE);
-    expect(r.last().map((f) => [f.spec.entry, f.alpha])).toEqual([
+    expect(inCast(r.last()).map((f) => [f.spec.entry, f.alpha])).toEqual([
       ["mira", 1],
       ["lili", 1],
       ["dani", 1],
@@ -33,13 +39,13 @@ describe("AC 2: a cast is drawn in front of its own backdrop, in one fade", () =
     expect(r.violations).toEqual([]);
   });
 
-  it("draws the figures in paint order with the placements of the scene", async () => {
+  it("draws the figures with the placements of the scene", async () => {
     const { PLACEMENTS } = await placementApi();
     const r = await figureRig();
     r.d.want("wood_path", shown(TRIO, "mended"), r.own(true));
     await micro();
     r.clock.run(r.FADE * 2);
-    expect(r.last().map((f) => f.spec.entry)).toEqual(TRIO_KEYS);
+    expect(inCast(r.last()).map((f) => f.spec.entry)).toEqual(TRIO_KEYS);
     for (const f of r.last()) expect(f.spec.place).toEqual(PLACEMENTS.wood_path?.[f.spec.entry]);
   });
 
@@ -164,7 +170,7 @@ describe("AC 5: the picture never makes anyone wait", () => {
     r.d.want("cabin", shown(TRIO), r.own(true));
     await micro();
     r.clock.run(r.FADE * 2);
-    expect(r.last().map((f) => f.spec.entry)).toEqual(["mira", "lili"]);
+    expect(inCast(r.last()).map((f) => f.spec.entry)).toEqual(["mira", "lili"]);
     expect(r.last().every((f) => f.alpha === 1)).toBe(true);
     expect(r.loads.filter((s) => s.file === "dani")).toHaveLength(1);
     expect(err).not.toHaveBeenCalled();
@@ -190,7 +196,7 @@ describe("AC 5: the picture never makes anyone wait", () => {
     r.d.want("cabin", shown(["mira", "lili"]), r.own(true));
     await micro();
     r.clock.run(r.FADE * 2);
-    expect(r.visible().map((a) => a.spec.entry)).toEqual(["mira", "lili"]);
+    expect(inCast(r.visible()).map((a) => a.spec.entry)).toEqual(["mira", "lili"]);
   });
 });
 
@@ -248,7 +254,7 @@ describe("AC 3: the cast changes inside one scene", () => {
     r.d.want("cabin", shown(TRIO), r.own(true));
     await micro();
     r.clock.run(r.FADE * 2);
-    const [mira, lili, dani] = r.visible();
+    const [mira, lili, dani] = inCast(r.visible());
     const mark = r.frames.length;
     r.d.want("cabin", shown(["mira", "dani"]), r.own(true));
     await micro();
@@ -259,7 +265,7 @@ describe("AC 3: the cast changes inside one scene", () => {
     r.clock.run(r.FADE * 2);
     expect(r.series(mira as never, mark).every((a) => a === 1)).toBe(true);
     expect(r.series(dani as never, mark).every((a) => a === 1)).toBe(true);
-    expect(r.visible()).toEqual([mira, dani]);
+    expect(inCast(r.visible())).toEqual([mira, dani]);
     expect(r.released).toEqual([lili]);
     expect(r.violations).toEqual([]);
   });
@@ -281,7 +287,7 @@ describe("AC 3: the cast changes inside one scene", () => {
       expect(f.alpha + (r.alphaOf(mira) ?? 0)).toBeLessThan(1.2);
     }
     r.clock.run(r.FADE * 2);
-    expect(r.visible().map((a) => a.spec.entry)).toEqual(["lili", "dani"]);
+    expect(inCast(r.visible()).map((a) => a.spec.entry)).toEqual(["lili", "dani"]);
     expect(r.series(mira, mark).length).toBeGreaterThan(3);
     expect(r.alphaOf(mira) ?? 0).toBe(0);
     expect(r.released).toEqual([mira]);
@@ -308,11 +314,11 @@ describe("AC 3: the cast changes inside one scene", () => {
     await micro();
     expect(r.clock.starts).toBe(0);
     expect(r.last().map((f) => f.alpha)).toEqual([1, 1, 1]);
-    const lili = r.visible()[1];
+    const lili = inCast(r.visible())[1];
     r.d.want("cabin", shown(["mira", "dani"]), r.own(true));
     await micro();
     expect(r.clock.starts).toBe(0);
-    expect(r.visible().map((a) => a.spec.entry)).toEqual(["mira", "dani"]);
+    expect(inCast(r.visible()).map((a) => a.spec.entry)).toEqual(["mira", "dani"]);
     expect(r.last().every((f) => f.alpha === 1)).toBe(true);
     expect(r.released).toEqual([lili]);
     expect(r.violations).toEqual([]);
@@ -323,7 +329,7 @@ describe("AC 3: the cast changes inside one scene", () => {
     r.d.want("cabin", shown(TRIO), r.own(true));
     await micro();
     r.clock.run(r.FADE * 2);
-    const lili = r.visible()[1] as never;
+    const lili = inCast(r.visible())[1] as never;
     r.d.want("cabin", shown(["mira", "dani"]), r.own(true));
     await micro();
     r.clock.run(r.FADE / 2);

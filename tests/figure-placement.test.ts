@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { coverFit } from "../src/game/scene-fit";
 import { placementApi, type CastId } from "./helpers/figure-api";
 import {
   BOXES,
@@ -6,8 +7,10 @@ import {
   cropHoldsCore,
   figureRect,
   FOCAL,
+  GROUND,
   LIMITS,
   overlaps,
+  rightLimit,
   ROWS,
   SCREENS,
 } from "./helpers/figure-geometry";
@@ -55,13 +58,25 @@ describe("AC 8: the box rule on the six screens", () => {
     for (const s of SCREENS) expect(cropHoldsCore(s.w, s.h), s.name).toBe(true);
   });
 
-  it("point 1: every figure box lies inside the 540 x 720 core", async () => {
+  it("wood_clearing right edge 1108: inside five crops, 360 x 800 ends at 1070", async () => {
+    await placementApi();
+    const edge = (w: number, h: number): number => {
+      const v = coverFit(w, h).visible;
+      return v.x + v.w;
+    };
+    for (const s of SCREENS) {
+      if (s.name === "360x800") expect(edge(s.w, s.h)).toBeCloseTo(1070, 6);
+      else expect(edge(s.w, s.h), s.name).toBeGreaterThanOrEqual(1108 - 1e-6);
+    }
+  });
+
+  it("point 1: every figure box lies inside the core (1108 right: wood_clearing)", async () => {
     const { PLACEMENTS, FIGURE_BOXES } = await placementApi();
     const bad: string[] = [];
     for (const [scene, rows] of Object.entries(PLACEMENTS)) {
       for (const [entry, p] of Object.entries(rows)) {
         const r = figureRect(FIGURE_BOXES[entry as CastId] as never, p);
-        if (r.x0 < CORE.left || r.x1 > CORE.right || r.y0 < CORE.top || r.y1 > CORE.bottom)
+        if (r.x0 < CORE.left || r.x1 > rightLimit(scene) || r.y0 < CORE.top || r.y1 > CORE.bottom)
           bad.push(`${scene} ${entry} ${JSON.stringify(r)}`);
       }
     }
@@ -107,6 +122,28 @@ describe("AC 8: the box rule on the six screens", () => {
       }
     }
     expect(bad).toEqual([]);
+  });
+
+  it("point 6: the feet of every figure stand on or below the ground line", async () => {
+    const { PLACEMENTS } = await placementApi();
+    const bad: string[] = [];
+    for (const [scene, rows] of Object.entries(PLACEMENTS)) {
+      const ground = GROUND[scene];
+      if (ground === undefined) {
+        bad.push(`${scene} has placements but no ground line`);
+        continue;
+      }
+      for (const [entry, p] of Object.entries(rows)) {
+        if (p.y < ground) bad.push(`${scene} ${entry} y ${p.y} is above the ground line ${ground}`);
+      }
+    }
+    expect(bad).toEqual([]);
+  });
+
+  it("point 6 can fail: the old rows cart_camp y 780 and wood_clearing y 731", () => {
+    expect(780).toBeLessThan(GROUND.cart_camp ?? 0);
+    expect(731).toBeLessThan(GROUND.wood_clearing ?? 0);
+    expect(Object.keys(GROUND).sort()).toEqual(Object.keys(ROWS).sort());
   });
 
   it("the checks can fail: a figure moved onto the hole of the cabin or down to the floor is caught", async () => {

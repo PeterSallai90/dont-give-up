@@ -24,6 +24,8 @@ const last = <T>(xs: T[]): T => xs[xs.length - 1] as T;
 const KEY = "dontgiveup.save.1:/dont-give-up/";
 const IDS = { en: "en-build", hu: "hu-build" };
 
+const LOOK = ["warmth", "hope", "trust"];
+
 type Plan = Parameters<typeof follow>[1];
 
 const TRIGGERS: { name: string; plan: Plan; id: "fire" | "patch" }[] = [
@@ -107,10 +109,28 @@ for (const lang of LANGS) {
         if (boot.kind !== "resume") continue;
         expect(boot.step.minigame).toBe(c.id);
         const resumed = await boot.flow.accept(band);
-        const want = last(play(lang, [...trail, { band }]).steps);
-        // The flow's runner reports the look inputs with each line (#107): compare text and tags.
-        expect(resumed.lines.map(({ text, tags }) => ({ text, tags }))).toEqual(want.lines);
+        // The flow's runner reports the look inputs with each line (#107, ADR 0009): the same
+        // names, written out here, from an independent runner. A resume that lost them fails.
+        const want = last(play(lang, [...trail, { band }], { lineVars: LOOK }).steps);
+        expect(want.lines.length).toBeGreaterThan(0);
+        expect(resumed.lines).toEqual(want.lines);
         expect(resumed.choices).toEqual(want.choices);
+      }
+    });
+
+    it("AC 1: a new game reports the look inputs with the lines (no reload)", async () => {
+      const c = TRIGGERS[2] as (typeof TRIGGERS)[number];
+      const trail = follow(lang, c.plan);
+      const { step } = await flowTo(lang, trail);
+      const want = last(play(lang, trail, { lineVars: LOOK }).steps);
+      expect(want.lines.length).toBeGreaterThan(0);
+      expect(step.lines).toEqual(want.lines);
+      for (const band of BANDS) {
+        const { flow } = await flowTo(lang, trail);
+        const after = await flow.accept(band);
+        const straight = last(play(lang, [...trail, { band }], { lineVars: LOOK }).steps);
+        expect(straight.lines.length).toBeGreaterThan(0);
+        expect(after.lines).toEqual(straight.lines);
       }
     });
 

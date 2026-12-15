@@ -1,4 +1,4 @@
-// The numbers of the box rule (#107 AC 8, technical plan and addendum, D56), kept here by the
+// The numbers of the box rule (#107 AC 8, technical plan and addenda, D56, D57), kept here by the
 // tester so the tests do not read them from the code under test. Board px (1600 x 1200).
 import { coverFit } from "../../src/game/scene-fit";
 import type { Box, CastId, Placement } from "./figure-api";
@@ -28,11 +28,33 @@ export const SCREENS = [
  */
 export const LIMITS: Record<string, { bottom: number; top: number }> = {
   cabin: { bottom: 781, top: 610 },
-  cart_camp: { bottom: 785, top: 610 },
+  // D57: the feet stand on the ground of the picture, so two outdoor scenes may go lower
+  // (addendum 2). On 360 x 800 both keep 901, so there the feet are above the box.
+  cart_camp: { bottom: 898, top: 610 },
   wood_path: { bottom: 785, top: 610 },
-  wood_clearing: { bottom: 785, top: 610 },
+  wood_clearing: { bottom: 797, top: 610 },
   cabin_loft: { bottom: 809, top: 658 },
   manor_gate: { bottom: 809, top: 658 },
+};
+
+/**
+ * The right edge of the core per scene. Only wood_clearing differs (addendum 2): the 360 x 800
+ * crop ends at 1070 and cuts Mira there by at most 38 board px; the other five screens show 1108.
+ */
+export const RIGHT_LIMITS: Record<string, number> = { wood_clearing: 1108 };
+export const rightLimit = (scene: string): number => RIGHT_LIMITS[scene] ?? CORE.right;
+
+/**
+ * The ground line of each scene (addendum 2, point 6): the base of the nearest thing the figures
+ * stand in front of. The sole of the feet (placement y) must not be above it.
+ */
+export const GROUND: Record<string, number> = {
+  cabin: 740,
+  cart_camp: 874,
+  wood_path: 761,
+  manor_gate: 742,
+  cabin_loft: 784,
+  wood_clearing: 768,
 };
 
 /** The rows the first placement table has: scene to entries. */
@@ -61,7 +83,7 @@ export const FOCAL: Record<string, Rect[]> = {
   ],
   wood_clearing: [
     { x0: 536, y0: 500, x1: 764, y1: 730 },
-    { x0: 811, y0: 736, x1: 977, y1: 810 },
+    { x0: 811, y0: 736, x1: 942, y1: 810 },
   ],
   cabin_loft: [{ x0: 847, y0: 769, x1: 1052, y1: 869 }],
 };
