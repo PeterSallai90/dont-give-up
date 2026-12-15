@@ -57,6 +57,8 @@ describe("AC 3: valid cast tags pass", () => {
     ["a nested gather line with a valid cast tag", "- - Text. # cast: mira lili dani"],
     ["a gather with a tag before it", "- (here) Text. # scene: cabin # cast: mira lili dani"],
     ["braces with no tag, then a valid tag", "{ x: A } B # cast: mira"],
+    ["text then glue then a valid tag", "Text <> # cast: mira"],
+    ["glue before text and a valid tag", "<> Text. # cast: mira"],
   ];
   for (const [name, bad] of valid) {
     it(name, async () => {
@@ -143,6 +145,8 @@ describe("AC 3: each rule fails, and the message names the line", () => {
     ["a sticky choice after a labelled nested gather", "- (a) - + Take it. # cast: mira"],
     ["a gather with no text", "- # cast: mira"],
     ["a labelled gather with no text", "- (a) # cast: mira"],
+    ["a glue-only line", "<> # cast: mira"],
+    ["a gather with a glue-only line", "- <> # cast: mira"],
     ["a minigame line (cast last)", "Text. # minigame: fire # cast: mira lili dani"],
     ["a minigame line (cast first)", "Text. # cast: mira lili dani # minigame: fire"],
     // one per line, last, with a text
