@@ -46,14 +46,21 @@ Notes
     second table, the decodes per walk of each file. `--pick last` takes the last option of every
     menu (Rest and play). `--visits cabin,wood_path,cabin` walks until these pictures were shown in
     this order, so a repeat visit is measured even when nothing is decoded again.
+  - The load limit of a character file (D36, D58) is read from this walk, at 4x throttle:
+    `npx tsx tools/art/scene-measure.ts --pick first --scenes manor_gate --json <file>`. A load is
+    decode plus `drawImage` of one sample of the new build in the JSON, and every load of the file
+    in the 5 walks counts, not only the first of a walk. Pass: every load under 50 ms and their
+    median under 40 ms. The budget column of the first table does not decide: it uses the backdrop
+    limits and the first load of each walk. A miss goes to the owner; the one load of 58.4 ms in
+    #107 is accepted for #107 only.
   - scene-measure.ts `--file a.svg,b.svg`: each file alone on a blank page, a cold browser per run,
     in all three looks or `--look worn`. The picture text comes from the game's own code (look
     applied, hidden looks dropped, crop and size of src/render/figure-raster.ts) at the largest
     scale in `PLACEMENTS` (or `--scale`). A file without a row in `FIGURE_BOXES` is measured
-    first. Budget (`FIGURE_BUDGET`, D36): median under 40 ms, every run under 50 ms, decode plus
-    `drawImage`. A cold blank page also pays for the start of the browser's canvas code in the same
-    run; `--warm` draws an empty picture first. Report the cold numbers as the result and the warm
-    ones beside them.
+    first. The numbers are information and do not pass or fail the file (D58), also where the table
+    shows a verdict against `FIGURE_BUDGET`: a cold blank page also pays for the start of the
+    browser's canvas code in the same run; `--warm` draws an empty picture first. Put the cold
+    numbers of all three looks in the report, because the walk shows only the looks of its own path.
   - story-box.ts: all story lines over a family cast, EN and HU, in the real box on the six screens
     of the box rule. Run it when story text or the box style changes; compare with `BOX_LIMITS` in
     src/game/figure-rules.ts ("behind" is right only where the ground comes first, D57).

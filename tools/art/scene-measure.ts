@@ -3,7 +3,8 @@
 // Edge of our own (tools/art/browser.ts, GPU route as in the game) that walks the story in the
 // chosen language with reduced motion at a phone viewport under DevTools CPU throttle. Hooks on
 // Image.decode and drawImage time each scene SVG; long tasks give the whole load task. Character
-// files are counted in the walk too, and --file measures one alone on a blank page (#107 AC 9).
+// files are counted in the walk too, and these loads decide (#107 AC 9, D58); --file measures one
+// alone on a blank page, for information.
 // Manual tool, not part of npm run check; the pure parts are in scene-metrics.ts.
 import { spawn, spawnSync } from "node:child_process";
 import { createServer, type Server } from "node:http";
@@ -454,7 +455,10 @@ async function fileRun(
   }
 }
 
-/** --file: character files alone, each look, the raster the game makes at the largest placement. */
+/**
+ * --file: character files alone, each look, the raster the game makes at the largest placement.
+ * Information only: the loads in the game's walk decide (D58).
+ */
 async function measureFiles(opts: Record<string, string>): Promise<number> {
   const files = listOpt(opts["file"], []);
   const looks = listOpt(opts["look"], LOOKS).map((l) => {
