@@ -40,27 +40,27 @@ Lili: „Anya? Most mi lesz?”
 
 = stay
 ~ camp = "cart"
-Mira ráhúzza a ponyvát a megdőlt szekérre, és menedéket rak össze alatta.
+Mira ráhúzza a ponyvát a megdőlt szekérre, és menedéket rak össze alatta. # cast: mira lili dani
 ~ trunk = true
 ~ change(food, 2, 10)
 Az utazóládában takarókat, kenyeret, egy lámpást és egy üveg mézet találnak.
 ~ change(memory, 1, 5)
-A fogantyún csomagcímke lóg. Lili felolvassa: „Pacsirtadomb.”
-Senki sem tudja, mit jelent. Mira azért zsebre teszi.
-A lámpás fényénél mesélni kezd, és menet közben találja ki a mesét. Dani a közepén elalszik.
+A fogantyún csomagcímke lóg. Lili felolvassa: „Pacsirtadomb.” # cast: mira lili_tag dani
+Senki sem tudja, mit jelent. Mira azért zsebre teszi. # cast: mira lili dani
+A lámpás fényénél mesélni kezd, és menet közben találja ki a mesét. Dani a közepén elalszik. # cast: family_huddle
 ~ change(warmth, -1, 10)
 ~ change(hope, -1, 10)
 Nem jön vissza senki. Hosszú és hideg az éjszaka.
 Messze valami egyszer felvonít, aztán újra csend van az erdőben. A gyerekek átalusszák.
-Reggel egy ösvényen indulnak el a fák között. # scene: wood_path
+Reggel egy ösvényen indulnak el a fák között. # scene: wood_path # cast: family_walk
 -> lodge
 
 = explore
 ~ camp = "wood"
-Mira kézen fogja Danit.
+Mira kézen fogja Danit. # cast: mira lili dani
 Mira: „Lili, neked van a legjobb szemed. Te mutatod az utat.”
 ~ change(trust, 1, 10)
-Keskeny ösvényen indulnak el a fenyők között. # scene: wood_path
+Keskeny ösvényen indulnak el a fenyők között. # scene: wood_path # cast: family_walk
 Alkonyatkor Lili megáll, és előremutat. A fák között egy ajtó fölé pacsirtát faragtak.
 Lili: „Anya, nézd! Egy ház!”
 ~ change(hope, 2, 10)
@@ -74,7 +74,7 @@ Fedél sötétedés előtt. Dani akkorát ujjong, hogy lehull a hó egy ágról.
 - else:
     Az utolsó fénynél nyikorogva kinyílik az ajtó.
 }
-Bent por, hideg kályha, egy lyuk a falon, egy fásláda és egy padláda. # scene: cabin
+Bent por, hideg kályha, egy lyuk a falon, egy fásláda és egy padláda. # scene: cabin # cast: mira lili dani
 A lyukon szürke fény szűrődik be, és ömlik be rajta a hideg.
 Dani: „Itt egy második ablak is van!”
 A falon régi térkép lóg: rajta ez a vadászlak egy kis pacsirtával, egy völgybe vezető ösvény és egy nagy ház, nagyjából kétórányi járásra.
@@ -180,7 +180,7 @@ Mira leporolja a kezét. # tutorial: band_result
 
 // Csak Explore után (a trunk hamis): ugyanaz a láda és ugyanaz a címke, mint Stay után, nappal.
 = trunk_walk
-Mindhárman együtt sétálnak vissza az ösvényen a szekérhez. # scene: cart_camp
+Mindhárman együtt sétálnak vissza az ösvényen a szekérhez. # scene: cart_camp # cast: mira lili dani {dog == "ours": dog}
 Nappal az erdő csak erdő.
 A szekér ott áll ferdén, ahol hagyták, mélyen a friss hóban.
 { dog == "ours":
@@ -189,31 +189,31 @@ A szekér ott áll ferdén, ahol hagyták, mélyen a friss hóban.
 ~ change(food, 2, 10)
 Az utazóládában takarókat, kenyeret, egy lámpást és egy üveg mézet találnak.
 ~ change(memory, 1, 5)
-A fogantyún csomagcímke lóg. Lili felolvassa: „Pacsirtadomb.”
-Senki sem tudja, mit jelent. Mira azért zsebre teszi.
+A fogantyún csomagcímke lóg. Lili felolvassa: „Pacsirtadomb.” # cast: mira lili_tag dani {dog == "ours": dog}
+Senki sem tudja, mit jelent. Mira azért zsebre teszi. # cast: mira lili dani {dog == "ours": dog}
 ~ trunk = true
 Az utazóládát a szekérponyvára kötik, és úgy húzzák haza, mint egy szánkót. Dani az első emelkedőig a tetején utazik.
-Sötétedés előtt visszaérnek a vadászlakhoz. # scene: cabin
+Sötétedés előtt visszaérnek a vadászlakhoz. # scene: cabin # cast: mira lili dani {dog == "ours": dog}
 ->->
 
 = forage
-Mira kosarat vesz a karjára, és kimegy az erdőbe. # scene: wood_clearing
+Mira kosarat vesz a karjára, és kimegy az erdőbe. # scene: wood_clearing # cast: mira_basket
 Pirosan világít a csipkebogyó a hóban. Egy öreg tönk alatt egy mókus egész mogyorókincset rejtett el.
 ~ change(food, 2, 10)
 Mira: „Bocs, mókus. A felét itt hagyjuk neked.”
-Tele kosárral ér haza. # scene: cabin
+Tele kosárral ér haza. # scene: cabin # cast: mira lili dani {dog == "ours": dog}
 ->->
 
 = loft
-Lili felmászik a létrán a padlásra. # scene: cabin_loft # pov: lili
+Lili felmászik a létrán a padlásra. # scene: cabin_loft # pov: lili # cast: lili
 Egy fénycsíkban por táncol. Alatta egy régi vendégkönyv hever.
-Az utolsó bejegyzés évekkel ezelőtti: rövid köszönet a vadászlaknak, gondos, régimódi kézírással, alatta csak egy Á betű.
+Az utolsó bejegyzés évekkel ezelőtti: rövid köszönet a vadászlaknak, gondos, régimódi kézírással, alatta csak egy Á betű. # cast: lili_reading
 Lili hangosan felolvassa: „Hó a fenyőkön, tűz a kályhában. Köszönöm, öreg vadászlak.”
 ~ change(memory, 1, 5)
 ~ change(trust, 1, 10)
 Lili: „Anya, el tudom olvasni a folyóírást. Valaki egész oldalakat másoltatott le velem. Érzem az ujjaimban.”
 Mira: „Akkor mindkettőnknek ügyes a keze.”
-Lili a hóna alatt a könyvvel mászik le. # scene: cabin # pov: mira
+Lili a hóna alatt a könyvvel mászik le. # scene: cabin # pov: mira # cast: mira lili dani {dog == "ours": dog}
 ->->
 
 // Ismételhető: a játék a cabin_days szerint változik, így egyik sem ismétlődik.
@@ -221,23 +221,23 @@ Lili a hóna alatt a könyvvel mászik le. # scene: cabin # pov: mira
 Dani: „A pihenés azt jelenti, hogy játszunk. Ezt mindenki tudja.” # pov: dani
 { cabin_days:
 - 0:
-    Hóembert építenek az ajtó mellé. Tobozorrot kap és nagyon komoly arcot.
+    Hóembert építenek az ajtó mellé. Tobozorrot kap és nagyon komoly arcot. # scene: wood_path # cast: mira lili dani
     Dani: „Ő a vadászlak nagypapája. Ő vigyáz mindenre.”
 - 1:
-    A padláda fedelén csúsznak le a vadászlak mögötti lejtőn.
+    A padláda fedelén csúsznak le a vadászlak mögötti lejtőn. # scene: wood_path # cast: mira lili dani {dog == "ours": dog}
     Dani: „Nyertem. Én hozom a szabályokat, úgyhogy mindig én nyerek.”
     { dog == "ours":
         Foltos végig üldözi a fedelet a lejtőn, lent pedig nagyon büszkén ugat.
     }
 - 2:
-    Dani kitalál egy játékot, Hókalózok a neve. Lili szabályokat talál ki hozzá. Dani mindet eltörli.
+    Dani kitalál egy játékot, Hókalózok a neve. Lili szabályokat talál ki hozzá. Dani mindet eltörli. # scene: wood_path # cast: mira lili dani {dog == "ours": dog}
     Lili: „Egy játékhoz szabályok kellenek.”
     Dani: „A kalózoknak nem.”
     { dog == "ours":
         Foltos a kalózhajó kutyája. Nagyon komolyan veszi a feladatát.
     }
 - else:
-    Hanyatt fekszenek a hóban, és hóangyalt csinálnak. Dani angyalának több karja lett, mert fészkelődött.
+    Hanyatt fekszenek a hóban, és hóangyalt csinálnak. Dani angyalának több karja lett, mert fészkelődött. # scene: wood_path # cast: mira lili dani {dog == "ours": dog}
     { dog == "ours":
         Foltos melléjük hemperedik, és kutyaangyalt csinál.
     }
@@ -246,7 +246,7 @@ Dani: „A pihenés azt jelenti, hogy játszunk. Ezt mindenki tudja.” # pov: d
 { dog == "ours":
     ~ change(dog_care, 1, 10)
 }
-Kipirult arccal jönnek be, és a vadászlak már nem tűnik olyan üresnek. # pov: mira
+Kipirult arccal jönnek be, és a vadászlak már nem tűnik olyan üresnek. # scene: cabin # pov: mira # cast: mira lili dani {dog == "ours": dog}
 ->->
 
 // 4. ütem. Az első esély a kutyára.
@@ -263,7 +263,7 @@ Dani: „Anya, megkaphatja a kenyérhéjamat? Nagyon nézi.”
 ~ change(dog_care, 4, 10)
 Mira: „Jól van. Csak lassan, hogy meg ne ijedjen.”
 A kutya olyan udvariasan veszi el a kenyérhéjat, mint egy úriember.
-Dani: „Folt van a szemén, mint egy kalóznak. Ő lesz Foltos!”
+Dani: „Folt van a szemén, mint egy kalóznak. Ő lesz Foltos!” # cast: mira lili dani dog
 -> night
 
 = refuse
@@ -290,9 +290,9 @@ Dani a ruhaujjába kuncog.
     A fagy jégvirágot rajzol az ablakra.
 }
 { food == 0:
-    Vacsorára híg árpakása a polcon álló bödönből. Épp hogy jóllaknak.
+    Vacsorára híg árpakása a polcon álló bödönből. Épp hogy jóllaknak. # cast: family_huddle {dog == "ours": dog_sleep}
 - else:
-    A padládán osztják el a vacsorát, lassan, hogy tovább tartson.
+    A padládán osztják el a vacsorát, lassan, hogy tovább tartson. # cast: family_huddle {dog == "ours": dog_sleep}
 }
 ~ food_cost()
 { hope <= 2:
@@ -377,13 +377,13 @@ Egy meleg kupacban alszanak el.
 === morning ===
 { cabin_days:
 - 1:
-    Csendesen virrad a vadászlakban. Odakint kéken, mozdulatlanul fekszik a hó.
+    Csendesen virrad a vadászlakban. Odakint kéken, mozdulatlanul fekszik a hó. # cast: mira lili dani {dog == "ours": dog}
     -> day.next
 - 2:
-    A tetőn egy varjú károg. Az ereszről csöpögnek a jégcsapok.
+    A tetőn egy varjú károg. Az ereszről csöpögnek a jégcsapok. # cast: mira lili dani {dog == "ours": dog}
     -> leave.choice
 - 3:
-    Alacsony, szürke az ég. Hangtalanul szitál a hó.
+    Alacsony, szürke az ég. Hangtalanul szitál a hó. # cast: mira lili dani {dog == "ours": dog}
     -> leave.choice
 - else:
     Mira a gyerekek előtt ébred, és hallgatja a szuszogásukat.
@@ -423,7 +423,7 @@ Mira a régi térkép elé áll, és a völgybe vezető ösvényt nézi. # tutor
 // kiürül.
 = forced
 Mira felemeli a fásláda fedelét. Csak kéreg és por maradt benne.
-Mira: „Egy vadászlak nem egész télre való. Ma elindulunk a térképen látott nagy házhoz.”
+Mira: „Egy vadászlak nem egész télre való. Ma elindulunk a térképen látott nagy házhoz.” # cast: mira lili dani {dog == "ours": dog}
 Dani: „Vihetek valamit?”
 Lili: „Te csak magadat vidd. Az épp elég.”
 -> kindling
@@ -439,15 +439,15 @@ Lili: „Te csak magadat vidd. Az épp elég.”
     Nincs gyújtós, amit vihetnének. Könnyű a csomagjuk.
 }
 Lili leveszi a falról a régi térképet, és összetekeri.
-Mira behúzza maga mögött a vadászlak ajtaját. A faragott pacsirta utánuk néz.
+Mira behúzza maga mögött a vadászlak ajtaját. A faragott pacsirta utánuk néz. # scene: wood_path # cast: mira lili dani {dog == "ours": dog}
 -> gate
 
 // 7. ütem. A kapu alkonyatkor, az M1 vége: a történet egyetlen vége.
 === gate ===
-A mély hóban hosszabb a völgybe vezető út, mint amilyennek a térképen látszott. # scene: wood_path
+A mély hóban hosszabb a völgybe vezető út, mint amilyennek a térképen látszott. # scene: wood_path # cast: mira lili dani {dog == "ours": dog}
 Lili: „A térkép szerint két óra.”
 Dani: „Könnyű a térképnek, neki nincs rövid lába.”
-Alkonyodik, mire az ösvény kiér a fák közül. # scene: manor_gate
+Alkonyodik, mire az ösvény kiér a fák közül. # scene: manor_gate # cast: family_walk
 { cabin_days:
 - 2:
     Még fáradtan kapaszkodnak fel a dombra.
@@ -464,7 +464,7 @@ A kapu fölött vasbetűkkel egy név áll: Pacsirtadomb.
     Mira megszorítja a kezét: „Úgy látszik, igen. Akkor jó helyen vagyunk.”
 }
 { dog == "ours":
-    Foltos előreszalad, és leül a kapu mellé, mintha mindig is itt lakott volna.
+    Foltos előreszalad, és leül a kapu mellé, mintha mindig is itt lakott volna. # cast: family_walk dog
 - else:
     Mögöttük két szem világít a bokrok közt. Az egyik egy sötét foltban ül.
 }
