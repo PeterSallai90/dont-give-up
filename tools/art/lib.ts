@@ -75,10 +75,17 @@ export function gzipBytes(data: string | Uint8Array): number {
   return gzipSync(data, { level: 9 }).length;
 }
 
+/** Replaces every XML comment with spaces and keeps newlines, so positions do not shift. */
+export function blankComments(svg: string): string {
+  return svg.replace(/<!--[\s\S]*?-->/g, (c) => c.replace(/[^\n]/g, " "));
+}
+
 /** All distinct 6-digit hex colours in a text, upper-case. 3-digit forms are expanded. */
 export function extractHexes(svg: string): string[] {
   const found = new Set<string>();
-  for (const m of svg.matchAll(/#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})(?![0-9a-zA-Z_-])/g)) {
+  for (const m of blankComments(svg).matchAll(
+    /#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})(?![0-9a-zA-Z_-])/g,
+  )) {
     let h = m[1] ?? "";
     if (h.length === 3) h = [...h].map((ch) => ch + ch).join("");
     found.add("#" + h.toUpperCase());
@@ -491,7 +498,9 @@ export function checkLooks(
       : [];
   });
   const seen = new Set<string>();
-  for (const m of svg.matchAll(/#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})(?![0-9a-zA-Z_-])/g)) {
+  for (const m of blankComments(svg).matchAll(
+    /#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})(?![0-9a-zA-Z_-])/g,
+  )) {
     let h = m[1] ?? "";
     if (h.length === 3) h = [...h].map((ch) => ch + ch).join("");
     const hex = "#" + h.toUpperCase();
