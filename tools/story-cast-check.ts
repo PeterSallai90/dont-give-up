@@ -69,7 +69,7 @@ export function checkCastTags(lang: string, files: InkFile[]): string[] {
         if (casts.length > 1) problems.push(`${at} more than one cast tag on a line`);
         if (!KEY.test(tags[tags.length - 1] as string))
           problems.push(`${at} the cast tag must be the last tag of the line`);
-        if (content.trim().replace(GATHER, "").trim() === "")
+        if (content.trim().replace(GATHER, "").replace(/<>/g, "").trim() === "")
           problems.push(`${at} a cast tag needs a line with text`);
         if (CHOICE.test(raw.trim())) problems.push(`${at} a cast tag on a choice`);
         if (tags.some((t) => /^minigame\s*:/.test(t)))
