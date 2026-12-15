@@ -149,33 +149,39 @@ describe("AC 5: the picture never makes anyone wait", () => {
     expect(spy).not.toHaveBeenCalled();
   });
 
-  it("the group joins only when all of it has settled: nothing shows while one is late", async () => {
-    const r = await figureRig({ hold: true });
-    r.d.want("cabin", shown(TRIO), r.own(true));
-    await micro();
-    expect(r.pendingLoads()).toBe(1);
-    expect(r.clock.starts).toBe(0);
-    expect(r.visible()).toEqual([]);
-    await r.land();
-    expect(r.loads).toHaveLength(3);
-    expect(r.clock.starts).toBe(1);
-    r.clock.run(r.FADE * 2);
-    expect(r.visible()).toHaveLength(3);
-  });
+  it(
+    "the group joins only when all of it has " + "settled: nothing shows while one is late",
+    async () => {
+      const r = await figureRig({ hold: true });
+      r.d.want("cabin", shown(TRIO), r.own(true));
+      await micro();
+      expect(r.pendingLoads()).toBe(1);
+      expect(r.clock.starts).toBe(0);
+      expect(r.visible()).toEqual([]);
+      await r.land();
+      expect(r.loads).toHaveLength(3);
+      expect(r.clock.starts).toBe(1);
+      r.clock.run(r.FADE * 2);
+      expect(r.visible()).toHaveLength(3);
+    },
+  );
 
-  it("a figure that fails to load: the others join, nothing throws, only the console warns", async () => {
-    const err = vi.spyOn(console, "error").mockImplementation(() => undefined);
-    vi.spyOn(console, "warn").mockImplementation(() => undefined);
-    const r = await figureRig({ fail: ["dani"] });
-    r.d.want("cabin", shown(TRIO), r.own(true));
-    await micro();
-    r.clock.run(r.FADE * 2);
-    expect(inCast(r.last()).map((f) => f.spec.entry)).toEqual(["mira", "lili"]);
-    expect(r.last().every((f) => f.alpha === 1)).toBe(true);
-    expect(r.loads.filter((s) => s.file === "dani")).toHaveLength(1);
-    expect(err).not.toHaveBeenCalled();
-    expect(r.violations).toEqual([]);
-  });
+  it(
+    "a figure that fails to load: the others " + "join, nothing throws, only the console warns",
+    async () => {
+      const err = vi.spyOn(console, "error").mockImplementation(() => undefined);
+      vi.spyOn(console, "warn").mockImplementation(() => undefined);
+      const r = await figureRig({ fail: ["dani"] });
+      r.d.want("cabin", shown(TRIO), r.own(true));
+      await micro();
+      r.clock.run(r.FADE * 2);
+      expect(inCast(r.last()).map((f) => f.spec.entry)).toEqual(["mira", "lili"]);
+      expect(r.last().every((f) => f.alpha === 1)).toBe(true);
+      expect(r.loads.filter((s) => s.file === "dani")).toHaveLength(1);
+      expect(err).not.toHaveBeenCalled();
+      expect(r.violations).toEqual([]);
+    },
+  );
 
   it("when every figure fails, nothing shows, no fade runs and nothing throws", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => undefined);
@@ -200,75 +206,81 @@ describe("AC 5: the picture never makes anyone wait", () => {
   });
 });
 
-describe("AC 9: one figure per task, one raster per figure, the released ones released once", () => {
-  it("a trio is never loaded in one task: the next load waits for nextTask()", async () => {
-    const r = await figureRig({ gated: true });
-    r.d.want("cabin", shown(TRIO), r.own(true));
-    await micro();
-    let given = 0;
-    while (r.loads.length < 3 && given < 10) {
-      expect(r.loads.length, "loads started before the next task was given").toBeLessThanOrEqual(
-        1 + given,
-      );
-      await r.task();
-      given++;
-    }
-    expect(r.loads).toHaveLength(3);
-    expect(r.taskCalls).toBeGreaterThanOrEqual(2);
-    // the invariant in the other direction: with no task given, no second load starts
-    const r2 = await figureRig({ gated: true });
-    r2.d.want("cabin", shown(TRIO), r2.own(true));
-    await micro();
-    expect(r2.loads.length).toBeLessThanOrEqual(1);
-  });
+describe(
+  "AC 9: one figure per task, one raster " + "per figure, the released ones released once",
+  () => {
+    it("a trio is never loaded in one task: the next load waits for nextTask()", async () => {
+      const r = await figureRig({ gated: true });
+      r.d.want("cabin", shown(TRIO), r.own(true));
+      await micro();
+      let given = 0;
+      while (r.loads.length < 3 && given < 10) {
+        expect(r.loads.length, "loads started before the next task was given").toBeLessThanOrEqual(
+          1 + given,
+        );
+        await r.task();
+        given++;
+      }
+      expect(r.loads).toHaveLength(3);
+      expect(r.taskCalls).toBeGreaterThanOrEqual(2);
+      // the invariant in the other direction: with no task given, no second load starts
+      const r2 = await figureRig({ gated: true });
+      r2.d.want("cabin", shown(TRIO), r2.own(true));
+      await micro();
+      expect(r2.loads.length).toBeLessThanOrEqual(1);
+    });
 
-  it("only the look in use is loaded, once per figure, for a new look too", async () => {
-    const r = await figureRig();
-    r.d.want("cabin", shown(TRIO, "gaunt"), r.own(true));
-    await micro();
-    r.clock.run(r.FADE * 2);
-    expect(r.loads.map((s) => s.look)).toEqual(["gaunt", "gaunt", "gaunt"]);
-    expect(new Set(r.loads.map((s) => s.file)).size).toBe(3);
-  });
+    it("only the look in use is loaded, once per figure, for a new look too", async () => {
+      const r = await figureRig();
+      r.d.want("cabin", shown(TRIO, "gaunt"), r.own(true));
+      await micro();
+      r.clock.run(r.FADE * 2);
+      expect(r.loads.map((s) => s.look)).toEqual(["gaunt", "gaunt", "gaunt"]);
+      expect(new Set(r.loads.map((s) => s.file)).size).toBe(3);
+    });
 
-  it("every art made is released exactly once by the end, none while it is visible", async () => {
-    const r = await figureRig();
-    r.d.want("cabin", shown(TRIO), r.own(true));
-    await micro();
-    r.clock.run(r.FADE * 2);
-    r.d.want("cabin", shown(["mira"]), r.own(true));
-    await micro();
-    r.clock.run(r.FADE * 2);
-    r.d.want("wood_path", shown(TRIO, "mended"), r.own(true));
-    await micro();
-    r.clock.run(r.FADE * 2);
-    await r.drain();
-    expect([...r.released].sort((a, b) => a.n - b.n)).toEqual(r.created);
-    expect(r.violations).toEqual([]);
-  });
-});
+    it("every art made is released exactly once by the end, none while it is visible", async () => {
+      const r = await figureRig();
+      r.d.want("cabin", shown(TRIO), r.own(true));
+      await micro();
+      r.clock.run(r.FADE * 2);
+      r.d.want("cabin", shown(["mira"]), r.own(true));
+      await micro();
+      r.clock.run(r.FADE * 2);
+      r.d.want("wood_path", shown(TRIO, "mended"), r.own(true));
+      await micro();
+      r.clock.run(r.FADE * 2);
+      await r.drain();
+      expect([...r.released].sort((a, b) => a.n - b.n)).toEqual(r.created);
+      expect(r.violations).toEqual([]);
+    });
+  },
+);
 
 describe("AC 3: the cast changes inside one scene", () => {
-  it("when only Lili leaves, Mira and Dani keep their art and alpha 1 and Lili fades out", async () => {
-    const r = await figureRig();
-    r.d.want("cabin", shown(TRIO), r.own(true));
-    await micro();
-    r.clock.run(r.FADE * 2);
-    const [mira, lili, dani] = inCast(r.visible());
-    const mark = r.frames.length;
-    r.d.want("cabin", shown(["mira", "dani"]), r.own(true));
-    await micro();
-    expect(r.loads).toHaveLength(3);
-    r.clock.run(r.FADE / 2);
-    expect(r.alphaOf(lili as never)).toBeGreaterThan(0.3);
-    expect(r.alphaOf(lili as never)).toBeLessThan(0.7);
-    r.clock.run(r.FADE * 2);
-    expect(r.series(mira as never, mark).every((a) => a === 1)).toBe(true);
-    expect(r.series(dani as never, mark).every((a) => a === 1)).toBe(true);
-    expect(inCast(r.visible())).toEqual([mira, dani]);
-    expect(r.released).toEqual([lili]);
-    expect(r.violations).toEqual([]);
-  });
+  it(
+    "when only Lili leaves, Mira and Dani keep " + "their art and alpha 1 and Lili fades out",
+    async () => {
+      const r = await figureRig();
+      r.d.want("cabin", shown(TRIO), r.own(true));
+      await micro();
+      r.clock.run(r.FADE * 2);
+      const [mira, lili, dani] = inCast(r.visible());
+      const mark = r.frames.length;
+      r.d.want("cabin", shown(["mira", "dani"]), r.own(true));
+      await micro();
+      expect(r.loads).toHaveLength(3);
+      r.clock.run(r.FADE / 2);
+      expect(r.alphaOf(lili as never)).toBeGreaterThan(0.3);
+      expect(r.alphaOf(lili as never)).toBeLessThan(0.7);
+      r.clock.run(r.FADE * 2);
+      expect(r.series(mira as never, mark).every((a) => a === 1)).toBe(true);
+      expect(r.series(dani as never, mark).every((a) => a === 1)).toBe(true);
+      expect(inCast(r.visible())).toEqual([mira, dani]);
+      expect(r.released).toEqual([lili]);
+      expect(r.violations).toEqual([]);
+    },
+  );
 
   it("figures that join and figures that leave fade over the same 300 ms", async () => {
     const r = await figureRig();
@@ -293,20 +305,24 @@ describe("AC 3: the cast changes inside one scene", () => {
     expect(r.released).toEqual([mira]);
   });
 
-  it("a figure with the same file and placement but another look is another figure: it crossfades", async () => {
-    const r = await figureRig();
-    r.d.want("cabin", shown(TRIO, "worn"), r.own(true));
-    await micro();
-    r.clock.run(r.FADE * 2);
-    const old = r.visible();
-    r.d.want("cabin", shown(TRIO, "mended"), r.own(true));
-    await micro();
-    expect(r.loads).toHaveLength(6);
-    r.clock.run(r.FADE * 2);
-    expect(r.visible().every((a) => !old.includes(a))).toBe(true);
-    expect(r.visible().map((a) => a.spec.look)).toEqual(["mended", "mended", "mended"]);
-    expect(r.released).toEqual(old);
-  });
+  it(
+    "a figure with the same file and placement but " +
+      "another look is another figure: it crossfades",
+    async () => {
+      const r = await figureRig();
+      r.d.want("cabin", shown(TRIO, "worn"), r.own(true));
+      await micro();
+      r.clock.run(r.FADE * 2);
+      const old = r.visible();
+      r.d.want("cabin", shown(TRIO, "mended"), r.own(true));
+      await micro();
+      expect(r.loads).toHaveLength(6);
+      r.clock.run(r.FADE * 2);
+      expect(r.visible().every((a) => !old.includes(a))).toBe(true);
+      expect(r.visible().map((a) => a.spec.look)).toEqual(["mended", "mended", "mended"]);
+      expect(r.released).toEqual(old);
+    },
+  );
 
   it("with reduced motion the change is a cut: no clock, the old are gone at once", async () => {
     const r = await figureRig({ reduced: true });
@@ -324,27 +340,30 @@ describe("AC 3: the cast changes inside one scene", () => {
     expect(r.violations).toEqual([]);
   });
 
-  it("a figure on its way out that is wanted again turns round and is not loaded again", async () => {
-    const r = await figureRig();
-    r.d.want("cabin", shown(TRIO), r.own(true));
-    await micro();
-    r.clock.run(r.FADE * 2);
-    const lili = inCast(r.visible())[1] as never;
-    r.d.want("cabin", shown(["mira", "dani"]), r.own(true));
-    await micro();
-    r.clock.run(r.FADE / 2);
-    const half = r.alphaOf(lili) as number;
-    expect(half).toBeGreaterThan(0.2);
-    expect(half).toBeLessThan(0.8);
-    r.d.want("cabin", shown(TRIO), r.own(true));
-    await micro();
-    r.clock.run(r.FADE * 2);
-    expect(r.loads).toHaveLength(3);
-    expect(r.released).toEqual([]);
-    expect(r.visible()).toContain(lili);
-    expect(r.alphaOf(lili)).toBe(1);
-    expect(r.violations).toEqual([]);
-  });
+  it(
+    "a figure on its way out that is wanted " + "again turns round and is not loaded again",
+    async () => {
+      const r = await figureRig();
+      r.d.want("cabin", shown(TRIO), r.own(true));
+      await micro();
+      r.clock.run(r.FADE * 2);
+      const lili = inCast(r.visible())[1] as never;
+      r.d.want("cabin", shown(["mira", "dani"]), r.own(true));
+      await micro();
+      r.clock.run(r.FADE / 2);
+      const half = r.alphaOf(lili) as number;
+      expect(half).toBeGreaterThan(0.2);
+      expect(half).toBeLessThan(0.8);
+      r.d.want("cabin", shown(TRIO), r.own(true));
+      await micro();
+      r.clock.run(r.FADE * 2);
+      expect(r.loads).toHaveLength(3);
+      expect(r.released).toEqual([]);
+      expect(r.visible()).toContain(lili);
+      expect(r.alphaOf(lili)).toBe(1);
+      expect(r.violations).toEqual([]);
+    },
+  );
 });
 
 describe("AC 10: Patch joins, leaves or swaps without the family blinking", () => {
@@ -369,33 +388,39 @@ describe("AC 10: Patch joins, leaves or swaps without the family blinking", () =
     });
   }
 
-  it("a family figure whose look is read again would fade (the rule is in the held look)", async () => {
-    // The control: the display does fade a changed look, so "nothing happens" above is the
-    // work of the held look and the plan, not of a display that ignores everything.
-    const r = await figureRig();
-    r.d.want("cabin", shown(TRIO, "worn"), r.own(true));
-    await micro();
-    r.clock.run(r.FADE * 2);
-    const marks = r.loads.length;
-    r.d.want("cabin", shown([...TRIO, "dog"], "mended"), r.own(true));
-    await micro();
-    expect(r.loads.length).toBeGreaterThan(marks);
-  });
+  it(
+    "a family figure whose look is read again " + "would fade (the rule is in the held look)",
+    async () => {
+      // The control: the display does fade a changed look, so "nothing happens" above is the
+      // work of the held look and the plan, not of a display that ignores everything.
+      const r = await figureRig();
+      r.d.want("cabin", shown(TRIO, "worn"), r.own(true));
+      await micro();
+      r.clock.run(r.FADE * 2);
+      const marks = r.loads.length;
+      r.d.want("cabin", shown([...TRIO, "dog"], "mended"), r.own(true));
+      await micro();
+      expect(r.loads.length).toBeGreaterThan(marks);
+    },
+  );
 });
 
 describe("AC 6: reset and a scene change while files are loading", () => {
-  it("reset while loading: files that land later are released unseen, nothing is drawn", async () => {
-    const r = await figureRig({ hold: true });
-    r.d.want("cabin", shown(TRIO), r.own(true));
-    await micro();
-    expect(r.pendingLoads()).toBeGreaterThan(0);
-    r.d.reset();
-    await r.land();
-    expect(r.frames.flatMap((f) => f.figures.filter((x) => x.alpha > 0))).toEqual([]);
-    expect([...r.released].sort((a, b) => a.n - b.n)).toEqual(r.created);
-    expect(r.clock.running).toBe(false);
-    expect(r.violations).toEqual([]);
-  });
+  it(
+    "reset while loading: files that land " + "later are released unseen, nothing is drawn",
+    async () => {
+      const r = await figureRig({ hold: true });
+      r.d.want("cabin", shown(TRIO), r.own(true));
+      await micro();
+      expect(r.pendingLoads()).toBeGreaterThan(0);
+      r.d.reset();
+      await r.land();
+      expect(r.frames.flatMap((f) => f.figures.filter((x) => x.alpha > 0))).toEqual([]);
+      expect([...r.released].sort((a, b) => a.n - b.n)).toEqual(r.created);
+      expect(r.clock.running).toBe(false);
+      expect(r.violations).toEqual([]);
+    },
+  );
 
   it("reset removes what is on screen at once, releases it and stops the clock", async () => {
     const r = await figureRig();
@@ -462,26 +487,30 @@ describe("AC 6: reset and a scene change while files are loading", () => {
     expect(r.visible()).toEqual([]);
   });
 
-  it("a scene change while loading: the old files are released unseen, only the new scene shows", async () => {
-    const { PLACEMENTS } = await placementApi();
-    const r = await figureRig({ hold: true });
-    r.d.want("cabin", shown(TRIO), r.own(true));
-    await micro();
-    r.d.want("wood_path", shown(TRIO, "mended"), r.own(true));
-    await r.land();
-    r.clock.run(r.FADE * 2);
-    const at = (scene: string) => (a: (typeof r.created)[number]) =>
-      JSON.stringify(a.spec.place) === JSON.stringify(PLACEMENTS[scene]?.[a.spec.entry]);
-    const old = r.created.filter(at("cabin"));
-    const fresh = r.created.filter(at("wood_path"));
-    expect(fresh).toHaveLength(3);
-    expect(r.visible()).toEqual(fresh);
-    expect(r.last().every((f) => f.spec.look === "mended")).toBe(true);
-    for (const a of old) expect(r.released).toContain(a);
-    for (const a of fresh) expect(r.released).not.toContain(a);
-    expect(r.frames.flatMap((f) => f.figures).filter((f) => old.includes(f.art))).toEqual([]);
-    expect(r.violations).toEqual([]);
-  });
+  it(
+    "a scene change while loading: the old files " +
+      "are released unseen, only the new scene shows",
+    async () => {
+      const { PLACEMENTS } = await placementApi();
+      const r = await figureRig({ hold: true });
+      r.d.want("cabin", shown(TRIO), r.own(true));
+      await micro();
+      r.d.want("wood_path", shown(TRIO, "mended"), r.own(true));
+      await r.land();
+      r.clock.run(r.FADE * 2);
+      const at = (scene: string) => (a: (typeof r.created)[number]) =>
+        JSON.stringify(a.spec.place) === JSON.stringify(PLACEMENTS[scene]?.[a.spec.entry]);
+      const old = r.created.filter(at("cabin"));
+      const fresh = r.created.filter(at("wood_path"));
+      expect(fresh).toHaveLength(3);
+      expect(r.visible()).toEqual(fresh);
+      expect(r.last().every((f) => f.spec.look === "mended")).toBe(true);
+      for (const a of old) expect(r.released).toContain(a);
+      for (const a of fresh) expect(r.released).not.toContain(a);
+      expect(r.frames.flatMap((f) => f.figures).filter((f) => old.includes(f.art))).toEqual([]);
+      expect(r.violations).toEqual([]);
+    },
+  );
 
   it("the latest want wins: an older one that lands late is released and never drawn", async () => {
     const r = await figureRig({ hold: true });
@@ -522,19 +551,59 @@ describe("AC 3 and 6: the scene changes while figures are on screen", () => {
     expect(r.violations).toEqual([]);
   });
 
-  it("when the new scene shows a fallback picture the old figures leave and none join", async () => {
-    const r = await figureRig();
-    r.d.want("cabin", shown(TRIO), r.own(true));
-    await micro();
-    r.clock.run(r.FADE * 2);
-    const old = r.visible();
-    r.d.want("wood_path", shown(TRIO), r.own(false));
-    await micro();
-    r.clock.run(r.FADE * 2);
-    expect(r.visible()).toEqual([]);
-    expect(r.loads).toHaveLength(3);
-    expect(r.released).toEqual(old);
-  });
+  it(
+    "the old figures start to fade once the new " +
+      "picture shows, also when the new ones never load",
+    async () => {
+      const r = await figureRig();
+      r.d.want("cabin", shown(TRIO), r.own(true));
+      await micro();
+      r.clock.run(r.FADE * 2);
+      const old = r.visible();
+      expect(old).toHaveLength(3);
+      r.setHold(true);
+      const mark = r.frames.length;
+      r.d.want("wood_path", shown(TRIO, "mended"), r.own(true));
+      await micro();
+      expect(r.pendingLoads()).toBeGreaterThan(0);
+      expect(r.clock.running).toBe(true);
+      r.clock.run(r.FADE / 2);
+      for (const a of old) {
+        const alpha = r.alphaOf(a) as number;
+        expect(alpha).toBeGreaterThan(0);
+        expect(alpha).toBeLessThan(1);
+      }
+      r.clock.run(r.FADE * 2);
+      expect(r.pendingLoads()).toBeGreaterThan(0);
+      expect(r.visible()).toEqual([]);
+      for (const a of old) {
+        expect(r.released).toContain(a);
+        const s = r.series(a, mark);
+        expect([...s].sort((x, y) => y - x)).toEqual(s);
+      }
+      await r.land();
+      r.clock.run(r.FADE * 2);
+      expect(r.visible()).toHaveLength(3);
+      expect(r.violations).toEqual([]);
+    },
+  );
+
+  it(
+    "when the new scene shows a fallback " + "picture the old figures leave and none join",
+    async () => {
+      const r = await figureRig();
+      r.d.want("cabin", shown(TRIO), r.own(true));
+      await micro();
+      r.clock.run(r.FADE * 2);
+      const old = r.visible();
+      r.d.want("wood_path", shown(TRIO), r.own(false));
+      await micro();
+      r.clock.run(r.FADE * 2);
+      expect(r.visible()).toEqual([]);
+      expect(r.loads).toHaveLength(3);
+      expect(r.released).toEqual(old);
+    },
+  );
 
   it("a scene without a cast (a tag with no cast) lets the old figures go", async () => {
     const r = await figureRig();
@@ -550,31 +619,34 @@ describe("AC 3 and 6: the scene changes while figures are on screen", () => {
 });
 
 describe("AC 7: a round hides the figures and the story brings them back", () => {
-  it("cover(true) draws nothing at once, keeps the textures, and cover(false) fades them in", async () => {
-    const r = await figureRig();
-    r.d.want("cabin", shown(TRIO), r.own(true));
-    await micro();
-    r.clock.run(r.FADE * 2);
-    const before = r.visible();
-    r.d.cover(true);
-    await micro();
-    expect(r.visible()).toEqual([]);
-    expect(r.released).toEqual([]);
-    expect(r.clock.running).toBe(false);
-    r.d.cover(false);
-    await micro();
-    expect(r.clock.running).toBe(true);
-    r.clock.run(r.FADE / 2);
-    for (const f of r.last()) {
-      expect(f.alpha).toBeGreaterThan(0.3);
-      expect(f.alpha).toBeLessThan(0.7);
-    }
-    r.clock.run(r.FADE * 2);
-    expect(r.visible()).toEqual(before);
-    expect(r.last().every((f) => f.alpha === 1)).toBe(true);
-    expect(r.loads).toHaveLength(3);
-    expect(r.violations).toEqual([]);
-  });
+  it(
+    "cover(true) draws nothing at once, keeps " + "the textures, and cover(false) fades them in",
+    async () => {
+      const r = await figureRig();
+      r.d.want("cabin", shown(TRIO), r.own(true));
+      await micro();
+      r.clock.run(r.FADE * 2);
+      const before = r.visible();
+      r.d.cover(true);
+      await micro();
+      expect(r.visible()).toEqual([]);
+      expect(r.released).toEqual([]);
+      expect(r.clock.running).toBe(false);
+      r.d.cover(false);
+      await micro();
+      expect(r.clock.running).toBe(true);
+      r.clock.run(r.FADE / 2);
+      for (const f of r.last()) {
+        expect(f.alpha).toBeGreaterThan(0.3);
+        expect(f.alpha).toBeLessThan(0.7);
+      }
+      r.clock.run(r.FADE * 2);
+      expect(r.visible()).toEqual(before);
+      expect(r.last().every((f) => f.alpha === 1)).toBe(true);
+      expect(r.loads).toHaveLength(3);
+      expect(r.violations).toEqual([]);
+    },
+  );
 
   it("with reduced motion the figures come back in one cut", async () => {
     const r = await figureRig({ reduced: true });
@@ -613,36 +685,42 @@ describe("AC 7: a round hides the figures and the story brings them back", () =>
     expect(r.visible()).toHaveLength(3);
   });
 
-  it("cover twice is the same as once, and cover(false) without a cover changes nothing", async () => {
-    const r = await figureRig();
-    r.d.want("cabin", shown(TRIO), r.own(true));
-    await micro();
-    r.clock.run(r.FADE * 2);
-    const n = r.frames.length;
-    r.d.cover(false);
-    await micro();
-    expect(r.frames.length).toBe(n);
-    expect(r.clock.starts).toBe(1);
-    r.d.cover(true);
-    r.d.cover(true);
-    r.d.cover(false);
-    await micro();
-    r.clock.run(r.FADE * 2);
-    expect(r.visible()).toHaveLength(3);
-    expect(r.violations).toEqual([]);
-  });
+  it(
+    "cover twice is the same as once, and " + "cover(false) without a cover changes nothing",
+    async () => {
+      const r = await figureRig();
+      r.d.want("cabin", shown(TRIO), r.own(true));
+      await micro();
+      r.clock.run(r.FADE * 2);
+      const n = r.frames.length;
+      r.d.cover(false);
+      await micro();
+      expect(r.frames.length).toBe(n);
+      expect(r.clock.starts).toBe(1);
+      r.d.cover(true);
+      r.d.cover(true);
+      r.d.cover(false);
+      await micro();
+      r.clock.run(r.FADE * 2);
+      expect(r.visible()).toHaveLength(3);
+      expect(r.violations).toEqual([]);
+    },
+  );
 
-  it("a reset while covered leaves nothing behind: cover(false) afterwards shows no old figure", async () => {
-    const r = await figureRig();
-    r.d.want("cabin", shown(TRIO), r.own(true));
-    await micro();
-    r.clock.run(r.FADE * 2);
-    r.d.cover(true);
-    r.d.reset();
-    r.d.cover(false);
-    await micro();
-    r.clock.run(r.FADE * 2);
-    expect(r.visible()).toEqual([]);
-    expect([...r.released].sort((a, b) => a.n - b.n)).toEqual(r.created);
-  });
+  it(
+    "a reset while covered leaves nothing behind: " + "cover(false) afterwards shows no old figure",
+    async () => {
+      const r = await figureRig();
+      r.d.want("cabin", shown(TRIO), r.own(true));
+      await micro();
+      r.clock.run(r.FADE * 2);
+      r.d.cover(true);
+      r.d.reset();
+      r.d.cover(false);
+      await micro();
+      r.clock.run(r.FADE * 2);
+      expect(r.visible()).toEqual([]);
+      expect([...r.released].sort((a, b) => a.n - b.n)).toEqual(r.created);
+    },
+  );
 });

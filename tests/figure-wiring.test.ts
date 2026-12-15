@@ -2,7 +2,7 @@
 /* eslint-disable @typescript-eslint/explicit-function-return-type */
 import { describe, expect, it } from "vitest";
 import { SceneDisplay } from "../src/game/scene-display";
-import { storyBackdrop } from "../src/game/pixi-view";
+import { createPixiView, storyBackdrop } from "../src/game/pixi-view";
 import { silentFair, StoryViewModel, CONTINUE_GUARD_MS } from "../src/game/story-view";
 import { SCENE_FILES } from "../src/render/scene-files";
 import { castTag, ln, roundCoverApi, micro, type Look, type VarLine } from "./helpers/figure-api";
@@ -11,8 +11,8 @@ import { FakeFlow, flush, step } from "./helpers/story-view-rig";
 
 // #107 AC 6 and 7 through the pieces main.ts joins: the real story view, storyBackdrop, the real
 // SceneDisplay (its showsOwn gives the figures their backdrop), roundCover and FigureDisplay. The
-// PixiView of the game is a small stand-in made of the same parts (want hands scene and figures
-// to both displays; coverFigures covers; reset resets both); a round host is a flag the test flips.
+// PixiView is the real createPixiView of src/game/pixi-view.ts (what main.ts uses); a round host is
+// a flag the test flips.
 
 const trio = (look: Look, ...scene: string[]): string[] => [
   ...scene,
@@ -31,17 +31,14 @@ async function wiring(opts: RigOptions = {}, rounds = true) {
     onShown() {},
     reducedMotion: () => true,
   });
-  const view = {
-    want: (id: string | undefined, lang: "en" | "hu", figures: any) => {
-      void scene.want(id, lang);
-      fig.d.want(id, figures, scene.showsOwn(id, lang));
+  const view = createPixiView<any>({
+    app: { stage: { visible: true }, render() {} },
+    display: scene,
+    figures: fig.d as any,
+    createIntroStage: () => {
+      throw new Error("no intro in this rig");
     },
-    coverFigures: (on: boolean) => fig.d.cover(on),
-    reset: () => {
-      scene.reset(false);
-      fig.d.reset();
-    },
-  };
+  });
   const pixi = Promise.resolve(view);
   const time = { t: 10_000 };
   let covered = false;
@@ -105,65 +102,76 @@ async function wiring(opts: RigOptions = {}, rounds = true) {
 const FIRE = { minigame: "fire", checkpoint: "{}" };
 
 describe("AC 7: the round hides the figures, the story after it brings them back", () => {
-  it("the cast before the round is drawn again in the same look at the first line after it", async () => {
-    const w = await wiring();
-    w.flow.script.push(step([L("Fire.", trio("worn", "scene: cabin"), "worn")], FIRE));
-    await w.attach();
-    w.fig.clock.run(w.fig.FADE * 2);
-    const before = w.fig.visible();
-    expect(before).toHaveLength(3);
-    await w.go();
-    expect(w.vm.state.screen.kind).toBe("trigger");
-    expect(w.covered()).toBe(true);
-    expect(w.fig.visible()).toEqual([]);
-    expect(w.fig.released).toEqual([]);
-    w.flow.script.push(step([L("The band line.", [], "mended")]));
-    await w.finishRound("good");
-    expect(w.vm.state.screen).toMatchObject({ text: "The band line." });
-    expect(w.shownFigures()).toMatchObject({ look: "worn" });
-    w.fig.clock.run(w.fig.FADE * 2);
-    expect(w.fig.visible()).toEqual(before);
-    expect(w.fig.last().every((f) => f.alpha === 1 && f.spec.look === "worn")).toBe(true);
-    expect(w.fig.loads).toHaveLength(3);
-    expect(w.fig.violations).toEqual([]);
-  });
+  it(
+    "the cast before the round is drawn again " + "in the same look at the first line after it",
+    async () => {
+      const w = await wiring();
+      w.flow.script.push(step([L("Fire.", trio("worn", "scene: cabin"), "worn")], FIRE));
+      await w.attach();
+      w.fig.clock.run(w.fig.FADE * 2);
+      const before = w.fig.visible();
+      expect(before).toHaveLength(3);
+      await w.go();
+      expect(w.vm.state.screen.kind).toBe("trigger");
+      expect(w.covered()).toBe(true);
+      expect(w.fig.visible()).toEqual([]);
+      expect(w.fig.released).toEqual([]);
+      w.flow.script.push(step([L("The band line.", [], "mended")]));
+      await w.finishRound("good");
+      expect(w.vm.state.screen).toMatchObject({ text: "The band line." });
+      expect(w.shownFigures()).toMatchObject({ look: "worn" });
+      w.fig.clock.run(w.fig.FADE * 2);
+      expect(w.fig.visible()).toEqual(before);
+      expect(w.fig.last().every((f) => f.alpha === 1 && f.spec.look === "worn")).toBe(true);
+      expect(w.fig.loads).toHaveLength(3);
+      expect(w.fig.violations).toEqual([]);
+    },
+  );
 
-  it("a Retry does not flash the figures: the host hides and shows with the screen still a trigger", async () => {
-    const w = await wiring();
-    w.flow.script.push(step([L("Fire.", trio("worn", "scene: cabin"), "worn")], FIRE));
-    await w.attach();
-    w.fig.clock.run(w.fig.FADE * 2);
-    await w.go();
-    const mark = w.fig.frames.length;
-    w.hostVisible(false);
-    await micro();
-    w.fig.clock.run(w.fig.FADE);
-    w.hostVisible(true);
-    await micro();
-    w.fig.clock.run(w.fig.FADE);
-    expect(w.fig.frames.slice(mark).flatMap((f) => f.figures.filter((x) => x.alpha > 0))).toEqual(
-      [],
-    );
-    expect(w.covered()).toBe(true);
-  });
+  it(
+    "a Retry does not flash the figures: the host " +
+      "hides and shows with the screen still a trigger",
+    async () => {
+      const w = await wiring();
+      w.flow.script.push(step([L("Fire.", trio("worn", "scene: cabin"), "worn")], FIRE));
+      await w.attach();
+      w.fig.clock.run(w.fig.FADE * 2);
+      await w.go();
+      const mark = w.fig.frames.length;
+      w.hostVisible(false);
+      await micro();
+      w.fig.clock.run(w.fig.FADE);
+      w.hostVisible(true);
+      await micro();
+      w.fig.clock.run(w.fig.FADE);
+      expect(w.fig.frames.slice(mark).flatMap((f) => f.figures.filter((x) => x.alpha > 0))).toEqual(
+        [],
+      );
+      expect(w.covered()).toBe(true);
+    },
+  );
 
-  it("without a registered minigame the figures simply stay, at alpha 1, through the trigger screen", async () => {
-    const w = await wiring({}, false);
-    w.flow.script.push(step([L("Fire.", trio("worn", "scene: cabin"), "worn")], FIRE));
-    await w.attach();
-    w.fig.clock.run(w.fig.FADE * 2);
-    const before = w.fig.visible();
-    const mark = w.fig.frames.length;
-    w.flow.script.push(step([L("After.", [], "mended")]));
-    await w.go();
-    await micro();
-    expect(w.covered()).toBe(false);
-    expect(w.fig.visible()).toEqual(before);
-    expect(w.fig.frames.slice(mark).flatMap((f) => f.figures.filter((x) => x.alpha < 1))).toEqual(
-      [],
-    );
-    expect(w.fig.loads).toHaveLength(3);
-  });
+  it(
+    "without a registered minigame the figures " +
+      "simply stay, at alpha 1, through the trigger screen",
+    async () => {
+      const w = await wiring({}, false);
+      w.flow.script.push(step([L("Fire.", trio("worn", "scene: cabin"), "worn")], FIRE));
+      await w.attach();
+      w.fig.clock.run(w.fig.FADE * 2);
+      const before = w.fig.visible();
+      const mark = w.fig.frames.length;
+      w.flow.script.push(step([L("After.", [], "mended")]));
+      await w.go();
+      await micro();
+      expect(w.covered()).toBe(false);
+      expect(w.fig.visible()).toEqual(before);
+      expect(w.fig.frames.slice(mark).flatMap((f) => f.figures.filter((x) => x.alpha < 1))).toEqual(
+        [],
+      );
+      expect(w.fig.loads).toHaveLength(3);
+    },
+  );
 });
 
 describe("AC 6: a scene change or a new game while the files are loading", () => {
@@ -193,7 +201,7 @@ describe("AC 6: a scene change or a new game while the files are loading", () =>
     await w.attach();
     expect(w.fig.pendingLoads()).toBeGreaterThan(0);
     w.vm.detach();
-    w.view.reset();
+    w.view.reset(false);
     await w.fig.land();
     w.fig.clock.run(w.fig.FADE * 2);
     expect(w.fig.frames.flatMap((f) => f.figures.filter((x) => x.alpha > 0))).toEqual([]);
@@ -201,13 +209,32 @@ describe("AC 6: a scene change or a new game while the files are loading", () =>
     expect(w.shownFigures()).toBeUndefined();
   });
 
-  it("the figures wait for their own backdrop: over the fallback picture none is loaded", async () => {
+  it("a hidden stage takes the figures away at once, and the next game starts clean", async () => {
     const w = await wiring();
-    w.flow.script.push(step([L("A.", trio("worn", "scene: no_such_scene"), "worn")]));
+    w.flow.script.push(step([L("A.", trio("worn", "scene: cabin"), "worn")]));
     await w.attach();
     w.fig.clock.run(w.fig.FADE * 2);
-    expect(w.fig.loads).toEqual([]);
+    expect(w.fig.visible()).toHaveLength(3);
+    w.vm.detach();
+    w.view.show(false);
     expect(w.fig.visible()).toEqual([]);
-    expect(w.vm.state.screen).toMatchObject({ text: "A." });
+    expect(w.fig.released).toHaveLength(3);
+    w.view.show(true);
+    w.fig.clock.run(w.fig.FADE * 2);
+    expect(w.fig.visible()).toEqual([]);
+    expect(w.fig.violations).toEqual([]);
   });
+
+  it(
+    "the figures wait for their own backdrop: " + "over the fallback picture none is loaded",
+    async () => {
+      const w = await wiring();
+      w.flow.script.push(step([L("A.", trio("worn", "scene: no_such_scene"), "worn")]));
+      await w.attach();
+      w.fig.clock.run(w.fig.FADE * 2);
+      expect(w.fig.loads).toEqual([]);
+      expect(w.fig.visible()).toEqual([]);
+      expect(w.vm.state.screen).toMatchObject({ text: "A." });
+    },
+  );
 });

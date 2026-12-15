@@ -60,22 +60,25 @@ describe("AC 2: figurePlan with the standing figures", () => {
     ]);
   });
 
-  it("the family poses without a file or placement show the standing trio of the scene", async () => {
-    const { figurePlan } = await planApi();
-    const { PLACEMENTS } = await placementApi();
-    for (const entry of ["family_huddle", "family_walk"] as const) {
-      const plan = inCastOrder(figurePlan("cabin", shown([entry], "gaunt"), FILES));
-      expect(
-        plan.map((p) => [p.entry, p.file, p.look]),
-        entry,
-      ).toEqual([
-        ["mira", "mira", "gaunt"],
-        ["lili", "lili", "gaunt"],
-        ["dani", "dani", "gaunt"],
-      ]);
-      for (const p of plan) expect(p.place).toEqual(PLACEMENTS.cabin?.[p.entry]);
-    }
-  });
+  it(
+    "the family poses without a file or " + "placement show the standing trio of the scene",
+    async () => {
+      const { figurePlan } = await planApi();
+      const { PLACEMENTS } = await placementApi();
+      for (const entry of ["family_huddle", "family_walk"] as const) {
+        const plan = inCastOrder(figurePlan("cabin", shown([entry], "gaunt"), FILES));
+        expect(
+          plan.map((p) => [p.entry, p.file, p.look]),
+          entry,
+        ).toEqual([
+          ["mira", "mira", "gaunt"],
+          ["lili", "lili", "gaunt"],
+          ["dani", "dani", "gaunt"],
+        ]);
+        for (const p of plan) expect(p.place).toEqual(PLACEMENTS.cabin?.[p.entry]);
+      }
+    },
+  );
 
   it("the poses of one character show that character standing", async () => {
     const { figurePlan } = await planApi();

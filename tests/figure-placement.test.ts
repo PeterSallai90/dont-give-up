@@ -53,10 +53,14 @@ describe("AC 8: the data", () => {
 });
 
 describe("AC 8: the box rule on the six screens", () => {
-  it("the core lies inside the visible crop of every screen, so the core check is the crop check", async () => {
-    await placementApi();
-    for (const s of SCREENS) expect(cropHoldsCore(s.w, s.h), s.name).toBe(true);
-  });
+  it(
+    "the core lies inside the visible crop of " +
+      "every screen, so the core check is the crop check",
+    async () => {
+      await placementApi();
+      for (const s of SCREENS) expect(cropHoldsCore(s.w, s.h), s.name).toBe(true);
+    },
+  );
 
   it("wood_clearing right edge 1108: inside five crops, 360 x 800 ends at 1070", async () => {
     await placementApi();
@@ -83,19 +87,23 @@ describe("AC 8: the box rule on the six screens", () => {
     expect(bad).toEqual([]);
   });
 
-  it("point 2: on the four screens that are not a sideways phone the whole figure is above the box", async () => {
-    const { PLACEMENTS, FIGURE_BOXES } = await placementApi();
-    const bad: string[] = [];
-    for (const [scene, rows] of Object.entries(PLACEMENTS)) {
-      const limit = LIMITS[scene];
-      expect(limit, scene).toBeDefined();
-      for (const [entry, p] of Object.entries(rows)) {
-        const r = figureRect(FIGURE_BOXES[entry as CastId] as never, p);
-        if (r.y1 > (limit?.bottom ?? 0)) bad.push(`${scene} ${entry} bottom ${r.y1}`);
+  it(
+    "point 2: on the four screens that are not a " +
+      "sideways phone the whole figure is above the box",
+    async () => {
+      const { PLACEMENTS, FIGURE_BOXES } = await placementApi();
+      const bad: string[] = [];
+      for (const [scene, rows] of Object.entries(PLACEMENTS)) {
+        const limit = LIMITS[scene];
+        expect(limit, scene).toBeDefined();
+        for (const [entry, p] of Object.entries(rows)) {
+          const r = figureRect(FIGURE_BOXES[entry as CastId] as never, p);
+          if (r.y1 > (limit?.bottom ?? 0)) bad.push(`${scene} ${entry} bottom ${r.y1}`);
+        }
       }
-    }
-    expect(bad).toEqual([]);
-  });
+      expect(bad).toEqual([]);
+    },
+  );
 
   it("point 3: on the two sideways phones the top of every figure is above the box", async () => {
     const { PLACEMENTS, FIGURE_BOXES } = await placementApi();
@@ -110,19 +118,22 @@ describe("AC 8: the box rule on the six screens", () => {
     expect(bad).toEqual([]);
   });
 
-  it("point 4: no figure box touches a focal box of its scene (touching edges are allowed)", async () => {
-    const { PLACEMENTS, FIGURE_BOXES } = await placementApi();
-    const bad: string[] = [];
-    for (const [scene, rows] of Object.entries(PLACEMENTS)) {
-      for (const [entry, p] of Object.entries(rows)) {
-        const r = figureRect(FIGURE_BOXES[entry as CastId] as never, p);
-        (FOCAL[scene] ?? []).forEach((f, i) => {
-          if (overlaps(r, f)) bad.push(`${scene} ${entry} over focal ${i}`);
-        });
+  it(
+    "point 4: no figure box touches a focal box " + "of its scene (touching edges are allowed)",
+    async () => {
+      const { PLACEMENTS, FIGURE_BOXES } = await placementApi();
+      const bad: string[] = [];
+      for (const [scene, rows] of Object.entries(PLACEMENTS)) {
+        for (const [entry, p] of Object.entries(rows)) {
+          const r = figureRect(FIGURE_BOXES[entry as CastId] as never, p);
+          (FOCAL[scene] ?? []).forEach((f, i) => {
+            if (overlaps(r, f)) bad.push(`${scene} ${entry} over focal ${i}`);
+          });
+        }
       }
-    }
-    expect(bad).toEqual([]);
-  });
+      expect(bad).toEqual([]);
+    },
+  );
 
   it("point 6: the feet of every figure stand on or below the ground line", async () => {
     const { PLACEMENTS } = await placementApi();
@@ -146,17 +157,21 @@ describe("AC 8: the box rule on the six screens", () => {
     expect(Object.keys(GROUND).sort()).toEqual(Object.keys(ROWS).sort());
   });
 
-  it("the checks can fail: a figure moved onto the hole of the cabin or down to the floor is caught", async () => {
-    const { PLACEMENTS, FIGURE_BOXES } = await placementApi();
-    const mira = PLACEMENTS.cabin?.mira;
-    expect(mira).toBeDefined();
-    const box = FIGURE_BOXES.mira as never;
-    const onHole = figureRect(box, { x: 520, y: 400, scale: 0.85 });
-    expect(overlaps(onHole, (FOCAL.cabin ?? [])[0] as never)).toBe(true);
-    expect(figureRect(box, { x: 860, y: 900, scale: 0.85 }).y1).toBeGreaterThan(
-      LIMITS.cabin?.bottom ?? 0,
-    );
-    const at = figureRect(box, mira as never);
-    expect(overlaps(at, (FOCAL.cabin ?? [])[0] as never)).toBe(false);
-  });
+  it(
+    "the checks can fail: a figure moved onto the " +
+      "hole of the cabin or down to the floor is caught",
+    async () => {
+      const { PLACEMENTS, FIGURE_BOXES } = await placementApi();
+      const mira = PLACEMENTS.cabin?.mira;
+      expect(mira).toBeDefined();
+      const box = FIGURE_BOXES.mira as never;
+      const onHole = figureRect(box, { x: 520, y: 400, scale: 0.85 });
+      expect(overlaps(onHole, (FOCAL.cabin ?? [])[0] as never)).toBe(true);
+      expect(figureRect(box, { x: 860, y: 900, scale: 0.85 }).y1).toBeGreaterThan(
+        LIMITS.cabin?.bottom ?? 0,
+      );
+      const at = figureRect(box, mira as never);
+      expect(overlaps(at, (FOCAL.cabin ?? [])[0] as never)).toBe(false);
+    },
+  );
 });

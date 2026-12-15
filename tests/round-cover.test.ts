@@ -14,10 +14,13 @@ describe("AC 7: roundCover", () => {
     expect(roundCover(true, true, "trigger")).toBe(true);
   });
 
-  it("stays on while the screen is a trigger screen, also with the host hidden (Retry)", async () => {
-    const { roundCover } = await roundCoverApi();
-    expect(roundCover(true, false, "trigger")).toBe(true);
-  });
+  it(
+    "stays on while the screen is a trigger " + "screen, also with the host hidden (Retry)",
+    async () => {
+      const { roundCover } = await roundCoverApi();
+      expect(roundCover(true, false, "trigger")).toBe(true);
+    },
+  );
 
   it("is off on a trigger screen whose host never showed (no minigame is registered)", async () => {
     const { roundCover } = await roundCoverApi();

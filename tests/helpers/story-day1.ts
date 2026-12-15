@@ -111,7 +111,7 @@ export function kindFromVisits(before: Visits, after: Visits): Kind | undefined 
   return undefined;
 }
 
-/** The choices of a choice stop as target paths (for example "leave.choice.c-0"), from the state. */
+/** The choices of a choice stop as target paths (like "leave.choice.c-0"), from the state. */
 export function choiceTargets(snapshot: string): string[] {
   const state = JSON.parse(snapshot) as {
     currentFlowName?: string;

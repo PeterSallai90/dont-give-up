@@ -24,7 +24,7 @@ import { walkStory, WALK_LANGS, type Lang, type Walk, type WalkNode } from "./he
 // each edge of its graph once, and the state at a node decides everything after it, so every edge
 // stands for all the paths through it).
 //
-// AC 1: each line of each edge is played again with new StoryRunner(json, { lineVars }) and its vars
+// AC 1: each line of each edge is played again with a StoryRunner (lineVars on); its vars
 // are compared with a replay on a bare inkjs Story that reads the variables after each line (all
 // lines), and, for every 40th tagged line, with a fresh replay of the edge up to that line.
 // AC 10 and AC 2: the held cast (heldForLines) is carried along each edge from every cast the paths
@@ -53,7 +53,7 @@ const stats = {
 };
 let walk: Walk;
 
-/** Brings a bare story to the position after the move (a bare story reads nothing with lineVars). */
+/** Brings a bare story to the position after the move (a bare story reads no lineVars). */
 function prepare(story: Story, node: WalkNode, move: { choose: number } | { band: string }): void {
   story.state.LoadJson(node.snap);
   if ("choose" in move) story.ChooseChoiceIndex(move.choose);
@@ -181,17 +181,24 @@ beforeAll(() => {
 
 describe("AC 1: the look inputs of every tagged line, on every path", () => {
   for (const lang of WALK_LANGS) {
-    it(`${lang}: each line's vars equal an independent replay up to that line, on every edge`, () => {
-      expect(stats.edges[lang]).toBe(walk.edges.length);
-      expect(stats.tagged[lang]).toBeGreaterThan(5000);
-      expect(stats.sampled[lang]).toBeGreaterThan(100);
-      expect(problems[lang].slice(0, 5)).toEqual([]);
-    });
+    it(
+      `${lang}: each line's vars equal an ` + `independent replay up to that line, on every edge`,
+      () => {
+        expect(stats.edges[lang]).toBe(walk.edges.length);
+        expect(stats.tagged[lang]).toBeGreaterThan(5000);
+        expect(stats.sampled[lang]).toBeGreaterThan(100);
+        expect(problems[lang].slice(0, 5)).toEqual([]);
+      },
+    );
 
-    it(`${lang}: the test can fail: many tagged lines have another look at the end of their step`, () => {
-      // Reading the look at show time (the end of the step) would be wrong on these lines.
-      expect(stats.laterAtEnd[lang]).toBeGreaterThan(500);
-    });
+    it(
+      `${lang}: the test can fail: many tagged ` +
+        `lines have another look at the end of their step`,
+      () => {
+        // Reading the look at show time (the end of the step) would be wrong on these lines.
+        expect(stats.laterAtEnd[lang]).toBeGreaterThan(500);
+      },
+    );
   }
 });
 
@@ -299,39 +306,55 @@ describe("AC 2 and 10: the held cast on every path", () => {
   }, 600_000);
 
   for (const lang of WALK_LANGS) {
-    it(`${lang}: every line follows the rule: a tag keeps or reads the look, no tag changes nothing`, () => {
-      const s = seen[lang] as Seen;
-      expect(s.held).toBeGreaterThan(10_000);
-      expect(s.bad).toEqual([]);
-      expect(s.stays, "tags that keep the held look").toBeGreaterThan(100);
-      expect(s.reread, "tags that read the look again").toBeGreaterThan(100);
-    });
+    it(
+      `${lang}: every line follows the rule: a tag ` +
+        `keeps or reads the look, no tag changes nothing`,
+      () => {
+        const s = seen[lang] as Seen;
+        expect(s.held).toBeGreaterThan(10_000);
+        expect(s.bad).toEqual([]);
+        expect(s.stays, "tags that keep the held look").toBeGreaterThan(100);
+        expect(s.reread, "tags that read the look again").toBeGreaterThan(100);
+      },
+    );
 
-    it(`${lang}: AC 10: on every path that adopts Patch the dog-only line keeps the family's look`, () => {
-      const s = seen[lang] as Seen;
-      expect(s.patchOnly, "lines that only add, remove or swap Patch").toBeGreaterThan(100);
-      expect(s.naming, "naming lines").toBeGreaterThan(0);
-      expect(s.bad).toEqual([]);
-    });
+    it(
+      `${lang}: AC 10: on every path that adopts ` +
+        `Patch the dog-only line keeps the family's look`,
+      () => {
+        const s = seen[lang] as Seen;
+        expect(s.patchOnly, "lines that only add, remove or swap Patch").toBeGreaterThan(100);
+        expect(s.naming, "naming lines").toBeGreaterThan(0);
+        expect(s.bad).toEqual([]);
+      },
+    );
 
-    it(`${lang}: AC 10: the test can fail: reading the look again would change it on some paths`, () => {
-      const s = seen[lang] as Seen;
-      expect(s.wouldDiffer).toBeGreaterThan(0);
-    });
+    it(
+      `${lang}: AC 10: the test can fail: reading ` +
+        `the look again would change it on some paths`,
+      () => {
+        const s = seen[lang] as Seen;
+        expect(s.wouldDiffer).toBeGreaterThan(0);
+      },
+    );
 
-    it(`${lang}: AC 2 and 4: every scene and cast of the story gives at least one figure, each character once`, async () => {
-      const { figurePlan } = await planApi();
-      const s = seen[lang] as Seen;
-      expect(s.pairs.size).toBeGreaterThan(20);
-      const bad: string[] = [];
-      for (const { scene, cast, look } of s.pairs.values()) {
-        const plan = figurePlan(scene, { cast, look }, FILES);
-        const files = plan.map((p) => p.file);
-        if (plan.length === 0) bad.push(`${scene} ${cast.join(" ")}: no figure`);
-        if (new Set(files).size !== files.length) bad.push(`${scene} ${cast.join(" ")}: twice`);
-        if (plan.some((p) => p.look !== look)) bad.push(`${scene} ${cast.join(" ")}: look`);
-      }
-      expect(bad).toEqual([]);
-    });
+    it(
+      `${lang}: AC 2 and 4: every scene and cast of the ` +
+        `story gives at least one figure, each character once`,
+      async () => {
+        const { figurePlan } = await planApi();
+        const s = seen[lang] as Seen;
+        expect(s.pairs.size).toBeGreaterThan(20);
+        const bad: string[] = [];
+        for (const { scene, cast, look } of s.pairs.values()) {
+          const plan = figurePlan(scene, { cast, look }, FILES);
+          const files = plan.map((p) => p.file);
+          if (plan.length === 0) bad.push(`${scene} ${cast.join(" ")}: no figure`);
+          if (new Set(files).size !== files.length) bad.push(`${scene} ${cast.join(" ")}: twice`);
+          if (plan.some((p) => p.look !== look)) bad.push(`${scene} ${cast.join(" ")}: look`);
+        }
+        expect(bad).toEqual([]);
+      },
+    );
   }
 });

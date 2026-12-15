@@ -61,11 +61,14 @@ describe("AC 5: showsOwn", () => {
     expect(await d.showsOwn("cabin", "en")).toBe(true);
   });
 
-  it("is false for a scene without a picture of its own (the default picture is shown)", async () => {
-    const { own } = rig();
-    expect(await own("wood_clearing")).toBe(false);
-    expect(await own("nowhere")).toBe(false);
-  });
+  it(
+    "is false for a scene without a picture " + "of its own (the default picture is shown)",
+    async () => {
+      const { own } = rig();
+      expect(await own("wood_clearing")).toBe(false);
+      expect(await own("nowhere")).toBe(false);
+    },
+  );
 
   it("is false for no scene at all (the default picture is not a place for figures)", async () => {
     const { own } = rig();
@@ -119,17 +122,21 @@ describe("AC 9: a repeat visit decodes nothing again", () => {
     return { d, visit, url, decodes, unloads, app };
   }
 
-  it("cabin, wood_path, cabin with keepPrevious(true): each file is decoded once and none is unloaded", async () => {
-    const { d, visit, decodes, unloads, url } = rig();
-    d.keepPrevious(true);
-    await visit("cabin");
-    await visit("wood_path");
-    await visit("cabin");
-    expect(decodes("cabin")).toBe(1);
-    expect(decodes("wood_path")).toBe(1);
-    expect(unloads("cabin") + unloads("wood_path")).toBe(0);
-    expect(Object.keys(cache).sort()).toEqual([url("cabin"), url("wood_path")].sort());
-  });
+  it(
+    "cabin, wood_path, cabin with " +
+      "keepPrevious(true): each file is decoded once and none is unloaded",
+    async () => {
+      const { d, visit, decodes, unloads, url } = rig();
+      d.keepPrevious(true);
+      await visit("cabin");
+      await visit("wood_path");
+      await visit("cabin");
+      expect(decodes("cabin")).toBe(1);
+      expect(decodes("wood_path")).toBe(1);
+      expect(unloads("cabin") + unloads("wood_path")).toBe(0);
+      expect(Object.keys(cache).sort()).toEqual([url("cabin"), url("wood_path")].sort());
+    },
+  );
 
   it("the control: without keepPrevious the third picture is decoded again", async () => {
     const { visit, decodes } = rig();
@@ -139,17 +146,20 @@ describe("AC 9: a repeat visit decodes nothing again", () => {
     expect(decodes("cabin")).toBe(2);
   });
 
-  it("the kept picture is the last story backdrop only: at most two scene textures are alive", async () => {
-    const { d, visit, unloads, url } = rig();
-    d.keepPrevious(true);
-    await visit("cabin");
-    await visit("wood_path");
-    await visit("cabin");
-    await visit("manor_gate");
-    expect(Object.keys(cache).sort()).toEqual([url("cabin"), url("manor_gate")].sort());
-    expect(unloads("wood_path")).toBe(1);
-    expect(unloads("cabin")).toBe(0);
-  });
+  it(
+    "the kept picture is the last story backdrop " + "only: at most two scene textures are alive",
+    async () => {
+      const { d, visit, unloads, url } = rig();
+      d.keepPrevious(true);
+      await visit("cabin");
+      await visit("wood_path");
+      await visit("cabin");
+      await visit("manor_gate");
+      expect(Object.keys(cache).sort()).toEqual([url("cabin"), url("manor_gate")].sort());
+      expect(unloads("wood_path")).toBe(1);
+      expect(unloads("cabin")).toBe(0);
+    },
+  );
 
   it("reset releases the kept picture: nothing stays loaded", async () => {
     const { d, visit } = rig();

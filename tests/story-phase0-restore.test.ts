@@ -74,7 +74,7 @@ async function flowTo(
 for (const lang of LANGS) {
   describe("restore on days 2 to 4 (" + lang + ")", () => {
     it.each(TRIGGERS.map((c, i) => [c.name, i] as const))(
-      "AC 1: %s: restoring at the trigger and applying each band matches the straight run (step and variables)",
+      "AC 1: %s: restoring at the trigger and applying each band matches the straight run",
       (_name, i) => {
         const c = TRIGGERS[i] as (typeof TRIGGERS)[number];
         const trail = follow(lang, c.plan);
@@ -99,24 +99,28 @@ for (const lang of LANGS) {
       },
     );
 
-    it("AC 1: the #15 save round trip at a day 3 trigger resumes there and the band gives the straight run", async () => {
-      const c = TRIGGERS[2] as (typeof TRIGGERS)[number];
-      const trail = follow(lang, c.plan);
-      for (const band of BANDS) {
-        const { deps } = await flowTo(lang, trail);
-        const boot = await SaveFlow.boot(deps);
-        expect(boot.kind).toBe("resume");
-        if (boot.kind !== "resume") continue;
-        expect(boot.step.minigame).toBe(c.id);
-        const resumed = await boot.flow.accept(band);
-        // The flow's runner reports the look inputs with each line (#107, ADR 0009): the same
-        // names, written out here, from an independent runner. A resume that lost them fails.
-        const want = last(play(lang, [...trail, { band }], { lineVars: LOOK }).steps);
-        expect(want.lines.length).toBeGreaterThan(0);
-        expect(resumed.lines).toEqual(want.lines);
-        expect(resumed.choices).toEqual(want.choices);
-      }
-    });
+    it(
+      "AC 1: the #15 save round trip at a day 3 trigger " +
+        "resumes there and the band gives the straight run",
+      async () => {
+        const c = TRIGGERS[2] as (typeof TRIGGERS)[number];
+        const trail = follow(lang, c.plan);
+        for (const band of BANDS) {
+          const { deps } = await flowTo(lang, trail);
+          const boot = await SaveFlow.boot(deps);
+          expect(boot.kind).toBe("resume");
+          if (boot.kind !== "resume") continue;
+          expect(boot.step.minigame).toBe(c.id);
+          const resumed = await boot.flow.accept(band);
+          // The flow's runner reports the look inputs with each line (#107, ADR 0009): the same
+          // names, written out here, from an independent runner. A resume that lost them fails.
+          const want = last(play(lang, [...trail, { band }], { lineVars: LOOK }).steps);
+          expect(want.lines.length).toBeGreaterThan(0);
+          expect(resumed.lines).toEqual(want.lines);
+          expect(resumed.choices).toEqual(want.choices);
+        }
+      },
+    );
 
     it("AC 1: a new game reports the look inputs with the lines (no reload)", async () => {
       const c = TRIGGERS[2] as (typeof TRIGGERS)[number];
@@ -134,46 +138,50 @@ for (const lang of LANGS) {
       }
     });
 
-    it("AC 5: cabin_cold is not replayed after a restore: the later warmth 0 night equals the straight run", () => {
-      const base = follow(lang, [
-        "explore",
-        "patch",
-        "poor",
-        "share",
-        "forage",
-        "one_more_day",
-        "loft",
-      ]);
-      const tail = follow(lang, [
-        "explore",
-        "patch",
-        "poor",
-        "share",
-        "forage",
-        "one_more_day",
-        "loft",
-        "one_more_day",
-        "rest_play",
-      ]).slice(base.length);
-      const at = play(lang, base);
-      expect(last(at.vars).warmth).toBe(1);
-      expect(visitsOf(last(at.snaps))["night.cabin_cold"]).toBe(1);
-      const straight = play(lang, [...base, ...tail]);
-      const runner = new StoryRunner(storyJson(lang));
-      runner.restoreChoice(last(at.snaps));
-      let step: StoryStep = { lines: [], choices: [], ended: false };
-      for (const m of tail) {
-        if ("choose" in m) runner.choose(m.choose);
-        step = runner.next();
-      }
-      expect(readVars(runner)).toEqual(last(straight.vars));
-      expect(step.lines).toEqual(last(straight.steps).lines);
-      expect(readVars(runner).warmth).toBe(0);
-      expect(visitsOf(runner.snapshot())["night.cabin_cold"]).toBe(1);
-      expect(normalize(texts(step).join(" "))).not.toContain(
-        normalize("Someone hid the good quilts"),
-      );
-    });
+    it(
+      "AC 5: cabin_cold is not replayed after a restore: " +
+        "the later warmth 0 night equals the straight run",
+      () => {
+        const base = follow(lang, [
+          "explore",
+          "patch",
+          "poor",
+          "share",
+          "forage",
+          "one_more_day",
+          "loft",
+        ]);
+        const tail = follow(lang, [
+          "explore",
+          "patch",
+          "poor",
+          "share",
+          "forage",
+          "one_more_day",
+          "loft",
+          "one_more_day",
+          "rest_play",
+        ]).slice(base.length);
+        const at = play(lang, base);
+        expect(last(at.vars).warmth).toBe(1);
+        expect(visitsOf(last(at.snaps))["night.cabin_cold"]).toBe(1);
+        const straight = play(lang, [...base, ...tail]);
+        const runner = new StoryRunner(storyJson(lang));
+        runner.restoreChoice(last(at.snaps));
+        let step: StoryStep = { lines: [], choices: [], ended: false };
+        for (const m of tail) {
+          if ("choose" in m) runner.choose(m.choose);
+          step = runner.next();
+        }
+        expect(readVars(runner)).toEqual(last(straight.vars));
+        expect(step.lines).toEqual(last(straight.steps).lines);
+        expect(readVars(runner).warmth).toBe(0);
+        expect(visitsOf(runner.snapshot())["night.cabin_cold"]).toBe(1);
+        expect(normalize(texts(step).join(" "))).not.toContain(
+          normalize("Someone hid the good quilts"),
+        );
+      },
+    );
 
     it("AC 12: the gate ends the story and deletes the save slot", async () => {
       const trail = follow(lang, [
@@ -191,14 +199,17 @@ for (const lang of LANGS) {
       expect(await storage.get(KEY)).toBeNull();
     });
 
-    it("AC 1: a save at the day 2 menu resumes at the same menu with no replayed line", async () => {
-      const trail = follow(lang, ["explore", "fire", "poor", "share"]);
-      const { deps, step } = await flowTo(lang, trail);
-      const boot = await SaveFlow.boot(deps);
-      expect(boot.kind).toBe("resume");
-      if (boot.kind !== "resume") return;
-      expect(boot.step.choices).toEqual(step.choices);
-      expect(boot.step.lines).toHaveLength(0);
-    });
+    it(
+      "AC 1: a save at the day 2 menu resumes " + "at the same menu with no replayed line",
+      async () => {
+        const trail = follow(lang, ["explore", "fire", "poor", "share"]);
+        const { deps, step } = await flowTo(lang, trail);
+        const boot = await SaveFlow.boot(deps);
+        expect(boot.kind).toBe("resume");
+        if (boot.kind !== "resume") return;
+        expect(boot.step.choices).toEqual(step.choices);
+        expect(boot.step.lines).toHaveLength(0);
+      },
+    );
   });
 }

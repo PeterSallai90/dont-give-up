@@ -166,19 +166,22 @@ describe("AC 2: the cast of the line on show, in the look of that line", () => {
 });
 
 describe("AC 10: Patch only changes the cast, never the look of the family", () => {
-  it("the naming line keeps the look of the line before, whatever its own values give", async () => {
-    const r = viewRig();
-    r.flow.script.push(
-      step([
-        L("Before.", ["scene: cabin", ...cast("mira", "lili", "dani")], "worn"),
-        L("Dani: a dog.", cast("mira", "lili", "dani", "dog"), "mended"),
-      ]),
-    );
-    r.vm.attach(r.flow);
-    await flush();
-    await r.go();
-    expect(at(r)).toMatchObject({ cast: ["mira", "lili", "dani", "dog"], look: "worn" });
-  });
+  it(
+    "the naming line keeps the look of the " + "line before, whatever its own values give",
+    async () => {
+      const r = viewRig();
+      r.flow.script.push(
+        step([
+          L("Before.", ["scene: cabin", ...cast("mira", "lili", "dani")], "worn"),
+          L("Dani: a dog.", cast("mira", "lili", "dani", "dog"), "mended"),
+        ]),
+      );
+      r.vm.attach(r.flow);
+      await flush();
+      await r.go();
+      expect(at(r)).toMatchObject({ cast: ["mira", "lili", "dani", "dog"], look: "worn" });
+    },
+  );
 
   it("the sleeping Patch in the night keeps the look of the huddle", async () => {
     const r = viewRig();
@@ -196,23 +199,26 @@ describe("AC 10: Patch only changes the cast, never the look of the family", () 
 });
 
 describe("AC 7: the round and the lines after it", () => {
-  it("the trigger screen holds the cast, and the first line after the round the same look", async () => {
-    const r = viewRig({ onTrigger: () => undefined });
-    r.flow.script.push({
-      ...trigger(["x"]),
-      lines: [L("Fire.", ["scene: cabin", ...cast("mira", "lili", "dani")], "worn")],
-    });
-    r.vm.attach(r.flow);
-    await flush();
-    await r.go();
-    expect(r.vm.state.screen.kind).toBe("trigger");
-    expect(at(r)).toMatchObject({ cast: ["mira", "lili", "dani"], look: "worn" });
-    r.flow.script.push(step([L("The band line.", [], "mended")]));
-    r.handled[0]?.accept("good");
-    await flush();
-    expect(r.vm.state.screen).toMatchObject({ text: "The band line." });
-    expect(at(r)).toMatchObject({ cast: ["mira", "lili", "dani"], look: "worn" });
-  });
+  it(
+    "the trigger screen holds the cast, and " + "the first line after the round the same look",
+    async () => {
+      const r = viewRig({ onTrigger: () => undefined });
+      r.flow.script.push({
+        ...trigger(["x"]),
+        lines: [L("Fire.", ["scene: cabin", ...cast("mira", "lili", "dani")], "worn")],
+      });
+      r.vm.attach(r.flow);
+      await flush();
+      await r.go();
+      expect(r.vm.state.screen.kind).toBe("trigger");
+      expect(at(r)).toMatchObject({ cast: ["mira", "lili", "dani"], look: "worn" });
+      r.flow.script.push(step([L("The band line.", [], "mended")]));
+      r.handled[0]?.accept("good");
+      await flush();
+      expect(r.vm.state.screen).toMatchObject({ text: "The band line." });
+      expect(at(r)).toMatchObject({ cast: ["mira", "lili", "dani"], look: "worn" });
+    },
+  );
 });
 
 describe("AC 6: a new game and a reload start with no figures", () => {
@@ -231,14 +237,17 @@ describe("AC 6: a new game and a reload start with no figures", () => {
     expect(r.vm.state).not.toHaveProperty("figures");
   });
 
-  it("a resumed choice step (a reload) shows no figures until the story tags them again", async () => {
-    const r = viewRig();
-    r.flow.scene = "cabin";
-    r.vm.attach(r.flow, withChoices([], ["Go", "Stay"]));
-    await flush();
-    expect(r.vm.state.screen.kind).toBe("choice");
-    expect(r.vm.state).not.toHaveProperty("figures");
-  });
+  it(
+    "a resumed choice step (a reload) shows " + "no figures until the story tags them again",
+    async () => {
+      const r = viewRig();
+      r.flow.scene = "cabin";
+      r.vm.attach(r.flow, withChoices([], ["Go", "Stay"]));
+      await flush();
+      expect(r.vm.state.screen.kind).toBe("choice");
+      expect(r.vm.state).not.toHaveProperty("figures");
+    },
+  );
 });
 
 describe("AC 2: storyBackdrop hands the figures to the view", () => {

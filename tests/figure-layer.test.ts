@@ -206,18 +206,21 @@ describe("AC 6: a texture is destroyed after its sprite and never rendered destr
     expect(() => app.render()).not.toThrow();
   });
 
-  it("an art released without being taken out of the list first never renders destroyed", async () => {
-    const { app, layer, drawn } = await rig();
-    const a = drawn("cabin", "mira");
-    const b = drawn("cabin", "lili");
-    layer.draw([a, b]);
-    layer.release(a.art);
-    expect(() => app.render()).not.toThrow();
-    expect(app.renderErrors).toEqual([]);
-    expect(figSprites(app).map((s) => s.url)).toEqual(["fig/cabinlili"]);
-    layer.draw([b]);
-    expect(b.art.destroyed).toBe(false);
-  });
+  it(
+    "an art released without being taken out " + "of the list first never renders destroyed",
+    async () => {
+      const { app, layer, drawn } = await rig();
+      const a = drawn("cabin", "mira");
+      const b = drawn("cabin", "lili");
+      layer.draw([a, b]);
+      layer.release(a.art);
+      expect(() => app.render()).not.toThrow();
+      expect(app.renderErrors).toEqual([]);
+      expect(figSprites(app).map((s) => s.url)).toEqual(["fig/cabinlili"]);
+      layer.draw([b]);
+      expect(b.art.destroyed).toBe(false);
+    },
+  );
 
   it("an art that was never drawn can be released: its texture is destroyed", async () => {
     const { layer, drawn } = await rig();
@@ -226,29 +229,32 @@ describe("AC 6: a texture is destroyed after its sprite and never rendered destr
     expect(d.art.destroyed).toBe(true);
   });
 
-  it("every texture is destroyed exactly once over a whole life of draws and releases", async () => {
-    const { app, layer, drawn } = await rig();
-    const calls = new Map<any, number>();
-    const mk = (scene: string, file: "mira" | "lili" | "dani") => {
-      const d = drawn(scene, file);
-      const real = d.art.destroy as () => void;
-      d.art.destroy = () => {
-        calls.set(d.art, (calls.get(d.art) ?? 0) + 1);
-        real();
+  it(
+    "every texture is destroyed exactly once " + "over a whole life of draws and releases",
+    async () => {
+      const { app, layer, drawn } = await rig();
+      const calls = new Map<any, number>();
+      const mk = (scene: string, file: "mira" | "lili" | "dani") => {
+        const d = drawn(scene, file);
+        const real = d.art.destroy as () => void;
+        d.art.destroy = () => {
+          calls.set(d.art, (calls.get(d.art) ?? 0) + 1);
+          real();
+        };
+        return d;
       };
-      return d;
-    };
-    const a = mk("cabin", "mira");
-    const b = mk("cabin", "lili");
-    const c = mk("cabin", "dani");
-    layer.draw([a, b, c]);
-    layer.draw([a, c]);
-    layer.release(b.art);
-    layer.draw([]);
-    layer.release(a.art);
-    layer.release(c.art);
-    expect([...calls.values()]).toEqual([1, 1, 1]);
-    expect(figSprites(app)).toEqual([]);
-    expect(app.renderErrors).toEqual([]);
-  });
+      const a = mk("cabin", "mira");
+      const b = mk("cabin", "lili");
+      const c = mk("cabin", "dani");
+      layer.draw([a, b, c]);
+      layer.draw([a, c]);
+      layer.release(b.art);
+      layer.draw([]);
+      layer.release(a.art);
+      layer.release(c.art);
+      expect([...calls.values()]).toEqual([1, 1, 1]);
+      expect(figSprites(app)).toEqual([]);
+      expect(app.renderErrors).toEqual([]);
+    },
+  );
 });

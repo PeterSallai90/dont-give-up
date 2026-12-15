@@ -19,10 +19,13 @@ import {
 const own = (...ids: string[]): string[] => [castTag(...ids)];
 
 describe("AC 1: LOOK_VARS and lineLook", () => {
-  it("LOOK_VARS are warmth, hope and trust, the variables the runner reads with a line", async () => {
-    const { LOOK_VARS } = await castLookApi();
-    expect([...LOOK_VARS]).toEqual(["warmth", "hope", "trust"]);
-  });
+  it(
+    "LOOK_VARS are warmth, hope and trust, " + "the variables the runner reads with a line",
+    async () => {
+      const { LOOK_VARS } = await castLookApi();
+      expect([...LOOK_VARS]).toEqual(["warmth", "hope", "trust"]);
+    },
+  );
 
   it("the look is the one of the values on the line: gaunt up to 7, mended from 14", async () => {
     const { lineLook } = await castLookApi();
@@ -71,22 +74,25 @@ describe("AC 2: the held cast of a step", () => {
     expect(end).toEqual(held[0]);
   });
 
-  it("every line has an entry, text-less lines too, and the cast equals castsForLines", async () => {
-    const { heldForLines } = await castLookApi();
-    const lines = [
-      ln("", ["scene: cabin", ...own("mira")], "worn"),
-      ln("One.", [], "mended"),
-      ln("", own("mira", "lili")),
-      ln("Two.", [], "gaunt"),
-      ln("Elsewhere.", ["scene: wood_path"], "worn"),
-      ln("Three.", [], "worn"),
-    ];
-    const { held, end } = heldForLines(lines, EMPTY);
-    expect(held).toHaveLength(lines.length);
-    const ref = castsForLines(lines);
-    expect(held.map((h) => h.cast)).toEqual(ref.casts);
-    expect(end.cast).toEqual(ref.end);
-  });
+  it(
+    "every line has an entry, text-less lines " + "too, and the cast equals castsForLines",
+    async () => {
+      const { heldForLines } = await castLookApi();
+      const lines = [
+        ln("", ["scene: cabin", ...own("mira")], "worn"),
+        ln("One.", [], "mended"),
+        ln("", own("mira", "lili")),
+        ln("Two.", [], "gaunt"),
+        ln("Elsewhere.", ["scene: wood_path"], "worn"),
+        ln("Three.", [], "worn"),
+      ];
+      const { held, end } = heldForLines(lines, EMPTY);
+      expect(held).toHaveLength(lines.length);
+      const ref = castsForLines(lines);
+      expect(held.map((h) => h.cast)).toEqual(ref.casts);
+      expect(end.cast).toEqual(ref.end);
+    },
+  );
 
   it("a line without a tag keeps the cast and the look, whatever its values are", async () => {
     const { heldForLines } = await castLookApi();
@@ -162,17 +168,20 @@ describe("AC 2 and 10: when the look is read again", () => {
     });
   });
 
-  it("a cast without any entry of the old one reads the look again (the huddle, the D53 case)", async () => {
-    const { heldForLines } = await castLookApi();
-    const { held } = heldForLines(
-      [
-        ln("A.", ["scene: cabin", ...own("mira", "lili", "dani")], "worn"),
-        ln("B.", own("family_huddle"), "mended"),
-      ],
-      EMPTY,
-    );
-    expect(held[1]?.look).toBe("mended");
-  });
+  it(
+    "a cast without any entry of the old one " + "reads the look again (the huddle, the D53 case)",
+    async () => {
+      const { heldForLines } = await castLookApi();
+      const { held } = heldForLines(
+        [
+          ln("A.", ["scene: cabin", ...own("mira", "lili", "dani")], "worn"),
+          ln("B.", own("family_huddle"), "mended"),
+        ],
+        EMPTY,
+      );
+      expect(held[1]?.look).toBe("mended");
+    },
+  );
 
   it("the first tag after an empty cast reads the look (nobody to keep it for)", async () => {
     const { heldForLines } = await castLookApi();
@@ -262,38 +271,44 @@ describe("AC 1 and 2: the result does not depend on how the lines are cut into s
     ln("Nine.", own("lili"), "worn"),
   ];
 
-  it("two and three pieces, with the end of one as the carry of the next, equal one piece", async () => {
-    const { heldForLines } = await castLookApi();
-    const whole = heldForLines(lines, EMPTY);
-    for (let i = 0; i <= lines.length; i++) {
-      const a = heldForLines(lines.slice(0, i), EMPTY);
-      const b = heldForLines(lines.slice(i), a.end);
-      expect([...a.held, ...b.held], `cut at ${i}`).toEqual(whole.held);
-      expect(b.end, `cut at ${i}`).toEqual(whole.end);
-      for (let j = i; j <= lines.length; j++) {
-        const m = heldForLines(lines.slice(i, j), a.end);
-        const c = heldForLines(lines.slice(j), m.end);
-        expect([...a.held, ...m.held, ...c.held], `cuts at ${i} and ${j}`).toEqual(whole.held);
-        expect(c.end).toEqual(whole.end);
+  it(
+    "two and three pieces, with the end of one " + "as the carry of the next, equal one piece",
+    async () => {
+      const { heldForLines } = await castLookApi();
+      const whole = heldForLines(lines, EMPTY);
+      for (let i = 0; i <= lines.length; i++) {
+        const a = heldForLines(lines.slice(0, i), EMPTY);
+        const b = heldForLines(lines.slice(i), a.end);
+        expect([...a.held, ...b.held], `cut at ${i}`).toEqual(whole.held);
+        expect(b.end, `cut at ${i}`).toEqual(whole.end);
+        for (let j = i; j <= lines.length; j++) {
+          const m = heldForLines(lines.slice(i, j), a.end);
+          const c = heldForLines(lines.slice(j), m.end);
+          expect([...a.held, ...m.held, ...c.held], `cuts at ${i} and ${j}`).toEqual(whole.held);
+          expect(c.end).toEqual(whole.end);
+        }
       }
-    }
-  });
+    },
+  );
 
-  it("the hand-made path has the looks the rule gives: the supper re-reads, Patch keeps", async () => {
-    const { heldForLines } = await castLookApi();
-    const { held } = heldForLines(lines, EMPTY);
-    const looks = held.filter((_, i) => i !== 9).map((h) => h.look); // 9: no cast
-    expect(looks).toEqual([
-      "worn", // tag read
-      "worn", // untagged
-      "worn", // mira stays
-      "worn",
-      "mended", // huddle: nobody stays, read again
-      "mended", // sleeping Patch: the family keeps
-      "mended",
-      "gaunt", // new scene
-      "gaunt", // Patch at the gate
-      "worn", // Lili alone in the loft
-    ]);
-  });
+  it(
+    "the hand-made path has the looks the " + "rule gives: the supper re-reads, Patch keeps",
+    async () => {
+      const { heldForLines } = await castLookApi();
+      const { held } = heldForLines(lines, EMPTY);
+      const looks = held.filter((_, i) => i !== 9).map((h) => h.look); // 9: no cast
+      expect(looks).toEqual([
+        "worn", // tag read
+        "worn", // untagged
+        "worn", // mira stays
+        "worn",
+        "mended", // huddle: nobody stays, read again
+        "mended", // sleeping Patch: the family keeps
+        "mended",
+        "gaunt", // new scene
+        "gaunt", // Patch at the gate
+        "worn", // Lili alone in the loft
+      ]);
+    },
+  );
 });

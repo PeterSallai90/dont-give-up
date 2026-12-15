@@ -36,17 +36,21 @@ const LV = ["warmth", "hope", "trust"];
 const varsOf = (s: StoryStep): unknown[] => s.lines.map((l) => (l as { vars?: unknown }).vars);
 
 describe("AC 1: the runner reports the look inputs with every line", () => {
-  it("each line has the values right after it was produced, not the values at the end of the step", () => {
-    const r = new Runner(JSON_, { lineVars: LV });
-    const step = r.next();
-    expect(step.lines.map((l) => l.text)).toEqual(["Line one.", "Line two.", "Line three."]);
-    expect(varsOf(step)).toEqual([
-      { warmth: 3, hope: 2, trust: 5 },
-      { warmth: 3, hope: 9, trust: 5 },
-      { warmth: 4, hope: 9, trust: 0 },
-    ]);
-    expect(r.getVariable("trust")).toBe(0);
-  });
+  it(
+    "each line has the values right after it was " +
+      "produced, not the values at the end of the step",
+    () => {
+      const r = new Runner(JSON_, { lineVars: LV });
+      const step = r.next();
+      expect(step.lines.map((l) => l.text)).toEqual(["Line one.", "Line two.", "Line three."]);
+      expect(varsOf(step)).toEqual([
+        { warmth: 3, hope: 2, trust: 5 },
+        { warmth: 3, hope: 9, trust: 5 },
+        { warmth: 4, hope: 9, trust: 0 },
+      ]);
+      expect(r.getVariable("trust")).toBe(0);
+    },
+  );
 
   it("the values are a copy: a later line does not change an earlier line's vars", () => {
     const r = new Runner(JSON_, { lineVars: LV });
