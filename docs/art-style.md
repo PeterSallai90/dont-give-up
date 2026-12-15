@@ -301,3 +301,29 @@ check the files against it. Every tone has exactly one darker shade, made by `da
   bruises, wounds or tears, no dirt that could read as blood, no child who looks ill or in danger;
   the children's gaunt look is tired and pale, not starved; Dani's phase 4 fever is not shown or
   pre-empted by any look.
+
+# Poses (#103)
+
+A pose picture is one still figure or group in its own file, src/assets/characters/<id>.svg, with
+the id of the story's `cast` tag (`family_huddle`, #109, is the first). It is shown in place of the
+standing figures and is never animated. Everything above holds; these rules are added:
+
+- Sheet: `viewBox="0 0 1600 1200"`, the scale of `mira.svg`, ground line at y 800 (an outline may
+  reach 806), the middle of the figure at x 800. Nothing that belongs to one place or time of day:
+  no light, no seat, no ground shadow. No readable letters, `defs`, gradient, filter or mask.
+- The first comment of the file starts with the file name and a colon, because the measuring tool
+  reads it, and it names the issue. `checkLooks` reads a bare issue number of three digits as a
+  short colour, so write `#109-family-huddle` and not the number alone.
+- Groups: each part is a direct child of the svg. In a group picture the part has the name of the
+  person in front (`mira_head`, `lili_body`); a single pose keeps the ids of the standing file. A
+  part that does not show is not drawn and has no group. No `data-pivot`.
+- Looks: the id scheme of Character looks, `look_worn_mira_head`, `look_gaunt_mira_head`,
+  `look_mended_mira_head`. A shared thing, like the blanket, has look variants too. What is the same
+  in every look (Lili's braids, the folds) is drawn once, beside or outside the variants: the hidden
+  looks cost load time. Heads are taken from the standing files, so they stay the same people; a
+  move or tilt is a `transform` on the part group, never on a look group.
+- A pose never changes its face. An open face has only `eyes_open` and `face_neutral` (with
+  `look_mended_smile`); a figure from behind has no face group; a sleeping one only `eyes_closed`.
+  There is no `face_happy` or `face_worried` in a pose file. Eyes hidden by hair, a hat or a coat
+  are not drawn, and the header comment says so.
+- The gaunt and mended variants are built by tools/art/poses/<id>.ts from the worn art.
