@@ -493,18 +493,22 @@ for (const lang of LANGS) {
       },
     );
 
-    it("AC 10: the worst path (Explore, one task, dog a, barley night) reaches the first morning", () => {
-      for (const task of ["fire", "patch"] as const) {
-        const p = play(lang, follow(lang, ["explore", task, "poor", "share"]));
-        const step = last(p.steps);
-        expect(step.ended).toBe(false);
-        expect(step.lines[step.lines.length - 2]?.text).toBe(T.morning);
-        const v = last(p.vars);
-        expect(v.food).toBe(0);
-        expect(texts(step).join("\n")).toContain(T.barley);
-        expect(v.cabin_days).toBe(1);
-      }
-    });
+    it(
+      "AC 10: the worst path (Explore, one task, dog a, " +
+        "barley night) reaches the first morning",
+      () => {
+        for (const task of ["fire", "patch"] as const) {
+          const p = play(lang, follow(lang, ["explore", task, "poor", "share"]));
+          const step = last(p.steps);
+          expect(step.ended).toBe(false);
+          expect(step.lines[step.lines.length - 2]?.text).toBe(T.morning);
+          const v = last(p.vars);
+          expect(v.food).toBe(0);
+          expect(texts(step).join("\n")).toContain(T.barley);
+          expect(v.cabin_days).toBe(1);
+        }
+      },
+    );
 
     it(
       "AC 10: no path ends early: every day 1 path reaches the morning and goes on to the day " +

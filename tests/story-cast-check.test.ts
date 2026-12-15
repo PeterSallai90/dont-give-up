@@ -211,24 +211,27 @@ describe("AC 3: a cast tag that is not identical in EN and HU on the same line",
     `Four. # cast: mira lili dani${P}`,
   ];
 
-  it("passes the same tags, although the raw line numbers differ (comments and blanks)", async () => {
-    const { checkCastParity } = await api();
-    const HU = [
-      "=== a ===",
-      "// megjegyzés",
-      "// még egy",
-      "",
-      "",
-      "Egy. # cast: mira lili dani",
-      "Kettő.",
-      "Három. # scene: cabin # cast: family_huddle",
-      "=== b ===",
-      "/* több",
-      "sor */",
-      `Négy. # cast: mira lili dani${P}`,
-    ];
-    expect(checkCastParity(en(EN), hu(HU))).toEqual([]);
-  });
+  it(
+    "passes the same tags, although the raw line " + "numbers differ (comments and blanks)",
+    async () => {
+      const { checkCastParity } = await api();
+      const HU = [
+        "=== a ===",
+        "// megjegyzés",
+        "// még egy",
+        "",
+        "",
+        "Egy. # cast: mira lili dani",
+        "Kettő.",
+        "Három. # scene: cabin # cast: family_huddle",
+        "=== b ===",
+        "/* több",
+        "sor */",
+        `Négy. # cast: mira lili dani${P}`,
+      ];
+      expect(checkCastParity(en(EN), hu(HU))).toEqual([]);
+    },
+  );
 
   it("fails a different entry on the same line and names both lines", async () => {
     const { checkCastParity } = await api();
@@ -276,12 +279,15 @@ describe("AC 3: a cast tag that is not identical in EN and HU on the same line",
     expect(checkCastParity(en(noCast), hu(EN)).length).toBeGreaterThan(0);
   });
 
-  it("fails a knot with a cast tag that has a different number of lines in the two languages", async () => {
-    const { checkCastParity } = await api();
-    const HU = [...EN.slice(0, 5), "Extra sor.", ...EN.slice(5)];
-    const out = checkCastParity(en(EN), hu(HU));
-    expect(out.length).toBeGreaterThan(0);
-  });
+  it(
+    "fails a knot with a cast tag that has a different " + "number of lines in the two languages",
+    async () => {
+      const { checkCastParity } = await api();
+      const HU = [...EN.slice(0, 5), "Extra sor.", ...EN.slice(5)];
+      const out = checkCastParity(en(EN), hu(HU));
+      expect(out.length).toBeGreaterThan(0);
+    },
+  );
 
   it("does not look at a knot with no cast tag", async () => {
     const { checkCastParity } = await api();

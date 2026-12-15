@@ -278,15 +278,19 @@ describe("AC 1: the day 2 and later menu", () => {
     },
   );
 
-  it("share and refuse (the dog chance) appear only on day 1: the dog chance does not come again", () => {
-    const dog = walk.edges.filter((e) => e.kind === "share" || e.kind === "refuse");
-    expect(dog.length).toBeGreaterThan(0);
-    for (const e of dog) expect(cd(byId(e.from)), "edge from " + e.from).toBe(0);
-    for (const n of walk.nodes) {
-      if (cd(n) >= 1)
-        expect(choiceTargets(n.snap).some((t) => t.startsWith("dog_chance"))).toBe(false);
-    }
-  });
+  it(
+    "share and refuse (the dog chance) appear only on day 1: " +
+      "the dog chance does not come again",
+    () => {
+      const dog = walk.edges.filter((e) => e.kind === "share" || e.kind === "refuse");
+      expect(dog.length).toBeGreaterThan(0);
+      for (const e of dog) expect(cd(byId(e.from)), "edge from " + e.from).toBe(0);
+      for (const n of walk.nodes) {
+        if (cd(n) >= 1)
+          expect(choiceTargets(n.snap).some((t) => t.startsWith("dog_chance"))).toBe(false);
+      }
+    },
+  );
 
   it(
     "the trunk walk is offered only while trunk is false and writes trunk true, memory +1; " +
@@ -857,41 +861,49 @@ describe("AC 17: reachability and balance", () => {
     expect(range("cabin_days", walk.ends)).toEqual([2, 4]);
   });
 
-  it("neither leave option is strictly better, on every leave state (six counts, kindling included)", () => {
-    expect(leaveNodes.length).toBeGreaterThan(0);
-    let minMargin = Infinity;
-    const failures: string[] = [];
-    for (const n of leaveNodes) {
-      const out = walk.out[n.id] ?? [];
-      const goEdge = out.find((e) => e.kind === "go_on");
-      const stayEdge = out.find((e) => e.kind === "one_more_day");
-      if (!goEdge || !stayEdge) {
-        failures.push("node " + n.id + " lacks an option");
-        continue;
+  it(
+    "neither leave option is strictly better, on every leave " +
+      "state (six counts, kindling included)",
+    () => {
+      expect(leaveNodes.length).toBeGreaterThan(0);
+      let minMargin = Infinity;
+      const failures: string[] = [];
+      for (const n of leaveNodes) {
+        const out = walk.out[n.id] ?? [];
+        const goEdge = out.find((e) => e.kind === "go_on");
+        const stayEdge = out.find((e) => e.kind === "one_more_day");
+        if (!goEdge || !stayEdge) {
+          failures.push("node " + n.id + " lacks an option");
+          continue;
+        }
+        const g = asV(byId(goEdge.to).vars);
+        const S = endsFrom(walk, stayEdge.to).map((x) => asV(x.vars));
+        let best = -Infinity;
+        for (const s of S) {
+          for (const k of NUMBERS) best = Math.max(best, num(s, k) - num(g, k));
+        }
+        if (best < 1)
+          failures.push(
+            "node " + n.id + ": going on is strictly better (best staying margin " + best + ")",
+          );
+        minMargin = Math.min(minMargin, best);
+        for (const s of S) {
+          const atLeast =
+            NUMBERS.every((k) => num(s, k) >= num(g, k)) &&
+            num(s, "cabin_days") <= num(g, "cabin_days");
+          if (atLeast)
+            failures.push("node " + n.id + ": staying is not strictly worse on any count");
+        }
       }
-      const g = asV(byId(goEdge.to).vars);
-      const S = endsFrom(walk, stayEdge.to).map((x) => asV(x.vars));
-      let best = -Infinity;
-      for (const s of S) {
-        for (const k of NUMBERS) best = Math.max(best, num(s, k) - num(g, k));
-      }
-      if (best < 1)
-        failures.push(
-          "node " + n.id + ": going on is strictly better (best staying margin " + best + ")",
-        );
-      minMargin = Math.min(minMargin, best);
-      for (const s of S) {
-        const atLeast =
-          NUMBERS.every((k) => num(s, k) >= num(g, k)) &&
-          num(s, "cabin_days") <= num(g, "cabin_days");
-        if (atLeast) failures.push("node " + n.id + ": staying is not strictly worse on any count");
-      }
-    }
-    console.warn(
-      "AC 17 balance: " + leaveNodes.length + " leave states checked, minimum margin " + minMargin,
-    );
-    expect(failures.slice(0, 10)).toEqual([]);
-  });
+      console.warn(
+        "AC 17 balance: " +
+          leaveNodes.length +
+          " leave states checked, minimum margin " +
+          minMargin,
+      );
+      expect(failures.slice(0, 10)).toEqual([]);
+    },
+  );
 });
 
 describe("#81 AC 1, 2 and 3: the wall cue in the lodge", () => {
