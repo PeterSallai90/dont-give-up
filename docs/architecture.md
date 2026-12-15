@@ -126,8 +126,9 @@ on the frame clock, covers for rounds with round-cover.ts, waits for `SceneDispl
 parts: src/render/figure-raster.ts (look applied, hidden looks dropped, cropped to the figure box,
 decoded as an SVG image into one texture per figure) and figure-layer.ts (one container at stage
 index 1; it destroys the textures it was given). On a scene change the old figures start to fade
-out as soon as the new picture shows, not when the new figures have loaded. `SceneDisplay.keepPrevious` keeps
-the last story picture through a second user of its file, so a return to it decodes nothing again.
+out as soon as the new picture shows, not when the new figures have loaded.
+`SceneDisplay.keepPrevious` keeps the last story picture through a second user of its file, so a
+return to it decodes nothing again.
 
 The intro (#19) plays on the first step of a fresh game, in the browser only. src/game/intro-flow.ts
 wraps the story flow: the real first `next()` runs (and autosaves) first, then the intro plays and
