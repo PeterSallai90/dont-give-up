@@ -1,12 +1,31 @@
 import type { Box } from "./figure-placement";
 
-// The box rule of the figures (#107 AC 8, D56): the numbers behind PLACEMENTS. Board px
-// (1600 x 1200). Only tests and tools import this file, so it is not in the bundle. Measured with
-// the real story box on all story lines, EN and HU; measure again when the longest lines or the
-// box style change. Choice menus, the tutorial card and Patch are not part of the rule (D56).
+// The ground and box rules of the figures (#107 AC 8, D56, D57): the numbers behind PLACEMENTS.
+// Board px (1600 x 1200). Only tests and tools import this file, so it is not in the bundle. The
+// box limits were measured with the real story box on all story lines, EN and HU; run
+// tools/art/story-box.ts again when the longest lines or the box style change. Where the ground
+// line forces a figure lower than the box allows, the ground comes first (D57): cart_camp and
+// wood_clearing have wider limits for it. Choice menus, the tutorial card and Patch are not part
+// of the rule (D56).
 
 /** The part of the board that every screen shows: each figure box lies inside it. */
 export const FIGURE_CORE: Box = { x: 530, y: 240, w: 540, h: 720 };
+
+/** Right edge limits that differ from the core: 360 x 800 cuts Mira's edge here (D57). */
+export const RIGHT_LIMITS: Readonly<Record<string, number>> = { wood_clearing: 1108 };
+
+/**
+ * The base of the nearest thing the figures stand in front of, per scene: the soles (placement y)
+ * are on it or below it (D57). A pose that rests on something else gets its own number.
+ */
+export const GROUND_LINES: Readonly<Record<string, number>> = {
+  cabin: 740, // lower edge of the back wall
+  cart_camp: 874, // bottom of the rear wheel
+  wood_path: 761, // lower edge of the door step
+  manor_gate: 742, // foot of the gate, where its shadow starts
+  cabin_loft: 784, // lower edge of the back wall with its outline
+  wood_clearing: 768, // lower edge of the stump
+};
 
 export interface RuleScreen {
   w: number;
@@ -50,9 +69,9 @@ const SHORT_LINES: BoxLimits = {
 /** Upright and large screens: the feet end at or above it. Sideways: the top is above it. */
 export const BOX_LIMITS: Readonly<Record<string, BoxLimits>> = {
   cabin: { ...OUTDOORS, "360x640": 781, "360x800": 865 },
-  cart_camp: OUTDOORS,
+  cart_camp: { ...OUTDOORS, "360x640": 898, "1280x720": 898, "1600x720": 898 }, // D57
   wood_path: OUTDOORS,
-  wood_clearing: OUTDOORS,
+  wood_clearing: { ...OUTDOORS, "1600x720": 797 }, // D57
   cabin_loft: SHORT_LINES,
   manor_gate: SHORT_LINES,
 };
@@ -68,7 +87,8 @@ export const FOCAL_BOXES: Readonly<Record<string, readonly (Box & { what: string
   ],
   wood_clearing: [
     { what: "rose hips", x: 536, y: 500, w: 228, h: 230 },
-    { what: "hazelnuts", x: 811, y: 736, w: 166, h: 74 },
+    // The last nut (x 947 to 979) is left out: Mira's hand is above it and no drawn part covers it.
+    { what: "hazelnuts", x: 811, y: 736, w: 131, h: 74 },
   ],
   cabin_loft: [{ what: "guest book", x: 847, y: 769, w: 205, h: 100 }],
 };

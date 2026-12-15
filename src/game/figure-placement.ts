@@ -37,11 +37,12 @@ export const PLACEMENTS: Readonly<Record<string, Partial<Record<CastId, Placemen
     lili: { x: 748, y: 764, scale: 0.85 },
     dani: { x: 964, y: 764, scale: 0.85 },
   },
-  // Lili stands nearest to the trunk, so in #113 only her arm moves to reach the luggage tag.
+  // On the snow in front of the rear wheel: the ground comes before the box rule (D57). Lili
+  // stands nearest to the trunk, so in #113 only her arm moves to reach the luggage tag.
   cart_camp: {
-    mira: { x: 706, y: 780, scale: 0.8 },
-    lili: { x: 805, y: 780, scale: 0.8 },
-    dani: { x: 610, y: 780, scale: 0.8 },
+    mira: { x: 722, y: 883, scale: 0.95 },
+    lili: { x: 826, y: 892, scale: 0.95 },
+    dani: { x: 627, y: 889, scale: 0.95 },
   },
   // The lark on the sign limits the size here: Mira's hair ends just below it.
   wood_path: {
@@ -58,8 +59,8 @@ export const PLACEMENTS: Readonly<Record<string, Partial<Record<CastId, Placemen
   cabin_loft: {
     lili: { x: 735, y: 800, scale: 0.95 },
   },
-  // Between the rose hips and the edge of the core, above the hazelnuts by the stump.
+  // On the snow before the stump, right of the hazelnuts (D57). Her back edge is cut on 360 x 800.
   wood_clearing: {
-    mira: { x: 991, y: 731, scale: 0.7 },
+    mira: { x: 1030, y: 792, scale: 0.7 },
   },
 };
