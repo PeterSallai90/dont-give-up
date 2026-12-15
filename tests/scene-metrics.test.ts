@@ -413,9 +413,13 @@ describe("scene gate tools: stats and budget", () => {
     decodeDraw: spread(dd),
     task: { over50: 0, max: null },
   });
-  it("SCENE_BUDGET is the owner-revised one: median under 40, each run at most 45, sum under 50", () => {
-    expect(SCENE_BUDGET).toEqual({ decodeMedian: 40, decodeMax: 45, decodeDrawMax: 50 });
-  });
+  it(
+    "SCENE_BUDGET is the owner-revised one: " +
+      "median under 40, each run at most 45, sum under 50",
+    () => {
+      expect(SCENE_BUDGET).toEqual({ decodeMedian: 40, decodeMax: 45, decodeDrawMax: 50 });
+    },
+  );
   it("meetsBudget passes when AC 1 and AC 2 are met", () => {
     expect(meetsBudget(stat([30, 35, 39, 40, 45], [40, 42, 44, 45, 49.9]))).toEqual({
       decode: true,

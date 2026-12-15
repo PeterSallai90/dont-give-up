@@ -18,7 +18,7 @@ const FILES = {
 describe("serve with a fail list (#90)", () => {
   let dir = "";
   const servers: Server[] = [];
-  const get = async (s: Server, path: string) => {
+  const get = async (s: Server, path: string): Promise<{ status: number; body: string }> => {
     const port = (s.address() as AddressInfo).port;
     const r = await fetch("http://127.0.0.1:" + port + path);
     return { status: r.status, body: await r.text() };
