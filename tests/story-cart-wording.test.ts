@@ -34,6 +34,8 @@ const STAY = /^=\s*stay\s*$/;
 const textLines = (lines: string[]): string[] =>
   lines.filter((l) => lineKind(l) === "text" && !/^\s*(->|[{}])/.test(l));
 const tagsOf = (line: string): string[] => splitTags(line).tags;
+// #106: the cast tag is new and not what these tests are about; they look at the other tags.
+const noCast = (line: string): string[] => tagsOf(line).filter((t) => !t.startsWith("cast:"));
 
 // Old phrases. EN from develop; HU exact phrases from git history (the cart knot, trunk_walk and
 // the children "sit up" line). No bare "felül" or "oldalán": they are common words.
@@ -89,9 +91,9 @@ describe("story cart wording (#83)", () => {
       const walkFirst = walk[0];
       const walkLast = walk[walk.length - 1];
       if (walkFirst === undefined || walkLast === undefined) throw new Error("no walk line");
-      expect(tagsOf(walkFirst)).toEqual(["scene: cart_camp"]);
-      expect(tagsOf(walkLast)).toEqual(["scene: cabin"]);
-      for (const l of walk.slice(1, -1)) expect(tagsOf(l)).toEqual([]);
+      expect(noCast(walkFirst)).toEqual(["scene: cart_camp"]);
+      expect(noCast(walkLast)).toEqual(["scene: cabin"]);
+      for (const l of walk.slice(1, -1)) expect(noCast(l)).toEqual([]);
     });
   }
 

@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import type { StoryStep } from "../src/story/runner";
+import { DELIVERED_TAG } from "./helpers/cast-lines";
 import {
   allPaths,
   classify,
@@ -186,93 +187,123 @@ for (const lang of LANGS) {
       paths = pathsOf(lang);
     }, 120_000);
 
-    it("AC 1: the intro shows the cutscene tag then the fallback narration, and P0-1 starts from the start values", () => {
-      const first = (paths[0] as Path).steps[0] as StoryStep;
-      const tags = tagsOf(first);
-      expect(tags).toContain("scene: wood_road");
-      expect(tags).toContain("cutscene: intro_crash");
-      expect(tags).toContain("scene: cart_camp");
-      const cut = first.lines.findIndex((l) => l.tags.includes("cutscene: intro_crash"));
-      expect(cut).toBeGreaterThanOrEqual(0);
-      expect(first.lines.length).toBeGreaterThanOrEqual(5);
-      expect(first.lines.slice(cut + 1).some((l) => l.text !== "")).toBe(true);
-      expect(first.choices).toHaveLength(2);
-      expect((paths[0] as Path).vars[0]).toEqual(START);
-    });
+    it(
+      "AC 1: the intro shows the cutscene tag then the fallback narration, and P0-1 starts " +
+        "from the start values",
+      () => {
+        const first = (paths[0] as Path).steps[0] as StoryStep;
+        const tags = tagsOf(first);
+        expect(tags).toContain("scene: wood_road");
+        expect(tags).toContain("cutscene: intro_crash");
+        expect(tags).toContain("scene: cart_camp");
+        const cut = first.lines.findIndex((l) => l.tags.includes("cutscene: intro_crash"));
+        expect(cut).toBeGreaterThanOrEqual(0);
+        expect(first.lines.length).toBeGreaterThanOrEqual(5);
+        expect(first.lines.slice(cut + 1).some((l) => l.text !== "")).toBe(true);
+        expect(first.choices).toHaveLength(2);
+        expect((paths[0] as Path).vars[0]).toEqual(START);
+      },
+    );
 
-    it("AC 2: Stay writes camp cart, trunk true, food 3, memory 1, warmth 2, hope 1 and offers 2 slots", () => {
-      const trail = follow(lang, ["stay"]);
-      const p = play(lang, trail);
-      const v = last(p.vars);
-      expect(v).toEqual({
-        ...START,
-        camp: "cart",
-        trunk: true,
-        food: 3,
-        memory: 1,
-        warmth: 2,
-        hope: 1,
-      });
-      expect(tagsOf(last(p.steps))).toContain("scene: cabin");
-      const stay = paths.filter((x) => pathEvents(x)[0] === "stay");
-      expect(stay.length).toBe(108);
-      for (const x of stay) {
-        const picks = pathEvents(x).filter((e) => PICKS.includes(e));
-        expect(picks).toHaveLength(2);
-        expect(picks.some((e) => e === "fire" || e === "patch")).toBe(true);
-      }
-    });
+    it(
+      "AC 2: Stay writes camp cart, trunk true, food 3, memory 1, warmth 2, hope 1 and offers " +
+        "2 slots",
+      () => {
+        const trail = follow(lang, ["stay"]);
+        const p = play(lang, trail);
+        const v = last(p.vars);
+        expect(v).toEqual({
+          ...START,
+          camp: "cart",
+          trunk: true,
+          food: 3,
+          memory: 1,
+          warmth: 2,
+          hope: 1,
+        });
+        expect(tagsOf(last(p.steps))).toContain("scene: cabin");
+        const stay = paths.filter((x) => pathEvents(x)[0] === "stay");
+        expect(stay.length).toBe(108);
+        for (const x of stay) {
+          const picks = pathEvents(x).filter((e) => PICKS.includes(e));
+          expect(picks).toHaveLength(2);
+          expect(picks.some((e) => e === "fire" || e === "patch")).toBe(true);
+        }
+      },
+    );
 
-    it("AC 2: Explore writes trust 6, hope 4, trunk false and offers 1 slot that is fire or patch", () => {
-      const trail = follow(lang, ["explore"]);
-      const p = play(lang, trail);
-      expect(last(p.vars)).toEqual({ ...START, camp: "wood", trust: 6, hope: 4 });
-      expect(tagsOf(last(p.steps))).toContain("scene: cabin");
-      expect(optionKinds(lang, trail).sort()).toEqual(["fire", "patch"]);
-      const explore = paths.filter((x) => pathEvents(x)[0] === "explore");
-      expect(explore.length).toBe(12);
-      for (const x of explore) {
-        const picks = pathEvents(x).filter((e) => PICKS.includes(e));
-        expect(picks).toHaveLength(1);
-        expect(["fire", "patch"]).toContain(picks[0]);
-      }
-    });
+    it(
+      "AC 2: Explore writes trust 6, hope 4, trunk false and offers 1 slot that is fire or " +
+        "patch",
+      () => {
+        const trail = follow(lang, ["explore"]);
+        const p = play(lang, trail);
+        expect(last(p.vars)).toEqual({ ...START, camp: "wood", trust: 6, hope: 4 });
+        expect(tagsOf(last(p.steps))).toContain("scene: cabin");
+        expect(optionKinds(lang, trail).sort()).toEqual(["fire", "patch"]);
+        const explore = paths.filter((x) => pathEvents(x)[0] === "explore");
+        expect(explore.length).toBe(12);
+        for (const x of explore) {
+          const picks = pathEvents(x).filter((e) => PICKS.includes(e));
+          expect(picks).toHaveLength(1);
+          expect(["fire", "patch"]).toContain(picks[0]);
+        }
+      },
+    );
 
-    it("AC 3: the first Stay menu offers fire, patch, forage, loft and rest and play, and each writes exactly its bible variables", () => {
-      const kinds = optionKinds(lang, follow(lang, ["stay"]));
-      expect([...kinds].sort()).toEqual(["fire", "forage", "loft", "patch", "rest_play"]);
-      expect(paths.flatMap((p) => pathEvents(p)).filter((e) => e.startsWith("unknown"))).toEqual(
-        [],
-      );
-    });
+    it(
+      "AC 3: the first Stay menu offers fire, patch, forage, loft and rest and play, and each " +
+        "writes exactly its bible variables",
+      () => {
+        const kinds = optionKinds(lang, follow(lang, ["stay"]));
+        expect([...kinds].sort()).toEqual(["fire", "forage", "loft", "patch", "rest_play"]);
+        expect(paths.flatMap((p) => pathEvents(p)).filter((e) => e.startsWith("unknown"))).toEqual(
+          [],
+        );
+      },
+    );
 
-    it("AC 3b: after a first pick that is neither fire nor patch the second menu offers only fire and patch", () => {
-      for (const first of ["forage", "loft", "rest_play"] as const) {
-        const kinds = optionKinds(lang, follow(lang, ["stay", first]));
-        expect([...kinds].sort()).toEqual(["fire", "patch"]);
-      }
-    });
+    it(
+      "AC 3b: after a first pick that is neither fire nor patch the second menu offers only " +
+        "fire and patch",
+      () => {
+        for (const first of ["forage", "loft", "rest_play"] as const) {
+          const kinds = optionKinds(lang, follow(lang, ["stay", first]));
+          expect([...kinds].sort()).toEqual(["fire", "patch"]);
+        }
+      },
+    );
 
-    it("AC 3b: after fire the second menu has no fire and has patch; after patch it has no patch and has fire", () => {
-      for (const band of ["poor", "fair", "good"] as const) {
-        const afterFire = optionKinds(lang, follow(lang, ["stay", "fire", band]));
-        expect([...afterFire].sort()).toEqual(["forage", "loft", "patch", "rest_play"]);
-        const afterPatch = optionKinds(lang, follow(lang, ["stay", "patch", band]));
-        expect([...afterPatch].sort()).toEqual(["fire", "forage", "loft", "rest_play"]);
-      }
-    });
+    it(
+      "AC 3b: after fire the second menu has no fire and has patch; after patch it has no patch " +
+        "and has fire",
+      () => {
+        for (const band of ["poor", "fair", "good"] as const) {
+          const afterFire = optionKinds(lang, follow(lang, ["stay", "fire", band]));
+          expect([...afterFire].sort()).toEqual(["forage", "loft", "patch", "rest_play"]);
+          const afterPatch = optionKinds(lang, follow(lang, ["stay", "patch", band]));
+          expect([...afterPatch].sort()).toEqual(["fire", "forage", "loft", "rest_play"]);
+        }
+      },
+    );
 
-    it("AC 3b: after the second pick the day ends with no third menu (the dog chance follows)", () => {
-      for (const plan of [
-        ["stay", "forage", "fire", "good"],
-        ["stay", "fire", "good", "patch", "poor"],
-        ["stay", "loft", "patch", "fair"],
-        ["stay", "fire", "fair", "rest_play"],
-        ["stay", "patch", "good", "forage"],
-      ] as const) {
-        expect([...optionKinds(lang, follow(lang, [...plan]))].sort()).toEqual(["refuse", "share"]);
-      }
-    });
+    it(
+      "AC 3b: after the second pick the day ends with " + "no third menu (the dog chance follows)",
+      () => {
+        for (const plan of [
+          ["stay", "forage", "fire", "good"],
+          ["stay", "fire", "good", "patch", "poor"],
+          ["stay", "loft", "patch", "fair"],
+          ["stay", "fire", "fair", "rest_play"],
+          ["stay", "patch", "good", "forage"],
+        ] as const) {
+          expect([...optionKinds(lang, follow(lang, [...plan]))].sort()).toEqual([
+            "refuse",
+            "share",
+          ]);
+        }
+      },
+    );
 
     it("AC 3b: a Stay player who picks forage then fire ends the day with the patch undone", () => {
       const p = play(lang, follow(lang, ["stay", "forage", "fire", "good", "share"]));
@@ -282,39 +313,49 @@ for (const lang of LANGS) {
       expect(v.warmth).toBe(4);
     });
 
-    it("AC 3b: every path has exactly the picks of its camp, and an Explore day has exactly one menu", () => {
-      const problems = problemsOn(paths, (p, events) => {
-        const picks = events.filter((e) => PICKS.includes(e));
-        const menus = p.steps.filter((s) => s.choices.length > 0 && s.choices.length !== 2).length;
-        const want = events[0] === "stay" ? 2 : 1;
-        return picks.length === want
-          ? []
-          : [`${picks.length} picks, want ${want} (menus ${menus})`];
-      });
-      expect(problems).toEqual([]);
-    });
-
-    it("AC 4: the minigame tag ends the last lead-in line, is the only one in the step, and the lead-in writes nothing", () => {
-      const problems = problemsOn(paths, (p) => {
-        const out: string[] = [];
-        p.steps.forEach((step, i) => {
-          if (!step.minigame) return;
-          const tag = `minigame: ${step.minigame}`;
-          const lastLine = last(step.lines);
-          if (!lastLine || !lastLine.tags.includes(tag))
-            out.push(`step ${i}: last line lacks ${tag}`);
-          if (tagsOf(step).filter((t) => t.startsWith("minigame")).length !== 1)
-            out.push(`step ${i}: not exactly one minigame tag`);
-          if (!lastLine || lastLine.text.trim() === "")
-            out.push(`step ${i}: tagged line has no text`);
-          if (JSON.stringify(p.vars[i]) !== JSON.stringify(p.vars[i - 1]))
-            out.push(`step ${i}: the lead-in wrote a variable`);
-          if (!step.checkpoint) out.push(`step ${i}: no checkpoint`);
+    it(
+      "AC 3b: every path has exactly the picks of its camp, and an Explore day has exactly " +
+        "one menu",
+      () => {
+        const problems = problemsOn(paths, (p, events) => {
+          const picks = events.filter((e) => PICKS.includes(e));
+          const menus = p.steps.filter(
+            (s) => s.choices.length > 0 && s.choices.length !== 2,
+          ).length;
+          const want = events[0] === "stay" ? 2 : 1;
+          return picks.length === want
+            ? []
+            : [`${picks.length} picks, want ${want} (menus ${menus})`];
         });
-        return out;
-      });
-      expect(problems).toEqual([]);
-    });
+        expect(problems).toEqual([]);
+      },
+    );
+
+    it(
+      "AC 4: the minigame tag ends the last lead-in line, is the only one in the step, and " +
+        "the lead-in writes nothing",
+      () => {
+        const problems = problemsOn(paths, (p) => {
+          const out: string[] = [];
+          p.steps.forEach((step, i) => {
+            if (!step.minigame) return;
+            const tag = `minigame: ${step.minigame}`;
+            const lastLine = last(step.lines);
+            if (!lastLine || !lastLine.tags.includes(tag))
+              out.push(`step ${i}: last line lacks ${tag}`);
+            if (tagsOf(step).filter((t) => t.startsWith("minigame")).length !== 1)
+              out.push(`step ${i}: not exactly one minigame tag`);
+            if (!lastLine || lastLine.text.trim() === "")
+              out.push(`step ${i}: tagged line has no text`);
+            if (JSON.stringify(p.vars[i]) !== JSON.stringify(p.vars[i - 1]))
+              out.push(`step ${i}: the lead-in wrote a variable`);
+            if (!step.checkpoint) out.push(`step ${i}: no checkpoint`);
+          });
+          return out;
+        });
+        expect(problems).toEqual([]);
+      },
+    );
 
     it("AC 5: each band writes the lodge band values and the story continues with text", () => {
       const problems = problemsOn(paths, (p) => {
@@ -329,7 +370,8 @@ for (const lang of LANGS) {
             JSON.stringify(Object.entries(o).sort());
           if (sorted(got) !== sorted(want ?? {}))
             out.push(
-              `${step.minigame} ${band}: wrote ${JSON.stringify(got)}, want ${JSON.stringify(want)}`,
+              `${step.minigame} ${band}: wrote ${JSON.stringify(got)}, ` +
+                `want ${JSON.stringify(want)}`,
             );
           if (p.vars[i + 1]?.[`mg_${step.minigame}` as keyof Vars] !== band)
             out.push("band not stored");
@@ -341,128 +383,160 @@ for (const lang of LANGS) {
       expect(problems).toEqual([]);
     });
 
-    it("AC 6: the dog chance has the two reworded options; a writes dog ours and dog_care 4, b keeps dog none and costs hope", () => {
-      const stayTrail = follow(lang, ["stay", "forage", "fire", "good"]);
-      const menu = play(lang, stayTrail);
-      expect(last(menu.steps).choices.map((c) => normalize(c.text))).toEqual([
-        normalize(T.shareOption),
-        normalize(T.refuseOption),
-      ]);
-      const before = last(menu.vars);
-      const share = play(lang, [...stayTrail, { choose: 0 }]);
-      const refuse = play(lang, [...stayTrail, { choose: 1 }]);
-      expect(last(share.vars)).toMatchObject({
-        dog: "ours",
-        dog_care: 4,
-        food: (before.food as number) - 2,
-      });
-      expect(last(refuse.vars)).toMatchObject({
-        dog: "none",
-        dog_care: 0,
-        food: (before.food as number) - 1,
-      });
-      expect(last(refuse.vars).hope).toBe((before.hope as number) - 1);
-      expect(last(share.vars).cabin_days).toBe(1);
-      expect(last(refuse.vars).cabin_days).toBe(1);
-    });
+    it(
+      "AC 6: the dog chance has the two reworded options; a writes dog ours and dog_care 4, " +
+        "b keeps dog none and costs hope",
+      () => {
+        const stayTrail = follow(lang, ["stay", "forage", "fire", "good"]);
+        const menu = play(lang, stayTrail);
+        expect(last(menu.steps).choices.map((c) => normalize(c.text))).toEqual([
+          normalize(T.shareOption),
+          normalize(T.refuseOption),
+        ]);
+        const before = last(menu.vars);
+        const share = play(lang, [...stayTrail, { choose: 0 }]);
+        const refuse = play(lang, [...stayTrail, { choose: 1 }]);
+        expect(last(share.vars)).toMatchObject({
+          dog: "ours",
+          dog_care: 4,
+          food: (before.food as number) - 2,
+        });
+        expect(last(refuse.vars)).toMatchObject({
+          dog: "none",
+          dog_care: 0,
+          food: (before.food as number) - 1,
+        });
+        expect(last(refuse.vars).hope).toBe((before.hope as number) - 1);
+        expect(last(share.vars).cabin_days).toBe(1);
+        expect(last(refuse.vars).cabin_days).toBe(1);
+      },
+    );
 
-    it("AC 7: on every path the final variables equal the bible rules (meal, undone tasks, cabin_days 1)", () => {
-      const problems = problemsOn(paths, (p, events) => {
-        const want = expected(events).vars;
-        const got = finalVars(p);
-        return VAR_NAMES.filter((k) => got[k] !== want[k]).map(
-          (k) => `${k}: got ${String(got[k])}, want ${String(want[k])}`,
-        );
-      });
-      expect(problems).toEqual([]);
-    });
+    it(
+      "AC 7: on every path the final variables " +
+        "equal the bible rules (meal, undone tasks, " +
+        "cabin_days " +
+        "1)",
+      () => {
+        const problems = problemsOn(paths, (p, events) => {
+          const want = expected(events).vars;
+          const got = finalVars(p);
+          return VAR_NAMES.filter((k) => got[k] !== want[k]).map(
+            (k) => `${k}: got ${String(got[k])}, want ${String(want[k])}`,
+          );
+        });
+        expect(problems).toEqual([]);
+      },
+    );
 
-    it("AC 7: night lines follow the rules (barley at food 0, undone-task lines, night line by warmth, children and dog lines)", () => {
-      const problems = problemsOn(paths, (p, events) => {
-        const exp = expected(events);
-        const v = finalVars(p);
-        const lines = texts(finalStep(p));
-        const all = lines.join("\n");
-        const out: string[] = [];
-        const has = (s: string): boolean => all.includes(s);
-        const must = (cond: boolean, s: string, why: string): void => {
-          if (has(s) !== cond) out.push(`${why}: "${s}" ${cond ? "missing" : "present"}`);
-        };
-        must(exp.mealAtZero, T.barley, "barley");
-        must(v.mg_patch === "", T.roof, "patch undone");
-        must(v.mg_fire === "", T.stove, "fire undone");
-        if (v.mg_fire === "" && STOVE_BURNING[lang as Lang].test(all))
-          out.push("fire undone but a line says the stove is burning");
-        must(exp.rose, T.rose, "rose hips");
-        const w = v.warmth as number;
-        must(w <= 2, T.nightLow, "night line low");
-        must(w >= 3 && w <= 5, T.nightMid, "night line mid");
-        must(w >= 6, T.nightHigh, "night line high");
-        must((v.hope as number) <= 2, T.kidsQuiet, "children quiet");
-        must((v.hope as number) >= 3, T.kidsChat, "children chat");
-        must(v.dog === "ours", T.dogOurs, "dog ours");
-        must(v.dog !== "ours", T.dogNone, "dog none");
-        return out;
-      });
-      expect(problems).toEqual([]);
-    });
+    it(
+      "AC 7: night lines follow the rules (barley at food 0, undone-task lines, night line " +
+        "by warmth, children and dog lines)",
+      () => {
+        const problems = problemsOn(paths, (p, events) => {
+          const exp = expected(events);
+          const v = finalVars(p);
+          const lines = texts(finalStep(p));
+          const all = lines.join("\n");
+          const out: string[] = [];
+          const has = (s: string): boolean => all.includes(s);
+          const must = (cond: boolean, s: string, why: string): void => {
+            if (has(s) !== cond) out.push(`${why}: "${s}" ${cond ? "missing" : "present"}`);
+          };
+          must(exp.mealAtZero, T.barley, "barley");
+          must(v.mg_patch === "", T.roof, "patch undone");
+          must(v.mg_fire === "", T.stove, "fire undone");
+          if (v.mg_fire === "" && STOVE_BURNING[lang as Lang].test(all))
+            out.push("fire undone but a line says the stove is burning");
+          must(exp.rose, T.rose, "rose hips");
+          const w = v.warmth as number;
+          must(w <= 2, T.nightLow, "night line low");
+          must(w >= 3 && w <= 5, T.nightMid, "night line mid");
+          must(w >= 6, T.nightHigh, "night line high");
+          must((v.hope as number) <= 2, T.kidsQuiet, "children quiet");
+          must((v.hope as number) >= 3, T.kidsChat, "children chat");
+          must(v.dog === "ours", T.dogOurs, "dog ours");
+          must(v.dog !== "ours", T.dogNone, "dog none");
+          return out;
+        });
+        expect(problems).toEqual([]);
+      },
+    );
 
-    it("AC 8: every day 1 path ends at the first morning: night line, the morning line, then the day 2 menu (no END)", () => {
-      const problems = problemsOn(paths, (p) => {
-        const step = finalStep(p);
-        const out: string[] = [];
-        if (step.ended) out.push("the story ended after the first morning");
-        if (step.choices.length === 0) out.push("no day 2 menu after the morning");
-        const ls = step.lines;
-        const morning = ls[ls.length - 2];
-        if (!morning || morning.text !== T.morning)
-          out.push(`the line before the menu prompt is "${morning?.text}"`);
-        if (morning && morning.tags.length > 0) out.push("morning line has tags");
-        const prompt = last(ls);
-        if (prompt.text !== T.later || prompt.tags.length > 0)
-          out.push("the day 2 prompt is not the plain later prompt");
-        const w = finalVars(p).warmth as number;
-        const key = w <= 2 ? T.nightLow : w <= 5 ? T.nightMid : T.nightHigh;
-        const before = ls[ls.length - 3];
-        if (!before || !before.text.includes(key))
-          out.push("the night line is not right before the morning line");
-        if (ls.filter((l) => l.text === T.morning).length !== 1)
-          out.push("morning line not exactly once");
-        return out;
-      });
-      expect(problems).toEqual([]);
-    });
+    it(
+      "AC 8: every day 1 path ends at the first morning: night line, the morning line, then " +
+        "the day 2 menu (no END)",
+      () => {
+        const problems = problemsOn(paths, (p) => {
+          const step = finalStep(p);
+          const out: string[] = [];
+          if (step.ended) out.push("the story ended after the first morning");
+          if (step.choices.length === 0) out.push("no day 2 menu after the morning");
+          const ls = step.lines;
+          const morning = ls[ls.length - 2];
+          if (!morning || morning.text !== T.morning)
+            out.push(`the line before the menu prompt is "${morning?.text}"`);
+          // #106: the morning line carries exactly the cast tag (Patch only when he is ours).
+          if (morning && !/^cast: mira lili dani( dog)?$/.test(morning.tags.join(" | ")))
+            out.push("the morning line has a tag other than the cast tag");
+          const prompt = last(ls);
+          if (prompt.text !== T.later || prompt.tags.length > 0)
+            out.push("the day 2 prompt is not the plain later prompt");
+          const w = finalVars(p).warmth as number;
+          const key = w <= 2 ? T.nightLow : w <= 5 ? T.nightMid : T.nightHigh;
+          const before = ls[ls.length - 3];
+          if (!before || !before.text.includes(key))
+            out.push("the night line is not right before the morning line");
+          if (ls.filter((l) => l.text === T.morning).length !== 1)
+            out.push("morning line not exactly once");
+          return out;
+        });
+        expect(problems).toEqual([]);
+      },
+    );
 
-    it("AC 10: the worst path (Explore, one task, dog a, barley night) reaches the first morning", () => {
-      for (const task of ["fire", "patch"] as const) {
-        const p = play(lang, follow(lang, ["explore", task, "poor", "share"]));
-        const step = last(p.steps);
-        expect(step.ended).toBe(false);
-        expect(step.lines[step.lines.length - 2]?.text).toBe(T.morning);
-        const v = last(p.vars);
-        expect(v.food).toBe(0);
-        expect(texts(step).join("\n")).toContain(T.barley);
-        expect(v.cabin_days).toBe(1);
-      }
-    });
+    it(
+      "AC 10: the worst path (Explore, one task, dog " +
+        "a, barley night) reaches the first morning",
+      () => {
+        for (const task of ["fire", "patch"] as const) {
+          const p = play(lang, follow(lang, ["explore", task, "poor", "share"]));
+          const step = last(p.steps);
+          expect(step.ended).toBe(false);
+          expect(step.lines[step.lines.length - 2]?.text).toBe(T.morning);
+          const v = last(p.vars);
+          expect(v.food).toBe(0);
+          expect(texts(step).join("\n")).toContain(T.barley);
+          expect(v.cabin_days).toBe(1);
+        }
+      },
+    );
 
-    it("AC 10: no path ends early: every day 1 path reaches the morning and goes on to the day 2 menu", () => {
-      expect(paths.length).toBe(120);
-      expect(
-        problemsOn(paths, (p) =>
-          texts(finalStep(p)).includes(T.morning) && finalStep(p).choices.length > 0
-            ? []
-            : ["does not go on after the morning"],
-        ),
-      ).toEqual([]);
-    });
+    it(
+      "AC 10: no path ends early: every day 1 path reaches the morning and goes on to the day " +
+        "2 menu",
+      () => {
+        expect(paths.length).toBe(120);
+        expect(
+          problemsOn(paths, (p) =>
+            texts(finalStep(p)).includes(T.morning) && finalStep(p).choices.length > 0
+              ? []
+              : ["does not go on after the morning"],
+          ),
+        ).toEqual([]);
+      },
+    );
 
-    it("AC 11: tags use only scene, minigame, tutorial, cutscene and pov with lowercase id values", () => {
-      const bad = paths
-        .flatMap((p) => p.steps.flatMap(tagsOf))
-        .filter((t) => !/^(scene|minigame|tutorial|cutscene|pov): [a-z_]+$/.test(t));
-      expect([...new Set(bad)]).toEqual([]);
-    });
+    it(
+      "AC 11: tags use only scene, minigame, tutorial, cutscene, pov and cast with lowercase " +
+        "ids",
+      () => {
+        const bad = paths
+          .flatMap((p) => p.steps.flatMap(tagsOf))
+          .filter((t) => !DELIVERED_TAG.test(t));
+        expect([...new Set(bad)]).toEqual([]);
+      },
+    );
 
     it("AC 14: no digit in any line or choice text on any path", () => {
       const bad = paths.flatMap((p) =>
@@ -473,19 +547,23 @@ for (const lang of LANGS) {
       expect([...new Set(bad)]).toEqual([]);
     });
 
-    it("AC 15b: slot_costs is once, on the last line (the prompt) of the step that shows the first slot menu", () => {
-      const problems = problemsOn(paths, (p) => {
-        const out: string[] = [];
-        if (tagCount(p, "tutorial: slot_costs") !== 1) out.push("slot_costs not exactly once");
-        const step = p.steps[1] as StoryStep;
-        const l = last(step.lines);
-        if (!l.tags.includes("tutorial: slot_costs") || l.text !== T.costs)
-          out.push("slot_costs is not on the first prompt line");
-        if (step.choices.length === 0) out.push("no menu after P0-1");
-        return out;
-      });
-      expect(problems).toEqual([]);
-    });
+    it(
+      "AC 15b: slot_costs is once, on the last line (the prompt) of the step that shows the " +
+        "first slot menu",
+      () => {
+        const problems = problemsOn(paths, (p) => {
+          const out: string[] = [];
+          if (tagCount(p, "tutorial: slot_costs") !== 1) out.push("slot_costs not exactly once");
+          const step = p.steps[1] as StoryStep;
+          const l = last(step.lines);
+          if (!l.tags.includes("tutorial: slot_costs") || l.text !== T.costs)
+            out.push("slot_costs is not on the first prompt line");
+          if (step.choices.length === 0) out.push("no menu after P0-1");
+          return out;
+        });
+        expect(problems).toEqual([]);
+      },
+    );
 
     it("AC 15b: later Stay menus use the plain prompt", () => {
       const afterForage = play(lang, follow(lang, ["stay", "forage"]));
@@ -495,20 +573,24 @@ for (const lang of LANGS) {
       expect(tagsOf(last(afterForage.steps))).not.toContain("tutorial: slot_costs");
     });
 
-    it("AC 15b: band_result is once, right after the first band line, even when both minigames are played", () => {
-      const problems = problemsOn(paths, (p) => {
-        const out: string[] = [];
-        if (tagCount(p, "tutorial: band_result") !== 1) out.push("band_result not exactly once");
-        const firstTrigger = p.steps.findIndex((s) => s.minigame);
-        const step = p.steps[firstTrigger + 1] as StoryStep;
-        const at = step.lines.findIndex((l) => l.tags.includes("tutorial: band_result"));
-        if (at < 1) out.push("band_result is not after the first band line");
-        else if (step.lines[at]?.text !== T.brush)
-          out.push(`band_result line is "${step.lines[at]?.text}"`);
-        return out;
-      });
-      expect(problems).toEqual([]);
-    });
+    it(
+      "AC 15b: band_result is once, right after the first band line, even when both minigames " +
+        "are played",
+      () => {
+        const problems = problemsOn(paths, (p) => {
+          const out: string[] = [];
+          if (tagCount(p, "tutorial: band_result") !== 1) out.push("band_result not exactly once");
+          const firstTrigger = p.steps.findIndex((s) => s.minigame);
+          const step = p.steps[firstTrigger + 1] as StoryStep;
+          const at = step.lines.findIndex((l) => l.tags.includes("tutorial: band_result"));
+          if (at < 1) out.push("band_result is not after the first band line");
+          else if (step.lines[at]?.text !== T.brush)
+            out.push(`band_result line is "${step.lines[at]?.text}"`);
+          return out;
+        });
+        expect(problems).toEqual([]);
+      },
+    );
 
     it("AC 15b: night_cost is once, on the night's opening line", () => {
       const problems = problemsOn(paths, (p) => {
@@ -534,62 +616,75 @@ for (const lang of LANGS) {
       expect(bad).toEqual([]);
     });
 
-    it("AC 17: no option is a bare reply (yes, no, do it, let's, ok, okay, igen, nem, csináljuk, gyerünk, rendben, jó) and none is empty", () => {
-      const banned = new Set([
-        "yes",
-        "no",
-        "do it",
-        "lets",
-        "ok",
-        "okay",
-        "igen",
-        "nem",
-        "csináljuk",
-        "gyerünk",
-        "rendben",
-        "jó",
-      ]);
-      const options = [
-        ...new Set(paths.flatMap((p) => p.steps.flatMap((s) => s.choices.map((c) => c.text)))),
-      ];
-      expect(options.length).toBeGreaterThanOrEqual(9);
-      expect(options.filter((o) => banned.has(normalize(o)) || normalize(o) === "")).toEqual([]);
-    });
+    it(
+      "AC 17: no option is a bare reply (yes, no, do it, let's, ok, okay, igen, nem, csináljuk, " +
+        "gyerünk, rendben, jó) and none is empty",
+      () => {
+        const banned = new Set([
+          "yes",
+          "no",
+          "do it",
+          "lets",
+          "ok",
+          "okay",
+          "igen",
+          "nem",
+          "csináljuk",
+          "gyerünk",
+          "rendben",
+          "jó",
+        ]);
+        const options = [
+          ...new Set(paths.flatMap((p) => p.steps.flatMap((s) => s.choices.map((c) => c.text)))),
+        ];
+        expect(options.length).toBeGreaterThanOrEqual(9);
+        expect(options.filter((o) => banned.has(normalize(o)) || normalize(o) === "")).toEqual([]);
+      },
+    );
 
-    it("the kinds of the first pick and its options come from effects, not text (sanity of the helper)", () => {
-      const base = play(lang, []);
-      const after = play(lang, [{ choose: 0 }]);
-      expect(["stay", "explore"]).toContain(
-        classify(base.vars[0] as Vars, last(after.steps), last(after.vars)),
-      );
-    });
+    it(
+      "the kinds of the first pick and its options come from effects, not text (sanity of the " +
+        "helper)",
+      () => {
+        const base = play(lang, []);
+        const after = play(lang, [{ choose: 0 }]);
+        expect(["stay", "explore"]).toContain(
+          classify(base.vars[0] as Vars, last(after.steps), last(after.vars)),
+        );
+      },
+    );
   });
 }
 
 describe("EN and HU parity on every path", () => {
-  it("for every index trail the final variables, the tag sequence and the choice counts are identical", () => {
-    const en = pathsOf("en");
-    const hu = pathsOf("hu");
-    expect(hu.map((p) => p.key).sort()).toEqual(en.map((p) => p.key).sort());
-    const byKey = new Map(hu.map((p) => [p.key, p]));
-    const problems: string[] = [];
-    for (const e of en) {
-      const h = byKey.get(e.key) as Path;
-      if (JSON.stringify(e.vars) !== JSON.stringify(h.vars))
-        problems.push(`${e.key}: variables differ`);
-      if (JSON.stringify(e.steps.map(tagsOf)) !== JSON.stringify(h.steps.map(tagsOf)))
-        problems.push(`${e.key}: tags differ`);
-      if (
-        JSON.stringify(e.steps.map((s) => s.choices.length)) !==
-        JSON.stringify(h.steps.map((s) => s.choices.length))
-      )
-        problems.push(`${e.key}: choice counts differ`);
-      if (
-        JSON.stringify(e.steps.map((s) => s.lines.length)) !==
-        JSON.stringify(h.steps.map((s) => s.lines.length))
-      )
-        problems.push(`${e.key}: line counts differ`);
-    }
-    expect(problems).toEqual([]);
-  }, 120_000);
+  it(
+    "for every index trail the final variables, the tag sequence and the choice counts are " +
+      "identical",
+    () => {
+      const en = pathsOf("en");
+      const hu = pathsOf("hu");
+      expect(hu.map((p) => p.key).sort()).toEqual(en.map((p) => p.key).sort());
+      const byKey = new Map(hu.map((p) => [p.key, p]));
+      const problems: string[] = [];
+      for (const e of en) {
+        const h = byKey.get(e.key) as Path;
+        if (JSON.stringify(e.vars) !== JSON.stringify(h.vars))
+          problems.push(`${e.key}: variables differ`);
+        if (JSON.stringify(e.steps.map(tagsOf)) !== JSON.stringify(h.steps.map(tagsOf)))
+          problems.push(`${e.key}: tags differ`);
+        if (
+          JSON.stringify(e.steps.map((s) => s.choices.length)) !==
+          JSON.stringify(h.steps.map((s) => s.choices.length))
+        )
+          problems.push(`${e.key}: choice counts differ`);
+        if (
+          JSON.stringify(e.steps.map((s) => s.lines.length)) !==
+          JSON.stringify(h.steps.map((s) => s.lines.length))
+        )
+          problems.push(`${e.key}: line counts differ`);
+      }
+      expect(problems).toEqual([]);
+    },
+    120_000,
+  );
 });
