@@ -287,6 +287,15 @@ export function sceneNameOf(svgHead: string): string | null {
   return /<svg\b[^>]*\sid="(beat_[1-5])"/.exec(svgHead)?.[1] ?? null;
 }
 
+/**
+ * True when a URL path is a built scene file of one of the scenes (#90, --fail): /assets/<scene>-
+ * <hash>.svg or /assets/<scene>.<lang>-<hash>.svg. The name must match whole.
+ */
+export function isSceneAsset(pathname: string, scenes: readonly string[]): boolean {
+  const m = /^\/assets\/([a-z0-9_]+?)(?:\.[a-z]{2})?-[\w-]+\.svg$/.exec(pathname);
+  return m !== null && scenes.includes(m[1] ?? "");
+}
+
 /** One scene load seen in the game: decode and drawImage in ms, the load window, its task. */
 export type LoadSample = {
   run: number;

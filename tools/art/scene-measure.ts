@@ -16,6 +16,7 @@ import { npmCommand, removeBuildDir } from "./temp-build";
 import {
   SCENE_BUDGET,
   cpuBusyShare,
+  isSceneAsset,
   listOpt,
   numberOpt,
   parseCli,
@@ -32,13 +33,14 @@ const USAGE = [
   "npx tsx tools/art/scene-measure.ts [--base <ref>] [--new worktree|<ref>]",
   "  [--base-dist <dir>] [--new-dist <dir>] [--scenes a,b] [--runs 5] [--throttle 4]",
   "  [--view 360x640@2] [--lang hu] [--step-ms 700] [--max-steps 200] [--max-load 15]",
-  "  [--json <file>]",
+  "  [--fail <scene,...>] [--json <file>]",
 ].join("\n");
 
 export const MEASURE_DEFAULTS = {
   base: "origin/develop",
   next: "worktree",
   scenes: ["cart_camp", "wood_path", "wood_clearing"],
+  fail: [] as string[],
   runs: 5,
   throttle: 4,
   view: "360x640@2",
@@ -95,11 +97,19 @@ const MIME: Record<string, string> = {
   ".png": "image/png",
 };
 
-/** A static server for one dist dir (unknown paths get index.html), on a free local port. */
-export async function serve(dist: string): Promise<Server> {
+/**
+ * A static server for one dist dir (unknown paths get index.html), on a free local port. Files of
+ * the scenes in fail get 404 with an empty body, so the game takes its real fallback (#90).
+ */
+export async function serve(dist: string, fail: readonly string[] = []): Promise<Server> {
   const root = resolve(dist);
   const s = createServer((req, res) => {
     const u = new URL(req.url ?? "/", "http://x");
+    if (isSceneAsset(u.pathname, fail)) {
+      res.writeHead(404);
+      res.end();
+      return;
+    }
     let p = normalize(decodeURIComponent(u.pathname)).replace(/^[\\/]+/, "") || "index.html";
     let file = resolve(root, p);
     if (!file.startsWith(root + sep)) file = join(root, (p = "index.html"));
@@ -288,6 +298,7 @@ async function main(argv: readonly string[]): Promise<number> {
   const base = opts["base"] ?? MEASURE_DEFAULTS.base;
   const next = opts["new"] ?? MEASURE_DEFAULTS.next;
   const scenes = listOpt(opts["scenes"], MEASURE_DEFAULTS.scenes);
+  const fail = listOpt(opts["fail"], MEASURE_DEFAULTS.fail);
   const runs = numberOpt(opts["runs"], MEASURE_DEFAULTS.runs, "runs");
   const throttle = numberOpt(opts["throttle"], MEASURE_DEFAULTS.throttle, "throttle");
   const view = parseViewport(opts["view"] ?? MEASURE_DEFAULTS.view);
@@ -309,7 +320,7 @@ async function main(argv: readonly string[]): Promise<number> {
     }
     const urls = new Map<string, string>();
     for (const bd of builds) {
-      const s = await serve(bd.dist);
+      const s = await serve(bd.dist, fail);
       servers.push(s);
       const port = (s.address() as { port: number }).port;
       urls.set(bd.label, "http://127.0.0.1:" + port + "/?lang=" + encodeURIComponent(lang));
@@ -349,12 +360,14 @@ async function main(argv: readonly string[]): Promise<number> {
       throttle +
       "x | runs " +
       runs +
+      " | fail " +
+      (fail.length ? fail.join(",") : "none") +
       " | CPU load before runs (%): " +
       log.map((l) => l.load).join(", "),
   );
   console.log(statsTable(stats, scenes, SCENE_BUDGET));
   if (opts["json"]) {
-    const meta = { base, next, view, lang, throttle, runs };
+    const meta = { base, next, view, lang, throttle, runs, fail };
     await writeFile(opts["json"], JSON.stringify({ meta, log, samples, stats }, null, 2));
   }
   return 0;
