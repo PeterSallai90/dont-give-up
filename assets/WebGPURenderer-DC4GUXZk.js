@@ -1,0 +1,1 @@
+export{WebGPURenderer}from"./lib-AkmQ2pRL.js";

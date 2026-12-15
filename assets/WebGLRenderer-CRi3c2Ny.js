@@ -1,0 +1,1 @@
+export{WebGLRenderer}from"./lib-AkmQ2pRL.js";
