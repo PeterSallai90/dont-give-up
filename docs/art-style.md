@@ -207,7 +207,7 @@ font is allowed for titles only, with a licence row in docs/asset-licenses.md.
 # Character looks (#74)
 
 Mira, Lili and Dani are each drawn in three looks; one is shown, picked by `warmth` + `hope` +
-`trust` when a picture is shown (`characterLook`, `LOOK_THRESHOLDS`; never live, never during a
+`trust` when ink reaches the line that sets the picture (`characterLook`, `LOOK_THRESHOLDS`; never live, never during a
 round). Old John and Patch have no looks. Source of truth for the tones: `CHARACTER_SET` in
 tools/art/palette.ts (`npx tsx tools/art/palette.ts --table` prints this table); a test keeps the
 two equal, and `allowedHexes("characters")` and `checkLooks` (tools/art/lib.ts) check the files

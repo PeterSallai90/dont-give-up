@@ -33,6 +33,10 @@ tests/                    Vitest tests.
 - The game reacts to the line tag `# tutorial: <id>` too: it opens a hint card (see UI layer).
 - The game reacts to ink tags (`# scene: ...`, `# minigame: ...`); every tag is listed in
   docs/narrative/story-bible.md.
+- The line tag `# cast: <entry> ...` says who is in the picture. src/game/cast-tag.ts (`CAST_FIGURES`,
+  `castOf`, `castsForLines`) resolves it: a cast holds until the next cast tag, and a scene tag
+  without one clears it. It is pure logic; nothing draws it yet. tools/story-cast-check.ts, called
+  from the story check, enforces the form and the same tags in every language.
 
 ## Device preferences
 
