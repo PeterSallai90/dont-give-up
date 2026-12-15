@@ -724,3 +724,248 @@ describe("AC 7: a round hides the figures and the story brings them back", () =>
     },
   );
 });
+
+// Round 2 (#107): the one fade is shared by every figure, so every order of changes must keep each
+// figure's alpha continuous and falling while it leaves.
+const STEP = 0.1;
+const smooth = (s: number[]): boolean =>
+  s.every((a, i) => i === 0 || Math.abs(a - (s[i - 1] as number)) <= STEP);
+const risesAfterFalling = (s: number[]): boolean => {
+  let fell = false;
+  for (let i = 1; i < s.length; i++) {
+    const d = (s[i] as number) - (s[i - 1] as number);
+    if (d < -1e-9) fell = true;
+    else if (d > 1e-9 && fell) return true;
+  }
+  return false;
+};
+
+type Rig = Awaited<ReturnType<typeof figureRig>>;
+
+describe("round 2: the shared fade in every order of changes", () => {
+  const settled = async (opts = {}): Promise<Rig> => {
+    const r = await figureRig(opts);
+    r.d.want("cabin", shown(TRIO, "worn"), r.own(true));
+    await micro();
+    r.clock.run(r.FADE * 2);
+    return r;
+  };
+  const settledHeld = async (opts = {}): Promise<Rig> => {
+    const r = await settled(opts);
+    r.setHold(true);
+    return r;
+  };
+  const sound = (r: Rig, from: number): void => {
+    for (const a of r.created) {
+      const s = r.series(a, from);
+      expect(risesAfterFalling(s), "art " + a.n + " rises while leaving: " + s).toBe(false);
+      expect(smooth(s), "art " + a.n + " jumps: " + s).toBe(true);
+    }
+    expect(r.violations).toEqual([]);
+  };
+
+  it("a scene change in a look fade (held loads): nothing rises while leaving", async () => {
+    const r = await settled();
+    const old = r.visible();
+    const mark = r.frames.length;
+    r.d.want("cabin", shown(TRIO, "mended"), r.own(true));
+    await r.land();
+    r.clock.run(r.FADE * 0.4);
+    r.setHold(true);
+    r.d.want("wood_path", shown(TRIO, "mended"), r.own(true));
+    await micro();
+    r.clock.run(r.FADE * 3);
+    expect(r.visible()).toEqual([]);
+    for (const a of old) expect(risesAfterFalling(r.series(a, mark))).toBe(false);
+    sound(r, mark);
+    await r.land();
+    r.clock.run(r.FADE * 2);
+    expect(r.visible()).toHaveLength(3);
+    sound(r, mark);
+  });
+
+  it("a scene change in a cast change (held loads): nothing rises while leaving", async () => {
+    const r = await settled();
+    const mark = r.frames.length;
+    r.d.want("cabin", shown(["mira"], "worn"), r.own(true));
+    await micro();
+    r.clock.run(r.FADE * 0.4);
+    r.setHold(true);
+    r.d.want("wood_path", shown(TRIO, "worn"), r.own(true));
+    await micro();
+    r.clock.run(r.FADE * 3);
+    expect(r.visible()).toEqual([]);
+    sound(r, mark);
+    await r.land();
+    r.clock.run(r.FADE * 2);
+    expect(r.visible()).toHaveLength(3);
+    sound(r, mark);
+  });
+
+  it("a second scene change during the first scene fade keeps every alpha falling", async () => {
+    const r = await settledHeld();
+    const old = r.visible();
+    const mark = r.frames.length;
+    r.d.want("wood_path", shown(TRIO, "worn"), r.own(true));
+    await micro();
+    r.clock.run(r.FADE * 0.4);
+    r.d.want("wood_clearing", shown(TRIO, "worn"), r.own(true));
+    await micro();
+    r.clock.run(r.FADE * 3);
+    expect(r.visible()).toEqual([]);
+    for (const a of old) expect(r.released).toContain(a);
+    sound(r, mark);
+    await r.land();
+    r.clock.run(r.FADE * 2);
+    expect(r.visible()).toHaveLength(1);
+    expect(r.visible().every((a) => r.released.indexOf(a) < 0)).toBe(true);
+    sound(r, mark);
+  });
+
+  it("a look change with held loads keeps the old figures until the new are ready", async () => {
+    const r = await settled();
+    const old = r.visible();
+    r.setHold(true);
+    const mark = r.frames.length;
+    r.d.want("cabin", shown(TRIO, "mended"), r.own(true));
+    await micro();
+    expect(r.pendingLoads()).toBeGreaterThan(0);
+    r.clock.run(r.FADE * 3);
+    expect(r.visible()).toEqual(old);
+    expect(r.last().every((f) => f.alpha === 1)).toBe(true);
+    expect(r.released).toEqual([]);
+    expect(r.clock.running).toBe(false);
+    await r.land();
+    r.clock.run(r.FADE * 2);
+    expect(r.visible().every((a) => !old.includes(a))).toBe(true);
+    expect(r.visible()).toHaveLength(3);
+    expect(r.released).toEqual(old);
+    sound(r, mark);
+  });
+
+  it("a cast change with held loads keeps the old figures until the new are ready", async () => {
+    const r = await settled();
+    const old = r.visible();
+    r.setHold(true);
+    r.d.want("cabin", shown(["mira", "lili"], "mended"), r.own(true));
+    await micro();
+    r.clock.run(r.FADE * 3);
+    expect(r.visible()).toEqual(old);
+    expect(r.released).toEqual([]);
+    await r.land();
+    r.clock.run(r.FADE * 2);
+    expect(r.visible()).toHaveLength(2);
+    expect(r.violations).toEqual([]);
+  });
+
+  it("going back to the old scene mid-fade brings the figures back without a jump", async () => {
+    const r = await settledHeld();
+    const old = r.visible();
+    const mark = r.frames.length;
+    r.d.want("wood_path", shown(TRIO, "worn"), r.own(true));
+    await micro();
+    r.clock.run(r.FADE * 0.5);
+    const mid = r.last().map((f) => f.alpha);
+    expect(mid.every((a) => a < 1 && a > 0)).toBe(true);
+    r.d.want("cabin", shown(TRIO, "worn"), r.own(true));
+    await micro();
+    r.clock.run(r.FADE * 3);
+    expect(r.visible()).toEqual(old);
+    expect(r.last().every((f) => f.alpha === 1)).toBe(true);
+    expect(r.released).toEqual([]);
+    await r.land();
+    expect(r.visible()).toEqual(old);
+    expect(smooth(old.flatMap((a) => r.series(a, mark)))).toBe(true);
+    expect(r.violations).toEqual([]);
+  });
+
+  it("a cover in a scene fade releases the leaving figures and shows nothing", async () => {
+    const r = await settledHeld();
+    const old = r.visible();
+    r.d.want("wood_path", shown(TRIO, "worn"), r.own(true));
+    await micro();
+    r.clock.run(r.FADE * 0.4);
+    r.d.cover(true);
+    const mark = r.frames.length;
+    await r.land();
+    r.clock.run(r.FADE * 3);
+    expect(r.visible()).toEqual([]);
+    for (const a of old) expect(r.released).toContain(a);
+    expect(r.clock.running).toBe(false);
+    r.d.cover(false);
+    await micro();
+    r.clock.run(r.FADE * 3);
+    expect(r.visible()).toHaveLength(3);
+    expect(r.visible().every((a) => !old.includes(a))).toBe(true);
+    expect(
+      r.frames
+        .slice(mark)
+        .flatMap((f) => f.figures)
+        .filter((f) => old.includes(f.art)),
+    ).toEqual([]);
+    expect(r.violations).toEqual([]);
+  });
+
+  it("a scene change while covered: old released once, new fade in after", async () => {
+    const r = await settledHeld();
+    const old = r.visible();
+    r.d.cover(true);
+    r.d.want("wood_path", shown(TRIO, "worn"), r.own(true));
+    await r.land();
+    r.clock.run(r.FADE * 3);
+    expect(r.visible()).toEqual([]);
+    for (const a of old) expect(r.released.filter((x) => x === a)).toHaveLength(1);
+    r.d.cover(false);
+    await micro();
+    r.clock.run(r.FADE * 3);
+    expect(r.visible()).toHaveLength(3);
+    expect(r.visible().every((a) => !r.released.includes(a))).toBe(true);
+    expect(r.violations).toEqual([]);
+  });
+
+  it("a cover that ends during a fade out starts no figure that left", async () => {
+    const r = await settled();
+    const old = r.visible();
+    r.d.want("wood_path", shown(TRIO, "worn"), r.own(true));
+    await micro();
+    r.clock.run(r.FADE * 0.4);
+    r.d.cover(true);
+    r.d.cover(false);
+    await micro();
+    r.clock.run(r.FADE * 3);
+    expect(r.visible().every((a) => !old.includes(a))).toBe(true);
+    expect(r.visible()).toHaveLength(3);
+    expect(r.violations).toEqual([]);
+  });
+
+  it("reduced motion: a scene change cuts the old figures out and the new ones in", async () => {
+    const r = await settledHeld({ reduced: true });
+    const old = r.visible();
+    expect(old).toHaveLength(3);
+    r.d.want("wood_path", shown(TRIO, "worn"), r.own(true));
+    await micro();
+    expect(r.visible()).toEqual([]);
+    for (const a of old) expect(r.released).toContain(a);
+    await r.land();
+    expect(r.visible()).toHaveLength(3);
+    expect(r.last().every((f) => f.alpha === 1)).toBe(true);
+    expect(r.clock.starts).toBe(0);
+    expect(r.violations).toEqual([]);
+  });
+
+  it("reduced motion: a same-scene look change with held loads swaps in one cut", async () => {
+    const r = await settled({ reduced: true });
+    const old = r.visible();
+    r.setHold(true);
+    r.d.want("cabin", shown(TRIO, "mended"), r.own(true));
+    await micro();
+    expect(r.visible()).toEqual(old);
+    await r.land();
+    expect(r.visible().every((a) => !old.includes(a))).toBe(true);
+    expect(r.visible()).toHaveLength(3);
+    expect(r.last().every((f) => f.alpha === 1)).toBe(true);
+    expect(r.released).toEqual(old);
+    expect(r.clock.starts).toBe(0);
+    expect(r.violations).toEqual([]);
+  });
+});
