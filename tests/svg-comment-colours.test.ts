@@ -1,20 +1,9 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { blankComments, checkLooks, extractHexes } from "../tools/art/lib";
 import { CHARACTER_SET } from "../tools/art/palette";
 
 // #126: issue numbers in XML comments are not colours.
-
-const OLD = /#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})(?![0-9a-zA-Z_-])/g;
-const oldHexes = (s: string): string[] => {
-  const out = new Set<string>();
-  for (const m of s.matchAll(OLD)) {
-    let h = m[1] ?? "";
-    if (h.length === 3) h = [...h].map((c) => c + c).join("");
-    out.add("#" + h.toUpperCase());
-  }
-  return [...out].sort();
-};
 
 describe("blankComments", () => {
   it("keeps length and newlines", () => {
@@ -34,26 +23,40 @@ describe("extractHexes", () => {
   });
 });
 
+const BASE = '<svg><path fill="#2E2347"/></svg>';
+const withComment = (c: string): string =>
+  BASE.replace("<path", "<!-- " + c + " --><path");
+
 describe("checkLooks", () => {
-  it("does not flag an issue number in a comment", () => {
-    const svg = '<svg><!-- Don\'t Give Up, issue #114. --><path fill="#2E2347"/></svg>';
-    const msgs = JSON.stringify(checkLooks(svg, CHARACTER_SET).problems);
-    expect(msgs).not.toContain("#114");
+  it("gives no palette finding for colour-like numbers in comments", () => {
+    for (const c of ["issue #109", "#114233", "Don't Give Up, issue #114. #abc"]) {
+      expect(checkLooks(withComment(c), CHARACTER_SET).problems, c).toEqual([]);
+    }
+  });
+
+  it("reports a wrong colour after a comment as without it, with the look id", () => {
+    const variant = (c: string): string =>
+      '<svg><g id="hair"><g id="look_worn_hair">' +
+      c +
+      '<path fill="#123456"/></g></g></svg>';
+    const plain = checkLooks(variant(""), CHARACTER_SET).problems;
+    const commented = checkLooks(variant("<!-- issue #114 -->"), CHARACTER_SET).problems;
+    expect(plain.some((p) => p.includes("#123456 in look_worn_hair"))).toBe(true);
+    expect(commented).toEqual(plain);
   });
 });
 
-describe("existing art gives the same results", () => {
-  const dirs = ["src/assets/characters", "src/assets/scenes"];
-  for (const d of dirs) {
-    for (const name of readdirSync(d).filter((n) => n.endsWith(".svg"))) {
-      it(d + "/" + name, () => {
-        const svg = readFileSync(d + "/" + name, "utf8");
-        const stripped = svg.replace(/<!--[\s\S]*?-->/g, "");
-        expect(extractHexes(svg)).toEqual(oldHexes(stripped));
-        expect(checkLooks(svg, CHARACTER_SET).problems).toEqual(
-          checkLooks(blankComments(svg), CHARACTER_SET).problems,
-        );
-      });
-    }
+type Baseline = Record<string, { hexes: string[]; problems: string[] }>;
+const BASELINE = JSON.parse(
+  readFileSync("tests/fixtures/art-comment-baseline.json", "utf8"),
+) as Baseline;
+
+describe("existing art gives the results recorded before the fix (develop)", () => {
+  for (const [path, expected] of Object.entries(BASELINE)) {
+    it(path, () => {
+      const svg = readFileSync(path, "utf8");
+      expect(extractHexes(svg)).toEqual(expected.hexes);
+      expect(checkLooks(svg, CHARACTER_SET).problems).toEqual(expected.problems);
+    });
   }
 });
