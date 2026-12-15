@@ -86,13 +86,13 @@ Palette roles come from docs/art-style.md (owner Q18 b): winter clothes in deep 
 cold blue #4D9DE0, with one warm accent per character. The accents grow larger and warmer as
 `manor` rises, within the ceiling the character look sets (see Timeline: which variable drives which
 visual). A character look is one of three pictures of Mira, Lili and Dani (gaunt, worn, mended),
-picked by `warmth` + `hope` + `trust` when a picture is shown (docs/glossary.md, "Character
-look"); a character's drawn appearance as a whole is its design. The family shares one skin tone
-and one blush per character look (table below). The #20 tones, warm light
-olive #E8B98F with rosy cheeks #E8877A (Q18 a), are no longer used for the family (owner decision
-5a at the #74 Mira gate, 2026-12-07). The designs of Patch, old John and Miss Agnes are final (owner
-FN7 a); old John's muffler is muted in the intro stills (owner Q4 b on #74). Old John has no
-character looks; his design is final.
+picked by `warmth` + `hope` + `trust` when ink reaches the line that sets the picture (a `cast`
+line, #103, or a minigame round start; docs/glossary.md, "Character look"); a character's drawn
+appearance as a whole is its design. The family shares one skin tone and one blush per character
+look (table below). The #20 tones, warm light olive #E8B98F with rosy cheeks #E8877A (Q18 a), are no
+longer used for the family (owner decision 5a at the #74 Mira gate, 2026-12-07). The designs of
+Patch, old John and Miss Agnes are final (owner FN7 a); old John's muffler is muted in the intro
+stills (owner Q4 b on #74). Old John has no character looks; his design is final.
 
 Character tones (owner decisions 4 a and 5 a on #20; the hexes approved by the owner at #20 gate 1,
 2026-11-29; the family skin and blush per look approved at the #74 Mira gate, 2026-12-07). They
@@ -124,13 +124,28 @@ looks (#74)" table is the source for the family rows. Each has at most one darke
 - The owner calls these designs provisional: they may change once he sees all five characters
   together (#20 final previews).
 
-Where characters are drawn in M1 (owner decision 2 a on #20): only in the intro stills (#66) and
-the minigame rounds (#21). Every other M1 scene is text over a background. Mira: intro beats 1
-to 5 (in beats 3 and 4 lying still on the snow in front of the cart, next to it, not under the
-tarp, dazed with open eyes), the fire and patch rounds. Lili: intro beats 1 to 5, a round only
-if #21 shows her. Dani: intro beats 1 to 5. Old John: intro beats 1 to 4. Patch: nowhere in M1
-(see The dog). Intro picture 5 stays on screen through the cart scene until P0-1 is answered (#19,
-see Intro storyboard).
+Where characters are drawn in M1 (owner decision of 2026-12-11 on #103, which replaces owner
+decision 2 a on #20): in the intro stills (#66), in the minigame rounds (#21) and in every Phase 0
+scene picture where the family is there, from the answer to P0-1 to the gate (#103). The story says
+who is in the picture with the `cast` tag (see Tags); where they stand is placement data in code.
+Mira, Lili and Dani stand, or show one of five poses: `family_huddle` for the nights (sitting close
+under one blanket, Mira's eyes open, the children's eyes hidden by hat, hair and her coat),
+`family_walk` (all three from behind, on the way to the lodge and at the gate), `mira_basket` (the
+forage), `lili_reading` (kneeling beside the guest book in the loft) and `lili_tag` (at the trunk,
+one hand at the luggage tag). `cabin` always shows all three; `cabin_loft` shows Lili alone and
+`wood_clearing` Mira alone. A pose that is missing or fails shows the standing figure.
+
+Intro stills: Mira, Lili and Dani in beats 1 to 5 (Mira in beats 3 and 4 lying still on the snow in
+front of the cart, next to it, not under the tarp, dazed with open eyes); old John in beats 1 to 4.
+Intro picture 5 stays over `cart_camp` until P0-1 is answered; it fades out, and only when it is
+gone does the standing family fade in (#19, #103; see Intro storyboard). Patch: in the scene
+pictures once he is ours, from the line that names him, and asleep beside the huddle in the nights
+(#104, #114, see The dog). Miss Agnes: nowhere in M1.
+
+The #74 out-of-scope line "Characters in scenes (#20 owner decision 2 a)" no longer holds for Phase
+0: the scene pictures call `characterLook` at the tagged line; an M2 place gets figures only through
+its own issue. The pictures arrive step by step: the tags and their check with #106, the figures
+with #107 to #114 and #104; until then a scene picture shows the place alone.
 
 ### Mira (`mira`)
 
@@ -245,24 +260,28 @@ The tag key `scene` is supported (docs/architecture.md). No value can be shown y
 no art and no scene display. M1 values are planned for M1 and need the M1 art issue and the
 scene-display issue. M2 and later values are proposed, not promised.
 
-| `scene` value      | Place                                                                                                                                                                                                                                                                                          | Mood                                                                                                             | Used in                                                                   | Status       |
-| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- | ------------ |
-| `wood_road`        | The cart road through the wood                                                                                                                                                                                                                                                                 | Hushed blue dusk, then a cartoon tumble                                                                          | Intro, crash                                                              | M1           |
-| `cart_camp`        | The tipped cart under the tarp                                                                                                                                                                                                                                                                 | Scared at dusk, a long cold night, then plain daylight                                                           | P0-1, the night at the cart (Stay), the trunk walk (Explore, days 2 to 4) | M1           |
-| `wood_path`        | The footpath to the lodge                                                                                                                                                                                                                                                                      | Tired and quiet (Stay, morning to midday) or tired dusk (Explore); relief at the lark carved over the lodge door | Walk to the lodge                                                         | M1           |
-| `wood_clearing`    | Rose hips and the squirrel's store                                                                                                                                                                                                                                                             | Still and grey, the red rose hips the one colour; a small triumph                                                | Forage slot                                                               | M1           |
-| `cabin`            | Lark Hill's old hunting lodge, inside and at the woodshed door; the base shows a real hole in the wall left of the stove pipe (`wall_hole`); `detail_patch_poor`, `detail_patch_fair` or `detail_patch_good` shows the patch by `mg_patch`, the same for the tarp and for pine boughs and moss | Dusty and cold, warmer with each task                                                                            | Cabin days, nights, first dog chance                                      | M1           |
-| `cabin_loft`       | The lodge loft                                                                                                                                                                                                                                                                                 | Secret, curious, dust in the light                                                                               | Loft slot (Lili)                                                          | M1           |
-| `manor_gate`       | Lark Hill's gate at dusk                                                                                                                                                                                                                                                                       | Awe, a little fear, the name on the gate                                                                         | Last M1 beat, phase 1 arrival                                             | M1           |
-| `courtyard`        | Lark Hill courtyard                                                                                                                                                                                                                                                                            | Frosty morning, a fresh start                                                                                    | Second dog chance, henhouse                                               | M2, proposed |
-| `manor_hall`       | The hall                                                                                                                                                                                                                                                                                       | Vast and echoing, later full of candles                                                                          | First night, the feast                                                    | M2, proposed |
-| `manor_kitchen`    | The kitchen                                                                                                                                                                                                                                                                                    | Small, sooty, the warmest room                                                                                   | First night, meals, the sickbed                                           | M2, proposed |
-| `manor_library`    | The library                                                                                                                                                                                                                                                                                    | Dusty shelves, lamp-lit                                                                                          | Fuel choice, bedtime, sorting the books                                   | M2, proposed |
-| `root_cellar`      | The forgotten root cellar                                                                                                                                                                                                                                                                      | Dark, then a treasure find                                                                                       | Patch digs it out (phase 2)                                               | M2, proposed |
-| `manor_roof`       | The roof                                                                                                                                                                                                                                                                                       | Windy and high, the valley below                                                                                 | Repairs, chimney, after the storm                                         | M2, proposed |
-| `millbrook_square` | Millbrook square                                                                                                                                                                                                                                                                               | Busy, curious, later festive                                                                                     | First trip, spring market in the epilogue                                 | M2, proposed |
-| `millbrook_shop`   | The shop, which is also the post office                                                                                                                                                                                                                                                        | Warm, chatty                                                                                                     | Lili's errand, gossip                                                     | M2, proposed |
-| `millbrook_mill`   | The mill                                                                                                                                                                                                                                                                                       | Flour dust, a creaking wheel, friendly                                                                           | Work at the mill, the stray in the epilogue                               | M2, proposed |
+| `scene` value      | Place                                                                                                                                                                                                                                                                                          | Mood                                                                                                             | Used in                                                                                                                   | Status       |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | ------------ |
+| `wood_road`        | The cart road through the wood                                                                                                                                                                                                                                                                 | Hushed blue dusk, then a cartoon tumble                                                                          | Intro, crash                                                                                                              | M1           |
+| `cart_camp`        | The tipped cart under the tarp                                                                                                                                                                                                                                                                 | Scared at dusk, a long cold night, then plain daylight                                                           | P0-1, the night at the cart (Stay), the trunk walk (Explore, days 2 to 4)                                                 | M1           |
+| `wood_path`        | The footpath to the lodge, looking at the lodge door with the carved lark                                                                                                                                                                                                                      | Tired and quiet (Stay, morning to midday) or tired dusk (Explore); relief at the lark carved over the lodge door | Walk to the lodge; rest and play outside the lodge; the goodbye at the lodge door and the start of the valley path (#103) | M1           |
+| `wood_clearing`    | Rose hips and the squirrel's store                                                                                                                                                                                                                                                             | Still and grey, the red rose hips the one colour; a small triumph                                                | Forage slot                                                                                                               | M1           |
+| `cabin`            | Lark Hill's old hunting lodge, inside and at the woodshed door; the base shows a real hole in the wall left of the stove pipe (`wall_hole`); `detail_patch_poor`, `detail_patch_fair` or `detail_patch_good` shows the patch by `mg_patch`, the same for the tarp and for pine boughs and moss | Dusty and cold, warmer with each task                                                                            | Cabin days, nights, first dog chance                                                                                      | M1           |
+| `cabin_loft`       | The lodge loft                                                                                                                                                                                                                                                                                 | Secret, curious, dust in the light                                                                               | Loft slot (Lili)                                                                                                          | M1           |
+| `manor_gate`       | Lark Hill's gate at dusk                                                                                                                                                                                                                                                                       | Awe, a little fear, the name on the gate                                                                         | Last M1 beat, phase 1 arrival                                                                                             | M1           |
+| `courtyard`        | Lark Hill courtyard                                                                                                                                                                                                                                                                            | Frosty morning, a fresh start                                                                                    | Second dog chance, henhouse                                                                                               | M2, proposed |
+| `manor_hall`       | The hall                                                                                                                                                                                                                                                                                       | Vast and echoing, later full of candles                                                                          | First night, the feast                                                                                                    | M2, proposed |
+| `manor_kitchen`    | The kitchen                                                                                                                                                                                                                                                                                    | Small, sooty, the warmest room                                                                                   | First night, meals, the sickbed                                                                                           | M2, proposed |
+| `manor_library`    | The library                                                                                                                                                                                                                                                                                    | Dusty shelves, lamp-lit                                                                                          | Fuel choice, bedtime, sorting the books                                                                                   | M2, proposed |
+| `root_cellar`      | The forgotten root cellar                                                                                                                                                                                                                                                                      | Dark, then a treasure find                                                                                       | Patch digs it out (phase 2)                                                                                               | M2, proposed |
+| `manor_roof`       | The roof                                                                                                                                                                                                                                                                                       | Windy and high, the valley below                                                                                 | Repairs, chimney, after the storm                                                                                         | M2, proposed |
+| `millbrook_square` | Millbrook square                                                                                                                                                                                                                                                                               | Busy, curious, later festive                                                                                     | First trip, spring market in the epilogue                                                                                 | M2, proposed |
+| `millbrook_shop`   | The shop, which is also the post office                                                                                                                                                                                                                                                        | Warm, chatty                                                                                                     | Lili's errand, gossip                                                                                                     | M2, proposed |
+| `millbrook_mill`   | The mill                                                                                                                                                                                                                                                                                       | Flour dust, a creaking wheel, friendly                                                                           | Work at the mill, the stray in the epilogue                                                                               | M2, proposed |
+
+Who is drawn in a place comes from the `cast` tag (Tags; Characters, "Where characters are drawn in
+M1"). On `wood_path` the family is seen from behind when it walks to the lodge, and faces us, the
+lodge at its back, when it plays outside and when it leaves.
 
 A name drawn in a picture follows the Names table per language: `manor_gate.svg` reads Lark Hill,
 `manor_gate.hu.svg` reads Pacsirtadomb (owner decision a, #65). Any other writing in a picture is
@@ -321,16 +340,26 @@ Each ending ends on one closing picture of the family, with Patch if `dog` = "ou
   patch of pale blue at most, no hard shadows, never saturated; all details). A detail never
   lights, opens or adds anything the text calls dark, unlit or absent. The bands are the code
   constant `HOPE_BANDS` of #76 (docs/glossary.md, "Band").
-- `warmth` + `hope` + `trust` picks the character look of Mira, Lili and Dani: gaunt at 7 or
-  less, worn at 8 to 13, mended at 14 or more (the code constant `LOOK_THRESHOLDS` and the function
+- `warmth` + `hope` + `trust` picks the character look of Mira, Lili and Dani: gaunt at 7 or less,
+  worn at 8 to 13, mended at 14 or more (the code constant `LOOK_THRESHOLDS` and the function
   `characterLook` of #74). The world light follows `hope`; the character looks follow `warmth` +
-  `hope` + `trust`. The game reads the three through src/story/runner.ts when a picture is shown
-  (a minigame round start), never live during a round; an easy retry or a resume keeps the same
+  `hope` + `trust`. The game reads the three through src/story/runner.ts when ink reaches the line
+  that sets the picture: a line with a `cast` tag (#103) or a minigame round start. The figures keep
+  that look until the next `cast` or `scene` tag: never live while a line is shown or a round runs,
+  never on a figure that stays in the same pose and place, and a change that only adds or removes
+  Patch keeps the family's look (#104). A round result therefore shows with the next new pose or
+  place, never as a sudden change on the same figures. An easy retry or a resume keeps the same
   look. The intro stills (#66) read nothing and are always worn. Ink does not store the look, and no
   line, choice, tag, sound or cue names it. No look draws hunger: gaunt is more tired, paler and
   colder, mended is rested with a little more colour; no look has a thinner face or body (only
-  gaunt's clothes hang a little looser). Old John, Patch and Miss Agnes have no character looks.
-  The thresholds are set for M1; #82 retunes them for M2.
+  gaunt's clothes hang a little looser). Old John, Patch and Miss Agnes have no character looks. The
+  thresholds are set for M1; #82 retunes them for M2.
+- The look and the light are read at different moments and are independent: the look carries the
+  body (everything the stay has done so far), the light the mood of this step (`hope` after the
+  step, #76). In the Phase 0 story pictures a mended family can stand in the bleak light and a gaunt
+  one in the steady light (see Reachability); this is accepted (BA decision on #103, which extends
+  the #74 decision for M2, confirmed by the owner on 2026-12-11). At a round start the two never
+  disagree in M1.
 - The character look and `manor` compose: the look sets the ceiling of Mira's scarf tone (the full
   brick-red #D62828 in mended only, the muted #B3504D in worn and gaunt; owner Q4 b); `manor` sets
   the size of every costume accent and warms it within that ceiling (owner Q18 b). In M1 `manor` is
@@ -501,23 +530,35 @@ Every read threshold is reached both ways (true and false):
   fails if the first round leaves 8 to 13 or if the round starts no longer reach 7 or less and 14
   or more. Result on 2026-12-07:
   - First lodge round (fire or patch): 8 to 13 on every path (Stay 8 to 10, Explore 13), always
-    worn, so neither P0-1 branch looks wrong the first time the family is drawn.
+    worn, so neither P0-1 branch looks wrong the first time a round draws the family.
   - Second lodge round: 7 to 15 (Stay 7 to 14, Explore 11 to 15), gaunt to mended. All three looks
-    are reached in M1. At the gate the score is 8 to 19 (no picture; the M2 first manor fire reads
-    it).
+    are reached in M1. At the gate the score is 8 to 19 (no round; the gate picture shows the look,
+    see below, and the M2 first manor fire reads the score).
   - Shares of paths (8,184 complete paths, every choice and band once; not of players): gaunt on 72
     of 5,844 Stay paths (about 1 in 80) and on no Explore path; mended on 36 of 5,844 Stay paths and
     576 of 2,340 Explore paths (about 1 in 4). Gaunt has one route: Stay, the first round poor,
     forage, "We need it ourselves tonight" at the first dog chance, then the other round on day 2
     (1 + 1 + 5 = 7). A player who plays only one minigame in M1 sees worn only.
-  - Picture and text (review 11): no round starts mended with `hope` ≤ 2 or gaunt with `hope` ≥ 3
-    (0 of 8,184 paths), so a mended Mira never stands in the bleak world light in M1, and a gaunt
-    one never in the steady light. A mended round start can be followed by the quiet children's
-    line that evening (44 Explore paths: start 4 + 3 + 7, fair band, the thin barley takes `hope`
-    from 3 to 2); that is accepted and carried by "Supper is thin barley from the jar on the shelf.
-    It fills them, just." and the quiet line's comfort. A gaunt start is never followed by the
-    chatty line. In M2 a mended family in bleak light becomes possible and is accepted (the look
-    carries the body, the light the mood); #82 reports how often from the guard output.
+  - Picture and text (review 11): no round starts mended with `hope` ≤ 2 or gaunt with `hope` ≥ 3 (0
+    of 8,184 paths), so at a round start a mended Mira never stands in the bleak world light in M1,
+    and a gaunt one never in the steady light. A mended round start can be followed by the quiet
+    children's line that evening (44 Explore paths: start 4 + 3 + 7, fair band, the thin barley
+    takes `hope` from 3 to 2); that is accepted and carried by "Supper is thin barley from the jar
+    on the shelf. It fills them, just." and the quiet line's comfort. A gaunt start is never
+    followed by the chatty line. In M2 a mended family in bleak light becomes possible and is
+    accepted (the look carries the body, the light the mood); #82 reports how often from the guard
+    output.
+- Character look in the scene pictures (#103), played over all 8,184 paths with the `cast` tags, the
+  look read at the tagged line: from the cart to the first view of the cabin worn only; the slots
+  and coming home worn or mended; the loft, the slide and the first morning also gaunt (204 Stay
+  paths, no Explore path, all on day 2 of the one gaunt route); supper and the nights worn or mended
+  (the huddle is never gaunt); the goodbye and the gate worn on 3,970 paths and mended on 4,214.
+  Against the world light (`HOPE_BANDS`, read once per step, #76): mended under the bleak light on
+  726 paths (supper, the mornings, the forage, the loft, the goodbye and the gate most often), gaunt
+  under the steady light on 84 (rest and play on day 2 after a gaunt first morning: the game's
+  `hope` +2 lifts the light for the whole step). Accepted (Which variable drives which visual). No
+  text, counter, sound or prompt names the look, and the lines that name a past choice or a cost are
+  never shown with a gaunt figure (D24).
 
 Endings: all four are reached. As a share of distinct thaw states (not of players): Together 24 %,
 Home 28 %, Shelter 33 %, Moving on 15 %. Shelter with `manor` ≥ 6 and `hope` ≤ 2 is also reached.
@@ -551,7 +592,10 @@ with or without the pictures. Picture 5 stays into the cart scene below.
 Mira wakes by the tipped cart. Lili. Dani. She knows their names, and nothing else. The carter is
 gone, and so is the horse. Writes `camp`. Intro picture 5 (Mira lying in the snow, Lili and Dani
 kneeling beside her) stays over `cart_camp` for the cart lines and the open choice, and leaves when
-P0-1 is answered (see Intro storyboard).
+P0-1 is answered (see Intro storyboard). Then the standing family takes over the picture. On Stay
+the luggage tag line shows Lili at the trunk (`lili_tag`), the lantern story and the night show the
+family in the huddle, and the morning walk shows them from behind; on Explore the trio stands by the
+cart until the footpath.
 
 - a) **Stay.** EN: "We stay with the cart. Someone will come." / HU: „A szekérnél maradunk. Valaki
   majd jön.” A shelter under the cart with the tarp, a lantern and a story. They search the trunk:
@@ -844,12 +888,20 @@ Owner Q8 b, FP1 a, FP2, FN5; D23.
   is tudja az utat. Okos kutya.” / Lili: „Nem megy el. Csak gondolkodik.” He trots back towards the
   wood. After this there is no further chance; in the epilogue a stray at the mill wags at them.
 - M1 owns the first chance and the gate lines over `manor_gate`; M2 owns the second chance.
-- Pictures: under owner decision 2 a on #20, M1 draws characters only in the intro pictures
-  (picture 5 stays until P0-1 is answered, #19) and the minigame rounds, so in M1 Patch is text
-  only (the woodshed, the cabin nights, the gate lines). `dog.svg` is drawn early at the owner's
-  request (#20 gate 1). His first picture comes in M2: with the family from the first night at Lark
-  Hill if `dog` = "ours", otherwise at the second chance in the courtyard the next morning; later
-  the closing picture when `dog` = "ours".
+- Pictures (#104, owner decision of 2026-12-11): once `dog` is "ours", Patch is drawn with the
+  family in the Phase 0 scene pictures, with `dog.svg` (sitting) and `dog_sleep.svg` (asleep, #114),
+  one look each, from the line that names him: wherever the trio stands (the cabin, the trunk walk,
+  rest and play outside, the goodbye and the valley path) and at the gate from "Patch runs ahead and
+  sits by the gate ...". In the nights, from the supper line to the next morning tag (the hidden
+  quilts and the first two lines of the last morning included), he lies asleep in front of the
+  huddle, stretched towards the door and across their feet, so both night lines are true. He is not
+  drawn with Mira or Lili alone, at the gate before his line, before his name, or in a round. When
+  `dog` is "none" he is never drawn, the eyes in the gate bushes included: he is never shown left
+  behind. The story carries him with a conditional entry at the end of a `cast` tag,
+  `{dog == "ours": dog}` or, on the two supper lines, `{dog == "ours": dog_sleep}` (see Tags);
+  TypeScript never reads `dog`. When only he joins or leaves, the family keeps its look. In M2 he is
+  drawn with the family from the first night at Lark Hill if `dog` is "ours", otherwise from the
+  second chance in the courtyard; later in the closing picture when "ours".
 - `dog_care` (0 to 10) writes only rewards for care: each reader adds a bonus on top of a neutral
   baseline (root cellar `food` +2 at ≥ 7; Patch by the bed `hope` +1 at ≥ 5; the storm bark at ≥ 7,
   where the baseline is `manor` -2 and a well Patch makes it -1). No low `dog_care` branch writes a
@@ -932,12 +984,17 @@ Reading time (seconds with the whole line visible, without the transitions) and 
   right beside her. It is the same after a full play, after Skip, with reduced motion and after a
   reload that lands on P0-1.
 - Picture 5 leaves when the player answers P0-1: it fades out in about 0.5 s (a plain cut with
-  reduced motion) while the first line of the answer shows at once, because in both branches Mira
-  is up (she builds the shelter, or takes Dani's hand). From there M1 is text over the backdrop
-  again. It does not come back: the trunk walk (days 2 to 4) shows `cart_camp` without figures.
+  reduced motion) while the first line of the answer shows at once, because in both branches Mira is
+  up (she builds the shelter, or takes Dani's hand). When it is fully gone, the standing family
+  fades in over the same `cart_camp` (0.3 s, a cut with reduced motion; #103). It is sequential,
+  never both at once, so a lying and a standing Mira never overlap; both are worn at that moment on
+  every path. Picture 5 never stays longer to wait for a late family picture: the backdrop shows
+  alone and the family joins when ready. Picture 5 does not come back; from here the `cast` tags
+  draw the family, so the trunk walk (days 2 to 4) shows `cart_camp` with them.
 - While picture 5 stays, a screen reader gets its alt text in place of the `cart_camp` alt text,
-  never both; the `cart_camp` alt text is back when the picture leaves. If picture 5 is late, it
-  joins while P0-1 is still open; if it fails, only the backdrop and its own alt text are there.
+  never both; the `cart_camp` alt text is back when the picture leaves; once the family is in, its
+  cast sentence is added to that label (#103). If picture 5 is late, it joins while P0-1 is still
+  open; if it fails, only the backdrop and its own alt text are there.
 
 12+ limits: no blood, no injury shown (no bump drawn), no child lying unconscious on screen (in
 beats 3 and 4 the family lies still, stunned by the tumble, not unconscious: no closed-eye face is
@@ -1092,22 +1149,23 @@ the closing picture (see Timeline and endings).
 ## Tags
 
 Tag form is `# key: value`; values are lowercase English ids, identical in story/en and story/hu.
-`scene`, `minigame`, `tutorial` and `cutscene` are supported by the game (docs/architecture.md).
-Every other tag is proposed, not promised: the story may carry it, the game ignores it until an
-issue adds it. New tags are added only through this file.
+`scene`, `minigame`, `tutorial`, `cutscene` and `cast` are supported by the game
+(docs/architecture.md). Every other tag is proposed, not promised: the story may carry it, the game
+ignores it until an issue adds it. New tags are added only through this file.
 
-| Tag                | Values                                                  | Status                 | Meaning for the game                                                                                                                                                        |
-| ------------------ | ------------------------------------------------------- | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `# scene: <id>`    | The values in Places and scene values                   | Supported              | The background to show from this line on                                                                                                                                    |
-| `# minigame: <id>` | `fire`, `patch`                                         | Supported              | Start this minigame at its trigger point; the game writes `mg_<id>` with the band                                                                                           |
-| `# target: <id>`   | `wall_hole`, `roof_hole`, `window`, `chimney`           | Proposed, not promised | Patch input where no variable carries it (`wall_hole` the lodge, `roof_hole` the phase 2 manor hall); the minigame issue settles the form                                   |
-| `# tutorial: <id>` | `slot_costs`, `band_result`, `night_cost`, `leave_cost` | Supported (#17)        | Show this tutorial hint as a card (UI string); only inside the lodge tutorial                                                                                               |
-| `# pov: <id>`      | `mira`, `lili`, `dani`                                  | Proposed, not promised | Whose turn it is from this line on; the UI shows it                                                                                                                         |
-| `# speaker: <id>`  | `mira`, `lili`, `dani`, `dog`, `carter`, `heir`         | Proposed, not promised | Who says this line; narration has no speaker tag. Ids are role-based and never translated                                                                                   |
-| `# cutscene: <id>` | `intro_crash`                                           | Supported (#19)        | Play the intro pictures with the five lines that start here, one picture for each line; only on a fresh new game. Picture 5 stays until P0-1 is answered (Intro storyboard) |
-| `# chapter: <id>`  | `wood`, `first_night`, ...                              | Proposed, inert (P3 a) | Chapter card and save point at a chapter start                                                                                                                              |
-| `# time: <id>`     | `dusk`, `night`, `dawn`, `day`                          | Proposed, inert (P3 a) | Lighting of the background                                                                                                                                                  |
-| `# mood: <id>`     | `warm`, `hopeful`, `tense`, `sad`, `funny`, `calm`      | Proposed, inert (P3 a) | Music and light hint                                                                                                                                                        |
+| Tag                   | Values                                                                                                                                                                                                                                                                                                                | Status                               | Meaning for the game                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `# scene: <id>`       | The values in Places and scene values                                                                                                                                                                                                                                                                                 | Supported                            | The background to show from this line on                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `# minigame: <id>`    | `fire`, `patch`                                                                                                                                                                                                                                                                                                       | Supported                            | Start this minigame at its trigger point; the game writes `mg_<id>` with the band                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `# target: <id>`      | `wall_hole`, `roof_hole`, `window`, `chimney`                                                                                                                                                                                                                                                                         | Proposed, not promised               | Patch input where no variable carries it (`wall_hole` the lodge, `roof_hole` the phase 2 manor hall); the minigame issue settles the form                                                                                                                                                                                                                                                                                                                                           |
+| `# tutorial: <id>`    | `slot_costs`, `band_result`, `night_cost`, `leave_cost`                                                                                                                                                                                                                                                               | Supported (#17)                      | Show this tutorial hint as a card (UI string); only inside the lodge tutorial                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `# pov: <id>`         | `mira`, `lili`, `dani`                                                                                                                                                                                                                                                                                                | Proposed, not promised               | Whose turn it is from this line on; the UI shows it                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `# speaker: <id>`     | `mira`, `lili`, `dani`, `dog`, `carter`, `heir`                                                                                                                                                                                                                                                                       | Proposed, not promised               | Who says this line; narration has no speaker tag. Ids are role-based and never translated                                                                                                                                                                                                                                                                                                                                                                                           |
+| `# cutscene: <id>`    | `intro_crash`                                                                                                                                                                                                                                                                                                         | Supported (#19)                      | Play the intro pictures with the five lines that start here, one picture for each line; only on a fresh new game. Picture 5 stays until P0-1 is answered (Intro storyboard)                                                                                                                                                                                                                                                                                                         |
+| `# cast: <entry> ...` | `mira`, `lili`, `dani`, `dog` (standing; `dog` is Patch sitting); `family_huddle`, `family_walk` (all three); `mira_basket`, `lili_reading`, `lili_tag` (one character, next to the others); `dog_sleep` (Patch asleep); a conditional Patch entry at the end, `{dog == "ours": dog}` or `{dog == "ours": dog_sleep}` | Supported (#106; drawn from #107 on) | Who is drawn in the scene picture from this line on, each figure in the look read at this line. Holds until the next `cast` or `scene` tag; a `scene` tag without `cast` clears it. One per line, last after `scene` and `pov`; never on a choice or on a line with `# minigame:`; no character twice (a `family_...` entry counts as all three; `dog` and `dog_sleep` are one dog); the conditional Patch entry is the only logic allowed. 33 lines carry it (the list is in #106) |
+| `# chapter: <id>`     | `wood`, `first_night`, ...                                                                                                                                                                                                                                                                                            | Proposed, inert (P3 a)               | Chapter card and save point at a chapter start                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `# time: <id>`        | `dusk`, `night`, `dawn`, `day`                                                                                                                                                                                                                                                                                        | Proposed, inert (P3 a)               | Lighting of the background                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `# mood: <id>`        | `warm`, `hopeful`, `tense`, `sad`, `funny`, `calm`                                                                                                                                                                                                                                                                    | Proposed, inert (P3 a)               | Music and light hint                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 
 No tag ever shows story text to the player; the tutorial hints are UI strings with t() keys.
 
@@ -1212,7 +1270,7 @@ identical in both, only the text differs. The ink is the text source for the lin
 | `slot.band_hint`                                      | 3    | "Mira brushes off her hands.", with `# tutorial: band_result`                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `slot.trunk_walk`                                     | 3    | Days 2 to 4, Explore only: `# scene: cart_camp`, the Stay trunk lines (`food` +2, `memory` +1, the "Lark Hill" tag), `trunk` true, the trunk pulled home on the cart tarp, `# scene: cabin`. No line varies by `cabin_days`; one Patch line when `dog` is "ours"                                                                                                                                                                                                         |
 | `slot.forage`, `slot.loft`                            | 3    | Their writers, with the scene and pov tags                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| `slot.rest_play`                                      | 3    | `hope` +2, and `dog_care` +1 when `dog` is "ours"; offered every day. Dani's opening line and the closing line repeat; the game varies by `cabin_days` (0 the snowman, 1 sledging on the bench-chest lid, 2 Snow Pirates, else snow angels), each later game with a Patch line when "ours"                                                                                                                                                                               |
+| `slot.rest_play`                                      | 3    | `hope` +2, and `dog_care` +1 when `dog` is "ours"; offered every day. Dani's opening line and the closing line repeat; the game varies by `cabin_days` (0 the snowman, 1 sledging on the bench-chest lid, 2 Snow Pirates, else snow angels), each later game with a Patch line when "ours". The first line of each game carries `# scene: wood_path` and the closing line `# scene: cabin` (the games happen outside the lodge)                                          |
 | `dog_chance`, `dog_chance.share`, `dog_chance.refuse` | 4    | The first dog chance                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `night`                                               | 5    | Every cabin night, in the order of Phase 0 section 5. Varies by `cabin_days`: the opening line (night 1 through `night.first_evening`, then one untagged line per later night), Mira's middle line in the quiet exchange (nights 2 to 4: "Tomorrow we find one more good thing. Then another.") and the chatty exchange (one per night). Every other line repeats unchanged; the night line by `warmth` gives way to `night.cabin_cold` the first time a night ends at 0 |
 | `night.first_evening`                                 | 5    | The first evening's opening line, with `# tutorial: night_cost`; entered only if not yet visited                                                                                                                                                                                                                                                                                                                                                                         |
@@ -1223,18 +1281,23 @@ identical in both, only the text differs. The ink is the text source for the lin
 | `leave.cost_hint`                                     | 6    | The first leave prompt, with `# tutorial: leave_cost`; it does not state the cost                                                                                                                                                                                                                                                                                                                                                                                        |
 | `leave.one_more_day`                                  | 6    | Writes nothing; two lines by `cabin_days` (2 or 3), then `day.next`. The extra day costs one more night (a meal, and warmth while the stove is cold or the hole is open) and leaves less kindling (`leave.kindling` reads `cabin_days`)                                                                                                                                                                                                                                  |
 | `leave.forced`                                        | 6    | After day 4, no choice: the empty woodbox and "A lodge is no place for a whole winter.", then `leave.kindling`. Read `cabin_days` only; the woodbox empties on every path (the fire minigame is getting the stove to burn and hold heat; without it the family still makes short cook fires, which no on-screen line mentions)                                                                                                                                           |
-| `leave.kindling`                                      | 6    | Text only, by `cabin_days`: 2 a full sack, 3 a small bundle, 4 none; then the map is rolled up and the door shut, then `gate`. Read `cabin_days` only; the woodbox empties on every path                                                                                                                                                                                                                                                                                 |
+| `leave.kindling`                                      | 6    | Text only, by `cabin_days`: 2 a full sack, 3 a small bundle, 4 none; then the map is rolled up and the door shut on `# scene: wood_path` (the lark watches them go), then `gate`. Read `cabin_days` only; the woodbox empties on every path                                                                                                                                                                                                                              |
 | `gate`                                                | 7    | `# scene: wood_path` on the first line (the walk down the valley), then `# scene: manor_gate` at dusk; the arrival line by `cabin_days`, the tag line if `trunk`, the dog line by `dog`; the last line, then `-> END`, the only END in the story                                                                                                                                                                                                                         |
 | `function change(ref value, amount, top)`             | all  | The only writer of numbers: clamps to 0 to top (10; `memory` 5; `cabin_days` 4)                                                                                                                                                                                                                                                                                                                                                                                          |
 | `function food_cost()`                                | all  | The food cost rule                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 
+Cast tags (#103, #104): 33 lines carry `# cast:`, the list is in #106. Every scene change from P0-1
+to the gate sets a cast; the cast also changes inside a scene for the luggage tag, the night at the
+cart, the reading in the loft, supper, the mornings and Patch's two lines.
+
 Writing rules for these files: numbers change only through `change()`; `mg_fire` and `mg_patch` are
 written only by the game; a visit count is read only as visited or not; no sequences, cycles,
-shuffles, `TURNS()`, `TURNS_SINCE()` or randomness; glue only at the end of a line; the minigame
-tag ends the last lead-in line and the tutorial tags end a plain text line outside any choice or
-conditional; every choice option stands alone (bracketed choice text, spoken choices in quotes,
-menu items as noun phrases); dialogue carries the speaker's name in the text, and `# speaker:` is
-not used.
+shuffles, `TURNS()`, `TURNS_SINCE()` or randomness; glue only at the end of a line; the minigame tag
+ends the last lead-in line and the tutorial tags end a plain text line outside any choice or
+conditional; the `cast` tag ends its line, after `scene` and `pov`, and its only logic is a trailing
+`{dog == "ours": dog}` or `{dog == "ours": dog_sleep}`; every choice option stands alone (bracketed
+choice text, spoken choices in quotes, menu items as noun phrases); dialogue carries the speaker's
+name in the text, and `# speaker:` is not used.
 
 ## Follow-up issues
 
@@ -1371,3 +1434,11 @@ All answers recorded verbatim on issue #11; rows D19 to D25 in docs/decisions.md
   leaves when P0-1 is answered, also after Skip, with reduced motion and after a reload on P0-1
   (Intro storyboard, Phase 0 beats 0 and 1, Characters, The dog, Tags). The transitions add at most
   2.9 s, without the end fade. No story text, variable or tag value changed, no new art or string.
+- 2026-12-11, #103 and #104 (owner chat; BA decisions on #103, #104 and #106; tags and text
+  delivered with #106): the family on every Phase 0 picture where it is logical (replaces #20
+  decision 2 a), five poses, Patch in the pictures once ours, the family from behind at the gate;
+  the hand-over after P0-1 sequential, picture 5 never waits; the `cast` tag on 33 lines with the
+  conditional Patch entries `{dog == "ours": dog}` and, at supper, `{dog == "ours": dog_sleep}`
+  (Patch asleep in the nights, #114, owner decision of 2026-12-11 evening); the look read when ink
+  reaches the tagged line, kept when only Patch joins; look and light independent in the story
+  pictures; `wood_path` also for rest and play and the goodbye. No story text or variable changed.

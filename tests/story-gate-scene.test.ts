@@ -20,9 +20,13 @@ const idx = (ls: string[], tag: string): number => ls.findIndex((l) => l.include
 
 describe("AC 21: the gate knot", () => {
   for (const lang of ["en", "hu"] as const) {
-    it(`the first content line of gate carries # scene: wood_path (${lang})`, () => {
-      expect(gate(lang)[0]).toMatch(/#\s*scene:\s*wood_path\s*$/u);
-    });
+    it(
+      `the first content line of gate carries # scene: ` + `wood_path, then its cast tag (${lang})`,
+      () => {
+        // #106: the scene tag is followed by the cast tag, which ends the line.
+        expect(gate(lang)[0]).toMatch(/#\s*scene:\s*wood_path\s+#\s*cast:[^#]*$/u);
+      },
+    );
     it(`manor_gate is still on the dusk line, after the walk lines (${lang})`, () => {
       const ls = gate(lang);
       expect(idx(ls, "scene: manor_gate")).toBe(3);

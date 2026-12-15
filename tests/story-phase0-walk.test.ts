@@ -8,6 +8,7 @@ import {
   type Vars,
 } from "./helpers/story-day1";
 import { StoryRunner } from "../src/story/runner";
+import { DELIVERED_TAG } from "./helpers/cast-lines";
 import { storyJson } from "./helpers/story-day1";
 import {
   endsFrom,
@@ -193,25 +194,36 @@ beforeAll(() => {
 }, 300_000);
 
 describe("AC 19: the walk itself", () => {
-  it("every choice stop resumes through restoreChoice with the same choices and no replayed line (EN)", () => {
-    const runner = new StoryRunner(storyJson("en"));
-    for (const n of walk.nodes.filter((x) => x.at === "choice")) {
-      const step = runner.restoreChoice(n.snap);
-      expect(step.lines, "node " + n.id).toHaveLength(0);
-      expect(step.choices, "node " + n.id).toEqual(n.arrival.en.choices);
-    }
-  });
+  it(
+    "every choice stop resumes through restoreChoice with the same choices and no replayed " +
+      "line (EN)",
+    () => {
+      const runner = new StoryRunner(storyJson("en"));
+      for (const n of walk.nodes.filter((x) => x.at === "choice")) {
+        const step = runner.restoreChoice(n.snap);
+        expect(step.lines, "node " + n.id).toHaveLength(0);
+        expect(step.choices, "node " + n.id).toEqual(n.arrival.en.choices);
+      }
+    },
+  );
 
-  it("EN and HU stay in lock step on every edge (variables, choices, minigame stops, tags, line counts)", () => {
-    expect(walk.problems).toEqual([]);
-  });
+  it(
+    "EN and HU stay in lock step on every edge (variables, choices, minigame stops, tags, line " +
+      "counts)",
+    () => {
+      expect(walk.problems).toEqual([]);
+    },
+  );
 
-  it("covers the whole story: leave choices, day 2 and later menus and the gate are reached", () => {
-    expect(menuNodes.length).toBeGreaterThan(0);
-    expect(leaveNodes.length).toBeGreaterThan(0);
-    expect(walk.ends.length).toBeGreaterThan(0);
-    expect(walk.ends.every((n) => cd(n) >= 2)).toBe(true);
-  });
+  it(
+    "covers the whole story: leave choices, day 2 and " + "later menus and the gate are reached",
+    () => {
+      expect(menuNodes.length).toBeGreaterThan(0);
+      expect(leaveNodes.length).toBeGreaterThan(0);
+      expect(walk.ends.length).toBeGreaterThan(0);
+      expect(walk.ends.every((n) => cd(n) >= 2)).toBe(true);
+    },
+  );
 
   it("is acyclic and every state can reach an end", () => {
     for (const n of walk.nodes) {
@@ -245,162 +257,188 @@ describe("AC 1: the day 2 and later menu", () => {
     }
   });
 
-  it("exactly one pick between two nights: the night follows the pick (or its band) and there is no second menu", () => {
-    for (const n of menuNodes) {
-      for (const e of walk.out[n.id] ?? []) {
-        const to = byId(e.to);
-        if (e.kind === "fire" || e.kind === "patch") {
-          expect(to.at).toBe("trigger");
-          expect(cd(to)).toBe(cd(n));
-          for (const b of walk.out[to.id] ?? []) expect(cd(byId(b.to)), "band").toBe(cd(n) + 1);
-        } else {
-          expect(PICKS.has(e.kind as Kind)).toBe(true);
-          expect(cd(to), "pick " + String(e.kind)).toBe(cd(n) + 1);
+  it(
+    "exactly one pick between two nights: the night follows the pick (or its band) and there " +
+      "is no second menu",
+    () => {
+      for (const n of menuNodes) {
+        for (const e of walk.out[n.id] ?? []) {
+          const to = byId(e.to);
+          if (e.kind === "fire" || e.kind === "patch") {
+            expect(to.at).toBe("trigger");
+            expect(cd(to)).toBe(cd(n));
+            for (const b of walk.out[to.id] ?? []) expect(cd(byId(b.to)), "band").toBe(cd(n) + 1);
+          } else {
+            expect(PICKS.has(e.kind as Kind)).toBe(true);
+            expect(cd(to), "pick " + String(e.kind)).toBe(cd(n) + 1);
+          }
+          expect(isMenu(to) && cd(to) === cd(n)).toBe(false);
         }
-        expect(isMenu(to) && cd(to) === cd(n)).toBe(false);
       }
-    }
-  });
+    },
+  );
 
-  it("share and refuse (the dog chance) appear only on day 1: the dog chance does not come again", () => {
-    const dog = walk.edges.filter((e) => e.kind === "share" || e.kind === "refuse");
-    expect(dog.length).toBeGreaterThan(0);
-    for (const e of dog) expect(cd(byId(e.from)), "edge from " + e.from).toBe(0);
-    for (const n of walk.nodes) {
-      if (cd(n) >= 1)
-        expect(choiceTargets(n.snap).some((t) => t.startsWith("dog_chance"))).toBe(false);
-    }
-  });
-
-  it("the trunk walk is offered only while trunk is false and writes trunk true, memory +1; scene cart_camp then cabin", () => {
-    const walks = walk.edges.filter((e) => e.kind === "trunk_walk");
-    expect(walks.length).toBeGreaterThan(0);
-    for (const e of walks) {
-      const from = byId(e.from);
-      const to = byId(e.to);
-      expect(from.vars.trunk).toBe(false);
-      expect(to.vars.trunk).toBe(true);
-      expect(num(asV(to.vars), "memory") - num(asV(from.vars), "memory")).toBe(1);
-      for (const lang of WALK_LANGS) {
-        const tags = tagsOf(e.steps[lang]);
-        const a = tags.indexOf("scene: cart_camp");
-        const b = tags.indexOf("scene: cabin");
-        expect(a, lang).toBeGreaterThanOrEqual(0);
-        expect(b, lang).toBeGreaterThan(a);
+  it(
+    "share and refuse (the dog chance) appear only on day 1: " +
+      "the dog chance does not come again",
+    () => {
+      const dog = walk.edges.filter((e) => e.kind === "share" || e.kind === "refuse");
+      expect(dog.length).toBeGreaterThan(0);
+      for (const e of dog) expect(cd(byId(e.from)), "edge from " + e.from).toBe(0);
+      for (const n of walk.nodes) {
+        if (cd(n) >= 1)
+          expect(choiceTargets(n.snap).some((t) => t.startsWith("dog_chance"))).toBe(false);
       }
-    }
-  });
+    },
+  );
+
+  it(
+    "the trunk walk is offered only while trunk is false and writes trunk true, memory +1; " +
+      "scene cart_camp then cabin",
+    () => {
+      const walks = walk.edges.filter((e) => e.kind === "trunk_walk");
+      expect(walks.length).toBeGreaterThan(0);
+      for (const e of walks) {
+        const from = byId(e.from);
+        const to = byId(e.to);
+        expect(from.vars.trunk).toBe(false);
+        expect(to.vars.trunk).toBe(true);
+        expect(num(asV(to.vars), "memory") - num(asV(from.vars), "memory")).toBe(1);
+        for (const lang of WALK_LANGS) {
+          const tags = tagsOf(e.steps[lang]);
+          const a = tags.indexOf("scene: cart_camp");
+          const b = tags.indexOf("scene: cabin");
+          expect(a, lang).toBeGreaterThanOrEqual(0);
+          expect(b, lang).toBeGreaterThan(a);
+        }
+      }
+    },
+  );
 });
 
 describe("AC 1, 2, 3 and 5: every day 2 and later edge follows the bible rules", () => {
-  it("the variables after every pick and night equal the rules (picks, meal, undone tasks, cabin_cold once, cabin_days)", () => {
-    const problems: string[] = [];
-    let checked = 0;
-    for (const e of walk.edges) {
-      const m = modelEdge(e);
-      if (!m) continue;
-      const from = byId(e.from);
-      const to = byId(e.to);
-      checked++;
-      const got = asV(to.vars);
-      for (const k of Object.keys(m.want)) {
-        if (got[k] !== m.want[k])
+  it(
+    "the variables after every pick and night equal the rules (picks, meal, undone tasks, " +
+      "cabin_cold once, cabin_days)",
+    () => {
+      const problems: string[] = [];
+      let checked = 0;
+      for (const e of walk.edges) {
+        const m = modelEdge(e);
+        if (!m) continue;
+        const from = byId(e.from);
+        const to = byId(e.to);
+        checked++;
+        const got = asV(to.vars);
+        for (const k of Object.keys(m.want)) {
+          if (got[k] !== m.want[k])
+            problems.push(
+              "edge " +
+                e.from +
+                ">" +
+                e.to +
+                " " +
+                String(e.kind) +
+                " " +
+                k +
+                ": got " +
+                String(got[k]) +
+                ", want " +
+                String(m.want[k]),
+            );
+        }
+        const ran = visit(to, "night.cabin_cold") - visit(from, "night.cabin_cold");
+        if (to.at !== "trigger" && ran !== (m.cold ? 1 : 0))
           problems.push(
             "edge " +
               e.from +
               ">" +
               e.to +
-              " " +
-              String(e.kind) +
-              " " +
-              k +
-              ": got " +
-              String(got[k]) +
-              ", want " +
-              String(m.want[k]),
+              ": cabin_cold ran " +
+              ran +
+              " times, want " +
+              (m.cold ? 1 : 0),
           );
       }
-      const ran = visit(to, "night.cabin_cold") - visit(from, "night.cabin_cold");
-      if (to.at !== "trigger" && ran !== (m.cold ? 1 : 0))
-        problems.push(
-          "edge " +
-            e.from +
-            ">" +
-            e.to +
-            ": cabin_cold ran " +
-            ran +
-            " times, want " +
-            (m.cold ? 1 : 0),
-        );
-    }
-    expect(checked).toBeGreaterThan(0);
-    expect(problems.slice(0, 20)).toEqual([]);
-  });
+      expect(checked).toBeGreaterThan(0);
+      expect(problems.slice(0, 20)).toEqual([]);
+    },
+  );
 
-  it("with dog none, dog_care is 0 on every node; with ours it rises by 1 only through rest and play", () => {
-    for (const n of walk.nodes)
-      if (n.vars.dog === "none") expect(n.vars.dog_care, "node " + n.id).toBe(0);
-    for (const e of walk.edges) {
-      const from = byId(e.from);
-      const to = byId(e.to);
-      if (cd(from) < 1) continue;
-      const d = num(asV(to.vars), "dog_care") - num(asV(from.vars), "dog_care");
-      const rest =
-        e.kind === "rest_play" && from.vars.dog === "ours" && num(asV(from.vars), "dog_care") < 10;
-      expect(d, "edge " + e.from + ">" + e.to).toBe(rest ? 1 : 0);
-    }
-  });
-
-  it("night lines: the repeat-unchanged lines appear exactly under their conditions on nights 2 to 4", () => {
-    const problems: string[] = [];
-    let nights = 0;
-    for (const e of walk.edges) {
-      const m = modelEdge(e);
-      const from = byId(e.from);
-      const to = byId(e.to);
-      if (!m || to.at === "trigger" || cd(to) !== cd(from) + 1) continue;
-      nights++;
-      const ran = m.cold;
-      for (const lang of WALK_LANGS) {
-        const ls = lines(e, lang);
-        const t = T[lang];
-        const must = (cond: boolean, s: string, why: string): void => {
-          if (has(ls, s) !== cond)
-            problems.push(
-              lang +
-                " edge " +
-                e.from +
-                ">" +
-                e.to +
-                " " +
-                why +
-                ": " +
-                (cond ? "missing " : "present ") +
-                s,
-            );
-        };
-        must(m.barley, t.barley, "barley");
-        must(to.vars.mg_patch === "", t.roof, "patch undone");
-        must(to.vars.mg_fire === "", t.stove, "fire undone");
-        must(to.vars.dog === "ours", t.dogOurs, "dog ours");
-        must(to.vars.dog !== "ours", t.dogNone, "dog none");
-        const w = num(asV(to.vars), "warmth");
-        if (!ran) {
-          must(w <= 2, t.nightLow, "night low");
-          must(w >= 3 && w <= 5, t.nightMid, "night mid");
-          must(w >= 6, t.nightHigh, "night high");
-        } else must(false, t.nightLow, "night line replaced by cabin_cold");
-        must(m.hope <= 2, t.kidsQuiet, "children quiet");
-        must(
-          visit(to, "slot.forage") > 0 && to.vars.mg_patch === "" && !from.roseHipsShown,
-          t.rose,
-          "rose hips",
-        );
+  it(
+    "with dog none, dog_care is 0 on every node; with ours it rises by 1 only through rest " +
+      "and play",
+    () => {
+      for (const n of walk.nodes)
+        if (n.vars.dog === "none") expect(n.vars.dog_care, "node " + n.id).toBe(0);
+      for (const e of walk.edges) {
+        const from = byId(e.from);
+        const to = byId(e.to);
+        if (cd(from) < 1) continue;
+        const d = num(asV(to.vars), "dog_care") - num(asV(from.vars), "dog_care");
+        const rest =
+          e.kind === "rest_play" &&
+          from.vars.dog === "ours" &&
+          num(asV(from.vars), "dog_care") < 10;
+        expect(d, "edge " + e.from + ">" + e.to).toBe(rest ? 1 : 0);
       }
-    }
-    expect(nights).toBeGreaterThan(0);
-    expect(problems.slice(0, 20)).toEqual([]);
-  });
+    },
+  );
+
+  it(
+    "night lines: the repeat-unchanged lines appear exactly under their conditions on nights " +
+      "2 to 4",
+    () => {
+      const problems: string[] = [];
+      let nights = 0;
+      for (const e of walk.edges) {
+        const m = modelEdge(e);
+        const from = byId(e.from);
+        const to = byId(e.to);
+        if (!m || to.at === "trigger" || cd(to) !== cd(from) + 1) continue;
+        nights++;
+        const ran = m.cold;
+        for (const lang of WALK_LANGS) {
+          const ls = lines(e, lang);
+          const t = T[lang];
+          const must = (cond: boolean, s: string, why: string): void => {
+            if (has(ls, s) !== cond)
+              problems.push(
+                lang +
+                  " edge " +
+                  e.from +
+                  ">" +
+                  e.to +
+                  " " +
+                  why +
+                  ": " +
+                  (cond ? "missing " : "present ") +
+                  s,
+              );
+          };
+          must(m.barley, t.barley, "barley");
+          must(to.vars.mg_patch === "", t.roof, "patch undone");
+          must(to.vars.mg_fire === "", t.stove, "fire undone");
+          must(to.vars.dog === "ours", t.dogOurs, "dog ours");
+          must(to.vars.dog !== "ours", t.dogNone, "dog none");
+          const w = num(asV(to.vars), "warmth");
+          if (!ran) {
+            must(w <= 2, t.nightLow, "night low");
+            must(w >= 3 && w <= 5, t.nightMid, "night mid");
+            must(w >= 6, t.nightHigh, "night high");
+          } else must(false, t.nightLow, "night line replaced by cabin_cold");
+          must(m.hope <= 2, t.kidsQuiet, "children quiet");
+          must(
+            visit(to, "slot.forage") > 0 && to.vars.mg_patch === "" && !from.roseHipsShown,
+            t.rose,
+            "rose hips",
+          );
+        }
+      }
+      expect(nights).toBeGreaterThan(0);
+      expect(problems.slice(0, 20)).toEqual([]);
+    },
+  );
 
   it("the rose hips exchange appears at most once on any path", () => {
     for (const e of walk.edges) {
@@ -427,40 +465,51 @@ describe("AC 4 and 13: tutorial tags", () => {
     "tutorial: slot_costs",
   ];
 
-  it("night_cost is on the first evening's opening line only; nights 2 to 4 openings carry no tutorial tag", () => {
-    for (const e of walk.edges) {
-      const from = byId(e.from);
-      const to = byId(e.to);
-      for (const lang of WALK_LANGS) {
-        const tagged = e.steps[lang].lines.filter((l) => l.tags.includes("tutorial: night_cost"));
-        if (cd(from) === 0 && cd(to) === 1) {
-          expect(
-            tagged.map((l) => l.text),
-            lang,
-          ).toEqual([T[lang].evening]);
-        } else {
-          expect(tagged, lang + " edge " + e.from + ">" + e.to).toEqual([]);
+  it(
+    "night_cost is on the first evening's opening line only; nights 2 to 4 openings carry no " +
+      "tutorial tag",
+    () => {
+      for (const e of walk.edges) {
+        const from = byId(e.from);
+        const to = byId(e.to);
+        for (const lang of WALK_LANGS) {
+          const tagged = e.steps[lang].lines.filter((l) => l.tags.includes("tutorial: night_cost"));
+          if (cd(from) === 0 && cd(to) === 1) {
+            expect(
+              tagged.map((l) => l.text),
+              lang,
+            ).toEqual([T[lang].evening]);
+          } else {
+            expect(tagged, lang + " edge " + e.from + ">" + e.to).toEqual([]);
+          }
         }
       }
-    }
-  });
+    },
+  );
 
-  it("each tutorial tag is shown at most once per edge and never again on a path (the tags shown are in the key)", () => {
-    for (const e of walk.edges) {
-      const from = byId(e.from);
-      const shown = tagsOf(e.steps.en).filter((t) => t.startsWith("tutorial:"));
-      expect(new Set(shown).size, "edge " + e.from + ">" + e.to).toBe(shown.length);
-      for (const t of shown) expect(from.tagsShown, t).not.toContain(t);
-    }
-  });
+  it(
+    "each tutorial tag is shown at most once per edge and never again on a path (the tags shown " +
+      "are in the key)",
+    () => {
+      for (const e of walk.edges) {
+        const from = byId(e.from);
+        const shown = tagsOf(e.steps.en).filter((t) => t.startsWith("tutorial:"));
+        expect(new Set(shown).size, "edge " + e.from + ">" + e.to).toBe(shown.length);
+        for (const t of shown) expect(from.tagsShown, t).not.toContain(t);
+      }
+    },
+  );
 
-  it("every path to the gate showed all four tutorial tags, and no other tutorial tag exists", () => {
-    expect(walk.ends.length).toBeGreaterThan(0);
-    for (const n of walk.ends) expect(n.tagsShown, "end " + n.id).toEqual(TUTORIAL);
-    for (const e of walk.edges)
-      for (const t of tagsOf(e.steps.en).filter((x) => x.startsWith("tutorial:")))
-        expect(TUTORIAL).toContain(t);
-  });
+  it(
+    "every path to the gate showed all four tutorial " + "tags, and no other tutorial tag exists",
+    () => {
+      expect(walk.ends.length).toBeGreaterThan(0);
+      for (const n of walk.ends) expect(n.tagsShown, "end " + n.id).toEqual(TUTORIAL);
+      for (const e of walk.edges)
+        for (const t of tagsOf(e.steps.en).filter((x) => x.startsWith("tutorial:")))
+          expect(TUTORIAL).toContain(t);
+    },
+  );
 
   it("a tutorial tag never shares a line with a minigame tag, and only bible tags appear", () => {
     const scenes = new Set([
@@ -480,7 +529,8 @@ describe("AC 4 and 13: tutorial tags", () => {
               l.tags.some((t) => t.startsWith("minigame")),
           ).toBe(false);
           for (const t of l.tags) {
-            expect(t).toMatch(/^(scene|minigame|tutorial|cutscene|pov): [a-z_]+$/);
+            // #106: cast is a bible tag too (entries only; the Patch logic is evaluated by now).
+            expect(t).toMatch(DELIVERED_TAG);
             if (t.startsWith("scene: ")) expect(scenes.has(t.slice(7)), t).toBe(true);
             if (t.startsWith("tutorial: ")) expect(TUTORIAL).toContain(t);
           }
@@ -491,53 +541,60 @@ describe("AC 4 and 13: tutorial tags", () => {
 });
 
 describe("AC 5: cabin_cold", () => {
-  it("runs at most once on any path, adds warmth +1 and a night at warmth 0 later still ends in a morning", () => {
-    const colds = walk.edges.filter(
-      (e) => visit(byId(e.to), "night.cabin_cold") > visit(byId(e.from), "night.cabin_cold"),
-    );
-    expect(colds.length).toBeGreaterThan(0);
-    for (const e of walk.edges) {
-      const a = visit(byId(e.from), "night.cabin_cold");
-      const b = visit(byId(e.to), "night.cabin_cold");
-      expect(b - a === 1 ? a : 0, "edge " + e.from + ">" + e.to).toBe(0);
-      expect(b, "visit count").toBeLessThanOrEqual(1);
-    }
-    for (const e of colds) {
-      expect(byId(e.to).vars.warmth, "warmth after cabin_cold").toBeGreaterThanOrEqual(1);
-      for (const lang of WALK_LANGS)
-        expect(tagsOf(e.steps[lang])).not.toContain("tutorial: night_cost");
-      expect(has(lines(e, "en"), T.en.coldQuilts)).toBe(true);
-      expect(has(lines(e, "en"), T.en.coldSandwich)).toBe(true);
-    }
-    const later = walk.edges.filter(
-      (e) =>
-        visit(byId(e.from), "night.cabin_cold") > 0 &&
-        byId(e.to).vars.warmth === 0 &&
-        byId(e.to).at !== "trigger",
-    );
-    expect(later.length).toBeGreaterThan(0);
-    for (const e of later) {
-      expect(has(lines(e, "en"), T.en.coldQuilts)).toBe(false);
-      expect(byId(e.to).at === "choice" || byId(e.to).at === "end").toBe(true);
-    }
-  });
+  it(
+    "runs at most once on any path, adds warmth +1 and a night at warmth 0 later still ends " +
+      "in a morning",
+    () => {
+      const colds = walk.edges.filter(
+        (e) => visit(byId(e.to), "night.cabin_cold") > visit(byId(e.from), "night.cabin_cold"),
+      );
+      expect(colds.length).toBeGreaterThan(0);
+      for (const e of walk.edges) {
+        const a = visit(byId(e.from), "night.cabin_cold");
+        const b = visit(byId(e.to), "night.cabin_cold");
+        expect(b - a === 1 ? a : 0, "edge " + e.from + ">" + e.to).toBe(0);
+        expect(b, "visit count").toBeLessThanOrEqual(1);
+      }
+      for (const e of colds) {
+        expect(byId(e.to).vars.warmth, "warmth after cabin_cold").toBeGreaterThanOrEqual(1);
+        for (const lang of WALK_LANGS)
+          expect(tagsOf(e.steps[lang])).not.toContain("tutorial: night_cost");
+        expect(has(lines(e, "en"), T.en.coldQuilts)).toBe(true);
+        expect(has(lines(e, "en"), T.en.coldSandwich)).toBe(true);
+      }
+      const later = walk.edges.filter(
+        (e) =>
+          visit(byId(e.from), "night.cabin_cold") > 0 &&
+          byId(e.to).vars.warmth === 0 &&
+          byId(e.to).at !== "trigger",
+      );
+      expect(later.length).toBeGreaterThan(0);
+      for (const e of later) {
+        expect(has(lines(e, "en"), T.en.coldQuilts)).toBe(false);
+        expect(byId(e.to).at === "choice" || byId(e.to).at === "end").toBe(true);
+      }
+    },
+  );
 });
 
 describe("AC 6: the leave choice", () => {
-  it("is offered after day 2 and day 3, with exactly the two fixed options in order, EN and HU", () => {
-    expect(leaveNodes.length).toBeGreaterThan(0);
-    expect(new Set(leaveNodes.map(cd))).toEqual(new Set([2, 3]));
-    for (const n of leaveNodes) {
-      for (const lang of WALK_LANGS) {
-        const texts = n.arrival[lang].choices.map((c) => normalize(c.text));
-        expect(texts, lang + " node " + n.id).toEqual([
-          normalize(T[lang].goOn),
-          normalize(T[lang].oneMore),
-        ]);
+  it(
+    "is offered after day 2 and day 3, with exactly the " + "two fixed options in order, EN and HU",
+    () => {
+      expect(leaveNodes.length).toBeGreaterThan(0);
+      expect(new Set(leaveNodes.map(cd))).toEqual(new Set([2, 3]));
+      for (const n of leaveNodes) {
+        for (const lang of WALK_LANGS) {
+          const texts = n.arrival[lang].choices.map((c) => normalize(c.text));
+          expect(texts, lang + " node " + n.id).toEqual([
+            normalize(T[lang].goOn),
+            normalize(T[lang].oneMore),
+          ]);
+        }
+        expect((walk.out[n.id] ?? []).map((e) => e.kind)).toEqual(["go_on", "one_more_day"]);
       }
-      expect((walk.out[n.id] ?? []).map((e) => e.kind)).toEqual(["go_on", "one_more_day"]);
-    }
-  });
+    },
+  );
 
   it("the first prompt line carries leave_cost, the second visit's prompt has no tag", () => {
     for (const n of leaveNodes) {
@@ -556,62 +613,74 @@ describe("AC 6: the leave choice", () => {
     expect(leaveNodes.some((n) => cd(n) === 3)).toBe(true);
   });
 
-  it("every option on every choice stop of the whole story stands alone (no bare reply, none empty)", () => {
-    const banned = new Set([
-      "yes",
-      "no",
-      "do it",
-      "lets",
-      "ok",
-      "okay",
-      "igen",
-      "nem",
-      "csináljuk",
-      "gyerünk",
-      "rendben",
-      "jó",
-    ]);
-    const options = new Set<string>();
-    for (const n of walk.nodes)
-      for (const lang of WALK_LANGS) for (const c of n.arrival[lang].choices) options.add(c.text);
-    expect(options.size).toBeGreaterThanOrEqual(12);
-    for (const o of options) {
-      expect(banned.has(normalize(o)), o).toBe(false);
-      expect(normalize(o), o).not.toBe("");
-    }
-  });
+  it(
+    "every option on every choice stop of the whole story stands alone (no bare reply, none " +
+      "empty)",
+    () => {
+      const banned = new Set([
+        "yes",
+        "no",
+        "do it",
+        "lets",
+        "ok",
+        "okay",
+        "igen",
+        "nem",
+        "csináljuk",
+        "gyerünk",
+        "rendben",
+        "jó",
+      ]);
+      const options = new Set<string>();
+      for (const n of walk.nodes)
+        for (const lang of WALK_LANGS) for (const c of n.arrival[lang].choices) options.add(c.text);
+      expect(options.size).toBeGreaterThanOrEqual(12);
+      for (const o of options) {
+        expect(banned.has(normalize(o)), o).toBe(false);
+        expect(normalize(o), o).not.toBe("");
+      }
+    },
+  );
 });
 
 describe("AC 7, 8 and 9: one more day, forced departure, kindling", () => {
-  it("one more day writes nothing and goes to the day menu of the same day; cabin_days rises only through a night", () => {
-    const more = walk.edges.filter((e) => e.kind === "one_more_day");
-    expect(more.length).toBeGreaterThan(0);
-    for (const e of more) {
-      const from = byId(e.from);
-      const to = byId(e.to);
-      expect(JSON.stringify(to.vars), "edge " + e.from + ">" + e.to).toBe(
-        JSON.stringify(from.vars),
-      );
-      expect(isMenu(to)).toBe(true);
-      expect(cd(to)).toBe(cd(from));
-    }
-    for (const e of walk.edges) {
-      const d = cd(byId(e.to)) - cd(byId(e.from));
-      expect(d === 0 || d === 1, "edge " + e.from + ">" + e.to).toBe(true);
-      if (e.kind === "go_on" || e.kind === "one_more_day") expect(d).toBe(0);
-    }
-  });
+  it(
+    "one more day writes nothing and goes to the day menu of the same day; cabin_days rises " +
+      "only through a night",
+    () => {
+      const more = walk.edges.filter((e) => e.kind === "one_more_day");
+      expect(more.length).toBeGreaterThan(0);
+      for (const e of more) {
+        const from = byId(e.from);
+        const to = byId(e.to);
+        expect(JSON.stringify(to.vars), "edge " + e.from + ">" + e.to).toBe(
+          JSON.stringify(from.vars),
+        );
+        expect(isMenu(to)).toBe(true);
+        expect(cd(to)).toBe(cd(from));
+      }
+      for (const e of walk.edges) {
+        const d = cd(byId(e.to)) - cd(byId(e.from));
+        expect(d === 0 || d === 1, "edge " + e.from + ">" + e.to).toBe(true);
+        if (e.kind === "go_on" || e.kind === "one_more_day") expect(d).toBe(0);
+      }
+    },
+  );
 
-  it("going on reaches the gate with no choice in between and writes nothing (kindling is text only)", () => {
-    const go = walk.edges.filter((e) => e.kind === "go_on");
-    expect(go.length).toBeGreaterThan(0);
-    for (const e of go) {
-      const from = byId(e.from);
-      const to = byId(e.to);
-      expect(to.at).toBe("end");
-      expect(JSON.stringify(to.vars)).toBe(JSON.stringify(from.vars));
-    }
-  });
+  it(
+    "going on reaches the gate with no choice in between and writes nothing (kindling is text " +
+      "only)",
+    () => {
+      const go = walk.edges.filter((e) => e.kind === "go_on");
+      expect(go.length).toBeGreaterThan(0);
+      for (const e of go) {
+        const from = byId(e.from);
+        const to = byId(e.to);
+        expect(to.at).toBe("end");
+        expect(JSON.stringify(to.vars)).toBe(JSON.stringify(from.vars));
+      }
+    },
+  );
 
   it("kindling follows cabin_days: a full sack at 2, a small bundle at 3, none at 4", () => {
     for (const e of walk.edges.filter((x) => x.kind === "go_on")) {
@@ -638,17 +707,21 @@ describe("AC 7, 8 and 9: one more day, forced departure, kindling", () => {
     ).toBeGreaterThan(0);
   });
 
-  it("the morning after day 4 has no choice: every state at cabin_days 4 is the end, with the forced departure", () => {
-    const four = walk.nodes.filter((n) => cd(n) === 4);
-    expect(four.length).toBeGreaterThan(0);
-    for (const n of four) expect(n.at, "node " + n.id).toBe("end");
-    for (const n of leaveNodes) expect(cd(n)).toBeLessThan(4);
-    for (const e of walk.edges.filter((x) => cd(byId(x.to)) === 4)) {
-      expect(has(lines(e, "en"), T.en.forced)).toBe(true);
-    }
-    for (const e of walk.edges.filter((x) => x.kind === "go_on"))
-      expect(has(lines(e, "en"), T.en.forced)).toBe(false);
-  });
+  it(
+    "the morning after day 4 has no choice: every state at cabin_days 4 is the end, with the " +
+      "forced departure",
+    () => {
+      const four = walk.nodes.filter((n) => cd(n) === 4);
+      expect(four.length).toBeGreaterThan(0);
+      for (const n of four) expect(n.at, "node " + n.id).toBe("end");
+      for (const n of leaveNodes) expect(cd(n)).toBeLessThan(4);
+      for (const e of walk.edges.filter((x) => cd(byId(x.to)) === 4)) {
+        expect(has(lines(e, "en"), T.en.forced)).toBe(true);
+      }
+      for (const e of walk.edges.filter((x) => x.kind === "go_on"))
+        expect(has(lines(e, "en"), T.en.forced)).toBe(false);
+    },
+  );
 
   it("no digit appears in any step text or option on any edge, EN and HU", () => {
     const bad = new Set<string>();
@@ -680,22 +753,26 @@ describe("AC 10 and 12: the gate", () => {
     return at < 0 ? [] : ls.slice(at).map((l) => l.text);
   };
 
-  it("every end is the gate: scene manor_gate once, no choice, nothing but the gate ends the story", () => {
-    expect(walk.ends.length).toBeGreaterThan(0);
-    for (const n of walk.ends) {
-      for (const lang of WALK_LANGS) {
-        expect(n.arrival[lang].ended).toBe(true);
-        expect(n.arrival[lang].choices).toHaveLength(0);
-        expect(tagsOf(n.arrival[lang]).filter((t) => t === "scene: manor_gate")).toHaveLength(1);
-        expect(last(n.arrival[lang].lines).tags, lang).toEqual([]);
+  it(
+    "every end is the gate: scene manor_gate once, no choice, nothing but the gate ends the " +
+      "story",
+    () => {
+      expect(walk.ends.length).toBeGreaterThan(0);
+      for (const n of walk.ends) {
+        for (const lang of WALK_LANGS) {
+          expect(n.arrival[lang].ended).toBe(true);
+          expect(n.arrival[lang].choices).toHaveLength(0);
+          expect(tagsOf(n.arrival[lang]).filter((t) => t === "scene: manor_gate")).toHaveLength(1);
+          expect(last(n.arrival[lang].lines).tags, lang).toEqual([]);
+        }
+        expect(gate(n, "en")[0]).toContain(T.en.dusk);
+        expect(last(gate(n, "en"))).toBe(T.en.lastLine);
       }
-      expect(gate(n, "en")[0]).toContain(T.en.dusk);
-      expect(last(gate(n, "en"))).toBe(T.en.lastLine);
-    }
-    for (const n of walk.nodes)
-      if (n.at !== "end" && !n.leaf) expect((walk.out[n.id] ?? []).length).toBeGreaterThan(0);
-    expect(endsFrom(walk, 0).length).toBe(walk.ends.length);
-  });
+      for (const n of walk.nodes)
+        if (n.at !== "end" && !n.leaf) expect((walk.out[n.id] ?? []).length).toBeGreaterThan(0);
+      expect(endsFrom(walk, 0).length).toBe(walk.ends.length);
+    },
+  );
 
   it("all 12 combinations of cabin_days 2, 3, 4, trunk and dog are reached, and no others", () => {
     const combos = new Set(
@@ -708,50 +785,54 @@ describe("AC 10 and 12: the gate", () => {
     expect(combos).toEqual(want);
   });
 
-  it("the arrival line follows cabin_days, the tag line only trunk, the dog line only dog (EN verbatim, HU by difference)", () => {
-    for (const n of walk.ends) {
-      const g = gate(n, "en");
-      for (const c of [2, 3, 4])
-        expect(has(g, T.en.arrival[c] as string), "cd " + c).toBe(cd(n) === c);
-      expect(has(g, T.en.tag)).toBe(n.vars.trunk === true);
-      expect(has(g, T.en.tagReply)).toBe(n.vars.trunk === true);
-      expect(has(g, T.en.dogGateOurs)).toBe(n.vars.dog === "ours");
-      expect(has(g, T.en.dogGateNone)).toBe(n.vars.dog !== "ours");
-    }
-    const hu = (pred: (n: WalkNode) => boolean): Set<string>[] =>
-      walk.ends.filter(pred).map((n) => new Set(gate(n, "hu")));
-    const only = (inSet: Set<string>[], outSet: Set<string>[]): string[] => {
-      const common = inSet.reduce((a, b) => new Set([...a].filter((x) => b.has(x))));
-      return [...common].filter((x) => !outSet.some((s) => s.has(x)));
-    };
-    expect(
-      only(
-        hu((n) => n.vars.trunk === true),
-        hu((n) => n.vars.trunk === false),
-      ).length,
-    ).toBeGreaterThanOrEqual(2);
-    expect(
-      only(
-        hu((n) => n.vars.dog === "ours"),
-        hu((n) => n.vars.dog === "none"),
-      ).length,
-    ).toBeGreaterThanOrEqual(1);
-    expect(
-      only(
-        hu((n) => n.vars.dog === "none"),
-        hu((n) => n.vars.dog === "ours"),
-      ).length,
-    ).toBeGreaterThanOrEqual(1);
-    for (const c of [2, 3, 4]) {
+  it(
+    "the arrival line follows cabin_days, the tag line only trunk, the dog line only dog (EN " +
+      "verbatim, HU by difference)",
+    () => {
+      for (const n of walk.ends) {
+        const g = gate(n, "en");
+        for (const c of [2, 3, 4])
+          expect(has(g, T.en.arrival[c] as string), "cd " + c).toBe(cd(n) === c);
+        expect(has(g, T.en.tag)).toBe(n.vars.trunk === true);
+        expect(has(g, T.en.tagReply)).toBe(n.vars.trunk === true);
+        expect(has(g, T.en.dogGateOurs)).toBe(n.vars.dog === "ours");
+        expect(has(g, T.en.dogGateNone)).toBe(n.vars.dog !== "ours");
+      }
+      const hu = (pred: (n: WalkNode) => boolean): Set<string>[] =>
+        walk.ends.filter(pred).map((n) => new Set(gate(n, "hu")));
+      const only = (inSet: Set<string>[], outSet: Set<string>[]): string[] => {
+        const common = inSet.reduce((a, b) => new Set([...a].filter((x) => b.has(x))));
+        return [...common].filter((x) => !outSet.some((s) => s.has(x)));
+      };
       expect(
         only(
-          hu((n) => cd(n) === c),
-          hu((n) => cd(n) !== c),
+          hu((n) => n.vars.trunk === true),
+          hu((n) => n.vars.trunk === false),
         ).length,
-        "cd " + c,
+      ).toBeGreaterThanOrEqual(2);
+      expect(
+        only(
+          hu((n) => n.vars.dog === "ours"),
+          hu((n) => n.vars.dog === "none"),
+        ).length,
       ).toBeGreaterThanOrEqual(1);
-    }
-  });
+      expect(
+        only(
+          hu((n) => n.vars.dog === "none"),
+          hu((n) => n.vars.dog === "ours"),
+        ).length,
+      ).toBeGreaterThanOrEqual(1);
+      for (const c of [2, 3, 4]) {
+        expect(
+          only(
+            hu((n) => cd(n) === c),
+            hu((n) => cd(n) !== c),
+          ).length,
+          "cd " + c,
+        ).toBeGreaterThanOrEqual(1);
+      }
+    },
+  );
 
   it("reaching the gate at warmth 0 is allowed and happens", () => {
     expect(walk.ends.some((n) => n.vars.warmth === 0)).toBe(true);
@@ -780,41 +861,49 @@ describe("AC 17: reachability and balance", () => {
     expect(range("cabin_days", walk.ends)).toEqual([2, 4]);
   });
 
-  it("neither leave option is strictly better, on every leave state (six counts, kindling included)", () => {
-    expect(leaveNodes.length).toBeGreaterThan(0);
-    let minMargin = Infinity;
-    const failures: string[] = [];
-    for (const n of leaveNodes) {
-      const out = walk.out[n.id] ?? [];
-      const goEdge = out.find((e) => e.kind === "go_on");
-      const stayEdge = out.find((e) => e.kind === "one_more_day");
-      if (!goEdge || !stayEdge) {
-        failures.push("node " + n.id + " lacks an option");
-        continue;
+  it(
+    "neither leave option is strictly better, on every leave " +
+      "state (six counts, kindling included)",
+    () => {
+      expect(leaveNodes.length).toBeGreaterThan(0);
+      let minMargin = Infinity;
+      const failures: string[] = [];
+      for (const n of leaveNodes) {
+        const out = walk.out[n.id] ?? [];
+        const goEdge = out.find((e) => e.kind === "go_on");
+        const stayEdge = out.find((e) => e.kind === "one_more_day");
+        if (!goEdge || !stayEdge) {
+          failures.push("node " + n.id + " lacks an option");
+          continue;
+        }
+        const g = asV(byId(goEdge.to).vars);
+        const S = endsFrom(walk, stayEdge.to).map((x) => asV(x.vars));
+        let best = -Infinity;
+        for (const s of S) {
+          for (const k of NUMBERS) best = Math.max(best, num(s, k) - num(g, k));
+        }
+        if (best < 1)
+          failures.push(
+            "node " + n.id + ": going on is strictly better (best staying margin " + best + ")",
+          );
+        minMargin = Math.min(minMargin, best);
+        for (const s of S) {
+          const atLeast =
+            NUMBERS.every((k) => num(s, k) >= num(g, k)) &&
+            num(s, "cabin_days") <= num(g, "cabin_days");
+          if (atLeast)
+            failures.push("node " + n.id + ": staying is not strictly worse on any count");
+        }
       }
-      const g = asV(byId(goEdge.to).vars);
-      const S = endsFrom(walk, stayEdge.to).map((x) => asV(x.vars));
-      let best = -Infinity;
-      for (const s of S) {
-        for (const k of NUMBERS) best = Math.max(best, num(s, k) - num(g, k));
-      }
-      if (best < 1)
-        failures.push(
-          "node " + n.id + ": going on is strictly better (best staying margin " + best + ")",
-        );
-      minMargin = Math.min(minMargin, best);
-      for (const s of S) {
-        const atLeast =
-          NUMBERS.every((k) => num(s, k) >= num(g, k)) &&
-          num(s, "cabin_days") <= num(g, "cabin_days");
-        if (atLeast) failures.push("node " + n.id + ": staying is not strictly worse on any count");
-      }
-    }
-    console.warn(
-      "AC 17 balance: " + leaveNodes.length + " leave states checked, minimum margin " + minMargin,
-    );
-    expect(failures.slice(0, 10)).toEqual([]);
-  });
+      console.warn(
+        "AC 17 balance: " +
+          leaveNodes.length +
+          " leave states checked, minimum margin " +
+          minMargin,
+      );
+      expect(failures.slice(0, 10)).toEqual([]);
+    },
+  );
 });
 
 describe("#81 AC 1, 2 and 3: the wall cue in the lodge", () => {

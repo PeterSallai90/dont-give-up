@@ -6,6 +6,7 @@ import { checkLookReach } from "./look-reach";
 import { lintStory } from "./story-lint";
 import { parseBible, readBible } from "./bible";
 import { checkBible, checkTagParity } from "./story-bible-check";
+import { checkCastParity, checkCastTags } from "./story-cast-check";
 
 // Story checks, run in CI by tools/check-story.ts:
 // 1. every language compiles with no errors and no warnings;
@@ -40,6 +41,7 @@ export function checkStory(options: CheckOptions = {}): {
     const files = readInkFiles(lang, storyDir);
     sources.set(lang, files);
     problems.push(...lintStory(lang, files));
+    problems.push(...checkCastTags(lang, files));
     if (bible.problems.length === 0) problems.push(...checkBible(lang, files, bible));
     if (!story) continue;
     shapes.set(
@@ -58,7 +60,9 @@ export function checkStory(options: CheckOptions = {}): {
   if (enFiles) {
     for (const [lang, files] of sources) {
       if (lang !== "en") {
-        problems.push(...checkTagParity({ lang: "en", files: enFiles }, { lang, files }));
+        const en = { lang: "en", files: enFiles };
+        problems.push(...checkTagParity(en, { lang, files }));
+        problems.push(...checkCastParity(en, { lang, files }));
       }
     }
   }

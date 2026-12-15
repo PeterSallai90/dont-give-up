@@ -39,27 +39,27 @@ Lili: "Mama? What do we do now?"
 
 = stay
 ~ camp = "cart"
-Mira pulls the tarp over the tipped cart and makes a shelter underneath.
+Mira pulls the tarp over the tipped cart and makes a shelter underneath. # cast: mira lili dani
 ~ trunk = true
 ~ change(food, 2, 10)
 In the trunk they find blankets, bread, a lantern and a jar of honey.
 ~ change(memory, 1, 5)
-A luggage tag hangs from the handle. Lili reads it out: "Lark Hill."
-Nobody knows what it means. Mira tucks it into her pocket anyway.
-By lantern light she tells a story she makes up as she goes. Dani falls asleep in the middle.
+A luggage tag hangs from the handle. Lili reads it out: "Lark Hill." # cast: mira lili_tag dani
+Nobody knows what it means. Mira tucks it into her pocket anyway. # cast: mira lili dani
+By lantern light she tells a story she makes up as she goes. Dani falls asleep in the middle. # cast: family_huddle
 ~ change(warmth, -1, 10)
 ~ change(hope, -1, 10)
 Nobody comes back. The night is long and cold.
 Far away something howls once, then the wood is still. The children sleep through it.
-In the morning they follow a footpath through the trees. # scene: wood_path
+In the morning they follow a footpath through the trees. # scene: wood_path # cast: family_walk
 -> lodge
 
 = explore
 ~ camp = "wood"
-Mira takes Dani's hand.
+Mira takes Dani's hand. # cast: mira lili dani
 Mira: "Lili, you have the sharpest eyes. You lead."
 ~ change(trust, 1, 10)
-They follow a narrow footpath between the pines. # scene: wood_path
+They follow a narrow footpath between the pines. # scene: wood_path # cast: family_walk
 At dusk Lili stops and points. Above a door among the trees, a lark is carved in the wood.
 Lili: "Mama, look! A house!"
 ~ change(hope, 2, 10)
@@ -73,7 +73,7 @@ A roof before dark. Dani cheers so loudly that the snow falls off a branch.
 - else:
     The door creaks open in the last of the light.
 }
-Inside there is dust, a cold stove, a hole in the wall, a woodbox and a bench chest. # scene: cabin
+Inside there is dust, a cold stove, a hole in the wall, a woodbox and a bench chest. # scene: cabin # cast: mira lili dani
 Grey light seeps through the hole, and cold air pours in with it.
 Dani: "The lodge has a second window!"
 An old map hangs on the wall: this lodge with a small lark, a path down the valley, and a big house about two hours' walk away.
@@ -177,7 +177,7 @@ Mira brushes off her hands. # tutorial: band_result
 
 // Explore only (trunk is false): the same trunk and the same tag as on Stay, by daylight.
 = trunk_walk
-They walk back along the footpath to the cart, all three together. # scene: cart_camp
+They walk back along the footpath to the cart, all three together. # scene: cart_camp # cast: mira lili dani {dog == "ours": dog}
 By daylight the wood is only a wood.
 The cart leans where they left it, deep in new snow.
 { dog == "ours":
@@ -186,31 +186,31 @@ The cart leans where they left it, deep in new snow.
 ~ change(food, 2, 10)
 In the trunk they find blankets, bread, a lantern and a jar of honey.
 ~ change(memory, 1, 5)
-A luggage tag hangs from the handle. Lili reads it out: "Lark Hill."
-Nobody knows what it means. Mira tucks it into her pocket anyway.
+A luggage tag hangs from the handle. Lili reads it out: "Lark Hill." # cast: mira lili_tag dani {dog == "ours": dog}
+Nobody knows what it means. Mira tucks it into her pocket anyway. # cast: mira lili dani {dog == "ours": dog}
 ~ trunk = true
 They tie the trunk onto the cart tarp and pull it home like a sledge. Dani rides on top until the first hill.
-They are back at the lodge before dark. # scene: cabin
+They are back at the lodge before dark. # scene: cabin # cast: mira lili dani {dog == "ours": dog}
 ->->
 
 = forage
-Mira takes a basket out into the wood. # scene: wood_clearing
+Mira takes a basket out into the wood. # scene: wood_clearing # cast: mira_basket
 Rose hips glow red against the snow. Under an old stump, a squirrel has hidden a whole store of hazelnuts.
 ~ change(food, 2, 10)
 Mira: "Sorry, squirrel. We'll leave you half."
-She comes home with a full basket. # scene: cabin
+She comes home with a full basket. # scene: cabin # cast: mira lili dani {dog == "ours": dog}
 ->->
 
 = loft
-Lili climbs the ladder to the loft. # scene: cabin_loft # pov: lili
+Lili climbs the ladder to the loft. # scene: cabin_loft # pov: lili # cast: lili
 Dust dances in a stripe of light. Under it lies an old guest book.
-The last entry is years old: a short thank-you to the lodge in a neat, old-fashioned hand, signed only with an A.
+The last entry is years old: a short thank-you to the lodge in a neat, old-fashioned hand, signed only with an A. # cast: lili_reading
 Lili reads it aloud: "Snow on the pines, a fire in the stove. Thank you, old lodge."
 ~ change(memory, 1, 5)
 ~ change(trust, 1, 10)
 Lili: "Mama, I can read joined-up writing. Somebody made me copy whole pages of it. I can feel it in my fingers."
 Mira: "Then we both have clever hands."
-Lili climbs down with the book under her arm. # scene: cabin # pov: mira
+Lili climbs down with the book under her arm. # scene: cabin # pov: mira # cast: mira lili dani {dog == "ours": dog}
 ->->
 
 // Repeatable: the game changes with cabin_days, so no game is shown twice.
@@ -218,23 +218,23 @@ Lili climbs down with the book under her arm. # scene: cabin # pov: mira
 Dani: "Rest means play. Everybody knows that." # pov: dani
 { cabin_days:
 - 0:
-    They build a snowman by the door. He gets a pine-cone nose and a very serious face.
+    They build a snowman by the door. He gets a pine-cone nose and a very serious face. # scene: wood_path # cast: mira lili dani
     Dani: "He's the lodge's grandpa. He keeps an eye on things."
 - 1:
-    They slide down the slope behind the lodge on the lid of the bench chest.
+    They slide down the slope behind the lodge on the lid of the bench chest. # scene: wood_path # cast: mira lili dani {dog == "ours": dog}
     Dani: "I won. I make the rules, so I always win."
     { dog == "ours":
         Patch chases the lid all the way down and barks at the bottom, very proud.
     }
 - 2:
-    Dani invents a game called Snow Pirates. Lili adds rules. Dani takes them out.
+    Dani invents a game called Snow Pirates. Lili adds rules. Dani takes them out. # scene: wood_path # cast: mira lili dani {dog == "ours": dog}
     Lili: "A game needs rules."
     Dani: "Pirates don't."
     { dog == "ours":
         Patch is the pirate ship's dog. He takes the job very seriously.
     }
 - else:
-    They lie in the snow and make snow angels. Dani's has extra arms, because he wiggled.
+    They lie in the snow and make snow angels. Dani's has extra arms, because he wiggled. # scene: wood_path # cast: mira lili dani {dog == "ours": dog}
     { dog == "ours":
         Patch flops down beside them and makes a dog angel.
     }
@@ -243,7 +243,7 @@ Dani: "Rest means play. Everybody knows that." # pov: dani
 { dog == "ours":
     ~ change(dog_care, 1, 10)
 }
-They come in pink-cheeked, and the lodge feels a little less empty. # pov: mira
+They come in pink-cheeked, and the lodge feels a little less empty. # scene: cabin # pov: mira # cast: mira lili dani {dog == "ours": dog}
 ->->
 
 // Beat 4. The first dog chance.
@@ -260,7 +260,7 @@ Dani: "Mama, can he have my crust? He's looking at it."
 ~ change(dog_care, 4, 10)
 Mira: "Go on, then. Slowly, so he isn't scared."
 The dog takes the crust as politely as a gentleman.
-Dani: "He's got a patch, like a pirate. He's Patch!"
+Dani: "He's got a patch, like a pirate. He's Patch!" # cast: mira lili dani dog
 -> night
 
 = refuse
@@ -286,9 +286,9 @@ Dani giggles into his sleeve.
     Frost draws ferns on the window.
 }
 { food == 0:
-    Supper is thin barley from the jar on the shelf. It fills them, just.
+    Supper is thin barley from the jar on the shelf. It fills them, just. # cast: family_huddle {dog == "ours": dog_sleep}
 - else:
-    They share supper on the bench chest, slowly, to make it last.
+    They share supper on the bench chest, slowly, to make it last. # cast: family_huddle {dog == "ours": dog_sleep}
 }
 ~ food_cost()
 { hope <= 2:
@@ -373,13 +373,13 @@ They fall asleep in one warm heap.
 === morning ===
 { cabin_days:
 - 1:
-    Morning comes softly to the lodge. Outside, the snow lies blue and still.
+    Morning comes softly to the lodge. Outside, the snow lies blue and still. # cast: mira lili dani {dog == "ours": dog}
     -> day.next
 - 2:
-    A crow calls from the roof. Icicles drip from the eaves.
+    A crow calls from the roof. Icicles drip from the eaves. # cast: mira lili dani {dog == "ours": dog}
     -> leave.choice
 - 3:
-    The sky is low and grey. Snow sifts down without a sound.
+    The sky is low and grey. Snow sifts down without a sound. # cast: mira lili dani {dog == "ours": dog}
     -> leave.choice
 - else:
     Mira wakes before the children and listens to them breathe.
@@ -418,7 +418,7 @@ Mira stands by the old map and looks at the path down the valley. # tutorial: le
 // every path.
 = forced
 Mira lifts the lid of the woodbox. Only bark and dust are left.
-Mira: "A lodge is no place for a whole winter. Today we go to the big house on the map."
+Mira: "A lodge is no place for a whole winter. Today we go to the big house on the map." # cast: mira lili dani {dog == "ours": dog}
 Dani: "Can I carry something?"
 Lili: "You can carry yourself. That's plenty."
 -> kindling
@@ -434,15 +434,15 @@ Lili: "You can carry yourself. That's plenty."
     There is no kindling to carry. They travel light.
 }
 Lili takes the old map off the wall and rolls it up.
-Mira pulls the lodge door shut. The carved lark watches them go.
+Mira pulls the lodge door shut. The carved lark watches them go. # scene: wood_path # cast: mira lili dani {dog == "ours": dog}
 -> gate
 
 // Beat 7. The gate at dusk, the end of M1: the only end of the story.
 === gate ===
-The path down the valley is longer in deep snow than it looked on the map. # scene: wood_path
+The path down the valley is longer in deep snow than it looked on the map. # scene: wood_path # cast: mira lili dani {dog == "ours": dog}
 Lili: "Two hours, the map said."
 Dani: "The map doesn't have short legs."
-It is dusk when the path climbs out of the trees. # scene: manor_gate
+It is dusk when the path climbs out of the trees. # scene: manor_gate # cast: family_walk
 { cabin_days:
 - 2:
     Still tired, they climb the hill.
@@ -459,7 +459,7 @@ Iron letters over the gate spell a name: Lark Hill.
     Mira squeezes her hand: "It seems we were. Then we're in the right place."
 }
 { dog == "ours":
-    Patch runs ahead and sits by the gate, as if he has always lived here.
+    Patch runs ahead and sits by the gate, as if he has always lived here. # cast: family_walk dog
 - else:
     Behind them, two eyes shine in the bushes. One of them sits in a dark patch.
 }
