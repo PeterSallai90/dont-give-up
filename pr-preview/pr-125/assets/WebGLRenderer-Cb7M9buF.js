@@ -1,0 +1,1 @@
+export{WebGLRenderer}from"./lib-B2xnMwc7.js";
