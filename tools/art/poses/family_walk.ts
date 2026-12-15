@@ -27,6 +27,13 @@ const coat = (who: Person, look: Look): [from: string, to: string] => {
   return pair;
 };
 
+// Dani's hanging arm: the hand is out of sight in front of him, so the standing file's hand goes.
+const DANI_HAND = ["{skin_worn}", "{skin_mended}", "M887 748"];
+const withoutHand = (edit: PartEdit): PartEdit => {
+  const keep = (s: string): boolean => !DANI_HAND.some((h) => s.includes(h));
+  return { ...edit, remove: (edit.remove ?? []).filter(keep), add: (edit.add ?? []).filter(keep) };
+};
+
 // A line of one tone (stitches, loose strands).
 const line = (tone: string, width: number, d: string): string =>
   `<path d="${d}" fill="none" stroke="{${tone}}" stroke-width="${width}"/>`;
@@ -146,7 +153,7 @@ export const FAMILY_WALK: PoseLooks = (worn) => ({
         ],
       },
       mira_hand_right: { recolour: SKIN_GAUNT },
-      dani_arm_right: standing("dani", "gaunt", "arm_left"),
+      dani_arm_right: withoutHand(standing("dani", "gaunt", "arm_left")),
       dani_body: {
         replace: [coat("dani", "gaunt")],
         add: patch("cold_blue.shade", 764, 684),
@@ -184,7 +191,7 @@ export const FAMILY_WALK: PoseLooks = (worn) => ({
       mira_accent: { recolour: { scarf_muted: "scarf_full" } },
       mira_head: { recolour: SKIN_MENDED, remove: [worn("M848 470")] },
       mira_hand_right: { recolour: SKIN_MENDED },
-      dani_arm_right: standing("dani", "mended", "arm_left"),
+      dani_arm_right: withoutHand(standing("dani", "mended", "arm_left")),
       dani_body: {
         remove: [worn("M816 712"), worn("M814 716")],
         replace: [coat("dani", "mended")],

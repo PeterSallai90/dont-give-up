@@ -6,8 +6,9 @@
        scale as mira.svg (no scaling in code); at most 500 wide and 467 high with the outlines.
        Left and right in the ids are the person's own, and they show us their backs: left is on
        the viewer's left. Lili walks half a step ahead on Mira's left, so her feet are a little
-       further up; Mira holds Dani's hand, her other hand is free. One foot of each is a small
-       step ahead, both soles are flat on the ground. The heads are a little raised (the bun, the
+       further up; Mira holds Dani's hand, her other hand is free. Dani's other arm hangs a little
+       in front of him, so only the sleeve shows and no hand. One foot of each is a small step
+       ahead, both soles are flat on the ground. The heads are a little raised (the bun, the
        pompom and the hat band sit low). No faces: no eye or face group. No ground shadow and
        nothing of one place or time.
        Each person is drawn round x 800 like the standing file; a transform on the part group
@@ -89,25 +90,21 @@
         stroke="#447E3D"/>
       <path d="M793 592 L793 601 M800 592 L800 601 M807 592 L807 601" fill="none" stroke="#447E3D"
         stroke-width="4"/>
-      <path d="M768 518 C788 528 812 528 832 518 C838 526 838 540 831 546 C812 553 788 553 769 546
-        C762 540 762 526 768 518 Z" fill="#5FAD56" stroke="#447E3D"/>
     </g>
     <g id="look_gaunt_lili_accent" display="none">
       <path d="M790 540 C786 566 785 590 787 612 L809 613 C812 588 813 564 810 540 Z" fill="#5FAD56"
         stroke="#447E3D"/>
       <path d="M791 612 L790 622 M798 613 L798 623 M805 613 L806 623" fill="none" stroke="#447E3D"
         stroke-width="4"/>
-      <path d="M768 518 C788 528 812 528 832 518 C838 526 838 540 831 546 C812 553 788 553 769 546
-        C762 540 762 526 768 518 Z" fill="#5FAD56" stroke="#447E3D"/>
     </g>
     <g id="look_mended_lili_accent" display="none">
       <path d="M790 540 C788 552 787 562 788 572 L812 572 C813 562 812 552 810 540 Z" fill="#5FAD56"
         stroke="#447E3D"/>
       <path d="M793 572 L793 581 M800 572 L800 581 M807 572 L807 581" fill="none" stroke="#447E3D"
         stroke-width="4"/>
-      <path d="M768 518 C788 528 812 528 832 518 C838 526 838 540 831 546 C812 553 788 553 769 546
-        C762 540 762 526 768 518 Z" fill="#5FAD56" stroke="#447E3D"/>
     </g>
+    <path d="M768 518 C788 528 812 528 832 518 C838 526 838 540 831 546 C812 553 788 553 769 546
+      C762 540 762 526 768 518 Z" fill="#5FAD56" stroke="#447E3D"/>
     <path d="M786 528 L785 548 M800 530 L800 550 M814 528 L815 548" fill="none" stroke="#447E3D"
       stroke-width="3"/>
   </g>
@@ -133,7 +130,6 @@
         stroke="#8E4B2C" stroke-width="5"/>
     </g>
     <g id="look_mended_lili_ties" display="none">
-      
       <path d="M760 591 C753 582 745 584 746 591 C745 598 753 600 760 591 C767 582 775 584 774 591
         C775 598 767 600 760 591 Z" fill="#5FAD56" stroke="#447E3D" stroke-width="3"/>
       <path d="M840 591 C833 582 825 584 826 591 C825 598 833 600 840 591 C847 582 855 584 854 591
@@ -356,8 +352,6 @@
     <g id="look_worn_dani_arm_right">
       <path d="M832 652 C856 672 874 700 876 730" fill="none" stroke="#2073B9" stroke-width="36"/>
       <path d="M832 652 C856 672 874 700 876 730" fill="none" stroke="#4D9DE0" stroke-width="24"/>
-      <path d="M887 748 C888 758 880 761 876 754 C873 761 865 759 865 749 Z" fill="#E1C2A8"
-        stroke="#C58956" stroke-width="4"/>
       <path d="M859 738 C859 743.5 866.6 748 876 748 C885.4 748 893 743.5 893 738 C893 732.5 885.4
         728 876 728 C866.6 728 859 732.5 859 738 Z" fill="#4D9DE0" stroke="#2073B9"/>
     </g>
@@ -373,8 +367,6 @@
       <path d="M856 723 C856 730 864 735 872 735 C881 735 888 730 888 723 C888 716 881 711 872 711
         C864 711 856 716 856 723 Z" fill="#4D9DE0" stroke="#2073B9"/>
       <path d="M886 721 C878 725 866 725 858 721" fill="none" stroke="#2073B9" stroke-width="3"/>
-      <path d="M882 735 C888 744 887 756 878 759 C869 761 861 754 862 744 C863 739 864 737 865 735
-        Z" fill="#F0B98F" stroke="#E37E30" stroke-width="4"/>
     </g>
   </g>
   <g id="dani_arm_left" transform="translate(174 0)" stroke-width="6" stroke-linejoin="round"
