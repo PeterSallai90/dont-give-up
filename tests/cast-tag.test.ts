@@ -178,7 +178,7 @@ describe("AC 4: castsForLines holds, clears and carries", () => {
   });
 
   it(
-    "the carry is the cast before the first line, " + "and a tag on the first line replaces it",
+    "the carry is the cast before the first line, and a " + "tag on the first line replaces it",
     async () => {
       const { castsForLines } = await api();
       const held = castsForLines([line("a"), line("b")], ["mira", "lili"]);

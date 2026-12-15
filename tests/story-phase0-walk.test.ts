@@ -216,7 +216,7 @@ describe("AC 19: the walk itself", () => {
   );
 
   it(
-    "covers the whole story: leave choices, day 2 " + "and later menus and the gate are reached",
+    "covers the whole story: leave choices, day 2 and " + "later menus and the gate are reached",
     () => {
       expect(menuNodes.length).toBeGreaterThan(0);
       expect(leaveNodes.length).toBeGreaterThan(0);
@@ -579,7 +579,7 @@ describe("AC 5: cabin_cold", () => {
 
 describe("AC 6: the leave choice", () => {
   it(
-    "is offered after day 2 and day 3, with exactly the two fixed options in order, EN and " + "HU",
+    "is offered after day 2 and day 3, with exactly the " + "two fixed options in order, EN and HU",
     () => {
       expect(leaveNodes.length).toBeGreaterThan(0);
       expect(new Set(leaveNodes.map(cd))).toEqual(new Set([2, 3]));

@@ -139,6 +139,10 @@ describe("AC 3: each rule fails, and the message names the line", () => {
     ["a choice after a gather", "- * Take it. # cast: mira"],
     ["a sticky choice after a gather", "- + Take it. # cast: mira"],
     ["a choice after a nested gather", "- - * Take it. # cast: mira"],
+    ["a choice after a labelled gather", "- (here) * Take it. # cast: mira"],
+    ["a sticky choice after a labelled nested gather", "- (a) - + Take it. # cast: mira"],
+    ["a gather with no text", "- # cast: mira"],
+    ["a labelled gather with no text", "- (a) # cast: mira"],
     ["a minigame line (cast last)", "Text. # minigame: fire # cast: mira lili dani"],
     ["a minigame line (cast first)", "Text. # cast: mira lili dani # minigame: fire"],
     // one per line, last, with a text

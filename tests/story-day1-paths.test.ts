@@ -288,7 +288,7 @@ for (const lang of LANGS) {
     );
 
     it(
-      "AC 3b: after the second pick the day ends with " + "no third menu (the dog chance follows)",
+      "AC 3b: after the second pick the day ends with no " + "third menu (the dog chance follows)",
       () => {
         for (const plan of [
           ["stay", "forage", "fire", "good"],
