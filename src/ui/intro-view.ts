@@ -27,6 +27,8 @@ export interface IntroView {
   handOver(): void;
   /** The screen is going away. */
   destroy(): void;
+  /** Focus goes to Pause/Resume (Next without Pause); false once the intro view is over. */
+  focusControl(): boolean;
 }
 
 /**
@@ -124,5 +126,10 @@ export function mountIntro(parts: IntroParts, actions: IntroActions): IntroView 
       scene.removeAttribute("aria-hidden");
     },
     destroy: end,
+    focusControl() {
+      if (over) return false;
+      (withPause === false ? next : pause).focus({ preventScroll: true });
+      return true;
+    },
   };
 }

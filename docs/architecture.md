@@ -34,6 +34,13 @@ tests/                    Vitest tests.
 - The game reacts to ink tags (`# scene: ...`, `# minigame: ...`); every tag is listed in
   docs/narrative/story-bible.md.
 
+## Device preferences
+
+Player preferences that are not story state (the first is "Extra effects", #100) are one JSON
+record under its own key beside the save, read once at start and written whole on every change
+(ADR 0008): src/platform/prefs-key.ts for the key, src/game/preferences.ts for the store. They are
+never ink variables, never in the save, and survive "New game" and save deletion.
+
 ## Character looks
 
 A character shows one of three looks (gaunt, worn, mended). src/game/character-look.ts is a pure
@@ -133,6 +140,15 @@ What is the same in two pictures stays solid in the cross-fades (src/render/intr
 drawn over the backdrop. 4 to 5: still 4 goes between the two backdrops at full strength (a guest
 container that `SceneLayer.under` puts under the picture that fades in), so the cart dissolves
 into the same cart. Reduced motion has no transition frames and stays a cut.
+
+Falling snow (#100) is the first extra effect: decoration only, no input, no story information.
+It plays only when "Extra effects" is On (ADR 0008) and motion is allowed (reduced motion always
+wins, read when the intro starts). The flake model is pure (src/game/snow.ts, numbers in
+src/game/snow-values.ts, owner technical-artist); the session steps it on the intro's one clock
+(src/ui/frame-clock.ts), so Pause and a hidden tab stop it. src/render/snow-layer.ts draws it in
+screen space (not under the board view, so no pan, zoom or shake) between the scene layer and the
+stills, under the white. A settings change applies when the panel closes; Off removes every flake
+and sprite at once. A later similar effect uses the same switch.
 
 ## Languages
 

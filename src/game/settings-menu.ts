@@ -9,6 +9,13 @@ export interface SettingsMenuDeps {
   onPanelClose?(): void;
   /** Called after every state change, so a view can redraw. */
   onChange?(): void;
+  /** The "Extra effects" switch (#100); without it the panel has no such row. */
+  effects?: {
+    current(): boolean;
+    set(on: boolean): void;
+    /** The device asks for less motion: the switch keeps its value but nothing shows. */
+    reduced(): boolean;
+  };
 }
 
 /** State of the settings panel and its confirmation. No DOM. */
@@ -34,6 +41,15 @@ export class SettingsMenu {
     return this.deps.shell.modeSource.current();
   }
 
+  /** The stored switch, or undefined when this build has none. */
+  get effects(): boolean | undefined {
+    return this.deps.effects?.current();
+  }
+
+  get effectsReduced(): boolean {
+    return this.deps.effects?.reduced() ?? false;
+  }
+
   open(): void {
     if (this.current !== "closed" || !this.available) return;
     this.current = "panel";
@@ -50,6 +66,12 @@ export class SettingsMenu {
 
   setMode(mode: GameMode): void {
     void this.deps.shell.modeSource.change(mode);
+    this.deps.onChange?.();
+  }
+
+  setEffects(on: boolean): void {
+    if (!this.deps.effects) return;
+    this.deps.effects.set(on);
     this.deps.onChange?.();
   }
 

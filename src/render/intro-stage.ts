@@ -4,12 +4,15 @@ import { WHITE } from "../game/intro-motion-values";
 import type { Beat, IntroFrame } from "../game/intro-player";
 import { SCENE_BOARD } from "../game/scene-art";
 import { warmUpRenderer, type SceneLayer } from "./scene-layer";
+import { createSnowLayer, type SnowLayer } from "./snow-layer";
 
 export interface IntroStage {
   load(beat: Beat): Promise<Texture>;
   release(art: Texture): void;
   draw(frame: IntroFrame, still: (beat: Beat) => Texture | undefined): void;
   settle(): void;
+  /** The snow layer (#100), made once per stage and put between the backdrop and the stills. */
+  snow(): SnowLayer;
   end(): void;
 }
 
@@ -24,6 +27,9 @@ export interface IntroStage {
  * still 4 goes between the two backdrops at full strength, in a guest container of the scene
  * layer, and cart_camp fades in over it. Both only in transition frames with both textures, so
  * reduced motion (no transition frames) stays a cut.
+ *
+ * The snow layer (#100) sits between the backdrop and the stills, so under the beat-2 white; it is
+ * never inside the board view or the guest container, so the shake and the pan do not move it.
  */
 export function createIntroStage(app: Application, layer: SceneLayer): IntroStage {
   const stills = new Container();
@@ -38,6 +44,7 @@ export function createIntroStage(app: Application, layer: SceneLayer): IntroStag
   let over = false;
   let viewSet = false;
   let again: (() => void) | undefined;
+  let snowLayer: SnowLayer | undefined;
   const onResize = (): void => again?.();
   app.renderer.on("resize", onResize);
 
@@ -118,7 +125,11 @@ export function createIntroStage(app: Application, layer: SceneLayer): IntroStag
         frame.beat,
         frame.motion.from.beat,
       ]);
-      if (key === shownKey) return;
+      if (key === shownKey) {
+        // Only the snow may have changed.
+        snowLayer?.render();
+        return;
+      }
       shownKey = key;
       layer.setView(view);
       viewSet = true;
@@ -203,12 +214,37 @@ export function createIntroStage(app: Application, layer: SceneLayer): IntroStag
       white.height = h;
       // A fade of the backdrop already draws every frame; otherwise draw once.
       if (!app.ticker.started) app.render();
+      snowLayer?.clean();
+    },
+    snow() {
+      // After end() the stage is torn down;
+      // the session's buildSnow catches this and marks snow broken.
+      if (over) throw new Error("intro stage ended");
+      if (!snowLayer) {
+        // Before the stills, so the stills and the white stay above it.
+        const at = app.stage.getChildIndex(stills);
+        const made = createSnowLayer(app);
+        const endMade = made.end.bind(made);
+        // An ended layer is dead for good: the next snow() makes a new one in the same place.
+        made.end = () => {
+          endMade();
+          if (snowLayer === made) snowLayer = undefined;
+        };
+        app.stage.addChildAt(made.container, at);
+        snowLayer = made;
+      }
+      return snowLayer;
     },
     settle: () => layer.settle(),
     end() {
       if (over) return;
       over = true;
       app.renderer.off("resize", onResize);
+      try {
+        snowLayer?.end();
+      } catch (e) {
+        console.warn("intro snow failed to let go", e);
+      }
       // Only a stage that set the board view clears it (a later intro may own it by now).
       if (viewSet) layer.setView(undefined);
       // The guest and the filter go before the sprites and containers are destroyed.

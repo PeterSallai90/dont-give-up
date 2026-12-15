@@ -11,6 +11,8 @@ const MODES: readonly GameMode[] = ["easy", "normal"];
 export function mountSettings(
   root: HTMLElement,
   menu: SettingsMenu,
+  /** Called when the panel closes: true when the caller has put the focus somewhere better. */
+  returnFocus?: () => boolean,
 ): { update(): void; destroy(): void; focusGear(): void } {
   const gear = el("button", "settings-button");
   gear.type = "button";
@@ -37,6 +39,7 @@ export function mountSettings(
 
   let rendered: MenuView = "closed";
   let modeRow: OptionRow<GameMode> | undefined;
+  let effectsRow: OptionRow<"on" | "off"> | undefined;
 
   function button(label: string, className: string, onClick: () => void): HTMLButtonElement {
     const b = el("button", className, label);
@@ -72,6 +75,21 @@ export function mountSettings(
       onPick: (mode) => menu.setMode(mode),
     });
     section.append(modeRow.element);
+    effectsRow = undefined;
+    if (menu.effects !== undefined) {
+      effectsRow = optionRow<"on" | "off">({
+        id: "settings-effects",
+        title: t("settings.effects.title"),
+        options: [
+          { value: "on", label: t("settings.effects.on") },
+          { value: "off", label: t("settings.effects.off") },
+        ],
+        note: t("settings.effects.note"),
+        note2: menu.effectsReduced ? t("settings.effects.reduced") : undefined,
+        onPick: (value) => menu.setEffects(value === "on"),
+      });
+      section.append(effectsRow.element);
+    }
     frag.append(header, section);
     if (menu.showNewGame) {
       frag.append(button(t("settings.newgame.button"), "ui-button", () => menu.askNewGame()));
@@ -100,7 +118,7 @@ export function mountSettings(
       if (rendered !== "closed") {
         rendered = "closed";
         dialog.replaceChildren();
-        if (menu.available) gear.focus();
+        if (menu.available && !returnFocus?.()) gear.focus();
       }
       return;
     }
@@ -112,6 +130,9 @@ export function mountSettings(
       dialog.querySelector<HTMLElement>("#settings-title")?.focus();
     }
     if (view === "panel" && menu.mode !== undefined) modeRow?.setPressed(menu.mode);
+    if (view === "panel" && menu.effects !== undefined) {
+      effectsRow?.setPressed(menu.effects ? "on" : "off");
+    }
   }
 
   update();

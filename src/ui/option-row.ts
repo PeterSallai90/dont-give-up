@@ -22,12 +22,13 @@ export function optionRow<V extends string>(spec: OptionRowSpec<V>): OptionRow<V
   if (spec.options.length < 2) throw new Error("An option row needs at least two options.");
   const root = el("div", "option-row");
   const title = el("h3", "settings-dialog__subtitle option-row__title", spec.title);
-  title.id = `${spec.id}-title`;
+  const titleId = `${spec.id}-title`;
+  title.setAttribute("id", titleId);
   const noteIds = [`${spec.id}-note`];
   if (spec.note2 !== undefined) noteIds.push(`${spec.id}-note2`);
   const group = el("div", "option-row__group");
   group.setAttribute("role", "group");
-  group.setAttribute("aria-labelledby", title.id);
+  group.setAttribute("aria-labelledby", titleId);
   group.setAttribute("aria-describedby", noteIds.join(" "));
   const buttons = spec.options.map(({ value, label }) => {
     const b = el("button", "option-row__option", label);
@@ -41,7 +42,7 @@ export function optionRow<V extends string>(spec: OptionRowSpec<V>): OptionRow<V
   [spec.note, spec.note2].forEach((text, i) => {
     if (text === undefined) return;
     const p = el("p", "settings-dialog__note option-row__note", text);
-    p.id = noteIds[i] ?? "";
+    p.setAttribute("id", noteIds[i] ?? "");
     root.append(p);
   });
   return {

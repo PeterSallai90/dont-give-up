@@ -4,6 +4,7 @@ import { IntroStills } from "./intro-stills";
 import { READING_MS, TRANSITION_MS } from "./intro-timing";
 import type { StillHandover } from "./opening-still";
 import { guard } from "./picture-guard";
+import { SnowField, snowLimit, type SnowView } from "./snow";
 
 /** What the intro needs to draw; the Pixi side implements it. Its promises settle, never reject. */
 export interface IntroPictures<T> {
@@ -16,6 +17,8 @@ export interface IntroPictures<T> {
   settle(): void;
   /** Stills, white and board view are gone. */
   end(): void;
+  /** The snow layer (#100): between the backdrop and the stills; made once, ended by end(). */
+  snow?(): SnowView;
 }
 
 /** The frame clock: calls tick with the ms since the last frame while it runs. */
@@ -29,6 +32,10 @@ export interface IntroSessionDeps<T> {
   lang: Language;
   /** False with reduced motion. */
   motion: boolean;
+  /** The stored "Extra effects" value at the start; snow needs motion too (reduced motion wins). */
+  effects?: boolean;
+  /** Random source of the snow; Math.random when missing. */
+  snowRand?: () => number;
   startPaused: boolean;
   now(): number;
   /** Resolves when the pictures are ready; may never resolve or reject: the intro runs on. */
@@ -51,7 +58,12 @@ export interface IntroSession {
   advance(repeat?: boolean): void;
   togglePause(): void;
   skip(): void;
+  /** The switch changed (applies when the settings panel closed; the intro waits until then). */
+  setEffects(on: boolean): void;
 }
+
+/** The screen the snow falls on when its view cannot say. */
+const DEFAULT_SCREEN = { width: 360, height: 640 };
 
 const BACKDROP_FIRST = "wood_road";
 const BACKDROP_END = "cart_camp";
@@ -73,6 +85,13 @@ export function startIntro<T>(deps: IntroSessionDeps<T>): IntroSession {
   let preloadAsked = false;
   let atBeat3 = false;
   let reachedBeat = 0;
+  let snowWanted = deps.motion && deps.effects === true;
+  let snow: SnowView | undefined;
+  let field: SnowField | undefined;
+  /** The snow layer failed once: it is not built again. */
+  let snowBroken = false;
+  /** The intro is over and the snow fades out on the intro's clock. */
+  let fading = false;
   let resolveDone: () => void = () => undefined;
   const done = new Promise<void>((resolve) => {
     resolveDone = resolve;
@@ -129,6 +148,73 @@ export function startIntro<T>(deps: IntroSessionDeps<T>): IntroSession {
     deps.onChange(s);
   }
 
+  function buildSnow(): void {
+    const p = pics;
+    if (snow || snowBroken || !snowWanted || !p?.snow || ended) return;
+    try {
+      snow = p.snow();
+      field = new SnowField({ rand: deps.snowRand ?? Math.random });
+    } catch (e) {
+      console.warn("intro snow could not be built", e);
+      snowBroken = true;
+      snow = undefined;
+      field = undefined;
+    }
+  }
+
+  /** The view and the model go; during the fade-out this also stops the clock. */
+  function endSnow(): void {
+    const s = snow;
+    snow = undefined;
+    field = undefined;
+    if (s) {
+      try {
+        s.end();
+      } catch (e) {
+        console.warn("intro snow failed to end", e);
+      }
+    }
+    if (fading) {
+      fading = false;
+      stop();
+    }
+  }
+
+  function snowFailed(e: unknown): void {
+    console.warn("intro snow failed", e);
+    snowBroken = true;
+    endSnow();
+  }
+
+  function pushSnow(): void {
+    if (!snow || !field) return;
+    try {
+      snow.set(field.flakes, field.alpha);
+    } catch (e) {
+      snowFailed(e);
+    }
+  }
+
+  function renderSnow(): void {
+    if (!snow) return;
+    try {
+      snow.render();
+    } catch (e) {
+      snowFailed(e);
+    }
+  }
+
+  function stepSnow(dtMs: number): void {
+    if (!snow || !field || player.state.paused) return;
+    const size = snow.size?.() ?? DEFAULT_SCREEN;
+    field.step(dtMs, size.width, size.height, snowLimit(player.frame));
+  }
+
+  /** The snow moves on the intro's clock only while the intro is not paused. */
+  function snowRunning(): boolean {
+    return snow !== undefined && !player.state.paused;
+  }
+
   function finish(how: "played" | "skipped"): void {
     if (ended) return;
     ended = true;
@@ -157,8 +243,12 @@ export function startIntro<T>(deps: IntroSessionDeps<T>): IntroSession {
    * picture 5 and the pictures go to their new owner instead of being ended here.
    */
   function teardown(how?: "played" | "skipped"): void {
+    // A played intro lets the snow fade out on the clock that is already running (D44: picture
+    // 5 stays, the snow does not); a skip or a destroy removes it at once.
+    if (how === "played" && snow && field && running) fading = true;
+    else endSnow();
     try {
-      stop();
+      if (!fading) stop();
     } catch (e) {
       console.warn("intro clock failed to stop", e);
     }
@@ -226,6 +316,7 @@ export function startIntro<T>(deps: IntroSessionDeps<T>): IntroSession {
 
   function draw(): void {
     if (!pics || ended) return;
+    pushSnow();
     try {
       const frame = player.frame;
       pics.draw(frame, (b) => stills.get(b));
@@ -233,10 +324,19 @@ export function startIntro<T>(deps: IntroSessionDeps<T>): IntroSession {
     } catch (e) {
       console.warn("intro picture failed to draw", e);
     }
+    renderSnow();
   }
 
   function onTick(dtMs: number): void {
+    if (fading) {
+      field?.fadeOut(dtMs);
+      pushSnow();
+      renderSnow();
+      if (field?.over ?? true) endSnow();
+      return;
+    }
     player.tick(dtMs);
+    if (!ended) stepSnow(dtMs);
     sync();
   }
 
@@ -244,7 +344,7 @@ export function startIntro<T>(deps: IntroSessionDeps<T>): IntroSession {
   function sync(): void {
     if (ended) return;
     draw();
-    if (player.needsFrames) {
+    if (player.needsFrames || snowRunning()) {
       if (!running) {
         running = true;
         deps.clock.start(onTick);
@@ -264,6 +364,7 @@ export function startIntro<T>(deps: IntroSessionDeps<T>): IntroSession {
         return;
       }
       pics = p;
+      buildSnow();
       void guard("backdrop", () =>
         p.backdrop(BACKDROP_FIRST, { fadeMs: TRANSITION_MS.opening, flatIfLate: true }),
       ).then(() => stills.enter(1));
@@ -285,7 +386,10 @@ export function startIntro<T>(deps: IntroSessionDeps<T>): IntroSession {
       sync();
     },
     destroy() {
-      if (ended) return;
+      if (ended) {
+        if (fading) endSnow();
+        return;
+      }
       ended = true;
       try {
         player.destroy();
@@ -304,6 +408,16 @@ export function startIntro<T>(deps: IntroSessionDeps<T>): IntroSession {
     },
     skip() {
       player.skip();
+    },
+    setEffects(on) {
+      if (ended) {
+        if (!on && fading) endSnow();
+        return;
+      }
+      snowWanted = on && deps.motion;
+      if (snowWanted) buildSnow();
+      else endSnow();
+      sync();
     },
   };
 }
