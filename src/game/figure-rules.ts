@@ -73,7 +73,7 @@ export const BOX_LIMITS: Readonly<Record<string, BoxLimits>> = {
   cart_camp: { ...OUTDOORS, "360x640": 898, "1280x720": 898, "1600x720": 898 }, // D57
   wood_path: OUTDOORS,
   wood_clearing: { ...OUTDOORS, "1600x720": 797 }, // D57
-  // Measured on the lines with standing Lili. The lines of lili_reading make the box one row higher:
+  // Measured on the lines with standing Lili. The lines of lili_reading make the box a row higher:
   // 785 at 1600x720, not 809, so there her soles (y 800) are a little behind the box. The ground
   // line (784) leaves only 1 px above that limit, so the ground comes first (D57).
   cabin_loft: SHORT_LINES,
