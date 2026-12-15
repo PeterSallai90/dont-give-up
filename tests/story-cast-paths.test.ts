@@ -201,6 +201,49 @@ describe("AC 5: with dog ours the cast of a Patch line is the plain cast plus Pa
   }
 });
 
+describe("AC 5: the same tagged line with dog none and with dog ours", () => {
+  for (const lang of WALK_LANGS) {
+    it(`${lang}: none gives the plain cast, ours the same cast plus the right Patch entry`, () => {
+      const seen = new Map<string, { none: Set<string>; ours: Set<string> }>();
+      for (const r of records[lang]) {
+        if (r.dog !== "none" && r.dog !== "ours") continue;
+        r.lines.forEach((l, i) => {
+          const tag = l.tags.find((t) => t.startsWith("cast:"));
+          if (!tag) return;
+          const base = tag.replace(/ (dog|dog_sleep)$/, "");
+          const key = `${l.text}|${base}`;
+          const at = seen.get(key) ?? { none: new Set(), ours: new Set() };
+          seen.set(key, at);
+          at[r.dog as "none" | "ours"].add(JSON.stringify([tag, r.casts[i]]));
+        });
+      }
+      const both = [...seen.entries()].filter(([, v]) => v.none.size > 0 && v.ours.size > 0);
+      expect(both.length, "tagged lines seen with both dog values").toBeGreaterThanOrEqual(15);
+      const bad: string[] = [];
+      let added = 0;
+      for (const [key, v] of both) {
+        const none = [...v.none].map((s) => JSON.parse(s) as [string, Cast]);
+        const ours = [...v.ours].map((s) => JSON.parse(s) as [string, Cast]);
+        for (const [tag, cast] of none) if (hasPatch(cast) || /dog/.test(tag)) bad.push(key);
+        const plain = none[0] as [string, Cast];
+        for (const [tag, cast] of ours) {
+          if (tag === plain[0]) {
+            if (JSON.stringify(cast) !== JSON.stringify(plain[1])) bad.push(key);
+            continue;
+          }
+          const entry = tag.slice(plain[0].length + 1);
+          const right = (entry === "dog" || entry === "dog_sleep") && tag.startsWith(plain[0]);
+          const want = [...plain[1], entry];
+          if (!right || JSON.stringify(cast) !== JSON.stringify(want)) bad.push(key);
+          else added++;
+        }
+      }
+      expect(bad).toEqual([]);
+      expect(added, "lines that gain Patch with ours").toBeGreaterThan(0);
+    });
+  }
+});
+
 describe("AC 2 and 5: the cast on the real paths", () => {
   for (const lang of WALK_LANGS) {
     it(`${lang}: after P0-1 no shown line has an empty cast`, () => {

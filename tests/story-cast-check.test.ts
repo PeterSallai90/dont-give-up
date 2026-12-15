@@ -51,6 +51,12 @@ describe("AC 3: valid cast tags pass", () => {
     ["Lili alone", "Text. # scene: cabin_loft # pov: lili # cast: lili"],
     ["an indented line in a conditional", "    Text. # scene: wood_path # cast: mira lili dani"],
     ["a line with logic before the tags", "{ x: Text. } More. # cast: mira lili dani"],
+    ["the word cast in the text, no tag", "The cast of the play is here. # scene: cabin"],
+    ["the word cast in a tag value of another key", "Text. # scene: cast_iron_stove"],
+    ["a gather line with a valid cast tag", "- Text. # cast: mira lili dani"],
+    ["a nested gather line with a valid cast tag", "- - Text. # cast: mira lili dani"],
+    ["a gather with a tag before it", "- (here) Text. # scene: cabin # cast: mira lili dani"],
+    ["braces with no tag, then a valid tag", "{ x: A } B # cast: mira"],
   ];
   for (const [name, bad] of valid) {
     it(name, async () => {
@@ -124,6 +130,15 @@ describe("AC 3: each rule fails, and the message names the line", () => {
     ["a once-only choice", "* Take it. # cast: mira lili dani"],
     ["a sticky choice", "+ Take it. # cast: mira lili dani"],
     ["a choice with a bracket", "* [Take it.] # cast: mira lili dani"],
+    // a missing colon: ink delivers "cast mira lili" and the resolver ignores it
+    ["a missing colon", "Text. # cast mira lili"],
+    ["a bare cast key", "Text. # cast"],
+    ["a missing colon after a scene tag", "Text. # scene: cabin # cast mira lili dani"],
+    // a tag in braces hidden by a valid one, and a choice after a gather
+    ["a tag in braces and a valid tag", "{x: A # cast: mira} B # cast: lili"],
+    ["a choice after a gather", "- * Take it. # cast: mira"],
+    ["a sticky choice after a gather", "- + Take it. # cast: mira"],
+    ["a choice after a nested gather", "- - * Take it. # cast: mira"],
     ["a minigame line (cast last)", "Text. # minigame: fire # cast: mira lili dani"],
     ["a minigame line (cast first)", "Text. # cast: mira lili dani # minigame: fire"],
     // one per line, last, with a text
@@ -196,27 +211,24 @@ describe("AC 3: a cast tag that is not identical in EN and HU on the same line",
     `Four. # cast: mira lili dani${P}`,
   ];
 
-  it(
-    "passes the same tags, although the raw line numbers " + "differ (comments and blanks)",
-    async () => {
-      const { checkCastParity } = await api();
-      const HU = [
-        "=== a ===",
-        "// megjegyzés",
-        "// még egy",
-        "",
-        "",
-        "Egy. # cast: mira lili dani",
-        "Kettő.",
-        "Három. # scene: cabin # cast: family_huddle",
-        "=== b ===",
-        "/* több",
-        "sor */",
-        `Négy. # cast: mira lili dani${P}`,
-      ];
-      expect(checkCastParity(en(EN), hu(HU))).toEqual([]);
-    },
-  );
+  it("passes the same tags, although the raw line numbers differ (comments and blanks)", async () => {
+    const { checkCastParity } = await api();
+    const HU = [
+      "=== a ===",
+      "// megjegyzés",
+      "// még egy",
+      "",
+      "",
+      "Egy. # cast: mira lili dani",
+      "Kettő.",
+      "Három. # scene: cabin # cast: family_huddle",
+      "=== b ===",
+      "/* több",
+      "sor */",
+      `Négy. # cast: mira lili dani${P}`,
+    ];
+    expect(checkCastParity(en(EN), hu(HU))).toEqual([]);
+  });
 
   it("fails a different entry on the same line and names both lines", async () => {
     const { checkCastParity } = await api();
@@ -243,6 +255,12 @@ describe("AC 3: a cast tag that is not identical in EN and HU on the same line",
     expect(checkCastParity(en(EN), hu(HU)).length).toBeGreaterThan(0);
   });
 
+  it("fails a tag without the colon in one language", async () => {
+    const { checkCastParity } = await api();
+    const HU = EN.map((l) => l.replace("# cast: mira lili dani", "# cast mira lili dani"));
+    expect(checkCastParity(en(EN), hu(HU)).length).toBeGreaterThan(0);
+  });
+
   it("fails a missing conditional Patch entry", async () => {
     const { checkCastParity } = await api();
     const HU = EN.map((l) => l.replace(P, ""));
@@ -258,15 +276,12 @@ describe("AC 3: a cast tag that is not identical in EN and HU on the same line",
     expect(checkCastParity(en(noCast), hu(EN)).length).toBeGreaterThan(0);
   });
 
-  it(
-    "fails a knot with a cast tag that has a different " + "number of lines in the two languages",
-    async () => {
-      const { checkCastParity } = await api();
-      const HU = [...EN.slice(0, 5), "Extra sor.", ...EN.slice(5)];
-      const out = checkCastParity(en(EN), hu(HU));
-      expect(out.length).toBeGreaterThan(0);
-    },
-  );
+  it("fails a knot with a cast tag that has a different number of lines in the two languages", async () => {
+    const { checkCastParity } = await api();
+    const HU = [...EN.slice(0, 5), "Extra sor.", ...EN.slice(5)];
+    const out = checkCastParity(en(EN), hu(HU));
+    expect(out.length).toBeGreaterThan(0);
+  });
 
   it("does not look at a knot with no cast tag", async () => {
     const { checkCastParity } = await api();
