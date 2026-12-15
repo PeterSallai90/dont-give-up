@@ -1,4 +1,5 @@
 import { Texture, type Application } from "pixi.js";
+import type { CastId } from "../game/cast-tag";
 import { applyLook, dropHiddenLooks } from "../game/character-look";
 import { FIGURE_BOXES } from "../game/figure-placement";
 import type { FigureSpec } from "../game/figure-plan";
@@ -26,7 +27,9 @@ export function cropFigure(
     h: number;
   },
 ): string {
-  const root = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box.x} ${box.y} ${box.w} ${box.h}" width="${px.w}" height="${px.h}">`;
+  const view = `${box.x} ${box.y} ${box.w} ${box.h}`;
+  const ns = "http://www.w3.org/2000/svg";
+  const root = `<svg xmlns="${ns}" viewBox="${view}" width="${px.w}" height="${px.h}">`;
   return svg.replace(/<svg\b[^>]*>/u, () => root);
 }
 
@@ -41,11 +44,11 @@ export interface FigureRaster {
  * three looks. The figure layer destroys the texture.
  */
 export function createFigureRaster(app: Application): FigureRaster {
-  const texts = new Map<string, Promise<string>>();
-  const text = (file: string): Promise<string> => {
+  const texts = new Map<CastId, Promise<string>>();
+  const text = (file: CastId): Promise<string> => {
     let p = texts.get(file);
     if (!p) {
-      const url = FIGURE_URLS.get(file as never);
+      const url = FIGURE_URLS.get(file);
       if (url === undefined) return Promise.reject(new Error("unknown figure file " + file));
       p = fetch(url).then((r) => {
         if (!r.ok) throw new Error(`figure file ${file}: HTTP ${r.status}`);

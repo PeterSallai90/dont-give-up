@@ -53,6 +53,8 @@ export class FigureDisplay<T> {
   private covered = false;
   private fade: { elapsed: number } | undefined;
   private clockOn = false;
+  /** The scene the entries belong to. */
+  private shownScene: string | undefined;
 
   constructor(private readonly deps: FigureDisplayDeps<T>) {}
 
@@ -92,6 +94,7 @@ export class FigureDisplay<T> {
   reset(): void {
     this.token++;
     this.wantKey = undefined;
+    this.shownScene = undefined;
     this.stopClock();
     const all = this.entries;
     this.entries = [];
@@ -117,6 +120,7 @@ export class FigureDisplay<T> {
       ok = false;
     }
     if (mine !== this.token) return;
+    if (ok && scene !== this.shownScene) this.sendAway(scene, shown);
     const staged = new Map<string, { art: T; spec: FigureSpec }>();
     const failed = new Set<CastId>();
     const dropStaged = (): void => {
@@ -150,11 +154,27 @@ export class FigureDisplay<T> {
       }
       staged.set(specKey(next), { art, spec: next });
     }
-    this.commit(ok ? plan : [], staged);
+    this.commit(scene, ok ? plan : [], staged);
   }
 
   /** Every figure of the plan has settled: join the new ones, send the others away. */
-  private commit(plan: FigureSpec[], staged: Map<string, { art: T; spec: FigureSpec }>): void {
+  /** The new picture shows: the old scene's figures start to leave, loaded or not. */
+  private sendAway(scene: string | undefined, shown: ShownCast | undefined): void {
+    const keep = new Set(figurePlan(scene, shown, this.deps.files).map(specKey));
+    let any = false;
+    for (const e of this.entries) {
+      if (e.to === 0 || keep.has(e.key)) continue;
+      Object.assign(e, { from: e.alpha, to: 0 });
+      any = true;
+    }
+    if (any) this.begin();
+  }
+
+  private commit(
+    scene: string | undefined,
+    plan: FigureSpec[],
+    staged: Map<string, { art: T; spec: FigureSpec }>,
+  ): void {
     const old = new Map(this.entries.map((e) => [e.key, e]));
     const kept: Entry<T>[] = [];
     for (const spec of plan) {
@@ -175,6 +195,7 @@ export class FigureDisplay<T> {
     const leaving = [...old.values()];
     for (const e of leaving) Object.assign(e, { from: e.alpha, to: 0 });
     this.entries = [...leaving, ...kept];
+    this.shownScene = scene;
     this.begin();
   }
 
