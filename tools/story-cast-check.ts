@@ -11,8 +11,9 @@ const FORM = new RegExp(
 // Any tag whose key is "cast" (with or without the colon) goes through the form check.
 const KEY = /^cast(?![A-Za-z0-9_])/i;
 const INLINE = /(?<!\\)#\s*cast(?![A-Za-z0-9_])/gi;
+const GATHER = /^(?:-(?!>)\s*(?:\([^)]*\)\s*)?)+/;
 // A choice, also after one or more gather dashes ("- * Take it.", "- - + Take it.").
-const CHOICE = /^(?:-(?!>)\s*)*[*+]/;
+const CHOICE = /^(?:-(?!>)\s*(?:\([^)]*\)\s*)?)*[*+]/;
 
 /** Figures of the entries, for the case "dog is none" (base) or "dog is ours" (base + extra). */
 function figuresOf(entries: string[]): string[] {
@@ -68,7 +69,8 @@ export function checkCastTags(lang: string, files: InkFile[]): string[] {
         if (casts.length > 1) problems.push(`${at} more than one cast tag on a line`);
         if (!KEY.test(tags[tags.length - 1] as string))
           problems.push(`${at} the cast tag must be the last tag of the line`);
-        if (content.trim() === "") problems.push(`${at} a cast tag needs a line with text`);
+        if (content.trim().replace(GATHER, "").trim() === "")
+          problems.push(`${at} a cast tag needs a line with text`);
         if (CHOICE.test(raw.trim())) problems.push(`${at} a cast tag on a choice`);
         if (tags.some((t) => /^minigame\s*:/.test(t)))
           problems.push(`${at} a cast tag on a line with a minigame tag`);
