@@ -2,11 +2,12 @@ import type { Box } from "./figure-placement";
 
 // The ground and box rules of the figures (#107 AC 8, D56, D57): the numbers behind PLACEMENTS.
 // Board px (1600 x 1200). Only tests and tools import this file, so it is not in the bundle. The
-// box limits were measured with the real story box on all story lines, EN and HU; run
+// box limits come from the real story box on the story lines, EN and HU; run
 // tools/art/story-box.ts again when the longest lines or the box style change. Where the ground
 // line forces a figure lower than the box allows, the ground comes first (D57): cart_camp and
-// wood_clearing have wider limits for it. Choice menus, the tutorial card and Patch are not part
-// of the rule (D56).
+// wood_clearing have wider limits for it. The limits of cabin_loft leave out the longer lines of
+// lili_reading, see BOX_LIMITS. Choice menus, the tutorial card and Patch are not part of the
+// rule (D56).
 
 /** The part of the board that every screen shows: each figure box lies inside it. */
 export const FIGURE_CORE: Box = { x: 530, y: 240, w: 540, h: 720 };
@@ -72,6 +73,9 @@ export const BOX_LIMITS: Readonly<Record<string, BoxLimits>> = {
   cart_camp: { ...OUTDOORS, "360x640": 898, "1280x720": 898, "1600x720": 898 }, // D57
   wood_path: OUTDOORS,
   wood_clearing: { ...OUTDOORS, "1600x720": 797 }, // D57
+  // Measured on the lines with standing Lili. The lines of lili_reading make the box one row higher:
+  // 785 at 1600x720, not 809, so there her soles (y 800) are a little behind the box. The ground
+  // line (784) leaves only 1 px above that limit, so the ground comes first (D57).
   cabin_loft: SHORT_LINES,
   manor_gate: SHORT_LINES,
 };
