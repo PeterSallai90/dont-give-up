@@ -1,6 +1,7 @@
 import type { Language } from "../i18n";
 import type { Band } from "../story/bands";
 import { StoryRunner, type StoryStep } from "../story/runner";
+import { LOOK_VARS } from "./cast-look";
 import type { GameMode } from "./mode";
 import { lastScene } from "./scene-tag";
 import type { SaveStore } from "./save-store";
@@ -52,7 +53,7 @@ export class SaveFlow {
         probe.completeMinigame("poor");
       }
       probe.next();
-      const runner = new StoryRunner(story);
+      const runner = new StoryRunner(story, { lineVars: LOOK_VARS });
       const step =
         pending === undefined
           ? restorePendingless(runner, save.ink).step
@@ -69,7 +70,13 @@ export class SaveFlow {
   static async newGame(deps: SaveFlowDeps, language: Language, mode: GameMode): Promise<SaveFlow> {
     await deps.store.clear();
     const story = await deps.loadStory(language);
-    return new SaveFlow(deps, new StoryRunner(story), language, mode, undefined);
+    return new SaveFlow(
+      deps,
+      new StoryRunner(story, { lineVars: LOOK_VARS }),
+      language,
+      mode,
+      undefined,
+    );
   }
 
   get mode(): GameMode {

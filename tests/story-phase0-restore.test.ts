@@ -108,7 +108,8 @@ for (const lang of LANGS) {
         expect(boot.step.minigame).toBe(c.id);
         const resumed = await boot.flow.accept(band);
         const want = last(play(lang, [...trail, { band }]).steps);
-        expect(resumed.lines).toEqual(want.lines);
+        // The flow's runner reports the look inputs with each line (#107): compare text and tags.
+        expect(resumed.lines.map(({ text, tags }) => ({ text, tags }))).toEqual(want.lines);
         expect(resumed.choices).toEqual(want.choices);
       }
     });
