@@ -157,19 +157,18 @@ export class FigureDisplay<T> {
     this.commit(scene, ok ? plan : [], staged);
   }
 
-  /** Every figure of the plan has settled: join the new ones, send the others away. */
   /** The new picture shows: the old scene's figures start to leave, loaded or not. */
   private sendAway(scene: string | undefined, shown: ShownCast | undefined): void {
     const keep = new Set(figurePlan(scene, shown, this.deps.files).map(specKey));
-    let any = false;
     for (const e of this.entries) {
+      e.from = e.alpha; // the shared fade restarts, so every entry starts from where it shows now
       if (e.to === 0 || keep.has(e.key)) continue;
-      Object.assign(e, { from: e.alpha, to: 0 });
-      any = true;
+      e.to = 0;
     }
-    if (any) this.begin();
+    if (this.entries.some((e) => e.to === 0)) this.begin(); // restart the shared fade for all
   }
 
+  /** Every figure of the plan has settled: join the new ones, send the others away. */
   private commit(
     scene: string | undefined,
     plan: FigureSpec[],
