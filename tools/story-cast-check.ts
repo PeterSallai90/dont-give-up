@@ -1,5 +1,5 @@
 import { CAST_FIGURES, isCastId } from "../src/game/cast-tag";
-import { lineKind, splitTags, stripComments, type InkFile } from "./ink-source";
+import { splitTags, stripComments, type InkFile } from "./ink-source";
 
 // Story check of the cast tag (#106): the form of every `# cast: ...` tag, and the same tags in
 // the same places in every language. The ids come from CAST_FIGURES.
@@ -8,8 +8,11 @@ const ENTRY = "[a-z_]+";
 const FORM = new RegExp(
   `^cast: (${ENTRY}(?: ${ENTRY})*)(?: \\{dog == "ours": (dog|dog_sleep)\\})?$`,
 );
-const KEY = /^cast\s*:|^cast$/i;
-const INLINE = /#\s*cast\s*:/i;
+// Any tag whose key is "cast" (with or without the colon) goes through the form check.
+const KEY = /^cast(?![A-Za-z0-9_])/i;
+const INLINE = /(?<!\\)#\s*cast(?![A-Za-z0-9_])/gi;
+// A choice, also after one or more gather dashes ("- * Take it.", "- - + Take it.").
+const CHOICE = /^(?:-(?!>)\s*)*[*+]/;
 
 /** Figures of the entries, for the case "dog is none" (base) or "dog is ours" (base + extra). */
 function figuresOf(entries: string[]): string[] {
@@ -51,21 +54,22 @@ export function checkCastTags(lang: string, files: InkFile[]): string[] {
     stripComments(file.text)
       .split(/\r?\n/)
       .forEach((raw, index) => {
-        if (!INLINE.test(raw)) return;
+        const found = raw.match(INLINE)?.length ?? 0;
+        if (found === 0) return;
         const at = `[${lang}] ${file.path}:${index + 1}:`;
         const { content, tags } = splitTags(raw);
         const casts = tags.filter((t) => KEY.test(t));
-        if (casts.length === 0) {
+        if (casts.length < found) {
           problems.push(
             `${at} a cast tag inside braces is not read; put it at the end of the line`,
           );
-          return;
         }
+        if (casts.length === 0) return;
         if (casts.length > 1) problems.push(`${at} more than one cast tag on a line`);
         if (!KEY.test(tags[tags.length - 1] as string))
           problems.push(`${at} the cast tag must be the last tag of the line`);
         if (content.trim() === "") problems.push(`${at} a cast tag needs a line with text`);
-        if (lineKind(raw) === "choice") problems.push(`${at} a cast tag on a choice`);
+        if (CHOICE.test(raw.trim())) problems.push(`${at} a cast tag on a choice`);
         if (tags.some((t) => /^minigame\s*:/.test(t)))
           problems.push(`${at} a cast tag on a line with a minigame tag`);
         for (const tag of casts) {

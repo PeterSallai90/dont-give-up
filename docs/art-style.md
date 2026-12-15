@@ -207,12 +207,12 @@ font is allowed for titles only, with a licence row in docs/asset-licenses.md.
 # Character looks (#74)
 
 Mira, Lili and Dani are each drawn in three looks; one is shown, picked by `warmth` + `hope` +
-`trust` when ink reaches the line that sets the picture (`characterLook`, `LOOK_THRESHOLDS`; never live, never during a
-round). Old John and Patch have no looks. Source of truth for the tones: `CHARACTER_SET` in
-tools/art/palette.ts (`npx tsx tools/art/palette.ts --table` prints this table); a test keeps the
-two equal, and `allowedHexes("characters")` and `checkLooks` (tools/art/lib.ts) check the files
-against it. Every tone has exactly one darker shade, made by `darkerShade()`. "Looks" names the
-only looks a per-look tone may appear in; "all" tones are the same in every look.
+`trust` when ink reaches the line that sets the picture (`characterLook`, `LOOK_THRESHOLDS`; never
+live, never during a round). Old John and Patch have no looks. Source of truth for the tones:
+`CHARACTER_SET` in tools/art/palette.ts (`npx tsx tools/art/palette.ts --table` prints this table);
+a test keeps the two equal, and `allowedHexes("characters")` and `checkLooks` (tools/art/lib.ts)
+check the files against it. Every tone has exactly one darker shade, made by `darkerShade()`.
+"Looks" names the only looks a per-look tone may appear in; "all" tones are the same in every look.
 
 | Name           | Hex     | Shade   | Looks                       | Role                                                                      |
 | -------------- | ------- | ------- | --------------------------- | ------------------------------------------------------------------------- |
