@@ -8,6 +8,10 @@ import {
   extractHexes,
   groupBox,
   gzipBytes,
+  parseSvgTree,
+  shapeBox,
+  svgNodes,
+  type ArtNode,
   PALETTE,
   darkerShade,
 } from "../../tools/art/lib";
@@ -54,6 +58,27 @@ function boxOf(svg: string, groups: readonly string[]): Box | null {
       : x;
   }
   return b;
+}
+
+const SHAPES = new Set(["path", "rect", "circle", "ellipse", "line", "polyline", "polygon"]);
+
+// The x range of the visible shapes that reach the ground line (bottom at y 790 or lower): the
+// feet and the hem, not an arm that reaches out. Null when nothing touches the ground.
+function feetRange(svg: string): { x0: number; x1: number } | null {
+  const shown = (n: ArtNode): boolean => {
+    for (let e: ArtNode | null = n; e; e = e.parent)
+      if (e.attrs["display"] === "none" || /display\s*:\s*none/u.test(e.attrs["style"] ?? ""))
+        return false;
+    return true;
+  };
+  let r: { x0: number; x1: number } | null = null;
+  for (const n of svgNodes(parseSvgTree(svg))) {
+    if (!SHAPES.has(n.name) || !shown(n)) continue;
+    const b = shapeBox(n);
+    if (!b || b.y1 < 790) continue;
+    r = r ? { x0: Math.min(r.x0, b.x0), x1: Math.max(r.x1, b.x1) } : { x0: b.x0, x1: b.x1 };
+  }
+  return r;
 }
 
 export function poseArtTests(rule: PoseRule): void {
@@ -168,11 +193,19 @@ export function poseArtTests(rule: PoseRule): void {
         expect(b.y1 - b.y0, `${look} height`).toBeLessThanOrEqual(rule.maxHeight);
         if ((rule.centre ?? "box") === "box")
           expect(Math.abs((b.x0 + b.x1) / 2 - 800), `${look} centre`).toBeLessThanOrEqual(10);
-        else expect(b.x0 <= 800 && 800 <= b.x1, `${look} feet on 800`).toBe(true);
+        else {
+          const feet = feetRange(rule.looks ? applyLook(svg, look) : svg);
+          expect(feet, `${look} feet`).not.toBeNull();
+          if (feet)
+            expect(
+              Math.abs((feet.x0 + feet.x1) / 2 - 800),
+              `${look} feet centre`,
+            ).toBeLessThanOrEqual(10);
+        }
         heights.push(b.y1 - b.y0);
       }
       expect((Math.max(...heights) - Math.min(...heights)) / Math.max(...heights)).toBeLessThan(
-        0.011,
+        0.01,
       );
     });
 
