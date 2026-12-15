@@ -10,22 +10,22 @@ var e={inkVersion:21,root:[[{"->":`intro`},[`done`,{"#f":5,"#n":`g-0`}],null],`d
 `,`^Lili: "Mama? What do we do now?"`,`
 `,`ev`,`str`,`^"We stay with the cart. Someone will come."`,`/str`,`/ev`,{"*":`.^.c-0`,flg:4},`ev`,`str`,`^"We find a roof before dark."`,`/str`,`/ev`,{"*":`.^.c-1`,flg:4},{"c-0":[`^ `,{"->":`cart.stay`},`
 `,{"#f":5}],"c-1":[`^ `,{"->":`cart.explore`},`
-`,{"#f":5}]}],{stay:[`ev`,`str`,`^cart`,`/str`,`/ev`,{"VAR=":`camp`,re:!0},`^Mira pulls the tarp over the tipped cart and makes a shelter underneath.`,`
+`,{"#f":5}]}],{stay:[`ev`,`str`,`^cart`,`/str`,`/ev`,{"VAR=":`camp`,re:!0},`^Mira pulls the tarp over the tipped cart and makes a shelter underneath. `,`#`,`^cast: mira lili dani`,`/#`,`
 `,`ev`,!0,`/ev`,{"VAR=":`trunk`,re:!0},`ev`,{"^var":`food`,ci:-1},2,10,{"f()":`change`},`pop`,`/ev`,`
 `,`^In the trunk they find blankets, bread, a lantern and a jar of honey.`,`
 `,`ev`,{"^var":`memory`,ci:-1},1,5,{"f()":`change`},`pop`,`/ev`,`
-`,`^A luggage tag hangs from the handle. Lili reads it out: "Lark Hill."`,`
-`,`^Nobody knows what it means. Mira tucks it into her pocket anyway.`,`
-`,`^By lantern light she tells a story she makes up as she goes. Dani falls asleep in the middle.`,`
+`,`^A luggage tag hangs from the handle. Lili reads it out: "Lark Hill." `,`#`,`^cast: mira lili_tag dani`,`/#`,`
+`,`^Nobody knows what it means. Mira tucks it into her pocket anyway. `,`#`,`^cast: mira lili dani`,`/#`,`
+`,`^By lantern light she tells a story she makes up as she goes. Dani falls asleep in the middle. `,`#`,`^cast: family_huddle`,`/#`,`
 `,`ev`,{"^var":`warmth`,ci:-1},-1,10,{"f()":`change`},`pop`,`/ev`,`
 `,`ev`,{"^var":`hope`,ci:-1},-1,10,{"f()":`change`},`pop`,`/ev`,`
 `,`^Nobody comes back. The night is long and cold.`,`
 `,`^Far away something howls once, then the wood is still. The children sleep through it.`,`
-`,`^In the morning they follow a footpath through the trees. `,`#`,`^scene: wood_path`,`/#`,`
-`,{"->":`lodge`},{"#f":1}],explore:[`ev`,`str`,`^wood`,`/str`,`/ev`,{"VAR=":`camp`,re:!0},`^Mira takes Dani's hand.`,`
+`,`^In the morning they follow a footpath through the trees. `,`#`,`^scene: wood_path `,`/#`,`#`,`^cast: family_walk`,`/#`,`
+`,{"->":`lodge`},{"#f":1}],explore:[`ev`,`str`,`^wood`,`/str`,`/ev`,{"VAR=":`camp`,re:!0},`^Mira takes Dani's hand. `,`#`,`^cast: mira lili dani`,`/#`,`
 `,`^Mira: "Lili, you have the sharpest eyes. You lead."`,`
 `,`ev`,{"^var":`trust`,ci:-1},1,10,{"f()":`change`},`pop`,`/ev`,`
-`,`^They follow a narrow footpath between the pines. `,`#`,`^scene: wood_path`,`/#`,`
+`,`^They follow a narrow footpath between the pines. `,`#`,`^scene: wood_path `,`/#`,`#`,`^cast: family_walk`,`/#`,`
 `,`^At dusk Lili stops and points. Above a door among the trees, a lark is carved in the wood.`,`
 `,`^Lili: "Mama, look! A house!"`,`
 `,`ev`,{"^var":`hope`,ci:-1},2,10,{"f()":`change`},`pop`,`/ev`,`
@@ -35,7 +35,7 @@ var e={inkVersion:21,root:[[{"->":`intro`},[`done`,{"#f":5,"#n":`g-0`}],null],`d
 `,{"->":`lodge.9`},null]}],[{"->":`.^.b`},{b:[`
 `,`^The door creaks open in the last of the light.`,`
 `,{"->":`lodge.9`},null]}],`nop`,`
-`,`^Inside there is dust, a cold stove, a hole in the wall, a woodbox and a bench chest. `,`#`,`^scene: cabin`,`/#`,`
+`,`^Inside there is dust, a cold stove, a hole in the wall, a woodbox and a bench chest. `,`#`,`^scene: cabin `,`/#`,`#`,`^cast: mira lili dani`,`/#`,`
 `,`^Grey light seeps through the hole, and cold air pours in with it.`,`
 `,`^Dani: "The lodge has a second window!"`,`
 `,`^An old map hangs on the wall: this lodge with a small lark, a path down the valley, and a big house about two hours' walk away.`,`
@@ -93,61 +93,61 @@ var e={inkVersion:21,root:[[{"->":`intro`},[`done`,{"#f":5,"#n":`g-0`}],null],`d
 `,`ev`,{"CNT?":`slot.band_hint`},`!`,`/ev`,[{"->":`.^.b`,c:!0},{b:[`
 `,{"->t->":`slot.band_hint`},{"->":`.^.^.^.14`},null]}],`nop`,`
 `,`ev`,`void`,`/ev`,`->->`,{"#f":1}],band_hint:[`^Mira brushes off her hands. `,`#`,`^tutorial: band_result`,`/#`,`
-`,`ev`,`void`,`/ev`,`->->`,{"#f":1}],trunk_walk:[`^They walk back along the footpath to the cart, all three together. `,`#`,`^scene: cart_camp`,`/#`,`
+`,`ev`,`void`,`/ev`,`->->`,{"#f":1}],trunk_walk:[`^They walk back along the footpath to the cart, all three together. `,`#`,`^scene: cart_camp `,`/#`,`#`,`^cast: mira lili dani `,`ev`,{"VAR?":`dog`},`str`,`^ours`,`/str`,`==`,`/ev`,[{"->":`.^.b`,c:!0},{b:[`^ dog`,{"->":`.^.^.^.14`},null]}],`nop`,`/#`,`
 `,`^By daylight the wood is only a wood.`,`
 `,`^The cart leans where they left it, deep in new snow.`,`
 `,`ev`,{"VAR?":`dog`},`str`,`^ours`,`/str`,`==`,`/ev`,[{"->":`.^.b`,c:!0},{b:[`
 `,`^Patch runs ahead and back, ahead and back.`,`
-`,{"->":`.^.^.^.17`},null]}],`nop`,`
+`,{"->":`.^.^.^.29`},null]}],`nop`,`
 `,`ev`,{"^var":`food`,ci:-1},2,10,{"f()":`change`},`pop`,`/ev`,`
 `,`^In the trunk they find blankets, bread, a lantern and a jar of honey.`,`
 `,`ev`,{"^var":`memory`,ci:-1},1,5,{"f()":`change`},`pop`,`/ev`,`
-`,`^A luggage tag hangs from the handle. Lili reads it out: "Lark Hill."`,`
-`,`^Nobody knows what it means. Mira tucks it into her pocket anyway.`,`
+`,`^A luggage tag hangs from the handle. Lili reads it out: "Lark Hill." `,`#`,`^cast: mira lili_tag dani `,`ev`,{"VAR?":`dog`},`str`,`^ours`,`/str`,`==`,`/ev`,[{"->":`.^.b`,c:!0},{b:[`^ dog`,{"->":`.^.^.^.60`},null]}],`nop`,`/#`,`
+`,`^Nobody knows what it means. Mira tucks it into her pocket anyway. `,`#`,`^cast: mira lili dani `,`ev`,{"VAR?":`dog`},`str`,`^ours`,`/str`,`==`,`/ev`,[{"->":`.^.b`,c:!0},{b:[`^ dog`,{"->":`.^.^.^.74`},null]}],`nop`,`/#`,`
 `,`ev`,!0,`/ev`,{"VAR=":`trunk`,re:!0},`^They tie the trunk onto the cart tarp and pull it home like a sledge. Dani rides on top until the first hill.`,`
-`,`^They are back at the lodge before dark. `,`#`,`^scene: cabin`,`/#`,`
-`,`ev`,`void`,`/ev`,`->->`,{"#f":1}],forage:[`^Mira takes a basket out into the wood. `,`#`,`^scene: wood_clearing`,`/#`,`
+`,`^They are back at the lodge before dark. `,`#`,`^scene: cabin `,`/#`,`#`,`^cast: mira lili dani `,`ev`,{"VAR?":`dog`},`str`,`^ours`,`/str`,`==`,`/ev`,[{"->":`.^.b`,c:!0},{b:[`^ dog`,{"->":`.^.^.^.97`},null]}],`nop`,`/#`,`
+`,`ev`,`void`,`/ev`,`->->`,{"#f":1}],forage:[`^Mira takes a basket out into the wood. `,`#`,`^scene: wood_clearing `,`/#`,`#`,`^cast: mira_basket`,`/#`,`
 `,`^Rose hips glow red against the snow. Under an old stump, a squirrel has hidden a whole store of hazelnuts.`,`
 `,`ev`,{"^var":`food`,ci:-1},2,10,{"f()":`change`},`pop`,`/ev`,`
 `,`^Mira: "Sorry, squirrel. We'll leave you half."`,`
-`,`^She comes home with a full basket. `,`#`,`^scene: cabin`,`/#`,`
-`,`ev`,`void`,`/ev`,`->->`,{"#f":1}],loft:[`^Lili climbs the ladder to the loft. `,`#`,`^scene: cabin_loft `,`/#`,`#`,`^pov: lili`,`/#`,`
+`,`^She comes home with a full basket. `,`#`,`^scene: cabin `,`/#`,`#`,`^cast: mira lili dani `,`ev`,{"VAR?":`dog`},`str`,`^ours`,`/str`,`==`,`/ev`,[{"->":`.^.b`,c:!0},{b:[`^ dog`,{"->":`.^.^.^.34`},null]}],`nop`,`/#`,`
+`,`ev`,`void`,`/ev`,`->->`,{"#f":1}],loft:[`^Lili climbs the ladder to the loft. `,`#`,`^scene: cabin_loft `,`/#`,`#`,`^pov: lili `,`/#`,`#`,`^cast: lili`,`/#`,`
 `,`^Dust dances in a stripe of light. Under it lies an old guest book.`,`
-`,`^The last entry is years old: a short thank-you to the lodge in a neat, old-fashioned hand, signed only with an A.`,`
+`,`^The last entry is years old: a short thank-you to the lodge in a neat, old-fashioned hand, signed only with an A. `,`#`,`^cast: lili_reading`,`/#`,`
 `,`^Lili reads it aloud: "Snow on the pines, a fire in the stove. Thank you, old lodge."`,`
 `,`ev`,{"^var":`memory`,ci:-1},1,5,{"f()":`change`},`pop`,`/ev`,`
 `,`ev`,{"^var":`trust`,ci:-1},1,10,{"f()":`change`},`pop`,`/ev`,`
 `,`^Lili: "Mama, I can read joined-up writing. Somebody made me copy whole pages of it. I can feel it in my fingers."`,`
 `,`^Mira: "Then we both have clever hands."`,`
-`,`^Lili climbs down with the book under her arm. `,`#`,`^scene: cabin `,`/#`,`#`,`^pov: mira`,`/#`,`
+`,`^Lili climbs down with the book under her arm. `,`#`,`^scene: cabin `,`/#`,`#`,`^pov: mira `,`/#`,`#`,`^cast: mira lili dani `,`ev`,{"VAR?":`dog`},`str`,`^ours`,`/str`,`==`,`/ev`,[{"->":`.^.b`,c:!0},{b:[`^ dog`,{"->":`.^.^.^.57`},null]}],`nop`,`/#`,`
 `,`ev`,`void`,`/ev`,`->->`,{"#f":1}],rest_play:[`^Dani: "Rest means play. Everybody knows that." `,`#`,`^pov: dani`,`/#`,`
 `,`ev`,{"VAR?":`cabin_days`},`/ev`,[`du`,`ev`,0,`==`,`/ev`,{"->":`.^.b`,c:!0},{b:[`pop`,`
-`,`^They build a snowman by the door. He gets a pine-cone nose and a very serious face.`,`
+`,`^They build a snowman by the door. He gets a pine-cone nose and a very serious face. `,`#`,`^scene: wood_path `,`/#`,`#`,`^cast: mira lili dani`,`/#`,`
 `,`^Dani: "He's the lodge's grandpa. He keeps an eye on things."`,`
 `,{"->":`.^.^.^.12`},null]}],[`du`,`ev`,1,`==`,`/ev`,{"->":`.^.b`,c:!0},{b:[`pop`,`
-`,`^They slide down the slope behind the lodge on the lid of the bench chest.`,`
+`,`^They slide down the slope behind the lodge on the lid of the bench chest. `,`#`,`^scene: wood_path `,`/#`,`#`,`^cast: mira lili dani `,`ev`,{"VAR?":`dog`},`str`,`^ours`,`/str`,`==`,`/ev`,[{"->":`.^.b`,c:!0},{b:[`^ dog`,{"->":`.^.^.^.16`},null]}],`nop`,`/#`,`
 `,`^Dani: "I won. I make the rules, so I always win."`,`
 `,`ev`,{"VAR?":`dog`},`str`,`^ours`,`/str`,`==`,`/ev`,[{"->":`.^.b`,c:!0},{b:[`
 `,`^Patch chases the lid all the way down and barks at the bottom, very proud.`,`
-`,{"->":`.^.^.^.14`},null]}],`nop`,`
+`,{"->":`.^.^.^.29`},null]}],`nop`,`
 `,{"->":`.^.^.^.12`},null]}],[`du`,`ev`,2,`==`,`/ev`,{"->":`.^.b`,c:!0},{b:[`pop`,`
-`,`^Dani invents a game called Snow Pirates. Lili adds rules. Dani takes them out.`,`
+`,`^Dani invents a game called Snow Pirates. Lili adds rules. Dani takes them out. `,`#`,`^scene: wood_path `,`/#`,`#`,`^cast: mira lili dani `,`ev`,{"VAR?":`dog`},`str`,`^ours`,`/str`,`==`,`/ev`,[{"->":`.^.b`,c:!0},{b:[`^ dog`,{"->":`.^.^.^.16`},null]}],`nop`,`/#`,`
 `,`^Lili: "A game needs rules."`,`
 `,`^Dani: "Pirates don't."`,`
 `,`ev`,{"VAR?":`dog`},`str`,`^ours`,`/str`,`==`,`/ev`,[{"->":`.^.b`,c:!0},{b:[`
 `,`^Patch is the pirate ship's dog. He takes the job very seriously.`,`
-`,{"->":`.^.^.^.16`},null]}],`nop`,`
+`,{"->":`.^.^.^.31`},null]}],`nop`,`
 `,{"->":`.^.^.^.12`},null]}],[{"->":`.^.b`},{b:[`pop`,`
-`,`^They lie in the snow and make snow angels. Dani's has extra arms, because he wiggled.`,`
+`,`^They lie in the snow and make snow angels. Dani's has extra arms, because he wiggled. `,`#`,`^scene: wood_path `,`/#`,`#`,`^cast: mira lili dani `,`ev`,{"VAR?":`dog`},`str`,`^ours`,`/str`,`==`,`/ev`,[{"->":`.^.b`,c:!0},{b:[`^ dog`,{"->":`.^.^.^.16`},null]}],`nop`,`/#`,`
 `,`ev`,{"VAR?":`dog`},`str`,`^ours`,`/str`,`==`,`/ev`,[{"->":`.^.b`,c:!0},{b:[`
 `,`^Patch flops down beside them and makes a dog angel.`,`
-`,{"->":`.^.^.^.12`},null]}],`nop`,`
+`,{"->":`.^.^.^.27`},null]}],`nop`,`
 `,{"->":`.^.^.^.12`},null]}],`nop`,`
 `,`ev`,{"^var":`hope`,ci:-1},2,10,{"f()":`change`},`pop`,`/ev`,`
 `,`ev`,{"VAR?":`dog`},`str`,`^ours`,`/str`,`==`,`/ev`,[{"->":`.^.b`,c:!0},{b:[`
 `,`ev`,{"^var":`dog_care`,ci:-1},1,10,{"f()":`change`},`pop`,`/ev`,`
 `,{"->":`.^.^.^.30`},null]}],`nop`,`
-`,`^They come in pink-cheeked, and the lodge feels a little less empty. `,`#`,`^pov: mira`,`/#`,`
+`,`^They come in pink-cheeked, and the lodge feels a little less empty. `,`#`,`^scene: cabin `,`/#`,`#`,`^pov: mira `,`/#`,`#`,`^cast: mira lili dani `,`ev`,{"VAR?":`dog`},`str`,`^ours`,`/str`,`==`,`/ev`,[{"->":`.^.b`,c:!0},{b:[`^ dog`,{"->":`.^.^.^.49`},null]}],`nop`,`/#`,`
 `,`ev`,`void`,`/ev`,`->->`,{"#f":1}],"#f":1}],dog_chance:[[`^Before supper they fetch wood from the woodshed.`,`
 `,`^A thin dog watches from under the woodshed. One eye sits in a dark patch.`,`
 `,`^Dani: "Mama, can he have my crust? He's looking at it."`,`
@@ -157,7 +157,7 @@ var e={inkVersion:21,root:[[{"->":`intro`},[`done`,{"#f":5,"#n":`g-0`}],null],`d
 `,`ev`,`str`,`^ours`,`/str`,`/ev`,{"VAR=":`dog`,re:!0},`ev`,{"^var":`dog_care`,ci:-1},4,10,{"f()":`change`},`pop`,`/ev`,`
 `,`^Mira: "Go on, then. Slowly, so he isn't scared."`,`
 `,`^The dog takes the crust as politely as a gentleman.`,`
-`,`^Dani: "He's got a patch, like a pirate. He's Patch!"`,`
+`,`^Dani: "He's got a patch, like a pirate. He's Patch!" `,`#`,`^cast: mira lili dani dog`,`/#`,`
 `,{"->":`night`},{"#f":1}],refuse:[`ev`,{"^var":`hope`,ci:-1},-1,10,{"f()":`change`},`pop`,`/ev`,`
 `,`^Mira: "Not tonight, love. Let's see what we find first."`,`
 `,`^Dani: "Bye, dog. Don't go far."`,`
@@ -173,9 +173,9 @@ var e={inkVersion:21,root:[[{"->":`intro`},[`done`,{"#f":5,"#n":`g-0`}],null],`d
 `,`^Frost draws ferns on the window.`,`
 `,{"->":`night.4`},null]}],`nop`,`
 `,`ev`,{"VAR?":`food`},0,`==`,`/ev`,[{"->":`.^.b`,c:!0},{b:[`
-`,`^Supper is thin barley from the jar on the shelf. It fills them, just.`,`
+`,`^Supper is thin barley from the jar on the shelf. It fills them, just. `,`#`,`^cast: family_huddle `,`ev`,{"VAR?":`dog`},`str`,`^ours`,`/str`,`==`,`/ev`,[{"->":`.^.b`,c:!0},{b:[`^ dog_sleep`,{"->":`.^.^.^.12`},null]}],`nop`,`/#`,`
 `,{"->":`night.13`},null]}],[{"->":`.^.b`},{b:[`
-`,`^They share supper on the bench chest, slowly, to make it last.`,`
+`,`^They share supper on the bench chest, slowly, to make it last. `,`#`,`^cast: family_huddle `,`ev`,{"VAR?":`dog`},`str`,`^ours`,`/str`,`==`,`/ev`,[{"->":`.^.b`,c:!0},{b:[`^ dog_sleep`,{"->":`.^.^.^.12`},null]}],`nop`,`/#`,`
 `,{"->":`night.13`},null]}],`nop`,`
 `,`ev`,{"f()":`food_cost`},`pop`,`/ev`,`
 `,`ev`,{"VAR?":`hope`},2,`<=`,`/ev`,[{"->":`.^.b`,c:!0},{b:[`
@@ -239,11 +239,11 @@ var e={inkVersion:21,root:[[{"->":`intro`},[`done`,{"#f":5,"#n":`g-0`}],null],`d
 `,`^Dani: "We're a sandwich. I'm the filling!"`,`
 `,`^They fall asleep in one warm heap.`,`
 `,`ev`,`void`,`/ev`,`->->`,{"#f":1}],"#f":1}],morning:[`ev`,{"VAR?":`cabin_days`},`/ev`,[`du`,`ev`,1,`==`,`/ev`,{"->":`.^.b`,c:!0},{b:[`pop`,`
-`,`^Morning comes softly to the lodge. Outside, the snow lies blue and still.`,`
+`,`^Morning comes softly to the lodge. Outside, the snow lies blue and still. `,`#`,`^cast: mira lili dani `,`ev`,{"VAR?":`dog`},`str`,`^ours`,`/str`,`==`,`/ev`,[{"->":`.^.b`,c:!0},{b:[`^ dog`,{"->":`.^.^.^.13`},null]}],`nop`,`/#`,`
 `,{"->":`day.next`},{"->":`.^.^.^.7`},null]}],[`du`,`ev`,2,`==`,`/ev`,{"->":`.^.b`,c:!0},{b:[`pop`,`
-`,`^A crow calls from the roof. Icicles drip from the eaves.`,`
+`,`^A crow calls from the roof. Icicles drip from the eaves. `,`#`,`^cast: mira lili dani `,`ev`,{"VAR?":`dog`},`str`,`^ours`,`/str`,`==`,`/ev`,[{"->":`.^.b`,c:!0},{b:[`^ dog`,{"->":`.^.^.^.13`},null]}],`nop`,`/#`,`
 `,{"->":`leave.choice`},{"->":`.^.^.^.7`},null]}],[`du`,`ev`,3,`==`,`/ev`,{"->":`.^.b`,c:!0},{b:[`pop`,`
-`,`^The sky is low and grey. Snow sifts down without a sound.`,`
+`,`^The sky is low and grey. Snow sifts down without a sound. `,`#`,`^cast: mira lili dani `,`ev`,{"VAR?":`dog`},`str`,`^ours`,`/str`,`==`,`/ev`,[{"->":`.^.b`,c:!0},{b:[`^ dog`,{"->":`.^.^.^.13`},null]}],`nop`,`/#`,`
 `,{"->":`leave.choice`},{"->":`.^.^.^.7`},null]}],[{"->":`.^.b`},{b:[`pop`,`
 `,`^Mira wakes before the children and listens to them breathe.`,`
 `,{"->":`leave.forced`},{"->":`.^.^.^.7`},null]}],`nop`,`
@@ -262,7 +262,7 @@ var e={inkVersion:21,root:[[{"->":`intro`},[`done`,{"#f":5,"#n":`g-0`}],null],`d
 `,`^Lili is already rolling up her sleeves.`,`
 `,{"->":`.^.^.^.7`},null]}],`nop`,`
 `,{"->":`day.next`},{"#f":1}],forced:[`^Mira lifts the lid of the woodbox. Only bark and dust are left.`,`
-`,`^Mira: "A lodge is no place for a whole winter. Today we go to the big house on the map."`,`
+`,`^Mira: "A lodge is no place for a whole winter. Today we go to the big house on the map." `,`#`,`^cast: mira lili dani `,`ev`,{"VAR?":`dog`},`str`,`^ours`,`/str`,`==`,`/ev`,[{"->":`.^.b`,c:!0},{b:[`^ dog`,{"->":`.^.^.^.13`},null]}],`nop`,`/#`,`
 `,`^Dani: "Can I carry something?"`,`
 `,`^Lili: "You can carry yourself. That's plenty."`,`
 `,{"->":`.^.^.kindling`},{"#f":1}],kindling:[`ev`,{"VAR?":`cabin_days`},`/ev`,[`du`,`ev`,2,`==`,`/ev`,{"->":`.^.b`,c:!0},{b:[`pop`,`
@@ -273,30 +273,30 @@ var e={inkVersion:21,root:[[{"->":`intro`},[`done`,{"#f":5,"#n":`g-0`}],null],`d
 `,`^There is no kindling to carry. They travel light.`,`
 `,{"->":`.^.^.^.6`},null]}],`nop`,`
 `,`^Lili takes the old map off the wall and rolls it up.`,`
-`,`^Mira pulls the lodge door shut. The carved lark watches them go.`,`
-`,{"->":`gate`},{"#f":1}],"#f":1}],gate:[`^The path down the valley is longer in deep snow than it looked on the map. `,`#`,`^scene: wood_path`,`/#`,`
+`,`^Mira pulls the lodge door shut. The carved lark watches them go. `,`#`,`^scene: wood_path `,`/#`,`#`,`^cast: mira lili dani `,`ev`,{"VAR?":`dog`},`str`,`^ours`,`/str`,`==`,`/ev`,[{"->":`.^.b`,c:!0},{b:[`^ dog`,{"->":`.^.^.^.24`},null]}],`nop`,`/#`,`
+`,{"->":`gate`},{"#f":1}],"#f":1}],gate:[`^The path down the valley is longer in deep snow than it looked on the map. `,`#`,`^scene: wood_path `,`/#`,`#`,`^cast: mira lili dani `,`ev`,{"VAR?":`dog`},`str`,`^ours`,`/str`,`==`,`/ev`,[{"->":`.^.b`,c:!0},{b:[`^ dog`,{"->":`gate.14`},null]}],`nop`,`/#`,`
 `,`^Lili: "Two hours, the map said."`,`
 `,`^Dani: "The map doesn't have short legs."`,`
-`,`^It is dusk when the path climbs out of the trees. `,`#`,`^scene: manor_gate`,`/#`,`
+`,`^It is dusk when the path climbs out of the trees. `,`#`,`^scene: manor_gate `,`/#`,`#`,`^cast: family_walk`,`/#`,`
 `,`ev`,{"VAR?":`cabin_days`},`/ev`,[`du`,`ev`,2,`==`,`/ev`,{"->":`.^.b`,c:!0},{b:[`pop`,`
 `,`^Still tired, they climb the hill.`,`
-`,{"->":`gate.20`},null]}],[`du`,`ev`,3,`==`,`/ev`,{"->":`.^.b`,c:!0},{b:[`pop`,`
+`,{"->":`gate.35`},null]}],[`du`,`ev`,3,`==`,`/ev`,{"->":`.^.b`,c:!0},{b:[`pop`,`
 `,`^They climb the hill at a steady pace.`,`
-`,{"->":`gate.20`},null]}],[{"->":`.^.b`},{b:[`pop`,`
+`,{"->":`gate.35`},null]}],[{"->":`.^.b`},{b:[`pop`,`
 `,`^Rested, they almost race each other up the hill.`,`
-`,{"->":`gate.20`},null]}],`nop`,`
+`,{"->":`gate.35`},null]}],`nop`,`
 `,`^At the top stands an iron gate, and beyond it a big, dark house.`,`
 `,`^Lili unrolls the map. The hill, the path, the house: they match.`,`
 `,`^Iron letters over the gate spell a name: Lark Hill.`,`
 `,`ev`,{"VAR?":`trunk`},`/ev`,[{"->":`.^.b`,c:!0},{b:[`
 `,`^Lili holds up the luggage tag: "Lark Hill. Mama, we were coming here?"`,`
 `,`^Mira squeezes her hand: "It seems we were. Then we're in the right place."`,`
-`,{"->":`gate.32`},null]}],`nop`,`
+`,{"->":`gate.47`},null]}],`nop`,`
 `,`ev`,{"VAR?":`dog`},`str`,`^ours`,`/str`,`==`,`/ev`,[{"->":`.^.b`,c:!0},{b:[`
-`,`^Patch runs ahead and sits by the gate, as if he has always lived here.`,`
-`,{"->":`gate.43`},null]}],[{"->":`.^.b`},{b:[`
+`,`^Patch runs ahead and sits by the gate, as if he has always lived here. `,`#`,`^cast: family_walk dog`,`/#`,`
+`,{"->":`gate.58`},null]}],[{"->":`.^.b`},{b:[`
 `,`^Behind them, two eyes shine in the bushes. One of them sits in a dark patch.`,`
-`,{"->":`gate.43`},null]}],`nop`,`
+`,{"->":`gate.58`},null]}],`nop`,`
 `,`^Mira pushes the gate. It squeals, and swings open.`,`
 `,`end`,{"#f":1}],change:[{"temp=":`top`},{"temp=":`amount`},{"temp=":`value`},`ev`,0,{"VAR?":`top`},{"VAR?":`value`},{"VAR?":`amount`},`+`,`MIN`,`MAX`,`/ev`,{"temp=":`value`,re:!0},`
 `,{"#f":1}],food_cost:[`ev`,{"VAR?":`food`},0,`==`,`/ev`,[{"->":`.^.b`,c:!0},{b:[`
@@ -305,4 +305,4 @@ var e={inkVersion:21,root:[[{"->":`intro`},[`done`,{"#f":5,"#n":`g-0`}],null],`d
 `,`ev`,{"^var":`food`,ci:-1},-1,10,{"f()":`change`},`pop`,`/ev`,`
 `,{"->":`.^.^.^.7`},null]}],`nop`,`
 `,{"#f":1}],"global decl":[`ev`,3,{"VAR=":`warmth`},1,{"VAR=":`food`},2,{"VAR=":`hope`},5,{"VAR=":`trust`},0,{"VAR=":`memory`},`str`,`^`,`/str`,{"VAR=":`camp`},!1,{"VAR=":`trunk`},0,{"VAR=":`cabin_days`},`str`,`^none`,`/str`,{"VAR=":`dog`},0,{"VAR=":`dog_care`},`str`,`^`,`/str`,{"VAR=":`mg_fire`},`str`,`^`,`/str`,{"VAR=":`mg_patch`},`/ev`,`end`,null],"#f":1}],listDefs:{}};export{e as default};
-//# sourceMappingURL=story.en-f2FTB_eF.js.map
+//# sourceMappingURL=story.en-DhdmO4HP.js.map
