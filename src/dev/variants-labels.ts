@@ -52,7 +52,20 @@ const KEYS = {
   "aim.contrast": "dev.variants.aim.contrast",
   "aim.hole": "dev.variants.aim.hole",
   "aim.book": "dev.variants.aim.book",
-  "of.screen": "dev.variants.of.screen",
+  "of.height": "dev.variants.of.height",
+  "of.area": "dev.variants.of.area",
+  "limit.most": "dev.variants.limit.most",
+  "limit.least": "dev.variants.limit.least",
+  covered: "dev.variants.covered",
+  measuring: "dev.variants.measuring",
+  mix: "dev.variants.mix",
+  "mix.box.today": "dev.variants.mix.box.today",
+  "mix.box.low": "dev.variants.mix.box.low",
+  "mix.button.below": "dev.variants.mix.button.below",
+  "mix.button.beside": "dev.variants.mix.button.beside",
+  "mix.choices.stacked": "dev.variants.mix.choices.stacked",
+  "mix.choices.side": "dev.variants.mix.choices.side",
+  "somenot.one": "dev.variants.somenot.one",
   marked: "dev.variants.marked",
   recommendation: "dev.variants.recommendation",
   fullscreen: "dev.variants.fullscreen",
@@ -79,6 +92,22 @@ const KEYS = {
 export type LabelName = keyof typeof KEYS;
 
 /** The label of the page in the current language; an unknown name is a bug the type catches. */
-export function label(name: LabelName): string {
-  return t(KEYS[name]);
+export function label(name: LabelName, n?: string): string {
+  const text = t(KEYS[name]);
+  return n === undefined ? text : text.replace("{n}", n);
+}
+
+/** The name of an own mix in words, for the strip and the code ("low box, ..."). */
+export function mixName(v: {
+  box: "today" | "low";
+  button: "below" | "beside";
+  bg: number;
+  choices: "stacked" | "side";
+}): string {
+  return [
+    label(`mix.box.${v.box}`),
+    label(`mix.button.${v.button}`),
+    v.bg + " %",
+    label(`mix.choices.${v.choices}`),
+  ].join(", ");
 }
