@@ -115,6 +115,21 @@ The pictures are separate files loaded one at a time on first show (src/render/s
 `?url`).
 The DOM label is `.story-screen__scene` (`role="img"`, no live region).
 
+The figures (#107, docs/adr/0009-cast-figures.md) stand over their own scene picture. The runner
+reads `warmth`, `hope` and `trust` with every line (`lineVars`, `StoryLine.vars`);
+src/game/cast-look.ts turns them into the look at a tagged line and holds cast and look from step to
+step (a tag that keeps a family entry in the same scene keeps the look, so Patch never changes it).
+The story view puts the held cast in `StoryViewState.figures`; `storyBackdrop` hands it to
+`PixiView.want(id, lang, figures)`. Pure parts: figure-plan.ts (files, stand-ins, paint order from
+figure-placement.ts) and figure-display.ts (loads one figure per task, one 300 ms fade for a group
+on the frame clock, covers for rounds with round-cover.ts, waits for `SceneDisplay.showsOwn`). Pixi
+parts: src/render/figure-raster.ts (look applied, hidden looks dropped, cropped to the figure box,
+decoded as an SVG image into one texture per figure) and figure-layer.ts (one container at stage
+index 1; it destroys the textures it was given). On a scene change the old figures start to fade
+out as soon as the new picture shows, not when the new figures have loaded.
+`SceneDisplay.keepPrevious` keeps the last story picture through a second user of its file, so a
+return to it decodes nothing again.
+
 The intro (#19) plays on the first step of a fresh game, in the browser only. src/game/intro-flow.ts
 wraps the story flow: the real first `next()` runs (and autosaves) first, then the intro plays and
 the story view gets the step from line 5 on (src/game/cutscene-tag.ts, the tag `# cutscene:

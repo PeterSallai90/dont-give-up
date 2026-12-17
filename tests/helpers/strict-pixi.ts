@@ -16,6 +16,23 @@ export interface FakeTexture {
   height: number;
   source: object;
   destroyed: boolean;
+  /** Only on textures a test makes itself (#107): the figure layer destroys what it owns. */
+  destroy?(): void;
+}
+
+/** A texture the test owns (not from Assets): destroy() marks it, as Pixi's Texture does. */
+export function makeTexture(url: string, width: number, height: number): FakeTexture {
+  const tex: FakeTexture = {
+    url,
+    width,
+    height,
+    source: {},
+    destroyed: false,
+    destroy() {
+      tex.destroyed = true;
+    },
+  };
+  return tex;
 }
 
 /** Every Assets.load call, in order. */
@@ -25,6 +42,8 @@ export const cache: Record<string, Promise<FakeTexture>> = {};
 export const renderCalls: { filters: any[] }[] = [];
 /** Every Assets.unload call, in order (#19 addendum 2: one release per file). */
 export const unloadLog: string[] = [];
+/** Every url the fake really decoded (a load that was not served from the cache), in order. */
+export const decodeLog: string[] = [];
 /** Urls that contain one of these strings do not land until open() is called. */
 export const control = {
   hold: new Set<string>(),
@@ -42,6 +61,7 @@ export function resetPixi(): void {
   renderCalls.length = 0;
   loadLog.length = 0;
   unloadLog.length = 0;
+  decodeLog.length = 0;
   control.fail.clear();
   for (const k of Object.keys(cache)) delete cache[k];
   control.hold.clear();
@@ -134,6 +154,7 @@ export const Assets = {
       throw new Error("load failed: " + url);
     }
     cache[url] ??= new Promise<FakeTexture>((resolve) => {
+      decodeLog.push(url);
       const tex: FakeTexture = { url, width: 2000, height: 1000, source: {}, destroyed: false };
       const go = () => resolve(tex);
       if ([...control.hold].some((h) => url.includes(h))) control.waiting.push({ url, go });
