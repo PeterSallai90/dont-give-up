@@ -1,14 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1200">
-  <!-- mira_basket: Mira standing with a wicker basket in her hand, her arm bent. Don't Give Up,
-       issue #111. Made in-house by the AI team. Pose picture, never animated.
-       Sheet 1600 x 1200, the scale of mira.svg, ground line at y 800. The figure is x 577 to 910.5
-       and y 339 to 806, outlines included; the basket is x 577 to 707 and y 601 to 719.3. The wood
+  <!-- mira_basket: Mira standing with a wicker basket in her hand. Don't Give Up, issue #111.
+       Made in-house by the AI team. Pose picture, never animated.
+       Sheet 1600 x 1200, the scale of mira.svg, ground line at y 800. The figure is x 591 to 910.5
+       and y 339 to 806, outlines included; the basket is x 591 to 721 and y 601 to 719.3. The wood
        and its berries and nuts belong to the backdrop.
        Left and right are Mira's own (arm_right, the arm with the basket, is on the viewer's left).
-       The two arms are a pair: the sleeves are as thick as in mira.svg, and both hands are the
-       right hand of mira.svg, same size, each in line with the end of its sleeve: turned by 79
-       degrees on the handle, mirrored on the other side. The handle runs through the closed hand.
-       The rim hides what is in the basket.
+       The two arms are a pair: each sleeve is one soft curve without a corner, as thick as in
+       mira.svg and nearly as long as the other, and both hands are the right hand of mira.svg,
+       same size, each in line with the end of its sleeve: turned by 35 degrees on the handle,
+       mirrored on the other side. The handle runs through the closed hand. The rim hides what is
+       in the basket.
        The ids are those of mira.svg. Added: basket, the same drawing in every look. Legs, body,
        head, accent (the scarf), eyes and mouth are those of mira.svg, in the same place.
        Looks: look_worn_*, look_gaunt_* and look_mended_* in arm_right, arm_left, body, head and
@@ -33,66 +34,57 @@
       834 772 Z" fill="#2E2347" stroke="#211933"/>
   </g>
   <g id="basket" stroke-width="6" stroke-linejoin="round" stroke-linecap="round">
-    <path d="M596 664 C594 624 608 610 642 610 C676 610 690 624 688 664" fill="none"
+    <path d="M610 664 C608 624 622 610 656 610 C690 610 704 624 702 664" fill="none"
       stroke="#663620" stroke-width="18"/>
-    <path d="M596 664 C594 624 608 610 642 610 C676 610 690 624 688 664" fill="none"
+    <path d="M610 664 C608 624 622 610 656 610 C690 610 704 624 702 664" fill="none"
       stroke="#8E4B2C" stroke-width="8"/>
-    <path d="M586 664 C588 685 592 702 598 711 C604 718 680 718 686 711 C692 702 696 685 698 664 Z"
+    <path d="M600 664 C602 685 606 702 612 711 C618 718 694 718 700 711 C706 702 710 685 712 664 Z"
       fill="#8E4B2C" stroke="#663620"/>
-    <path d="M595 678 C598 674 602 674 605 678 M616 678 C619 674 623 674 626 678 M637 678 C640 674
-      644 674 647 678 M658 678 C661 674 665 674 668 678 M679 678 C682 674 686 674 689 678 M606 690
-      C609 686 613 686 616 690 M627 690 C630 686 634 686 637 690 M648 690 C651 686 655 686 658 690
-      M669 690 C672 686 676 686 679 690 M616 702 C619 698 623 698 626 702 M637 702 C640 698 644 698
-      647 702 M658 702 C661 698 665 698 668 702" fill="none" stroke="#663620" stroke-width="4"/>
-    <path d="M586 652 C612 648 672 648 698 652 C706 655 706 670 698 671 C672 668 612 668 586 671
-      C578 670 578 655 586 652 Z" fill="#8E4B2C" stroke="#663620"/>
-    <path d="M593 666 L601 653 M611 666 L619 653 M629 666 L637 653 M647 666 L655 653 M665 666 L673
-      653 M683 666 L691 653" fill="none" stroke="#663620" stroke-width="4"/>
+    <path d="M609 678 C612 674 616 674 619 678 M630 678 C633 674 637 674 640 678 M651 678 C654 674
+      658 674 661 678 M672 678 C675 674 679 674 682 678 M693 678 C696 674 700 674 703 678 M620 690
+      C623 686 627 686 630 690 M641 690 C644 686 648 686 651 690 M662 690 C665 686 669 686 672 690
+      M683 690 C686 686 690 686 693 690 M630 702 C633 698 637 698 640 702 M651 702 C654 698 658 698
+      661 702 M672 702 C675 698 679 698 682 702" fill="none" stroke="#663620" stroke-width="4"/>
+    <path d="M600 652 C626 648 686 648 712 652 C720 655 720 670 712 671 C686 668 626 668 600 671
+      C592 670 592 655 600 652 Z" fill="#8E4B2C" stroke="#663620"/>
+    <path d="M607 666 L615 653 M625 666 L633 653 M643 666 L651 653 M661 666 L669 653 M679 666 L687
+      653 M697 666 L705 653" fill="none" stroke="#663620" stroke-width="4"/>
   </g>
   <g id="arm_right" stroke-width="6" stroke-linejoin="round" stroke-linecap="round">
     <g id="look_worn_arm_right">
-      <path d="M750 522 C726 542 699 562 698 582 C697 600 688 602 668 606" fill="none"
-        stroke="#FFD166" stroke-width="42"/>
-      <path d="M750 522 C726 542 699 562 698 582 C697 600 688 602 668 606" fill="none"
-        stroke="#211933" stroke-width="36"/>
-      <path d="M750 522 C726 542 699 562 698 582 C697 600 688 602 668 606" fill="none"
-        stroke="#2E2347" stroke-width="24"/>
-      <path d="M664.8 595.4 C655.2 588.2 638.8 587.4 626.8 593.8 C616.8 599.9 614.4 613.7 621.5
-        623.5 C628.6 633.3 640.1 635 652.5 630.5 C661.1 627.8 667.2 622.5 669.2 617 Z"
-        fill="#E1C2A8" stroke="#C58956"/>
-      <path d="M659.7 620.9 C658 632.5 644.4 636.2 638 629.3" fill="none" stroke="#C58956"
+      <path d="M750 522 C718 541 694 563 677 588" fill="none" stroke="#FFD166" stroke-width="42"/>
+      <path d="M750 522 C718 541 694 563 677 588" fill="none" stroke="#211933" stroke-width="36"/>
+      <path d="M750 522 C718 541 694 563 677 588" fill="none" stroke="#2E2347" stroke-width="24"/>
+      <path d="M667.4 582.5 C655.5 583.9 643 594.7 638.8 607.7 C635.8 619 643.6 630.5 655.4 632.7
+        C667.3 634.9 676.9 628.2 682.7 616.4 C687.1 608.5 687.8 600.5 685.4 595.1 Z" fill="#E1C2A8"
+        stroke="#C58956"/>
+      <path d="M681.3 604.5 C688.1 614.1 680.8 626.1 671.4 625.6" fill="none" stroke="#C58956"
         stroke-width="4"/>
-      <path d="M627 599.9 C623.1 605.8 622.3 612.1 624.4 617.8" fill="none" stroke="#C58956"
+      <path d="M643.2 611.9 C644.4 618.9 648.2 624 653.6 626.6" fill="none" stroke="#C58956"
         stroke-width="3"/>
     </g>
     <g id="look_gaunt_arm_right" display="none">
-      <path d="M750 522 C730 546 705 567 704 587 C703 603 690 602 668 606" fill="none"
-        stroke="#FFD166" stroke-width="46"/>
-      <path d="M750 522 C730 546 705 567 704 587 C703 603 690 602 668 606" fill="none"
-        stroke="#211933" stroke-width="40"/>
-      <path d="M750 522 C730 546 705 567 704 587 C703 603 690 602 668 606" fill="none"
-        stroke="#2E2347" stroke-width="28"/>
-      <path d="M664.8 595.4 C655.2 588.2 638.8 587.4 626.8 593.8 C616.8 599.9 614.4 613.7 621.5
-        623.5 C628.6 633.3 640.1 635 652.5 630.5 C661.1 627.8 667.2 622.5 669.2 617 Z"
-        fill="#D9CCBF" stroke="#AE9377"/>
-      <path d="M659.7 620.9 C658 632.5 644.4 636.2 638 629.3" fill="none" stroke="#AE9377"
+      <path d="M750 522 C723 546 695 565 677 588" fill="none" stroke="#FFD166" stroke-width="46"/>
+      <path d="M750 522 C723 546 695 565 677 588" fill="none" stroke="#211933" stroke-width="40"/>
+      <path d="M750 522 C723 546 695 565 677 588" fill="none" stroke="#2E2347" stroke-width="28"/>
+      <path d="M667.4 582.5 C655.5 583.9 643 594.7 638.8 607.7 C635.8 619 643.6 630.5 655.4 632.7
+        C667.3 634.9 676.9 628.2 682.7 616.4 C687.1 608.5 687.8 600.5 685.4 595.1 Z" fill="#D9CCBF"
+        stroke="#AE9377"/>
+      <path d="M681.3 604.5 C688.1 614.1 680.8 626.1 671.4 625.6" fill="none" stroke="#AE9377"
         stroke-width="4"/>
-      <path d="M627 599.9 C623.1 605.8 622.3 612.1 624.4 617.8" fill="none" stroke="#AE9377"
+      <path d="M643.2 611.9 C644.4 618.9 648.2 624 653.6 626.6" fill="none" stroke="#AE9377"
         stroke-width="3"/>
     </g>
     <g id="look_mended_arm_right" display="none">
-      <path d="M750 522 C726 542 699 562 698 582 C697 600 688 602 668 606" fill="none"
-        stroke="#FFD166" stroke-width="42"/>
-      <path d="M750 522 C726 542 699 562 698 582 C697 600 688 602 668 606" fill="none"
-        stroke="#211933" stroke-width="36"/>
-      <path d="M750 522 C726 542 699 562 698 582 C697 600 688 602 668 606" fill="none"
-        stroke="#2E2347" stroke-width="24"/>
-      <path d="M664.8 595.4 C655.2 588.2 638.8 587.4 626.8 593.8 C616.8 599.9 614.4 613.7 621.5
-        623.5 C628.6 633.3 640.1 635 652.5 630.5 C661.1 627.8 667.2 622.5 669.2 617 Z"
-        fill="#F0B98F" stroke="#E37E30"/>
-      <path d="M659.7 620.9 C658 632.5 644.4 636.2 638 629.3" fill="none" stroke="#E37E30"
+      <path d="M750 522 C718 541 694 563 677 588" fill="none" stroke="#FFD166" stroke-width="42"/>
+      <path d="M750 522 C718 541 694 563 677 588" fill="none" stroke="#211933" stroke-width="36"/>
+      <path d="M750 522 C718 541 694 563 677 588" fill="none" stroke="#2E2347" stroke-width="24"/>
+      <path d="M667.4 582.5 C655.5 583.9 643 594.7 638.8 607.7 C635.8 619 643.6 630.5 655.4 632.7
+        C667.3 634.9 676.9 628.2 682.7 616.4 C687.1 608.5 687.8 600.5 685.4 595.1 Z" fill="#F0B98F"
+        stroke="#E37E30"/>
+      <path d="M681.3 604.5 C688.1 614.1 680.8 626.1 671.4 625.6" fill="none" stroke="#E37E30"
         stroke-width="4"/>
-      <path d="M627 599.9 C623.1 605.8 622.3 612.1 624.4 617.8" fill="none" stroke="#E37E30"
+      <path d="M643.2 611.9 C644.4 618.9 648.2 624 653.6 626.6" fill="none" stroke="#E37E30"
         stroke-width="3"/>
     </g>
   </g>

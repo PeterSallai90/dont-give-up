@@ -29,10 +29,7 @@ export const MIRA_BASKET: PoseLooks = (worn) => ({
   parts: ["arm_right", "arm_left", "body", "head", "accent"],
   edits: {
     gaunt: {
-      arm_right: gauntArm(
-        worn("M750 522"),
-        "M750 522 C730 546 705 567 704 587 C703 603 690 602 668 606",
-      ),
+      arm_right: gauntArm(worn("M750 522"), "M750 522 C723 546 695 565 677 588"),
       arm_left: gauntArm(worn("M850 522"), "M850 522 C873 548 887.5 582 886 614"),
       body: standing("gaunt", "body"),
       head: standing("gaunt", "head"),
