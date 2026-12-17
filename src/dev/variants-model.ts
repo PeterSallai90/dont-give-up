@@ -493,3 +493,27 @@ export function placeControls(
   }
   return undefined;
 }
+
+/**
+ * Whether the page has no button on screen and no panel open, so a tap on the picture or a key
+ * must give the way back (#132 round 3). A picture taken by the tool hides the buttons on purpose
+ * (quiet) and gets no way back.
+ */
+export function needsWayBack(s: {
+  strip: boolean;
+  show: boolean;
+  panel: boolean;
+  quiet: boolean;
+}): boolean {
+  return !s.strip && !s.show && !s.panel && !s.quiet;
+}
+
+/** Whether a tap at this point is on the story box (with the margin), where it belongs to the game. */
+export function onStoryBox(p: { x: number; y: number }, box: Rect, margin = 4): boolean {
+  return (
+    p.x >= box.x - margin &&
+    p.x <= box.x + box.w + margin &&
+    p.y >= box.y - margin &&
+    p.y <= box.y + box.h + margin
+  );
+}

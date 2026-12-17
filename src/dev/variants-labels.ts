@@ -13,6 +13,7 @@ const KEYS = {
   close: "dev.variants.close",
   hide: "dev.variants.hide",
   show: "dev.variants.show",
+  hint: "dev.variants.hint",
   code: "dev.variants.code",
   copy: "dev.variants.copy",
   copied: "dev.variants.copied",

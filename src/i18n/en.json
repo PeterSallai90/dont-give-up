@@ -54,6 +54,7 @@
   "dev.variants.close": "Close",
   "dev.variants.hide": "Hide the buttons",
   "dev.variants.show": "Show buttons",
+  "dev.variants.hint": "Tap the picture or press Esc for the buttons.",
   "dev.variants.code": "Your choice, to send in a chat",
   "dev.variants.copy": "Copy the link",
   "dev.variants.copied": "Link copied",

@@ -54,6 +54,7 @@
   "dev.variants.close": "Bezárás",
   "dev.variants.hide": "Gombok elrejtése",
   "dev.variants.show": "Gombok mutatása",
+  "dev.variants.hint": "Koppints a képre, vagy nyomd meg az Esc-et a gombokért.",
   "dev.variants.code": "A kiválasztott változat, chatben küldhető",
   "dev.variants.copy": "Hivatkozás másolása",
   "dev.variants.copied": "Hivatkozás másolva",

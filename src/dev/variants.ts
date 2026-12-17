@@ -35,6 +35,8 @@ import {
   formatHash,
   headBoxes,
   meetsTextContrast,
+  needsWayBack,
+  onStoryBox,
   parseHash,
   pickSample,
   placeControls,
@@ -71,6 +73,8 @@ if (!/(^|[#&])lang=/u.test(hash)) state = { ...state, lang: detectLanguage(navig
 let seq = 0;
 let hidden = false;
 let open = false;
+/** The tool hid the buttons for a picture on purpose: no hint, no way back. */
+let quiet = false;
 
 function applyAttributes(): void {
   const d = document.documentElement.dataset;
@@ -478,11 +482,12 @@ const showButton = el("button", "ui-button lab-button lab-show", "≡");
 const panel = el("div", "lab-panel");
 const turn = el("p", "lab-turn");
 const tall = el("p", "lab-tall");
+const hint = el("p", "lab-hint");
 for (const b of [bundleButton, sceneButton, moreButton, showButton]) b.type = "button";
 strip.append(bundleButton, sceneButton, moreButton);
 panel.hidden = true;
 panel.setAttribute("role", "dialog");
-root.append(strip, showButton, panel, tall, turn);
+root.append(strip, showButton, panel, tall, hint, turn);
 
 const pct = (v: number): string => Math.round(v * 100) + " %";
 const px = (v: number): string => Math.round(v) + " px";
@@ -639,9 +644,48 @@ function paintStrip(): void {
   strip.hidden = !stripOn;
   showButton.hidden = !showOn;
   panel.hidden = hidden || !open;
+  paintHint();
   turn.textContent = label("turn");
   tall.textContent = label("tall");
   document.title = label("title");
+}
+
+/** The way back: with no button and no panel, a short hint where it fits (a tap or Esc works anyway). */
+function paintHint(): void {
+  hint.hidden = true;
+  if (!wayBackNeeded()) return;
+  hint.textContent = label("hint");
+  hint.hidden = false;
+  hint.style.left = "0";
+  hint.style.top = "0";
+  const r = hint.getBoundingClientRect();
+  const p = placeControls(
+    { w: window.innerWidth, h: window.innerHeight },
+    [{ w: r.width, h: r.height }],
+    obstaclesNow(),
+  );
+  if (!p) {
+    hint.hidden = true;
+    return;
+  }
+  moveTo(hint, p);
+}
+
+function wayBackNeeded(): boolean {
+  return needsWayBack({
+    strip: !strip.hidden,
+    show: !showButton.hidden,
+    panel: !panel.hidden,
+    quiet,
+  });
+}
+
+/** Brings the buttons and the panel back from a tap on the picture or a key. */
+function wayBack(): void {
+  hidden = false;
+  open = true;
+  paintPanel();
+  paintStrip();
 }
 
 function paintPanel(): void {
@@ -912,12 +956,28 @@ showButton.addEventListener("click", () => {
   if (strip.hidden && !open) toggleMore(true);
 });
 
-// Escape closes the panel (a keyboard on a desktop).
+// Escape closes the panel (a keyboard on a desktop); with nothing on screen, Escape or M brings it back.
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && open) {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (wayBackNeeded() && (e.key === "Escape" || e.key === "m" || e.key === "M")) {
+    e.preventDefault();
+    wayBack();
+    return;
+  }
+  if (e.key === "Escape" && open && !hidden) {
     toggleMore(false);
     moreButton.focus();
   }
+});
+
+// A tap on the picture, outside the story box and every button, brings the panel back when the
+// page has no button on screen (no clear spot, or after "Hide the buttons").
+document.addEventListener("click", (e) => {
+  if (!wayBackNeeded()) return;
+  const target = e.target instanceof Element ? e.target : undefined;
+  if (target?.closest("button, a, input, .lab-panel")) return;
+  if (onStoryBox({ x: e.clientX, y: e.clientY }, boxRect())) return;
+  wayBack();
 });
 
 // A pasted variant link in an open tab: the address changes without a reload.
@@ -989,6 +1049,7 @@ window.variantsLab = {
   },
   controls: (on) => {
     hidden = !on;
+    quiet = !on;
     open = false;
     paintStrip();
   },

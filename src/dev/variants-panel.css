@@ -16,6 +16,7 @@
 }
 
 .lab-strip[hidden],
+.lab-hint[hidden],
 .lab-show[hidden],
 .lab-panel[hidden] {
   display: none;
@@ -239,4 +240,18 @@
 #ui-root.lab-still *::after {
   transition: none !important;
   animation: none !important;
+}
+
+/* The hint of the way back, where it fits; a tap on the picture or Esc does the work. */
+.lab-hint {
+  position: fixed;
+  z-index: 5;
+  margin: 0;
+  padding: 4px 8px;
+  max-width: 16rem;
+  border-radius: 6px;
+  background: var(--ui-bg);
+  color: var(--ui-text);
+  font-size: 0.8125rem;
+  pointer-events: none;
 }
