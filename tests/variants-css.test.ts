@@ -98,7 +98,7 @@ describe("#132 bundle E: variants.css", () => {
     );
     for (const r of plainGlass) expect(at(r)).toBeGreaterThan(lastBg);
   });
-  it("the story text has an edge of eight directions, about 1.4 px, in one solid colour, no blur", () => {
+  it("the story text has an edge of 20 whole-pixel offsets (a 2 px disc), two 0 0 4px layers, one solid colour", () => {
     const edge = rules.filter(
       (r) =>
         r.selectors.some((s) => /\[data-faces=["']?glass["']?\]/u.test(s)) &&
@@ -119,26 +119,52 @@ describe("#132 bundle E: variants.css", () => {
       } else cur += ch;
     }
     parts.push(cur.trim());
-    expect(parts).toHaveLength(8);
-    const dirs = new Set<string>();
+    const hard: string[] = [];
+    const soft: string[] = [];
     const colours = new Set<string>();
     for (const p of parts) {
-      const m = /^(-?[\d.]+)(?:px)?\s+(-?[\d.]+)(?:px)?\s+(.+)$/u.exec(p);
+      const m = /^(-?[\d.]+)(?:px)?\s+(-?[\d.]+)(?:px)?\s+(?:(-?[\d.]+)(?:px)?\s+)?(.+)$/u.exec(p);
       expect(m, p).not.toBeNull();
       const [x, y] = [Number(m?.[1]), Number(m?.[2])];
-      for (const v of [x, y])
-        expect(v === 0 || (Math.abs(v) >= 0.9 && Math.abs(v) <= 1.6), p).toBe(true);
-      expect(x !== 0 || y !== 0, p).toBe(true);
-      dirs.add(Math.sign(x) + "," + Math.sign(y));
-      const colour = (m?.[3] ?? "").trim();
-      expect(colour, p).not.toMatch(/^[-\d.]+(px)?\s/u); // no third length: no blur
-      expect(colour, p).not.toMatch(/transparent|rgba|hsla|\/\s*[\d.]+|color-mix/u);
-      colours.add(colour);
+      const blur = m?.[3];
+      if (blur === undefined) {
+        expect(Number.isInteger(x) && Number.isInteger(y), "whole px: " + p).toBe(true);
+        hard.push(x + "," + y);
+      } else {
+        expect([x, y, Number(blur)], p).toEqual([0, 0, 4]);
+        soft.push(p);
+      }
+      colours.add((m?.[4] ?? "").trim());
     }
-    expect(dirs.size).toBe(8);
+    const want: string[] = [];
+    for (let dx = -2; dx <= 2; dx++)
+      for (let dy = -2; dy <= 2; dy++) {
+        if (dx === 0 && dy === 0) continue;
+        if (Math.abs(dx) === 2 && Math.abs(dy) === 2) continue;
+        want.push(dx + "," + dy);
+      }
+    expect(want).toHaveLength(20);
+    expect([...hard].sort()).toEqual([...want].sort());
+    expect(new Set(hard).size).toBe(20);
+    expect(soft).toHaveLength(2);
     expect(colours.size).toBe(1);
     const colour = [...colours][0] as string;
     expect(colour === "var(--ui-ink)" || colour.toLowerCase() === "#1d222b", colour).toBe(true);
+  });
+  it("the glass note says a dark edge, not a thin one, in English and Hungarian", () => {
+    const en = JSON.parse(readFileSync(resolve(root, "src/i18n/en.json"), "utf8")) as Record<
+      string,
+      string
+    >;
+    const hu = JSON.parse(readFileSync(resolve(root, "src/i18n/hu.json"), "utf8")) as Record<
+      string,
+      string
+    >;
+    const n = "dev.variants.glass.note";
+    expect(en[n]).toContain("dark edge");
+    expect(en[n]).not.toMatch(/thin/iu);
+    expect(hu[n]).toContain("sötét szegélyt");
+    expect(hu[n]).not.toMatch(/vékony/iu);
   });
   it("the edge is on with the faces switch, not only on the glass box (it stays on at 90 %)", () => {
     const edge = rules.filter((r) => r.entries.some(([p]) => p === "text-shadow"));
