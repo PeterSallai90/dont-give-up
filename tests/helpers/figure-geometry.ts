@@ -76,7 +76,7 @@ interface Rect {
 export const FOCAL: Record<string, Rect[]> = {
   cabin: [{ x0: 420, y0: 245, x1: 608, y1: 350 }],
   cart_camp: [{ x0: 916, y0: 512, x1: 965, y1: 559 }],
-  wood_path: [{ x0: 671, y0: 312, x1: 929, y1: 461 }],
+  wood_path: [{ x0: 709, y0: 250, x1: 891, y1: 356 }],
   manor_gate: [
     { x0: 644, y0: 254, x1: 953, y1: 305 },
     { x0: 0, y0: 893, x1: 1600, y1: 1200 },
