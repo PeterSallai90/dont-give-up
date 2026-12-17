@@ -3,11 +3,12 @@
        the floor at the edge of the page, the other in her lap. Don't Give Up, issue #112. Made
        in-house by the AI team. Pose picture, never animated.
        Sheet 1600 x 1200, the scale of lili.svg, ground line at y 800. The book and the loft belong
-       to the backdrop; the mitten at the book ends at x 928.9, y 785, and rests on the floor
+       to the backdrop; the mitten at the book ends at x 928.9, y 786, and rests on the floor
        (outline down to y 806). Her chin is at y 630.
        Left and right are Lili's own (arm_left, the arm at the book, is on the viewer's right). The
        two arms are a pair: the sleeves are as thick as in lili.svg, and both mittens are the right
-       mitten of lili.svg, same size, turned by 60 degrees.
+       mitten of lili.svg, same size. Each mitten is in line with the end of its sleeve and closes
+       it: turned by 30 degrees at the book, by 60 degrees in the lap.
        The ids are those of lili.svg. Added: hair_back (the far braid goes behind her shoulder); the
        braid in front is in head. accent is the scarf, the mittens sit in the arm groups. Her eyes
        are open, the lids and the pupils lowered to the page.
@@ -36,18 +37,24 @@
   </g>
   <g id="arm_left" stroke-width="6" stroke-linejoin="round" stroke-linecap="round">
     <g id="look_worn_arm_left">
-      <path d="M836 662 C862 682 881 722 887 759" fill="none" stroke="#2073B9" stroke-width="30"/>
-      <path d="M836 662 C862 682 881 722 887 759" fill="none" stroke="#4D9DE0" stroke-width="18"/>
+      <path d="M836 662 C862 685 879.3 733.9 895.8 762.4" fill="none" stroke="#2073B9"
+        stroke-width="30"/>
+      <path d="M836 662 C862 685 879.3 733.9 895.8 762.4" fill="none" stroke="#4D9DE0"
+        stroke-width="18"/>
     </g>
     <g id="look_gaunt_arm_left" display="none">
-      <path d="M836 662 C862 682 881 722 887 759" fill="none" stroke="#2073B9" stroke-width="34"/>
-      <path d="M836 662 C862 682 881 722 887 759" fill="none" stroke="#4D9DE0" stroke-width="22"/>
+      <path d="M836 662 C862 685 879.3 733.9 895.8 762.4" fill="none" stroke="#2073B9"
+        stroke-width="34"/>
+      <path d="M836 662 C862 685 879.3 733.9 895.8 762.4" fill="none" stroke="#4D9DE0"
+        stroke-width="22"/>
     </g>
     <g id="look_mended_arm_left" display="none">
-      <path d="M836 662 C862 682 881 722 887 759" fill="none" stroke="#2073B9" stroke-width="30"/>
-      <path d="M836 662 C862 682 881 722 887 759" fill="none" stroke="#4D9DE0" stroke-width="18"/>
+      <path d="M836 662 C862 685 879.3 733.9 895.8 762.4" fill="none" stroke="#2073B9"
+        stroke-width="30"/>
+      <path d="M836 662 C862 685 879.3 733.9 895.8 762.4" fill="none" stroke="#4D9DE0"
+        stroke-width="18"/>
     </g>
-    <g id="accent_arm_left" transform="translate(150.4 119.8) rotate(-60 738 652)">
+    <g id="accent_arm_left" transform="translate(160.1 111.4) rotate(-30 738 652)">
       <path d="M725 652 C716 662 716 680 724 689 C732 696 746 695 751 685 C756 675 754 661 748 652
         Z" fill="#5FAD56" stroke="#447E3D"/>
       <path d="M746 659 C756 655 763 665 757 675 C754 679 750 679 747 675 Z" fill="#5FAD56"
