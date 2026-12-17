@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1200">
-  <!-- lili_reading: Lili kneeling beside the open guest book, sitting on her heels, one mitten on the
-       floor at the edge of the page, the other in her lap. Don't Give Up, issue #112. Made in-house
-       by the AI team. Pose picture, never animated.
-       Sheet 1600 x 1200, the scale of lili.svg, ground line at y 800. The book and the loft belong to
-       the backdrop; the mitten at the book ends at x 928.9, y 796, and rests on the floor (outline
-       down to y 806). Her chin is at y 630.
+  <!-- lili_reading: Lili kneeling beside the open guest book, sitting on her heels, one mitten on
+       the floor at the edge of the page, the other in her lap. Don't Give Up, issue #112. Made
+       in-house by the AI team. Pose picture, never animated.
+       Sheet 1600 x 1200, the scale of lili.svg, ground line at y 800. The book and the loft belong
+       to the backdrop; the mitten at the book ends at x 928.9, y 796, and rests on the floor
+       (outline down to y 806). Her chin is at y 630.
        Left and right are Lili's own (arm_left, the arm at the book, is on the viewer's right). The
        ids are those of lili.svg. Added: hair_back (the far braid goes behind her shoulder); the
        braid in front is in head. accent is the scarf, the mittens sit in the arm groups. Her eyes
@@ -115,15 +115,15 @@
   </g>
   <g id="head" transform="translate(14 102) rotate(8 800 528)" stroke-width="6"
     stroke-linejoin="round" stroke-linecap="round">
+    <path d="M750 500 C744 448 768 414 800 414 C832 414 856 448 848 500 Z" fill="#8E4B2C"
+      stroke="#663620"/>
+    <path d="M757 488 C750 518 751 554 759 588" fill="none" stroke="#663620" stroke-width="34"/>
+    <path d="M757 488 C750 518 751 554 759 588" fill="none" stroke="#8E4B2C" stroke-width="22"/>
+    <path d="M743 518 L763 521 M743 540 L763 542 M745 562 L766 562" fill="none" stroke="#663620"
+      stroke-width="4"/>
+    <path d="M751 589 C751 602 759 612 764 614 C768 610 771 599 767 587 Z" fill="#8E4B2C"
+      stroke="#663620"/>
     <g id="look_worn_head">
-      <path d="M750 500 C744 448 768 414 800 414 C832 414 856 448 848 500 Z" fill="#8E4B2C"
-        stroke="#663620"/>
-      <path d="M757 488 C750 518 751 554 759 588" fill="none" stroke="#663620" stroke-width="34"/>
-      <path d="M757 488 C750 518 751 554 759 588" fill="none" stroke="#8E4B2C" stroke-width="22"/>
-      <path d="M743 518 L763 521 M743 540 L763 542 M745 562 L766 562" fill="none" stroke="#663620"
-        stroke-width="4"/>
-      <path d="M751 589 C751 602 759 612 764 614 C768 610 771 599 767 587 Z" fill="#8E4B2C"
-        stroke="#663620"/>
       <path d="M750 588 L768 586" fill="none" stroke="#663620" stroke-width="7"/>
       <path d="M766 486 C766 493 762 498 757 498 C752 498 748 493 748 486 C748 479 752 474 757 474
         C762 474 766 479 766 486 Z" fill="#E1C2A8" stroke="#C58956"/>
@@ -137,14 +137,6 @@
       <path d="M762 462 C757 474 761 486 755 498" fill="none" stroke="#8E4B2C" stroke-width="5"/>
     </g>
     <g id="look_gaunt_head" display="none">
-      <path d="M750 500 C744 448 768 414 800 414 C832 414 856 448 848 500 Z" fill="#8E4B2C"
-        stroke="#663620"/>
-      <path d="M757 488 C750 518 751 554 759 588" fill="none" stroke="#663620" stroke-width="34"/>
-      <path d="M757 488 C750 518 751 554 759 588" fill="none" stroke="#8E4B2C" stroke-width="22"/>
-      <path d="M743 518 L763 521 M743 540 L763 542 M745 562 L766 562" fill="none" stroke="#663620"
-        stroke-width="4"/>
-      <path d="M751 589 C751 602 759 612 764 614 C768 610 771 599 767 587 Z" fill="#8E4B2C"
-        stroke="#663620"/>
       <path d="M750 588 L768 586" fill="none" stroke="#663620" stroke-width="7"/>
       <path d="M766 486 C766 493 762 498 757 498 C752 498 748 493 748 486 C748 479 752 474 757 474
         C762 474 766 479 766 486 Z" fill="#D9CCBF" stroke="#AE9377"/>
@@ -160,14 +152,6 @@
         stroke="#8E4B2C" stroke-width="5"/>
     </g>
     <g id="look_mended_head" display="none">
-      <path d="M750 500 C744 448 768 414 800 414 C832 414 856 448 848 500 Z" fill="#8E4B2C"
-        stroke="#663620"/>
-      <path d="M757 488 C750 518 751 554 759 588" fill="none" stroke="#663620" stroke-width="34"/>
-      <path d="M757 488 C750 518 751 554 759 588" fill="none" stroke="#8E4B2C" stroke-width="22"/>
-      <path d="M743 518 L763 521 M743 540 L763 542 M745 562 L766 562" fill="none" stroke="#663620"
-        stroke-width="4"/>
-      <path d="M751 589 C751 602 759 612 764 614 C768 610 771 599 767 587 Z" fill="#8E4B2C"
-        stroke="#663620"/>
       <path d="M766 486 C766 493 762 498 757 498 C752 498 748 493 748 486 C748 479 752 474 757 474
         C762 474 766 479 766 486 Z" fill="#F0B98F" stroke="#E37E30"/>
       <path d="M848 478 C848 503.3 826.4 524 800 524 C773.6 524 752 503.3 752 478 C752 452.7 773.6
