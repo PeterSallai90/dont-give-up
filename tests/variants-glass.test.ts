@@ -71,13 +71,14 @@ const SIZES = [
 ] as const;
 
 /**
- * The box of bundle B as the tester measured it before: 68 px for any story line, 115 px for a
- * menu of two, and for a menu of five 194 px on the 640 and 667 px wide windows and 150 px on the
- * 720 px wide box of the wider ones. Full width, 8 px from the edges.
+ * The box of bundle B as measured on the real page (built with DGU_DEV_STUB=1, variants.html, the
+ * .story-screen__box rect, EN and HU alike, at all five window sizes): 68.4 px for any story line,
+ * 94 px for a menu of two, and for a menu of five 197.2 px on the 640 and 667 px wide windows and
+ * 152.4 px on the 720 px wide box of the wider ones. Full width, 8 px from the edges.
  */
 function boxOf(id: SceneId, view: { w: number; h: number }): Rect {
-  const menu = id === "menu2" ? 115 : id === "menu5" ? (view.w <= 667 ? 194 : 150) : 0;
-  const hh = menu || 68;
+  const menu = id === "menu2" ? 94 : id === "menu5" ? (view.w <= 667 ? 197.2 : 152.4) : 0;
+  const hh = menu || 68.4;
   const w = Math.min(720, view.w - 16);
   return { x: (view.w - w) / 2, y: view.h - 8 - hh, w, h: hh };
 }
