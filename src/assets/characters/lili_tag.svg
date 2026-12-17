@@ -2,7 +2,8 @@
   <!-- lili_tag: Lili standing, one hand raised to the luggage tag, her face turned to it. Don't
        Give Up, issue #113. Made in-house by the AI team. Pose picture, never animated.
        Sheet 1600 x 1200, the scale of lili.svg, feet centred on 800 800. The tag, the trunk and the
-       cart belong to the backdrop; the raised mitten ends at about 886, y 400 to 447.
+       cart belong to the backdrop; the raised mitten ends at x 901.5, y 425, and spans y 412
+       to 467.
        Left and right are Lili's own (arm_left, the raised arm, is on the viewer's right). The ids
        are those of lili.svg. Added: hair_back (the far braid goes behind her shoulder)
        and braid_right (the braid in front). accent is the scarf, the mittens sit in the arm groups.
@@ -57,24 +58,24 @@
   </g>
   <g id="arm_left" stroke-width="6" stroke-linejoin="round" stroke-linecap="round">
     <g id="look_worn_arm_left">
-      <path d="M826 560 C845 544 845 504 857 468" fill="none" stroke="#2073B9" stroke-width="30"/>
-      <path d="M826 560 C845 544 845 504 857 468" fill="none" stroke="#4D9DE0" stroke-width="18"/>
+      <path d="M826 560 C847 543 852 502 867 463" fill="none" stroke="#2073B9" stroke-width="30"/>
+      <path d="M826 560 C847 543 852 502 867 463" fill="none" stroke="#4D9DE0" stroke-width="18"/>
     </g>
     <g id="look_gaunt_arm_left" display="none">
-      <path d="M826 560 C845 544 845 504 857 468" fill="none" stroke="#2073B9" stroke-width="34"/>
-      <path d="M826 560 C845 544 845 504 857 468" fill="none" stroke="#4D9DE0" stroke-width="22"/>
+      <path d="M826 560 C847 543 852 502 867 463" fill="none" stroke="#2073B9" stroke-width="34"/>
+      <path d="M826 560 C847 543 852 502 867 463" fill="none" stroke="#4D9DE0" stroke-width="22"/>
     </g>
     <g id="look_mended_arm_left" display="none">
-      <path d="M826 560 C845 544 845 504 857 468" fill="none" stroke="#2073B9" stroke-width="30"/>
-      <path d="M826 560 C845 544 845 504 857 468" fill="none" stroke="#4D9DE0" stroke-width="18"/>
+      <path d="M826 560 C847 543 852 502 867 463" fill="none" stroke="#2073B9" stroke-width="30"/>
+      <path d="M826 560 C847 543 852 502 867 463" fill="none" stroke="#4D9DE0" stroke-width="18"/>
     </g>
     <g id="accent_arm_left">
-      <path d="M843 460 C842 446 848 430 857 423 C866 418 879 419 886 425 C891 430 888 437 881 436
-        C875 435 872 438 871 443 C872 451 872 461 868 469 C859 469 850 466 843 460 Z" fill="#5FAD56"
+      <path d="M853 455 C852 441 858 425 867 418 C876 413 889 414 896 420 C901 425 898 432 891 431
+        C885 430 882 433 881 438 C882 446 882 456 878 464 C869 464 860 461 853 455 Z" fill="#5FAD56"
         stroke="#447E3D"/>
-      <path d="M856 450 C862 445 873 442 879 445 C884 449 882 456 876 456 C872 457 870 457 867 457"
+      <path d="M866 445 C872 440 883 437 889 440 C894 444 892 451 886 451 C882 452 880 452 877 452"
         fill="#5FAD56" stroke="#447E3D" stroke-width="5"/>
-      <path d="M845 454 C851 460 860 464 867 464" fill="none" stroke="#447E3D" stroke-width="4"/>
+      <path d="M855 449 C861 455 870 459 877 459" fill="none" stroke="#447E3D" stroke-width="4"/>
     </g>
   </g>
   <g id="body" stroke-width="6" stroke-linejoin="round" stroke-linecap="round">
