@@ -5,9 +5,11 @@ import { poseArtTests } from "./helpers/pose-art";
 
 // #113: lili_tag.svg, Lili reaching up to the luggage tag, in three looks. The ids are the ids of
 // lili.svg. Size: in cart_camp Lili is placed at (826, 892, 0.95) (plan addendum 2 of #107), so
-// the tag at board (944, 538) is sheet (886, 427): the raised hand ends at sheet x about 886 and
-// y 400 to 447. The width stays 320 (hand at x 886, feet centred on x 800); the height 401 still
+// the tag at board (944, 538) is sheet (924, 427). Plan addendum of #112 and #113: the focal box
+// holds the plate, not the string, and the hand touches it: the raised hand ends at sheet x 900
+// to 902 and y 400 to 447. The width stays 320 (feet centred on x 800); the height 401 still
 // holds, the head top of standing Lili is near sheet y 411 and the hand reaches about as high.
+// The sameSize rule keeps the body as big as standing Lili.
 poseArtTests({
   id: "lili_tag",
   issue: 113,
@@ -18,6 +20,7 @@ poseArtTests({
   maxWidth: 320,
   maxHeight: 401,
   centre: "feet",
+  sameSize: { group: "body", file: "lili", of: "body" },
 });
 
 const SHAPES = new Set(["path", "rect", "circle", "ellipse", "line", "polyline", "polygon"]);
@@ -44,8 +47,8 @@ describe("#113: the raised hand in lili_tag.svg", () => {
       const shapes = shownShapes(look);
       expect(shapes.length).toBeGreaterThan(0);
       const right = Math.max(...shapes.map((s) => s.x1));
-      expect(right).toBeGreaterThanOrEqual(880);
-      expect(right).toBeLessThanOrEqual(892);
+      expect(right).toBeGreaterThanOrEqual(900);
+      expect(right).toBeLessThanOrEqual(902);
       const tip = shapes.filter((s) => s.x1 >= right - 6);
       // no shape that reaches as far right sits low, and one of them is the hand itself
       for (const s of tip) expect(s.y0).toBeLessThan(447);
