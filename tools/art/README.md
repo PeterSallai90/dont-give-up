@@ -51,8 +51,8 @@ Notes
     decode plus `drawImage` of one sample of the new build in the JSON, and every load of the file
     in the 5 walks counts, not only the first of a walk. Pass: every load under 50 ms and their
     median under 40 ms. The budget column of the first table does not decide: it uses the backdrop
-    limits and the first load of each walk. A miss goes to the owner; the one load of 58.4 ms in
-    #107 is accepted for #107 only.
+    limits and the first load of each walk. A miss goes to the owner; the three slow loads of #107
+    (58.4 ms, 62.3 ms, 60.6 ms) are accepted for #107 only (D58).
   - scene-measure.ts `--file a.svg,b.svg`: each file alone on a blank page, a cold browser per run,
     in all three looks or `--look worn`. The picture text comes from the game's own code (look
     applied, hidden looks dropped, crop and size of src/render/figure-raster.ts) at the largest
