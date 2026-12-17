@@ -9,7 +9,7 @@ const root = resolve(__dirname, "..");
 const file = resolve(root, "src/dev/variants.css");
 const src = existsSync(file) ? readFileSync(file, "utf8") : "";
 const rules = parseCss(src);
-const ATTR = /^(?::root|html)?\[data-(box|button|bg|choices)(=|\])/u;
+const ATTR = /^(?::root|html)?\[data-(box|button|bg|choices|faces)(=|\])/u;
 
 describe("#132: variants.css", () => {
   it("exists and has rules", () => {
@@ -58,7 +58,125 @@ describe("#132: variants.css", () => {
   it("the game's own css does not know the variant attributes", () => {
     for (const f of ["src/ui/theme.css", "src/ui/ui.css"]) {
       const text = readFileSync(resolve(root, f), "utf8");
-      expect(text, f).not.toMatch(/data-(box|button|bg|choices)\b/u);
+      expect(text, f).not.toMatch(/data-(box|button|bg|choices|faces|glass)\b/u);
     }
+  });
+});
+
+// #132 bundle E (architect's addendum): the glass rule, the letter edge, the solid fallback and
+// the cut with reduced motion, all in variants.css, all inside the sideways-phone query.
+describe("#132 bundle E: variants.css", () => {
+  const sel = (r: { selectors: string[] }): string => r.selectors.join(", ");
+  const glassRules = rules.filter((r) =>
+    r.selectors.some((s) => /\[data-glass=["']?glass["']?\]/u.test(s)),
+  );
+  const plainGlass = glassRules.filter(
+    (r) => !/forced-colors|prefers-reduced-transparency/u.test(r.media ?? ""),
+  );
+
+  it("the faces switch has a rule for glass, on the root", () => {
+    const all = rules.flatMap((r) => r.selectors).join("\n");
+    expect(all).toMatch(/\[data-faces=["']?glass["']?\]/u);
+  });
+  it("the box is 50 % only where the page marks it with data-glass, and only with the faces switch on", () => {
+    expect(plainGlass.length).toBeGreaterThan(0);
+    for (const r of plainGlass) {
+      for (const s of r.selectors) {
+        expect(s, s).toMatch(/\[data-faces=["']?glass["']?\]/u);
+        expect(s, s).toContain(".story-screen__box");
+      }
+      const bg = r.entries.find(([p]) => p === "background" || p === "background-color");
+      expect(bg?.[1], sel(r)).toMatch(
+        /color-mix\(.*var\(--ui-surface\)\s*50%\s*,\s*transparent\)/u,
+      );
+    }
+  });
+  it("the glass rule comes after every background rule, so it wins at any bg value", () => {
+    const at = (r: unknown): number => rules.indexOf(r as never);
+    const lastBg = Math.max(
+      ...rules.filter((r) => r.selectors.some((s) => /\[data-bg=/u.test(s))).map(at),
+    );
+    for (const r of plainGlass) expect(at(r)).toBeGreaterThan(lastBg);
+  });
+  it("the story text has an edge of eight directions, about 1.4 px, in one solid colour, no blur", () => {
+    const edge = rules.filter(
+      (r) =>
+        r.selectors.some((s) => /\[data-faces=["']?glass["']?\]/u.test(s)) &&
+        r.selectors.some((s) => s.includes(".story-screen__line")) &&
+        r.entries.some(([p]) => p === "text-shadow"),
+    );
+    expect(edge.length).toBeGreaterThan(0);
+    const value = edge[0]?.entries.find(([p]) => p === "text-shadow")?.[1] ?? "";
+    const parts: string[] = [];
+    let depth = 0;
+    let cur = "";
+    for (const ch of value) {
+      if (ch === "(") depth++;
+      if (ch === ")") depth--;
+      if (ch === "," && depth === 0) {
+        parts.push(cur.trim());
+        cur = "";
+      } else cur += ch;
+    }
+    parts.push(cur.trim());
+    expect(parts).toHaveLength(8);
+    const dirs = new Set<string>();
+    const colours = new Set<string>();
+    for (const p of parts) {
+      const m = /^(-?[\d.]+)(?:px)?\s+(-?[\d.]+)(?:px)?\s+(.+)$/u.exec(p);
+      expect(m, p).not.toBeNull();
+      const [x, y] = [Number(m?.[1]), Number(m?.[2])];
+      for (const v of [x, y])
+        expect(v === 0 || (Math.abs(v) >= 0.9 && Math.abs(v) <= 1.6), p).toBe(true);
+      expect(x !== 0 || y !== 0, p).toBe(true);
+      dirs.add(Math.sign(x) + "," + Math.sign(y));
+      const colour = (m?.[3] ?? "").trim();
+      expect(colour, p).not.toMatch(/^[-\d.]+(px)?\s/u); // no third length: no blur
+      expect(colour, p).not.toMatch(/transparent|rgba|hsla|\/\s*[\d.]+|color-mix/u);
+      colours.add(colour);
+    }
+    expect(dirs.size).toBe(8);
+    expect(colours.size).toBe(1);
+    const colour = [...colours][0] as string;
+    expect(colour === "var(--ui-ink)" || colour.toLowerCase() === "#1d222b", colour).toBe(true);
+  });
+  it("the edge is on with the faces switch, not only on the glass box (it stays on at 90 %)", () => {
+    const edge = rules.filter((r) => r.entries.some(([p]) => p === "text-shadow"));
+    expect(edge.length).toBeGreaterThan(0);
+    for (const r of edge) for (const s of r.selectors) expect(s, s).not.toMatch(/\[data-glass/u);
+  });
+  it("forced colours and reduced transparency put the glass box back to the solid colour", () => {
+    for (const q of ["forced-colors", "prefers-reduced-transparency"]) {
+      const fb = rules.filter(
+        (r) =>
+          (r.media ?? "").includes(q) &&
+          r.selectors.some((s) => /\[data-glass=["']?glass["']?\]/u.test(s)),
+      );
+      expect(fb.length, q).toBeGreaterThan(0);
+      for (const r of fb) {
+        const bg = r.entries.find(([p]) => p === "background" || p === "background-color");
+        expect(bg?.[1], q).toBe("var(--ui-surface)");
+      }
+      // after the glass rule in the source, so that it wins at the same specificity
+      const first = rules.indexOf(fb[0] as never);
+      for (const r of plainGlass) expect(first, q).toBeGreaterThan(rules.indexOf(r));
+    }
+  });
+  it("a fade, if the page declares one, is 200 ms and has a cut under reduced motion", () => {
+    const withTransition = rules.filter((r) => r.entries.some(([p]) => p === "transition"));
+    for (const r of withTransition) {
+      const v = r.entries.find(([p]) => p === "transition")?.[1] ?? "";
+      if (/reduce/u.test(r.media ?? "") || /^none$/u.test(v.trim())) continue;
+      expect(v, sel(r)).toMatch(/\b200ms\b/u);
+      const cut = rules.some(
+        (x) =>
+          /prefers-reduced-motion:\s*reduce/u.test(x.media ?? "") &&
+          x.entries.some(([p, val]) => p === "transition" && /none|\b0(ms|s)?\b/u.test(val)),
+      );
+      expect(cut, "a cut with reduced motion for " + sel(r)).toBe(true);
+    }
+  });
+  it("the glass rule has no backdrop-filter and no blur", () => {
+    for (const r of glassRules) for (const [p] of r.entries) expect(p).not.toMatch(/filter/u);
   });
 });

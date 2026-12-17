@@ -46,9 +46,9 @@ import {
 const root = resolve(__dirname, "..");
 const data: unknown = JSON.parse(readFileSync(resolve(root, "src/dev/variants-data.json"), "utf8"));
 
-const B: Variant = { box: "low", button: "beside", bg: 90, choices: "side" };
+const B: Variant = { box: "low", button: "beside", bg: 90, choices: "side", faces: "same" };
 
-describe("#132 AC 6: the four switches and the four named bundles", () => {
+describe("#132 AC 6: the five switches and the five named bundles", () => {
   it("the background switch runs 100, 90, 80, 75, 70, 50 in that order", () => {
     expect(BACKGROUNDS.map((b) => b.value)).toEqual([100, 90, 80, 75, 70, 50]);
   });
@@ -63,6 +63,7 @@ describe("#132 AC 6: the four switches and the four named bundles", () => {
       button: "below",
       bg: 100,
       choices: "side",
+      faces: "same",
     });
   });
   it("B is the low box, Continue beside the text, 90 %, side by side", () => {
@@ -72,9 +73,9 @@ describe("#132 AC 6: the four switches and the four named bundles", () => {
     expect(BUNDLES.find((b) => b.id === "C")?.variant).toEqual({ ...B, bg: 80 });
     expect(BUNDLES.find((b) => b.id === "D")?.variant).toEqual({ ...B, bg: 75 });
   });
-  it("there are exactly four bundles A to D and only B is recommended", () => {
-    expect(BUNDLES.map((b) => b.id)).toEqual(["A", "B", "C", "D"]);
-    expect(BUNDLES.filter((b) => b.recommended).map((b) => b.id)).toEqual(["B"]);
+  it("there are exactly five bundles A to E and only E is recommended (BA decision 2026-12-17)", () => {
+    expect(BUNDLES.map((b) => b.id)).toEqual(["A", "B", "C", "D", "E"]);
+    expect(BUNDLES.filter((b) => b.recommended).map((b) => b.id)).toEqual(["E"]);
   });
   it("no bundle uses a background that fails the text contrast", () => {
     for (const b of BUNDLES) {
@@ -137,6 +138,7 @@ describe("#132: the address round trip", () => {
     button: ["below", "beside"],
     bg: [100, 90, 80, 75, 70, 50],
     choices: ["stacked", "side"],
+    faces: ["same", "glass"],
   } as const;
   it("every combination, scene and language survives format then parse", () => {
     let n = 0;
@@ -144,12 +146,17 @@ describe("#132: the address round trip", () => {
       for (const button of values.button)
         for (const bg of values.bg)
           for (const choices of values.choices)
-            for (const lang of ["en", "hu"] as const) {
-              const scene = SCENE_IDS[n++ % SCENE_IDS.length];
-              const state = { variant: { box, button, bg, choices }, scene, lang } as LabState;
-              expect(parseHash(formatHash(state))).toEqual(state);
-            }
-    expect(n).toBe(96);
+            for (const faces of values.faces)
+              for (const lang of ["en", "hu"] as const) {
+                const scene = SCENE_IDS[n++ % SCENE_IDS.length];
+                const state = {
+                  variant: { box, button, bg, choices, faces },
+                  scene,
+                  lang,
+                } as LabState;
+                expect(parseHash(formatHash(state))).toEqual(state);
+              }
+    expect(n).toBe(192);
   });
   it("every scene survives the round trip", () => {
     for (const scene of SCENE_IDS) {

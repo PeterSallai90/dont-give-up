@@ -57,6 +57,50 @@ describe("#132: dev.variants.* strings", () => {
   });
 });
 
+describe("#132 bundle E: the labels", () => {
+  const need = [
+    "dev.variants.bundle.e",
+    "dev.variants.switch.faces",
+    "dev.variants.faces.same",
+    "dev.variants.faces.glass",
+    "dev.variants.mix.faces.glass",
+    "dev.variants.glass.note",
+  ];
+  it("each new label exists in English and Hungarian, non-empty", () => {
+    for (const k of need) {
+      expect(E[k]?.trim(), "en " + k).toBeTruthy();
+      expect(H[k]?.trim(), "hu " + k).toBeTruthy();
+    }
+  });
+  it("the Hungarian is not the English text", () => {
+    for (const k of need) expect(H[k], k).not.toBe(E[k]);
+  });
+  it("bundle E says 50 % and a face; its name starts with E", () => {
+    expect(E["dev.variants.bundle.e"]).toMatch(/^E:/u);
+    expect(E["dev.variants.bundle.e"]).toMatch(/50 %/u);
+    expect(E["dev.variants.bundle.e"]?.toLowerCase()).toContain("face");
+    expect(H["dev.variants.bundle.e"]).toMatch(/^E:/u);
+    expect(H["dev.variants.bundle.e"]).toMatch(/50 %/u);
+    expect(H["dev.variants.bundle.e"]?.toLowerCase()).toContain("arc");
+  });
+  it("the switches are five, not four, in both languages", () => {
+    expect(E["dev.variants.switches"]).not.toMatch(/four/iu);
+    expect(E["dev.variants.switches"]).toMatch(/five/iu);
+    expect(H["dev.variants.switches"]).not.toMatch(/négy/iu);
+    expect(H["dev.variants.switches"]).toMatch(/öt/iu);
+  });
+  it("the recommendation names bundle E and no longer bundle B", () => {
+    expect(E["dev.variants.recommendation"]).toMatch(/bundle E/u);
+    expect(E["dev.variants.recommendation"]).not.toMatch(/bundle B/u);
+    expect(H["dev.variants.recommendation"]).toMatch(/\bE csomag/u);
+    expect(H["dev.variants.recommendation"]).not.toMatch(/\bB csomag/u);
+  });
+  it("plain 50 % and 70 % are still called too hard to read", () => {
+    expect(E["dev.variants.hard"]).toBe("too hard to read");
+    expect(H["dev.variants.hard"]).toBeTruthy();
+  });
+});
+
 describe("#132: nothing the player gets changes", () => {
   const game = [
     "src/main.ts",
