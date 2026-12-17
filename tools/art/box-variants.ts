@@ -22,7 +22,17 @@ import { figureBox, type Box } from "./raster";
 import { castScreens } from "./story-box";
 import { listOpt, parseCli, parseViewport } from "./scene-metrics";
 import { serve } from "./scene-measure";
-import { BUNDLES, formatHash, SCENE_IDS, type SceneId } from "../../src/dev/variants-model";
+import {
+  BUNDLES,
+  buttonTextContrast,
+  contrastOnWhite,
+  formatHash,
+  FRAME_CONTRAST_MIN,
+  ringEdgeContrast,
+  SCENE_IDS,
+  TEXT_CONTRAST_MIN,
+  type SceneId,
+} from "../../src/dev/variants-model";
 import type { Report } from "../../src/dev/variants";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
@@ -118,44 +128,67 @@ function tables(rows: Map<string, Map<string, Report>>, langs: readonly ("en" | 
         );
       };
       const cell = (v: string, p: boolean | undefined): string => v + " " + word(p);
-      line("1 median line, share of the area (max 25 %)", (r) =>
+      const height = (v: number, r: Report): string =>
+        Math.round(v) + " px (" + pct(v / r.window.h) + " of the screen height)";
+      line("1 box height, median line", (r) => height(r[lang].lines.median, r));
+      line("1 box height, 90th percentile line", (r) => height(r[lang].lines.p90, r));
+      line("1 box height, longest line (maximum)", (r) => height(r[lang].lines.max, r));
+      line("1 median line, share of the screen area (at most 25 %)", (r) =>
         cell(pct(r[lang].aims.medianArea.value), r[lang].aims.medianArea.pass),
       );
-      line("1 longest line, share of the area (max 33 %)", (r) =>
+      line("1 longest line, share of the screen area (at most 33 %)", (r) =>
         cell(pct(r[lang].aims.longestArea.value), r[lang].aims.longestArea.pass),
       );
-      line("2 faces covered at the arrival (0 %)", (r) =>
+      line("2 faces covered at the arrival (at most 0 %)", (r) =>
         cell(pct(r[lang].aims.faces?.value ?? 0), r[lang].aims.faces?.pass),
       );
-      line("3 menu of 2, px (max 159)", (r) =>
+      line("3 menu of 2, height in px (at most 159 px)", (r) =>
         cell(String(Math.round(r[lang].aims.menu2.value)), r[lang].aims.menu2.pass),
       );
-      line("3 menu of 5, share of the height (max 60 %)", (r) =>
+      line("3 menu of 5, share of the screen height (at most 60 %)", (r) =>
         cell(pct(r[lang].aims.menu5.value), r[lang].aims.menu5.pass),
       );
-      line("4 smallest text, px (min 16)", (r) =>
+      line("4 smallest text, px (at least 16 px)", (r) =>
         cell(String(Math.round(r[lang].aims.text.value * 10) / 10), r[lang].aims.text.pass),
       );
-      line("4 smallest button, px (min 44)", (r) =>
+      line("4 smallest button, px (at least 44 px)", (r) =>
         cell(String(Math.round(r[lang].aims.targets.value)), r[lang].aims.targets.pass),
       );
       line(
-        "Hungarian longest line, share of the height (marked over 40 %)",
+        "Hungarian longest line, share of the screen height (marked over 40 %)",
         (r) => pct(r.hu.input.huLongestBox / r.window.h) + (r[lang].aims.huMarked ? " MARKED" : ""),
       );
-      line("text contrast against white (min 4.5)", (r) =>
+      // Worst case: the box colour at this background laid over pure white. A button keeps its own
+      // opaque fill, so its text does not move with the background.
+      line("3 contrast of the story text against white behind the box (at least 4.5 : 1)", (r) =>
         cell(r.contrast.text.toFixed(2), r.contrast.ok),
       );
+      line("3 contrast of the frame against white behind the box (at least 3 : 1)", (r) => {
+        const v = contrastOnWhite(r.variant.bg, "frame");
+        return cell(v.toFixed(2), v >= FRAME_CONTRAST_MIN);
+      });
+      line("3 contrast of the button text against its fill (at least 4.5 : 1)", () => {
+        const v = buttonTextContrast();
+        return cell(v.toFixed(2), v >= TEXT_CONTRAST_MIN);
+      });
+      line("3 contrast of the focus ring against white behind the box (at least 3 : 1)", (r) => {
+        const v = contrastOnWhite(r.variant.bg, "ring");
+        return cell(v.toFixed(2), v >= FRAME_CONTRAST_MIN);
+      });
+      line("3 contrast of the focus ring against its own dark edge (at least 3 : 1)", () => {
+        const v = ringEdgeContrast();
+        return cell(v.toFixed(2), v >= FRAME_CONTRAST_MIN);
+      });
       line("gap from the text to Continue beside it, px (info)", (r) =>
         String(Math.round(r[lang].textGap)),
       );
       line("largest height difference inside one menu, px (info)", (r) =>
         String(Math.round(r[lang].uneven)),
       );
-      line("hole in the wall visible under the 2-menu (info)", (r) =>
+      line("hole in the wall: share on screen and not under the 2-menu (info)", (r) =>
         pct(r[lang].aims.focal["hole_under_menu2"] ?? 1),
       );
-      line("guest book visible in the loft (info)", (r) =>
+      line("guest book: share on screen and not under the box in the loft (info)", (r) =>
         pct(r[lang].aims.focal["guest_book_loft"] ?? 1),
       );
       out.push("");
