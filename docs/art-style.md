@@ -320,7 +320,8 @@ standing figures and is never animated. Everything above holds; these rules are 
 - Looks: the id scheme of Character looks, `look_worn_mira_head`, `look_gaunt_mira_head`,
   `look_mended_mira_head`. A shared thing, like the blanket, has look variants too. What is the same
   in every look (Lili's braids, the folds) is drawn once, beside or outside the variants: the hidden
-  looks cost load time. Heads are taken from the standing files, so they stay the same people; a
+  looks cost load time. Hair that lies between the face and the cheeks splits the head into two
+  part groups, `mira_head` and `mira_face`. Heads are taken from the standing files, so they stay the same people; a
   move or tilt is a `transform` on the part group, never on a look group.
 - A pose never changes its face. An open face has only `eyes_open` and `face_neutral` (with
   `look_mended_smile`); a figure from behind has no face group; a sleeping one only `eyes_closed`.

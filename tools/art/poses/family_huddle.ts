@@ -4,6 +4,7 @@
 // Edit the worn art in the SVG and the differences of the other two looks here, then re-run. A
 // worn path is named by its first point; a path that is not found stops the script. Mira's head
 // and scarf are those of mira.svg, so they take their differences from character-looks.ts.
+// The heads are split in two groups (head and face), so the hair is drawn only once.
 import { LOOKS_BY_CHARACTER, type PartEdit } from "../character-looks";
 import { runPose, type PoseLooks } from "./pose-file";
 
@@ -131,8 +132,10 @@ export const FAMILY_HUDDLE: PoseLooks = (worn) => ({
     "mira_arm_left",
     "lili_accent",
     "lili_head",
+    "lili_face",
     "dani_head",
     "mira_head",
+    "mira_face",
   ],
   edits: {
     gaunt: {
@@ -180,7 +183,8 @@ export const FAMILY_HUDDLE: PoseLooks = (worn) => ({
           ],
         ],
       },
-      lili_head: {
+      lili_head: { recolour: SKIN_GAUNT },
+      lili_face: {
         recolour: SKIN_GAUNT,
         replace: [['rx="8" ry="5"', 'rx="6.5" ry="3.5"']],
         // two more loose strands; her eyes are hidden, so there is no eye shadow to draw
@@ -193,7 +197,8 @@ export const FAMILY_HUDDLE: PoseLooks = (worn) => ({
         replace: [['rx="8" ry="5"', 'rx="6.5" ry="3.5"']],
         add: [line("hair", 5, "M830 598 C834 606 830 612 835 620")],
       },
-      mira_head: mira("gaunt", "head"),
+      mira_head: { recolour: SKIN_GAUNT },
+      mira_face: mira("gaunt", "head"),
     },
     mended: {
       mira_body: {
@@ -221,7 +226,8 @@ export const FAMILY_HUDDLE: PoseLooks = (worn) => ({
       mira_arm_right: { recolour: SKIN_MENDED },
       mira_arm_left: { recolour: SKIN_MENDED },
       lili_accent: {},
-      lili_head: {
+      lili_head: { recolour: SKIN_MENDED },
+      lili_face: {
         recolour: SKIN_MENDED,
         // tidy hair, a soft smile and a bow of her own green on each braid
         remove: [worn("M809 484")],
@@ -239,7 +245,8 @@ export const FAMILY_HUDDLE: PoseLooks = (worn) => ({
           [worn("M787 628"), "M786 625 C790 631 797 631 801 625"],
         ],
       },
-      mira_head: mira("mended", "head"),
+      mira_head: { recolour: SKIN_MENDED },
+      mira_face: mira("mended", "head"),
     },
   },
 });
