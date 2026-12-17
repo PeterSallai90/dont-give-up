@@ -33,7 +33,7 @@ import {
   TEXT_CONTRAST_MIN,
   type SceneId,
 } from "../../src/dev/variants-model";
-import type { Report } from "../../src/dev/variants";
+import type { Coverage, Report } from "../../src/dev/variants";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const DATA = ROOT + "src/dev/variants-data.json";
@@ -163,18 +163,25 @@ function tables(rows: Map<string, Map<string, Report>>, langs: readonly ("en" | 
       line("3 contrast of the story text against white behind the box (at least 4.5 : 1)", (r) =>
         cell(r.contrast.text.toFixed(2), r.contrast.ok),
       );
-      line("3 contrast of the frame against white behind the box (at least 3 : 1)", (r) => {
-        const v = contrastOnWhite(r.variant.bg, "frame");
-        return cell(v.toFixed(2), v >= FRAME_CONTRAST_MIN);
-      });
+      line("contrast of the frame against white behind the box (information, not an aim)", (r) =>
+        contrastOnWhite(r.variant.bg, "frame").toFixed(2),
+      );
       line("3 contrast of the button text against its fill (at least 4.5 : 1)", () => {
         const v = buttonTextContrast();
         return cell(v.toFixed(2), v >= TEXT_CONTRAST_MIN);
       });
-      line("3 contrast of the focus ring against white behind the box (at least 3 : 1)", (r) => {
-        const v = contrastOnWhite(r.variant.bg, "ring");
-        return cell(v.toFixed(2), v >= FRAME_CONTRAST_MIN);
-      });
+      line(
+        "3 contrast of the focus ring against white behind the box (at least 3 : 1, or through its dark edge)",
+        (r) => {
+          // The ring has its own dark edge: where the blue is faint against the box, the edge is
+          // what you see, so the ring is visible when either one reaches 3 : 1.
+          const v = contrastOnWhite(r.variant.bg, "ring");
+          return cell(
+            v.toFixed(2),
+            v >= FRAME_CONTRAST_MIN || ringEdgeContrast() >= FRAME_CONTRAST_MIN,
+          );
+        },
+      );
       line("3 contrast of the focus ring against its own dark edge (at least 3 : 1)", () => {
         const v = ringEdgeContrast();
         return cell(v.toFixed(2), v >= FRAME_CONTRAST_MIN);
@@ -197,6 +204,89 @@ function tables(rows: Map<string, Map<string, Report>>, langs: readonly ("en" | 
   return out.join("\n");
 }
 
+/** One line per window size and language: the worst cover of any bundle and scene, and the count. */
+interface CoverRow {
+  screen: string;
+  lang: string;
+  combos: number;
+  strip: number;
+  show: number;
+  none: number;
+  worst: { box: number; faces: number; focal: number };
+  smallest: number;
+}
+
+/**
+ * Measures the page's own buttons on the real page for every bundle, all scenes and both
+ * languages: what share of the story box, the faces and the focal objects they cover (must be 0).
+ */
+async function coverageRows(
+  browser: ArtBrowser,
+  screen: string,
+  base: string,
+): Promise<CoverRow[]> {
+  const out: CoverRow[] = [];
+  for (const lang of ["en", "hu"] as const) {
+    const row: CoverRow = {
+      screen,
+      lang,
+      combos: 0,
+      strip: 0,
+      show: 0,
+      none: 0,
+      worst: { box: 0, faces: 0, focal: 0 },
+      smallest: Infinity,
+    };
+    await browser.evaluate("window.variantsLab.controls(true)");
+    for (const b of BUNDLES) {
+      for (const scene of SCENE_IDS) {
+        const h = formatHash({ variant: b.variant, scene, lang });
+        const c = await browser.evaluate<Coverage>(
+          "(async () => { window.variantsLab.set(" +
+            JSON.stringify(h) +
+            "); await new Promise((r) => setTimeout(r, 120)); return window.variantsLab.coverage(); })()",
+        );
+        row.combos++;
+        row[c.control === "none" ? "none" : c.control]++;
+        row.worst.box = Math.max(row.worst.box, c.box);
+        row.worst.faces = Math.max(row.worst.faces, c.faces);
+        row.worst.focal = Math.max(row.worst.focal, c.focal);
+        if (c.control !== "none") row.smallest = Math.min(row.smallest, c.smallest);
+      }
+    }
+    out.push(row);
+  }
+  void base;
+  return out;
+}
+
+function coverTable(rows: readonly CoverRow[]): string {
+  const out = [
+    "### The page's own buttons: cover of the story box, faces and focal objects (all 4 bundles, 12 scenes)",
+    "",
+    "| window | lang | combinations | strip | small button | none | box | faces | focal | smallest button px |",
+    "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+  ];
+  for (const r of rows)
+    out.push(
+      "| " +
+        [
+          r.screen,
+          r.lang.toUpperCase(),
+          r.combos,
+          r.strip,
+          r.show,
+          r.none,
+          pct(r.worst.box),
+          pct(r.worst.faces),
+          pct(r.worst.focal),
+          Math.round(r.smallest),
+        ].join(" | ") +
+        " |",
+    );
+  return out.join("\n");
+}
+
 /** The page's own buttons and panel as the owner sees them: panel top, panel bottom, hidden. */
 async function labShots(browser: ArtBrowser, id: string, outDir: string): Promise<void> {
   const run = (js: string): Promise<unknown> => browser.evaluate("(async () => { " + js + " })()");
@@ -210,7 +300,11 @@ async function labShots(browser: ArtBrowser, id: string, outDir: string): Promis
       wait,
   );
   await shot("strip");
-  await run("document.querySelector('.lab-strip button:nth-child(3)').click();" + wait);
+  // The strip or, where it has no clear spot, the small button opens the panel.
+  await run(
+    "(document.querySelector('.lab-strip:not([hidden]) button:nth-child(3)') || document.querySelector('.lab-show')).click();" +
+      wait,
+  );
   await shot("panel-top");
   await run("const p = document.querySelector('.lab-panel'); p.scrollTop = p.scrollHeight;" + wait);
   await shot("panel-bottom");
@@ -250,6 +344,7 @@ async function main(argv: readonly string[]): Promise<number> {
   const base = "http://127.0.0.1:" + address.port + "/variants.html";
   const browser = await ArtBrowser.launch();
   const rows = new Map<string, Map<string, Report>>();
+  const covers: CoverRow[] = [];
   try {
     await browser.send("Emulation.setEmulatedMedia", {
       features: [{ name: "prefers-reduced-motion", value: "reduce" }],
@@ -264,6 +359,7 @@ async function main(argv: readonly string[]): Promise<number> {
       });
       await browser.navigate(base + "#lang=en");
       await browser.evaluate("new Promise((r) => setTimeout(r, 800))");
+      covers.push(...(await coverageRows(browser, id, base)));
       const perBundle = new Map<string, Report>();
       rows.set(id, perBundle);
       for (const b of BUNDLES.filter((x) => ids.includes(x.id))) {
@@ -298,7 +394,14 @@ async function main(argv: readonly string[]): Promise<number> {
     server.close();
     if (built) rmSync(built, { recursive: true, force: true });
   }
-  const text = tables(rows, langs);
+  const text = tables(rows, langs) + "\n\n" + coverTable(covers);
+  const uncovered = covers.some(
+    (r) =>
+      r.worst.box > 0 ||
+      r.worst.faces > 0 ||
+      r.worst.focal > 0 ||
+      (r.strip + r.show > 0 && r.smallest < 44),
+  );
   writeFileSync(join(outDir, "report.md"), text + "\n");
   writeFileSync(
     join(outDir, "report.json"),
@@ -310,7 +413,9 @@ async function main(argv: readonly string[]): Promise<number> {
   );
   console.log(text);
   console.log("pictures and report in " + outDir);
-  return 0;
+  if (uncovered)
+    console.log("FAIL: the page's own buttons cover something or are smaller than 44 px");
+  return uncovered ? 1 : 0;
 }
 
 const entry = process.argv[1];

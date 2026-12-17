@@ -37,6 +37,7 @@ import {
   meetsTextContrast,
   parseHash,
   pickSample,
+  placeControls,
   sampleOf,
   screensOf,
   stats,
@@ -44,6 +45,7 @@ import {
   visibleShare,
   type AimInput,
   type AimResult,
+  type Block,
   type LabState,
   type Lang,
   type Rect,
@@ -472,7 +474,7 @@ const strip = el("div", "lab-strip");
 const bundleButton = el("button", "ui-button lab-button");
 const sceneButton = el("button", "ui-button lab-button");
 const moreButton = el("button", "ui-button lab-button");
-const showButton = el("button", "ui-button lab-button lab-show");
+const showButton = el("button", "ui-button lab-button lab-show", "≡");
 const panel = el("div", "lab-panel");
 const turn = el("p", "lab-turn");
 const tall = el("p", "lab-tall");
@@ -561,29 +563,81 @@ function codeText(): string {
   return id ? id : label("own") + ": " + mixName(state.variant);
 }
 
-/** The buttons would sit on the story box (the box is tall on a short window). */
-function stripCovers(): boolean {
-  strip.hidden = false;
-  const s = strip.getBoundingClientRect();
-  const b = boxRect();
-  return s.right > b.x && s.left < b.x + b.w && s.bottom > b.y - 4 && s.top < b.y + b.h;
+/** The size the strip takes as a row or as a column (measured, the words differ per language). */
+function stripSize(column: boolean): Block {
+  strip.classList.toggle("lab-strip--column", column);
+  const r = strip.getBoundingClientRect();
+  return { w: r.width, h: r.height };
 }
 
-/** True after a tap on "Show buttons": the buttons stay even where they cover the box. */
-let forced = false;
+function moveTo(node: HTMLElement, p: { x: number; y: number }): void {
+  node.style.left = "max(" + p.x + "px, env(safe-area-inset-left))";
+  node.style.top = "max(" + p.y + "px, env(safe-area-inset-top))";
+}
+
+function clearSpot(node: HTMLElement): void {
+  node.style.removeProperty("left");
+  node.style.removeProperty("top");
+}
+
+/** Everything the page's own buttons must keep clear of: the story box, the faces, the focal objects. */
+function obstaclesNow(): Rect[] {
+  const s = current();
+  const b = boxRect();
+  const list: Rect[] = [{ x: b.x - 4, y: b.y - 4, w: b.w + 8, h: b.h + 8 }];
+  for (const h of headBoxes(lab, s)) list.push(onScreen(h.box));
+  for (const f of FOCAL_BOXES[s.scene] ?? []) list.push(onScreen(f));
+  if (getComputedStyle(tall).display !== "none") {
+    const r = tall.getBoundingClientRect();
+    list.push({ x: r.x, y: r.y, w: r.width, h: r.height });
+  }
+  return list;
+}
+
+const SMALL_BUTTON = 44;
 
 function paintStrip(): void {
   const n = SCENE_IDS.indexOf(state.scene) + 1;
   const id = bundleOf(state.variant);
-  bundleButton.textContent = id ? label("bundle") + " " + id : label("mix");
+  bundleButton.textContent = id ? label("bundle", id) : label("mix");
   sceneButton.textContent = label("scene") + " " + n + "/" + SCENE_IDS.length;
   moreButton.textContent = label("more");
   moreButton.setAttribute("aria-expanded", String(open));
-  showButton.textContent = label("show");
-  // Out of the way by themselves when they would cover the box; one small button brings them back.
-  const away = hidden || (!open && !forced && stripCovers());
-  strip.hidden = away;
-  showButton.hidden = !away;
+  showButton.setAttribute("aria-label", label("show"));
+  showButton.title = label("show");
+  const win = { w: window.innerWidth, h: window.innerHeight };
+  let stripOn = false;
+  let showOn = false;
+  if (open && !hidden) {
+    // The panel is open on purpose: the buttons stay at the corner, above it.
+    clearSpot(strip);
+    strip.classList.remove("lab-strip--column");
+    stripOn = true;
+  } else {
+    const obstacles = obstaclesNow();
+    if (!hidden) {
+      strip.hidden = false;
+      strip.style.left = "0";
+      strip.style.top = "0";
+      const sizes = [stripSize(false), stripSize(true)];
+      const p = placeControls(win, sizes, obstacles);
+      if (p) {
+        stripSize(p.size === 1);
+        moveTo(strip, p);
+        stripOn = true;
+      }
+    }
+    if (!stripOn) {
+      // No clear spot for the buttons: one small button, on a clear spot too, or nothing at all.
+      const p = placeControls(win, [{ w: SMALL_BUTTON, h: SMALL_BUTTON }], obstacles);
+      if (p) {
+        moveTo(showButton, p);
+        showOn = true;
+      }
+    }
+  }
+  strip.hidden = !stripOn;
+  showButton.hidden = !showOn;
   panel.hidden = hidden || !open;
   turn.textContent = label("turn");
   tall.textContent = label("tall");
@@ -630,7 +684,6 @@ function paintPanel(): void {
   hide.type = "button";
   hide.addEventListener("click", () => {
     hidden = true;
-    forced = false;
     paintStrip();
   });
   const actions = el("div", "lab-segment");
@@ -752,9 +805,16 @@ function paintPanel(): void {
   if (!now) {
     // The first look at this size and these switches: measure in small slices, then paint again.
     parts.push(el("p", "lab-note", label("measuring")));
-    void report().then(() => {
-      if (open) paintPanel();
-    });
+    // Switching very fast can outrun the measuring; the numbers are asked for again a moment later.
+    const again = (): void => {
+      if (open && !cachedReport()) paintPanel();
+    };
+    report().then(
+      () => {
+        if (open) paintPanel();
+      },
+      () => void window.setTimeout(again, 300),
+    );
   } else {
     // All lines at this size, per language.
     const a = now[state.lang].aims;
@@ -817,6 +877,7 @@ function paintPanel(): void {
         now.contrast.ok,
         label("limit.least", TEXT_CONTRAST_MIN + " : 1"),
       ),
+      row(label("aim.frame"), contrastOnWhite(v.bg, "frame").toFixed(2) + " : 1"),
       row(label("aim.hole"), pct(a.focal["hole_under_menu2"] ?? 1)),
       row(label("aim.book"), pct(a.focal["guest_book_loft"] ?? 1)),
     ];
@@ -846,8 +907,9 @@ sceneButton.addEventListener("click", () => {
 moreButton.addEventListener("click", () => toggleMore(!open));
 showButton.addEventListener("click", () => {
   hidden = false;
-  forced = true;
   paintStrip();
+  // No clear spot for the three buttons: the panel has all of them.
+  if (strip.hidden && !open) toggleMore(true);
 });
 
 // Escape closes the panel (a keyboard on a desktop).
@@ -875,6 +937,38 @@ applyLanguage(state.lang, document);
 settle();
 void startPixi();
 
+/** How much of each object the page's own buttons cover, measured on the real page (0 to 1). */
+export interface Coverage {
+  control: "strip" | "show" | "none";
+  box: number;
+  faces: number;
+  focal: number;
+  /** The smallest side of a visible button, px. */
+  smallest: number;
+}
+
+function coverage(): Coverage {
+  const node = !strip.hidden ? strip : !showButton.hidden ? showButton : undefined;
+  if (!node) return { control: "none", box: 0, faces: 0, focal: 0, smallest: 0 };
+  const c = node.getBoundingClientRect();
+  const s = current();
+  const rect = { x: c.x, y: c.y, w: c.width, h: c.height };
+  const max = (list: Rect[]): number => Math.max(0, ...list.map((o) => coveredShare(o, rect)));
+  const buttons = node === strip ? [...strip.querySelectorAll("button")] : [showButton];
+  return {
+    control: node === strip ? "strip" : "show",
+    box: max([boxRect()]),
+    faces: max(headBoxes(lab, s).map((h) => onScreen(h.box))),
+    focal: max((FOCAL_BOXES[s.scene] ?? []).map((f) => onScreen(f))),
+    smallest: Math.min(
+      ...buttons.map((b) => {
+        const r = b.getBoundingClientRect();
+        return Math.min(r.width, r.height);
+      }),
+    ),
+  };
+}
+
 declare global {
   interface Window {
     variantsLab: {
@@ -883,6 +977,7 @@ declare global {
       /** For the tool: hide or show its own buttons, so a picture shows only the game. */
       controls(on: boolean): void;
       pictureFailed(): boolean;
+      coverage(): Coverage;
     };
   }
 }
@@ -894,9 +989,9 @@ window.variantsLab = {
   },
   controls: (on) => {
     hidden = !on;
-    forced = on;
     open = false;
     paintStrip();
   },
   pictureFailed: () => pixiFailed,
+  coverage,
 };

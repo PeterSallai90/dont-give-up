@@ -10,6 +10,11 @@
   gap: 8px;
 }
 
+/* Where the row would cover the picture, the buttons stand in a column (the page places them). */
+.lab-strip--column {
+  flex-direction: column;
+}
+
 .lab-strip[hidden],
 .lab-show[hidden],
 .lab-panel[hidden] {
@@ -31,11 +36,16 @@
   pointer-events: none;
 }
 
+/* One small square button where the three buttons have no clear spot; it opens the panel. */
 .lab-show {
   position: fixed;
   top: max(8px, env(safe-area-inset-top));
   left: max(8px, env(safe-area-inset-left));
-  width: auto;
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  padding: 0;
+  font-size: 1.25rem;
   opacity: 0.9;
 }
 

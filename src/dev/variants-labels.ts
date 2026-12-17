@@ -50,6 +50,7 @@ const KEYS = {
   "aim.targets": "dev.variants.aim.targets",
   "aim.hu": "dev.variants.aim.hu",
   "aim.contrast": "dev.variants.aim.contrast",
+  "aim.frame": "dev.variants.aim.frame",
   "aim.hole": "dev.variants.aim.hole",
   "aim.book": "dev.variants.aim.book",
   "of.height": "dev.variants.of.height",

@@ -438,3 +438,58 @@ export function headBoxes(
     }),
   );
 }
+
+/** One size the page's buttons can take (the row, the column, the small button). */
+export interface Block {
+  w: number;
+  h: number;
+}
+
+/** Where a block sits on the window (px from the top left) and which size was used. */
+export interface Placed {
+  x: number;
+  y: number;
+  size: number;
+}
+
+/**
+ * Finds a spot for the page's own buttons where they cover none of the obstacles (the story box,
+ * the faces, the focal objects), as near to the top left corner as possible. The sizes are tried in
+ * order (the row first, then the column); undefined means no spot: the buttons hide themselves.
+ * Edges that only touch do not overlap; the margin keeps a small gap around every obstacle.
+ */
+export function placeControls(
+  win: { w: number; h: number },
+  sizes: readonly Block[],
+  obstacles: readonly Rect[],
+  inset = 8,
+  step = 4,
+  margin = 2,
+): Placed | undefined {
+  const grown = obstacles.map((o) => ({
+    x: o.x - margin,
+    y: o.y - margin,
+    w: o.w + 2 * margin,
+    h: o.h + 2 * margin,
+  }));
+  for (let size = 0; size < sizes.length; size++) {
+    const s = sizes[size] as Block;
+    const maxX = win.w - inset - s.w;
+    const maxY = win.h - inset - s.h;
+    if (maxX < inset || maxY < inset) continue;
+    const xs: number[] = [];
+    const ys: number[] = [];
+    for (let x = inset; x < maxX; x += step) xs.push(x);
+    xs.push(maxX);
+    for (let y = inset; y < maxY; y += step) ys.push(y);
+    ys.push(maxY);
+    const spots: { x: number; y: number }[] = [];
+    for (const y of ys) for (const x of xs) spots.push({ x, y });
+    spots.sort((a, b) => a.x * a.x + a.y * a.y - (b.x * b.x + b.y * b.y));
+    for (const p of spots) {
+      const r = { x: p.x, y: p.y, w: s.w, h: s.h };
+      if (!grown.some((o) => overlap(r, o))) return { x: p.x, y: p.y, size };
+    }
+  }
+  return undefined;
+}
