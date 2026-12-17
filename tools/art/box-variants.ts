@@ -296,30 +296,50 @@ function coverTable(rows: readonly CoverRow[]): string {
   return out.join("\n");
 }
 
-/** One scene of bundle E at one size, as measured on the real page. */
+/** One scene of bundle E at one size and device pixel ratio, as measured on the real page. */
 interface GlassRow {
   screen: string;
+  dpr: number;
   lang: string;
   scene: string;
   box: number;
   glass: boolean;
   faces: { who: string; covered: number; clear: number }[];
-  /** The pixels next to the letters, with the edge and without it (undefined: not measured). */
+  /** The background next to the letters, with the edge and without it (undefined: not measured). */
   near?: Near;
+}
+
+interface NearValue {
+  /** The lowest value of the eye (linear light over a 1 css px circle) : the gate. */
+  lowest: number;
+  /** The lowest single device pixel, for information. */
+  raw: number;
+  /** Background pixels whose eye value is under 4.5. */
+  under: number;
 }
 
 interface Near {
   ring: number;
-  withEdge: { lowest: number; under: number };
-  plain: { lowest: number; under: number };
+  withEdge: NearValue;
+  plain: NearValue;
 }
 
+/** The lowest value that passes (WCAG 4.5 : 1) and the one the architect wants (margin). */
+const NEAR_MIN = TEXT_CONTRAST_MIN;
+const NEAR_WANTED = 5.0;
+/** The device pixel ratios of the glass table: phones are 2 to 3; 2.625 is common on Android. */
+const GLASS_DPRS = [2, 2.625, 3];
+
 /**
- * Runs in the page: the contrast of the pixels next to the letters against the letter colour.
- * a = the picture as it is, c = the same without the edge, b = without edge and without letters.
- * The letters are what c adds to b; the ring is the band right around them (not the letters).
+ * Runs in the page. The definition (addendum 2 of #132, WCAG 2.2 G18):
+ * - letter: glyph coverage of 40 % or more, measured as white on black (m = the mask shot);
+ *   rim pixels of 2 to 40 % are anti-aliasing and count neither as letter nor as background;
+ * - background: every pixel the letter does not touch, up to 1.5 css px from the letter outline;
+ * - value: linear light averaged over a 1 css px circle, against the letter colour;
+ * - the lowest value counts (e = the picture with the edge and transparent letters, p = the same
+ *   without the edge); the lowest single device pixel is shown as information.
  */
-const NEAR_SCRIPT = `(async (a64, b64, c64, rects, dpr, ink) => {
+const NEAR_SCRIPT = `(async (m64, e64, p64, rects, dpr, frost) => {
   const load = async (s) => {
     const img = new Image();
     img.src = "data:image/png;base64," + s;
@@ -331,46 +351,59 @@ const NEAR_SCRIPT = `(async (a64, b64, c64, rects, dpr, ink) => {
     g.drawImage(img, 0, 0);
     return { w: cv.width, h: cv.height, d: g.getImageData(0, 0, cv.width, cv.height).data };
   };
-  const [A, B, C] = [await load(a64), await load(b64), await load(c64)];
-  const lum = (r, g, b) => {
-    const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
-    return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+  const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+  const lumOf = (I) => {
+    const o = new Float64Array(I.w * I.h);
+    for (let i = 0; i < o.length; i++) o[i] = 0.2126 * f(I.d[i * 4]) + 0.7152 * f(I.d[i * 4 + 1]) + 0.0722 * f(I.d[i * 4 + 2]);
+    return o;
   };
-  const L0 = lum(ink[0], ink[1], ink[2]);
-  const ratio = (r, g, b) => { const l = lum(r, g, b); return (Math.max(l, L0) + 0.05) / (Math.min(l, L0) + 0.05); };
-  const R = Math.max(1, Math.round(1.4 * dpr));
-  const mask = new Uint8Array(A.w * A.h);
-  const area = new Uint8Array(A.w * A.h);
-  for (const r of rects) {
-    const x0 = Math.max(0, Math.floor((r.x - 6) * dpr)), x1 = Math.min(A.w, Math.ceil((r.x + r.w + 6) * dpr));
-    const y0 = Math.max(0, Math.floor((r.y - 6) * dpr)), y1 = Math.min(A.h, Math.ceil((r.y + r.h + 6) * dpr));
-    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
-      const i = y * A.w + x;
-      area[i] = 1;
-      const k = i * 4;
-      if (Math.max(Math.abs(C.d[k] - B.d[k]), Math.abs(C.d[k + 1] - B.d[k + 1]), Math.abs(C.d[k + 2] - B.d[k + 2])) > 12) mask[i] = 1;
+  const [M, E, P] = [await load(m64), await load(e64), await load(p64)];
+  const W = M.w, H = M.h;
+  const K = 0.2126 * f(frost[0]) + 0.7152 * f(frost[1]) + 0.0722 * f(frost[2]) + 0.05;
+  const cov = new Float32Array(W * H);
+  for (let i = 0; i < W * H; i++) cov[i] = Math.max(M.d[i * 4], M.d[i * 4 + 1], M.d[i * 4 + 2]) / 255;
+  const area = new Uint8Array(W * H);
+  for (const r of rects)
+    for (let y = Math.max(0, Math.floor((r.y - 4) * dpr)); y < Math.min(H, (r.y + r.h + 4) * dpr); y++)
+      for (let x = Math.max(0, Math.floor((r.x - 4) * dpr)); x < Math.min(W, (r.x + r.w + 4) * dpr); x++) area[y * W + x] = 1;
+  const m = Math.ceil(3.5 * dpr), off = [];
+  for (let dy = -m; dy <= m; dy++) for (let dx = -m; dx <= m; dx++) off.push([dx, dy, Math.hypot(dx, dy)]);
+  off.sort((a, b) => a[2] - b[2]);
+  // distance from the letter outline in css px (the centre of a pixel to the edge of a letter pixel)
+  const dist = new Float32Array(W * H).fill(99);
+  for (let y = m; y < H - m; y++) for (let x = m; x < W - m; x++) {
+    const i = y * W + x;
+    if (!area[i]) continue;
+    if (cov[i] >= 0.4) { dist[i] = 0; continue; }
+    for (const o of off) if (cov[(y + o[1]) * W + x + o[0]] >= 0.4) { dist[i] = (o[2] - 0.5) / dpr; break; }
+  }
+  const bgd = (i) => area[i] === 1 && cov[i] <= 0.02 && dist[i] <= 1.5;
+  const rad = 0.5 * dpr, mm = Math.floor(rad), circle = [];
+  for (let dy = -mm; dy <= mm; dy++) for (let dx = -mm; dx <= mm; dx++) if (Math.hypot(dx, dy) <= rad + 1e-6) circle.push(dy * W + dx);
+  let ring = 0;
+  for (let i = 0; i < W * H; i++) if (bgd(i)) ring++;
+  const run = (I) => {
+    const l = lumOf(I);
+    const out = { lowest: 99, raw: 99, under: 0 };
+    for (let i = 0; i < W * H; i++) {
+      if (!bgd(i)) continue;
+      out.raw = Math.min(out.raw, K / (l[i] + 0.05));
+      let s = 0, k = 0;
+      for (const o of circle) if (bgd(i + o)) { s += l[i + o]; k++; }
+      const q = K / (s / k + 0.05);
+      out.lowest = Math.min(out.lowest, q);
+      if (q < 4.5) out.under++;
     }
-  }
-  const out = { ring: 0, withEdge: { lowest: 99, under: 0 }, plain: { lowest: 99, under: 0 } };
-  for (let y = R; y < A.h - R; y++) for (let x = R; x < A.w - R; x++) {
-    const i = y * A.w + x;
-    if (!area[i] || mask[i]) continue;
-    let near = false;
-    for (let dy = -R; dy <= R && !near; dy++) for (let dx = -R; dx <= R; dx++) if (mask[(y + dy) * A.w + x + dx]) { near = true; break; }
-    if (!near) continue;
-    out.ring++;
-    const k = i * 4;
-    const a = ratio(A.d[k], A.d[k + 1], A.d[k + 2]);
-    const c = ratio(C.d[k], C.d[k + 1], C.d[k + 2]);
-    out.withEdge.lowest = Math.min(out.withEdge.lowest, a);
-    out.plain.lowest = Math.min(out.plain.lowest, c);
-    if (a < 4.5) out.withEdge.under++;
-    if (c < 4.5) out.plain.under++;
-  }
-  return out;
+    return out;
+  };
+  return { ring, withEdge: run(E), plain: run(P) };
 })`;
 
-/** The pixels next to the letters of the story line on show, with and without the dark edge. */
+/**
+ * The background next to the letters of the story line on show, with the edge and without it.
+ * Three shots: the mask (the line white on black, everything else hidden), the picture with the
+ * edge and transparent letters, and the same without the edge.
+ */
 async function nearLetters(browser: ArtBrowser): Promise<Near | undefined> {
   const rects = await browser.evaluate<{ x: number; y: number; w: number; h: number }[]>(
     "(() => { const r = document.createRange(); r.selectNodeContents(document.querySelector('.story-screen__line'));" +
@@ -385,21 +418,29 @@ async function nearLetters(browser: ArtBrowser): Promise<Near | undefined> {
         JSON.stringify(css) +
         "; await new Promise((r) => setTimeout(r, 150)); })()",
     );
-  const a = (await browser.screenshot()).toString("base64");
-  await style(".story-screen__line { text-shadow: none !important; }");
-  const c = (await browser.screenshot()).toString("base64");
+  const box = ".story-screen .story-screen__box.story-screen__box.story-screen__box";
+  const line = ".story-screen__line";
   await style(
-    ".story-screen__line { text-shadow: none !important; color: transparent !important; }",
+    box +
+      " { background: transparent !important; border-color: transparent !important; box-shadow: none !important; }" +
+      line +
+      " { text-shadow: none !important; color: #fff !important; will-change: transform; }" +
+      "html, body, #app, #ui-root { background: #000 !important; }" +
+      "canvas, " +
+      box +
+      " button, .settings-button { visibility: hidden !important; }",
   );
-  const b = (await browser.screenshot()).toString("base64");
+  const m = (await browser.screenshot()).toString("base64");
+  await style(line + " { color: transparent !important; }");
+  const e = (await browser.screenshot()).toString("base64");
+  await style(line + " { text-shadow: none !important; color: transparent !important; }");
+  const p = (await browser.screenshot()).toString("base64");
   await browser.evaluate("document.getElementById('probe')?.remove()");
-  const ink = [0x1d, 0x22, 0x2b];
-  void ink;
   const frost = [0xec, 0xef, 0xf1];
   const near = await browser.evaluate<Near>(
     NEAR_SCRIPT +
       "(" +
-      [a, b, c].map((s) => JSON.stringify(s)).join(",") +
+      [m, e, p].map((x) => JSON.stringify(x)).join(",") +
       "," +
       JSON.stringify(rects) +
       "," +
@@ -416,7 +457,7 @@ async function nearLetters(browser: ArtBrowser): Promise<Near | undefined> {
  * covered faces with their share behind clear glass (information), and, where it is see-through
  * (and in the picture scenes), the contrast of the pixels next to the letters.
  */
-async function glassRows(browser: ArtBrowser, screen: string): Promise<GlassRow[]> {
+async function glassRows(browser: ArtBrowser, screen: string, dpr: number): Promise<GlassRow[]> {
   const out: GlassRow[] = [];
   const e = BUNDLES.find((b) => b.variant.faces === "glass");
   if (!e) return out;
@@ -432,7 +473,7 @@ async function glassRows(browser: ArtBrowser, screen: string): Promise<GlassRow[
       const box = await browser.evaluate<number>(
         "document.querySelector('.story-screen__box').getBoundingClientRect().height",
       );
-      const row: GlassRow = { screen, lang, scene, box, glass: g.on, faces: g.faces };
+      const row: GlassRow = { screen, dpr, lang, scene, box, glass: g.on, faces: g.faces };
       if (g.on || PICTURE_SCENES.includes(scene)) {
         const near = await nearLetters(browser);
         if (near) row.near = near;
@@ -447,29 +488,40 @@ function glassTable(rows: readonly GlassRow[]): string {
   const out = [
     "### Bundle E on the real page: where the box is see-through (50 %), and the letters",
     "",
-    "Covered and clear are shares of one face (clear = behind clear glass, not behind a text line or a button; information only, aim 2 still counts a covered face as covered). Next to the letters: the lowest contrast of the pixels around the glyphs against the text colour, with the dark edge and without it (the share of those pixels under 4.5 : 1 in brackets). The limit is 4.5 : 1.",
+    "Covered and clear are shares of one face (clear = behind clear glass, not behind a text line or a button; information only, aim 2 still counts a covered face as covered). Next to the letters (addendum 2): letter = glyph coverage of 40 % or more, background = pixels up to 1.5 css px from the outline (rim pixels of 2 to 40 % skipped), value = linear light over a 1 css px circle against the text colour; the lowest value counts, with the dark edge and without it (the lowest single device pixel and the share of background pixels under 4.5 : 1 in brackets). Fails under 4.5 : 1; 5.0 is wanted.",
     "",
-    "| window | lang | scene | box px | 50 % | faces (covered / clear) | next to the letters, with edge | without edge (info) | pixels measured |",
-    "| --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+    "| window | ratio | lang | scene | box px | 50 % | faces (covered / clear) | next to the letters, with edge | without edge (info) | pixels measured |",
+    "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
   ];
   for (const r of rows) {
     const faces = r.faces.length
       ? r.faces.map((f) => f.who + " " + pct(f.covered) + " / " + pct(f.clear)).join(", ")
       : "-";
     const n = r.near;
-    const cell = (v: { lowest: number; under: number }, ring: number): string =>
-      v.lowest.toFixed(1) + " (" + ((v.under / ring) * 100).toFixed(1) + " % under)";
+    const cell = (v: NearValue, ring: number): string =>
+      v.lowest.toFixed(1) +
+      " (raw " +
+      v.raw.toFixed(1) +
+      ", " +
+      ((v.under / ring) * 100).toFixed(1) +
+      " % under)";
     out.push(
       "| " +
         [
           r.screen,
+          r.dpr,
           r.lang.toUpperCase(),
           r.scene,
           Math.round(r.box),
           r.glass ? "YES" : "no",
           faces,
           n
-            ? cell(n.withEdge, n.ring) + (n.withEdge.lowest >= TEXT_CONTRAST_MIN ? " ok" : " FAIL")
+            ? cell(n.withEdge, n.ring) +
+              (n.withEdge.lowest < NEAR_MIN
+                ? " FAIL"
+                : n.withEdge.lowest < NEAR_WANTED
+                  ? " low"
+                  : " ok")
             : "-",
           n ? cell(n.plain, n.ring) : "-",
           n ? n.ring : "-",
@@ -535,8 +587,15 @@ async function main(argv: readonly string[]): Promise<number> {
     (l): l is "en" | "hu" => l === "en" || l === "hu",
   );
   const pictures = opts["no-pictures"] === undefined;
-  const built = opts["dist"] ? undefined : buildPreview();
-  const dist = opts["dist"] ? resolve(opts["dist"]) : (built as string);
+  const given = opts["dist"] ? resolve(opts["dist"]) : undefined;
+  if (given && !existsSync(join(given, "variants.html")))
+    throw new Error(
+      "--dist " +
+        given +
+        " has no variants.html (the folder is missing or not a preview build); leave --dist out to build one",
+    );
+  const built = given ? undefined : buildPreview();
+  const dist = given ?? (built as string);
   const server = await serve(dist);
   const address = server.address();
   if (!address || typeof address === "string") throw new Error("no server port");
@@ -551,17 +610,24 @@ async function main(argv: readonly string[]): Promise<number> {
     });
     for (const id of screens) {
       const view = parseViewport(id);
-      await browser.send("Emulation.setDeviceMetricsOverride", {
-        width: view.w,
-        height: view.h,
-        deviceScaleFactor: view.w < 1000 ? 2 : 1,
-        mobile: false,
-      });
-      await browser.navigate(base + "#lang=en");
-      await browser.evaluate("new Promise((r) => setTimeout(r, 800))");
-      covers.push(...(await coverageRows(browser, id, base)));
+      const open = async (dpr: number): Promise<void> => {
+        await browser.send("Emulation.setDeviceMetricsOverride", {
+          width: view.w,
+          height: view.h,
+          deviceScaleFactor: dpr,
+          mobile: false,
+        });
+        await browser.navigate(base + "#lang=en");
+        await browser.evaluate("new Promise((r) => setTimeout(r, 800))");
+      };
+      // The glass table at the phone ratios (a desktop window has ratio 1 only).
       if (BUNDLES.some((b) => b.variant.faces === "glass" && ids.includes(b.id)))
-        glass.push(...(await glassRows(browser, id)));
+        for (const dpr of view.w < 1000 ? GLASS_DPRS : [1]) {
+          await open(dpr);
+          glass.push(...(await glassRows(browser, id, dpr)));
+        }
+      await open(view.w < 1000 ? 2 : 1);
+      covers.push(...(await coverageRows(browser, id, base)));
       const perBundle = new Map<string, Report>();
       rows.set(id, perBundle);
       for (const b of BUNDLES.filter((x) => ids.includes(x.id))) {

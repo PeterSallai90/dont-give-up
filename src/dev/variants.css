@@ -68,18 +68,33 @@
     background: color-mix(in srgb, var(--ui-surface) 50%, transparent);
   }
 
-  /* faces: the story letters get a thin dark edge (eight directions, 1.4 px, no blur), also at 90 %
-     where it is almost invisible, so only the background changes where a face is covered */
+  /* faces: the story letters get a dark edge: a filled 2 px disc on whole pixels (20 hard
+     shadows, so no gaps at any pixel ratio) and two soft 4 px layers; also at 90 % where it only
+     makes the letters a little bolder, so only the background changes where a face is covered */
   :root[data-faces="glass"] .story-screen:not([data-intro]) .story-screen__line {
     text-shadow:
-      1.4px 0 var(--ui-ink),
-      -1.4px 0 var(--ui-ink),
-      0 1.4px var(--ui-ink),
-      0 -1.4px var(--ui-ink),
-      1.4px 1.4px var(--ui-ink),
-      -1.4px 1.4px var(--ui-ink),
-      1.4px -1.4px var(--ui-ink),
-      -1.4px -1.4px var(--ui-ink);
+      -2px -1px var(--ui-ink),
+      -2px 0 var(--ui-ink),
+      -2px 1px var(--ui-ink),
+      -1px -2px var(--ui-ink),
+      -1px -1px var(--ui-ink),
+      -1px 0 var(--ui-ink),
+      -1px 1px var(--ui-ink),
+      -1px 2px var(--ui-ink),
+      0 -2px var(--ui-ink),
+      0 -1px var(--ui-ink),
+      0 1px var(--ui-ink),
+      0 2px var(--ui-ink),
+      1px -2px var(--ui-ink),
+      1px -1px var(--ui-ink),
+      1px 0 var(--ui-ink),
+      1px 1px var(--ui-ink),
+      1px 2px var(--ui-ink),
+      2px -1px var(--ui-ink),
+      2px 0 var(--ui-ink),
+      2px 1px var(--ui-ink),
+      0 0 4px var(--ui-ink),
+      0 0 4px var(--ui-ink);
   }
 
   /* faces: 50 % where the page marked the box (data-glass, set after the box settled); it comes

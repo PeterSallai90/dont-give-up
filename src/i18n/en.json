@@ -119,7 +119,7 @@
   "dev.variants.faces.same": "Box background as set",
   "dev.variants.faces.glass": "50 % where the box covers a face",
   "dev.variants.mix.faces.glass": "50 % where a face is covered",
-  "dev.variants.glass.note": "With this switch the box turns 50 % see-through only where it would cover at least 20 % of one face (brow to chin; hair and hats do not count), so you can see the face. That happens only where the window is low enough for the box to cover a face, for example five choices in the cabin on a 640 x 360 phone. Everywhere else the box keeps the background you set. The letters get a thin dark edge, so they stay easy to read.",
+  "dev.variants.glass.note": "With this switch the box turns 50 % see-through only where it would cover at least 20 % of one face (brow to chin; hair and hats do not count), so you can see the face. That happens only where the window is low enough for the box to cover a face, for example five choices in the cabin on a 640 x 360 phone. Everywhere else the box keeps the background you set. The letters get a dark edge, so they stay easy to read.",
   "dev.variants.glass.here": "In this scene the box is see-through (50 %), because it covers a face: {n}.",
   "dev.variants.glass.hand": "In this scene the box background was set by hand for this scene ({n}).",
   "dev.variants.glass.solid": "In this scene the box covers no face by 20 % or more, so it keeps the background you set ({n}).",

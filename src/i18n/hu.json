@@ -119,7 +119,7 @@
   "dev.variants.faces.same": "A doboz háttere marad, ahogy beállítottad",
   "dev.variants.faces.glass": "50 %, ahol a doboz eltakar egy arcot",
   "dev.variants.mix.faces.glass": "50 %, ahol arcot takar el",
-  "dev.variants.glass.note": "Ezzel a kapcsolóval a doboz csak ott lesz 50 %-ig átlátszó, ahol egy arcnak legalább 20 %-át eltakarná (szemöldöktől az állig; a haj és a sapka nem számít), így az arc látszik. Ez csak azon az ablakon történik, amelyik elég alacsony ahhoz, hogy a doboz arcot takarjon, például a vadászlakban az ötféle választásnál egy 640 x 360-as telefonon. Máshol a doboz megtartja a beállított hátteret. A betűk vékony, sötét szegélyt kapnak, hogy jól olvashatók maradjanak.",
+  "dev.variants.glass.note": "Ezzel a kapcsolóval a doboz csak ott lesz 50 %-ig átlátszó, ahol egy arcnak legalább 20 %-át eltakarná (szemöldöktől az állig; a haj és a sapka nem számít), így az arc látszik. Ez csak azon az ablakon történik, amelyik elég alacsony ahhoz, hogy a doboz arcot takarjon, például a vadászlakban az ötféle választásnál egy 640 x 360-as telefonon. Máshol a doboz megtartja a beállított hátteret. A betűk sötét szegélyt kapnak, hogy jól olvashatók maradjanak.",
   "dev.variants.glass.here": "Ebben a jelenetben a doboz átlátszó (50 %), mert eltakar egy arcot: {n}.",
   "dev.variants.glass.hand": "Ebben a jelenetben a doboz hátterét kézzel állítottuk be ehhez a jelenethez ({n}).",
   "dev.variants.glass.solid": "Ebben a jelenetben a doboz egyetlen arcnak sem takarja el a 20 %-át vagy többet, ezért marad a beállított háttér ({n}).",
