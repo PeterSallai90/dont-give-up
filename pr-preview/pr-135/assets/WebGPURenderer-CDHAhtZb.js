@@ -1,0 +1,1 @@
+export{WebGPURenderer}from"./lib-MH1Rmn7o.js";
