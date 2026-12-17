@@ -969,3 +969,104 @@ describe("round 2: the shared fade in every order of changes", () => {
     expect(r.violations).toEqual([]);
   });
 });
+
+describe("reduced motion: the old figures stay until every new file has settled", () => {
+  const emptyFrames = (r: Rig, mark: number): number =>
+    r.frames.slice(mark).filter((f) => f.figures.every((x) => x.alpha === 0)).length;
+  const leftBehind = (r: Rig, old: Rig["created"]): Rig["created"] =>
+    old.filter((a) => r.visible().includes(a) === r.released.includes(a));
+  const cart = async (opts: { fail?: ("lili" | "dani")[] } = {}): Promise<Rig> => {
+    const r = await figureRig({ reduced: true, ...opts });
+    r.d.want("cart_camp", shown(["mira", "lili"], "worn"), r.own(true));
+    await micro();
+    return r;
+  };
+
+  it("the change stays a cut, with no clock, even when the loads land one by one", async () => {
+    const r = await figureRig({ reduced: true, gated: true });
+    r.d.want("cart_camp", shown(["mira", "lili"], "worn"), r.own(true));
+    for (let i = 0; i < 4; i++) await r.task();
+    await r.land();
+    const old = r.visible();
+    expect(old).toHaveLength(2);
+    r.setHold(true);
+    const mark = r.frames.length;
+    r.d.want("cart_camp", shown(TRIO, "mended"), r.own(true));
+    for (let i = 0; i < 6; i++) {
+      await r.task();
+      await r.land();
+      expect(emptyFrames(r, mark)).toBe(0);
+    }
+    expect(r.visible()).toHaveLength(3);
+    expect(leftBehind(r, old)).toEqual([]);
+    expect(r.clock.starts).toBe(0);
+    expect(r.violations).toEqual([]);
+  });
+
+  it("a figure that fails to load: the held ones swap in, the failed one is left out", async () => {
+    const r = await figureRig({ reduced: true, fail: ["lili"] });
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    r.d.want("cart_camp", shown(TRIO, "worn"), r.own(true));
+    await micro();
+    const old = r.visible();
+    expect(old.map((a) => a.spec.entry).sort()).toEqual(["dani", "mira"]);
+    r.setHold(true);
+    const mark = r.frames.length;
+    r.d.want("cart_camp", shown(TRIO, "mended"), r.own(true));
+    await micro();
+    expect(r.pendingLoads()).toBeGreaterThan(0);
+    expect(r.visible()).toEqual(old);
+    expect(r.released).toEqual([]);
+    await r.land();
+    expect(emptyFrames(r, mark)).toBe(0);
+    expect(
+      r
+        .visible()
+        .map((a) => a.spec.entry)
+        .sort(),
+    ).toEqual(["dani", "mira"]);
+    expect(leftBehind(r, old)).toEqual([]);
+    expect(r.released).toEqual(old);
+    expect(r.clock.starts).toBe(0);
+    expect(r.violations).toEqual([]);
+  });
+
+  it("when every new figure fails, no old figure is left behind and nothing throws", async () => {
+    const r = await cart();
+    const old = r.visible();
+    r.fail.add("mira");
+    r.fail.add("lili");
+    r.fail.add("dani");
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    r.setHold(true);
+    r.d.want("cart_camp", shown(TRIO, "mended"), r.own(true));
+    await micro();
+    await r.land();
+    expect(r.visible()).toEqual([]);
+    expect(r.released).toEqual(old);
+    expect(r.violations).toEqual([]);
+  });
+
+  it("a newer want while files are held: the old figures stay, the last want wins", async () => {
+    const r = await cart();
+    const old = r.visible();
+    r.setHold(true);
+    const mark = r.frames.length;
+    r.d.want("cart_camp", shown(TRIO, "worn"), r.own(true));
+    await micro();
+    r.d.want("cart_camp", shown(["mira", "dani"], "worn"), r.own(true));
+    await micro();
+    expect(r.visible()).toEqual(old);
+    await r.land();
+    expect(emptyFrames(r, mark)).toBe(0);
+    expect(
+      r
+        .visible()
+        .map((a) => a.spec.entry)
+        .sort(),
+    ).toEqual(["dani", "mira"]);
+    expect(leftBehind(r, old)).toEqual([]);
+    await r.drain();
+    expect(r.violations).toEqual([]);
+  });
+});
