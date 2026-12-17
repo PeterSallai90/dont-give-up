@@ -1,0 +1,398 @@
+// The pure logic of the variants page (#132 step 1): the switches and bundles, the address, the
+// numbers and their pass or fail. No DOM, no Pixi: it runs in Node (tests/variants-model.test.ts).
+import type { CastId } from "../game/cast-tag";
+import { isCastId } from "../game/cast-tag";
+import { figurePlan } from "../game/figure-plan";
+import type { Look } from "../game/character-look";
+
+export type BoxSize = "today" | "low";
+export type ButtonPlace = "below" | "beside";
+export type Background = 100 | 90 | 80 | 75 | 70 | 50;
+export type ChoiceLayout = "stacked" | "side";
+export type Lang = "en" | "hu";
+
+/** The four switches of the page. */
+export interface Variant {
+  box: BoxSize;
+  button: ButtonPlace;
+  bg: Background;
+  choices: ChoiceLayout;
+}
+
+export const SCENE_IDS = [
+  "arrival",
+  "longest_cabin",
+  "menu2",
+  "menu5",
+  "loft",
+  "gate",
+  "cart",
+  "huddle_night",
+  "huddle_cart",
+  "clearing",
+  "footpath",
+  "hu_longest_line",
+] as const;
+export type SceneId = (typeof SCENE_IDS)[number];
+
+export interface LabState {
+  variant: Variant;
+  scene: SceneId;
+  lang: Lang;
+}
+
+export const BACKGROUNDS: readonly { value: Background; pickable: boolean; hardToRead: boolean }[] =
+  [
+    { value: 100, pickable: true, hardToRead: false },
+    { value: 90, pickable: true, hardToRead: false },
+    { value: 80, pickable: true, hardToRead: false },
+    { value: 75, pickable: true, hardToRead: false },
+    // Kept for the trial only: under 4.5 : 1, never a pick (BA decision on #132).
+    { value: 70, pickable: false, hardToRead: true },
+    { value: 50, pickable: false, hardToRead: true },
+  ];
+
+export type BundleId = "A" | "B" | "C" | "D";
+
+const LOW: Variant = { box: "low", button: "beside", bg: 90, choices: "side" };
+
+export const BUNDLES: readonly { id: BundleId; variant: Variant; recommended: boolean }[] = [
+  {
+    id: "A",
+    variant: { box: "today", button: "below", bg: 100, choices: "side" },
+    recommended: false,
+  },
+  { id: "B", variant: LOW, recommended: true },
+  { id: "C", variant: { ...LOW, bg: 80 }, recommended: false },
+  { id: "D", variant: { ...LOW, bg: 75 }, recommended: false },
+];
+
+const same = (a: Variant, b: Variant): boolean =>
+  a.box === b.box && a.button === b.button && a.bg === b.bg && a.choices === b.choices;
+
+/** The bundle with exactly this combination, if there is one. */
+export function bundleOf(variant: Variant): BundleId | undefined {
+  return BUNDLES.find((b) => same(b.variant, variant))?.id;
+}
+
+/** A short name to say in a chat: the bundle letter, or the four values in a row. */
+export function codeOf(variant: Variant): string {
+  return bundleOf(variant) ?? [variant.box, variant.button, variant.bg, variant.choices].join("-");
+}
+
+// ---- the address ------------------------------------------------------------------------------
+
+export const DEFAULT_STATE: LabState = {
+  variant: LOW,
+  scene: "arrival",
+  lang: "en",
+};
+
+const one = <T extends string | number>(
+  raw: string | null,
+  allowed: readonly T[],
+  fallback: T,
+): T => allowed.find((a) => String(a) === raw) ?? fallback;
+
+/** The state of an address (with or without the leading #); a wrong part falls back to bundle B. */
+export function parseHash(text: string): LabState {
+  const p = new URLSearchParams(text.replace(/^#/u, ""));
+  const d = DEFAULT_STATE;
+  return {
+    variant: {
+      box: one(p.get("box"), ["today", "low"] as const, d.variant.box),
+      button: one(p.get("button"), ["below", "beside"] as const, d.variant.button),
+      bg: one(
+        p.get("bg"),
+        BACKGROUNDS.map((b) => b.value),
+        d.variant.bg,
+      ),
+      choices: one(p.get("choices"), ["stacked", "side"] as const, d.variant.choices),
+    },
+    scene: one(p.get("scene"), SCENE_IDS, d.scene),
+    lang: one(p.get("lang"), ["en", "hu"] as const, d.lang),
+  };
+}
+
+/** The address of a state, without the #. */
+export function formatHash(s: LabState): string {
+  const v = s.variant;
+  return (
+    `box=${v.box}&button=${v.button}&bg=${v.bg}&choices=${v.choices}` +
+    `&scene=${s.scene}&lang=${s.lang}`
+  );
+}
+
+// ---- the numbers ------------------------------------------------------------------------------
+
+export interface Stats {
+  median: number;
+  p90: number;
+  max: number;
+}
+
+/** Median (mean of the two middle values when even), p90 (nearest rank) and maximum. */
+export function stats(numbers: readonly number[]): Stats {
+  if (numbers.length === 0) throw new Error("stats of nothing");
+  const v = [...numbers].sort((a, b) => a - b);
+  const n = v.length;
+  const mid = n >> 1;
+  const median =
+    n % 2 === 1 ? (v[mid] as number) : ((v[mid - 1] as number) + (v[mid] as number)) / 2;
+  return { median, p90: v[Math.ceil(0.9 * n) - 1] as number, max: v[n - 1] as number };
+}
+
+export interface Rect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+/** The share (0 to 1) of the face that lies inside the box; opacity plays no part (BA decision). */
+export function coveredShare(face: Rect, box: Rect): number {
+  const w = Math.min(face.x + face.w, box.x + box.w) - Math.max(face.x, box.x);
+  const h = Math.min(face.y + face.h, box.y + box.h) - Math.max(face.y, box.y);
+  if (w <= 0 || h <= 0 || face.w * face.h <= 0) return 0;
+  return (w * h) / (face.w * face.h);
+}
+
+// Palette of the box (src/ui/theme.css): surface deep slate, text frost, frame mist blue.
+const SURFACE: readonly [number, number, number] = [0x2e, 0x36, 0x42];
+const TEXT: readonly [number, number, number] = [0xec, 0xef, 0xf1];
+const FRAME: readonly [number, number, number] = [0x8d, 0x99, 0xa7];
+
+function luminance(c: readonly number[]): number {
+  const [r, g, b] = c.map((x) => {
+    const v = x / 255;
+    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  }) as [number, number, number];
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+function ratio(a: readonly number[], b: readonly number[]): number {
+  const [x, y] = [luminance(a), luminance(b)];
+  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+}
+
+/**
+ * The contrast of the story text, or of the frame, against the box colour at bg percent laid over
+ * pure white. White is the upper bound of any pixel behind the box (snow, figure, light), so this
+ * is the worst case for light text (BA decision on #132).
+ */
+export function contrastOnWhite(bg: number, what: "text" | "frame"): number {
+  const a = bg / 100;
+  const box = SURFACE.map((c) => c * a + 255 * (1 - a));
+  return ratio(what === "text" ? TEXT : FRAME, box);
+}
+
+export const TEXT_CONTRAST_MIN = 4.5;
+
+export function meetsTextContrast(bg: number): boolean {
+  return contrastOnWhite(bg, "text") >= TEXT_CONTRAST_MIN;
+}
+
+/** The aims of the issue (BA numbers). */
+export const AIM = {
+  medianAreaShare: 0.25,
+  longestAreaShare: 0.33,
+  menu2MaxPx: 159,
+  menu5MaxShare: 0.6,
+  minTextPx: 16,
+  minTargetPx: 44,
+  huMaxShare: 0.4,
+} as const;
+
+/** One bundle on one screen, as the page measures it. */
+export interface AimInput {
+  screen: { w: number; h: number };
+  boxWidth: number;
+  /** Box heights in px: story lines without a menu (median, longest, longest Hungarian). */
+  medianBox: number;
+  longestBox: number;
+  huLongestBox: number;
+  /** The menus of 2 and of 5 options (no Continue). */
+  menu2Box: number;
+  menu5Box: number;
+  /** Covered share of each face at the arrival, 0 to 1. */
+  faces?: { mira: number; lili: number; dani: number };
+  minTextPx: number;
+  minTargetPx: { w: number; h: number };
+  /** Share of each focal group that stays visible, reported only. */
+  focal: Record<string, number>;
+}
+
+export interface Verdict {
+  pass: boolean;
+  value: number;
+}
+
+export interface AimResult {
+  medianArea: Verdict;
+  longestArea: Verdict;
+  faces?: Verdict;
+  menu2: Verdict;
+  menu5: Verdict;
+  text: Verdict;
+  targets: Verdict;
+  /** The longest Hungarian line is over 40 % of the height: marked, not failed (AC 4). */
+  huMarked: boolean;
+  focal: Record<string, number>;
+}
+
+/** Aims 1 to 4 as pass or fail with the number next to each; aim 5 is only passed on. */
+export function checkAims(i: AimInput): AimResult {
+  const area = i.screen.w * i.screen.h;
+  const share = (h: number): number => (h * i.boxWidth) / area;
+  const median = share(i.medianBox);
+  const longest = share(i.longestBox);
+  const menu5 = i.menu5Box / i.screen.h;
+  const target = Math.min(i.minTargetPx.w, i.minTargetPx.h);
+  const out: AimResult = {
+    medianArea: { pass: median <= AIM.medianAreaShare, value: median },
+    longestArea: { pass: longest <= AIM.longestAreaShare, value: longest },
+    menu2: { pass: i.menu2Box <= AIM.menu2MaxPx, value: i.menu2Box },
+    menu5: { pass: menu5 <= AIM.menu5MaxShare, value: menu5 },
+    text: { pass: i.minTextPx >= AIM.minTextPx, value: i.minTextPx },
+    targets: { pass: target >= AIM.minTargetPx, value: target },
+    huMarked: i.huLongestBox / i.screen.h > AIM.huMaxShare,
+    focal: i.focal,
+  };
+  if (i.faces) {
+    const worst = Math.max(i.faces.mira, i.faces.lili, i.faces.dani);
+    out.faces = { pass: worst === 0, value: worst };
+  }
+  return out;
+}
+
+// ---- choices side by side ---------------------------------------------------------------------
+
+/** The grid of the side-by-side menu: 2 in 2, 3 in 3, 4 as 2 x 2, 5 as 3 + 2 (equal cells). */
+export function choiceGrid(count: number): { columns: number; rows: number } {
+  const columns = count <= 1 ? 1 : count === 2 || count === 4 ? 2 : 3;
+  return { columns, rows: Math.ceil(Math.max(count, 1) / columns) };
+}
+
+/** Side by side when there are 1 to 5 options and every label has at most 2 lines; else stacked. */
+export function choiceLayout(lineCounts: readonly number[]): {
+  mode: "side" | "stacked";
+  columns: number;
+} {
+  const n = lineCounts.length;
+  if (n < 1 || n > 5 || lineCounts.some((l) => l > 2)) return { mode: "stacked", columns: 1 };
+  return { mode: "side", columns: choiceGrid(n).columns };
+}
+
+// ---- the story lines the page shows -----------------------------------------------------------
+
+/** One screen of the story over a family cast (tools/art/story-box.ts castScreens). */
+export interface DataScreen {
+  scene: string;
+  /** The cast entries, for example "mira lili_tag dani". */
+  cast: string;
+  lang: Lang;
+  text: string;
+  options?: string[];
+}
+
+/** src/dev/variants-data.json: the screens, and the head boxes of the figure files (sheet px). */
+export interface VariantsData {
+  screens: DataScreen[];
+  heads: Record<string, Record<string, Rect>>;
+}
+
+export interface Sample {
+  text: string;
+  choices: string[];
+  scene: string;
+  cast: CastId[];
+}
+
+const hasTrio = (s: DataScreen): boolean => {
+  const c = s.cast.split(" ");
+  return (
+    c.includes("mira") && c.some((x) => x === "lili" || x === "lili_tag") && c.includes("dani")
+  );
+};
+const noMenu = (s: DataScreen): boolean => s.options === undefined;
+const longest = (list: DataScreen[]): DataScreen | undefined =>
+  list.reduce<DataScreen | undefined>(
+    (best, s) => (best === undefined || s.text.length > best.text.length ? s : best),
+    undefined,
+  );
+
+function find(data: VariantsData, id: SceneId, lang: Lang): DataScreen | undefined {
+  const all = data.screens.filter((s) => s.lang === lang);
+  const huddle = (s: DataScreen): boolean => s.cast.split(" ").includes("family_huddle");
+  switch (id) {
+    case "arrival":
+      return all.find((s) => s.scene === "cabin" && hasTrio(s) && noMenu(s));
+    case "longest_cabin":
+      return longest(all.filter((s) => s.scene === "cabin" && noMenu(s)));
+    case "menu2":
+      return all.find((s) => s.scene === "cabin" && s.options?.length === 2);
+    case "menu5":
+      return all.find((s) => s.options?.length === 5);
+    case "loft":
+      return longest(all.filter((s) => s.scene === "cabin_loft" && noMenu(s)));
+    case "gate":
+      return longest(all.filter((s) => s.scene === "manor_gate" && noMenu(s)));
+    case "cart":
+      return longest(all.filter((s) => s.scene === "cart_camp" && hasTrio(s) && noMenu(s)));
+    case "huddle_night":
+      return all.find((s) => s.scene === "cabin" && huddle(s) && noMenu(s));
+    case "huddle_cart":
+      return all.find((s) => s.scene === "cart_camp" && huddle(s) && noMenu(s));
+    case "clearing":
+      return longest(all.filter((s) => s.scene === "wood_clearing" && noMenu(s)));
+    case "footpath":
+      return longest(all.filter((s) => s.scene === "wood_path" && noMenu(s)));
+    case "hu_longest_line":
+      return longest(all.filter(noMenu));
+  }
+}
+
+/** The sample of one story screen of the data. */
+export function sampleOf(s: DataScreen): Sample {
+  return {
+    text: s.text,
+    choices: s.options ?? [],
+    scene: s.scene,
+    cast: s.cast.split(" ").filter(isCastId),
+  };
+}
+
+/** The real story screen a scene of the page shows, in one language. */
+export function pickSample(data: VariantsData, id: SceneId, lang: Lang): Sample {
+  const s = find(data, id, lang);
+  if (!s) throw new Error("no story screen for " + id + " in " + lang);
+  return sampleOf(s);
+}
+
+/** Every story line without a menu, or every menu, in one language (the numbers of the page). */
+export function screensOf(data: VariantsData, lang: Lang): DataScreen[] {
+  return data.screens.filter((s) => s.lang === lang);
+}
+
+/** The head boxes of a sample, in board px, as the game places the figures (figurePlan). */
+export function headBoxes(
+  data: VariantsData,
+  sample: Pick<Sample, "scene" | "cast">,
+  look: Look = "worn",
+): { who: string; box: Rect }[] {
+  const files = new Set(Object.keys(data.heads).filter(isCastId));
+  const plan = figurePlan(sample.scene, { cast: sample.cast, look }, files);
+  return plan.flatMap((spec) =>
+    Object.entries(data.heads[spec.file] ?? {}).map(([who, h]) => {
+      const p = spec.place;
+      const s = p.scale;
+      // The sheet point (800, 800) is the middle of the feet; a flip mirrors around x.
+      const x0 = p.x + (h.x - 800) * s;
+      const x1 = p.x + (h.x + h.w - 800) * s;
+      const box = p.flip
+        ? { x: 2 * p.x - x1, y: p.y + (h.y - 800) * s, w: x1 - x0, h: h.h * s }
+        : { x: x0, y: p.y + (h.y - 800) * s, w: x1 - x0, h: h.h * s };
+      return { who, box };
+    }),
+  );
+}
