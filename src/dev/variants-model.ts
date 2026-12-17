@@ -180,16 +180,58 @@ function ratio(a: readonly number[], b: readonly number[]): number {
  * pure white. White is the upper bound of any pixel behind the box (snow, figure, light), so this
  * is the worst case for light text (BA decision on #132).
  */
-export function contrastOnWhite(bg: number, what: "text" | "frame"): number {
+export function contrastOnWhite(bg: number, what: "text" | "frame" | "ring"): number {
   const a = bg / 100;
   const box = SURFACE.map((c) => c * a + 255 * (1 - a));
-  return ratio(what === "text" ? TEXT : FRAME, box);
+  return ratio(what === "text" ? TEXT : what === "frame" ? FRAME : RING, box);
 }
 
+// The focus ring (blue, with its own dark edge) and a button (night slate ink on an ash fill).
+const RING: readonly [number, number, number] = [0x4d, 0x9d, 0xe0];
+const RING_EDGE: readonly [number, number, number] = [0x1d, 0x22, 0x2b];
+const BUTTON_FILL: readonly [number, number, number] = [0xd6, 0xdb, 0xdf];
+
+/** The focus ring against its own dark edge (the ring stays visible whatever is behind it). */
+export const ringEdgeContrast = (): number => ratio(RING, RING_EDGE);
+
+/** The text of a button against its opaque fill; the background switch does not touch it. */
+export const buttonTextContrast = (): number => ratio(RING_EDGE, BUTTON_FILL);
+
 export const TEXT_CONTRAST_MIN = 4.5;
+export const FRAME_CONTRAST_MIN = 3;
 
 export function meetsTextContrast(bg: number): boolean {
   return contrastOnWhite(bg, "text") >= TEXT_CONTRAST_MIN;
+}
+
+const overlap = (a: Rect, b: Rect): Rect | undefined => {
+  const x = Math.max(a.x, b.x);
+  const y = Math.max(a.y, b.y);
+  const w = Math.min(a.x + a.w, b.x + b.w) - x;
+  const h = Math.min(a.y + a.h, b.y + b.h) - y;
+  return w > 0 && h > 0 ? { x, y, w, h } : undefined;
+};
+
+/**
+ * The share (0 to 1) of an object that you can see: the part inside the window (the picture is
+ * cropped to fill it) and outside the box. The whole object is the denominator, so an object
+ * that is half off screen shows at most 50 %.
+ */
+export function visibleShare(object: Rect, window: Rect, box: Rect): number {
+  const whole = object.w * object.h;
+  if (whole <= 0) return 0;
+  const shown = overlap(object, window);
+  if (!shown) return 0;
+  const under = overlap(shown, box);
+  return (shown.w * shown.h - (under ? under.w * under.h : 0)) / whole;
+}
+
+/**
+ * Pass or fail of the faces in one scene: only the arrival scene has the aim (no face covered);
+ * in any other scene the share is information and has no verdict.
+ */
+export function faceVerdict(scene: SceneId, covered: number): boolean | undefined {
+  return scene === "arrival" ? covered === 0 : undefined;
 }
 
 /** The aims of the issue (BA numbers). */
