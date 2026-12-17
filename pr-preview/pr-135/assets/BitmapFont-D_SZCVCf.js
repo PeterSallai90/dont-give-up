@@ -1,1 +1,0 @@
-export{BitmapFont}from"./lib-BIIY4R_j.js";

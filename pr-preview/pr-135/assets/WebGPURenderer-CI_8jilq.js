@@ -1,1 +1,0 @@
-export{WebGPURenderer}from"./lib-BIIY4R_j.js";
