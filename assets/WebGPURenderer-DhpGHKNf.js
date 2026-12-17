@@ -1,1 +1,0 @@
-export{WebGPURenderer}from"./lib-fpy0uDKV.js";

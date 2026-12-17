@@ -1,0 +1,1 @@
+export{BitmapFont}from"./lib-CMdU2hVX.js";
