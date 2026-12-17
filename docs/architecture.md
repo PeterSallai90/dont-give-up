@@ -193,3 +193,7 @@ requires every key in every language. Story: one ink tree per language with iden
   constant `__DEV_STUB__`: true on the dev server and in builds of a `pull_request` event (the
   preview) or with `DGU_DEV_STUB=1`, false in the develop publish and every release build, where
   it is compiled out (ADR 0005).
+- `variants.html` (#132, the story box variants page) is a second page entry behind the same flag
+  (`buildInputs` in tools/build-flags.ts): the preview serves it at
+  `.../pr-preview/pr-<N>/variants.html`, the develop publish and release builds do not contain it.
+  The build issue that follows the owner's pick removes the page.
