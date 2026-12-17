@@ -1,5 +1,6 @@
-// Pure logic of the scene gate tools (#79; reused by #75, #76 and #90): scene-diff.ts (pixel diff
-// of a scene file against a base) and scene-measure.ts (decode and drawImage timing in the game).
+// Pure logic of the scene gate tools (#79; reused by #75, #76, #90 and #107): scene-diff.ts (pixel
+// diff of a scene file against a base) and scene-measure.ts (decode and drawImage timing of scenes
+// and character files).
 // No browser, no file system, no process: everything here is unit-tested in Node.
 import { deflateSync, crc32 } from "node:zlib";
 import { coverFit } from "../../src/game/scene-fit";
@@ -288,6 +289,28 @@ export function sceneNameOf(svgHead: string): string | null {
 }
 
 /**
+ * The scene name, or the cast id of a character file: the standing figures open with
+ * "<!-- Mira (mira), base pose", a pose file with "<!-- family_huddle: ..." (#107). Or null.
+ */
+export function assetNameOf(svgHead: string): string | null {
+  return sceneNameOf(svgHead) ?? /<!--\s*[A-Z][a-z]+ \(([a-z_]+)\)/.exec(svgHead)?.[1] ?? null;
+}
+
+/** --pick: which story option the walk takes; first by default, throws on another word. */
+export function parsePick(value: string | undefined): "first" | "last" {
+  if (value === undefined || value === "first") return "first";
+  if (value === "last") return "last";
+  throw new Error("--pick needs first or last, got " + JSON.stringify(value));
+}
+
+/** True when the wanted pictures were shown in this order, others in between allowed (#107). */
+export function visited(shown: readonly string[], wanted: readonly string[]): boolean {
+  let at = 0;
+  for (const s of shown) if (at < wanted.length && s === wanted[at]) at++;
+  return at === wanted.length;
+}
+
+/**
  * True when a URL path is a built scene file of one of the scenes (#90, --fail): /assets/<scene>-
  * <hash>.svg or /assets/<scene>.<lang>-<hash>.svg. The name must match whole.
  */
@@ -436,4 +459,76 @@ export function cpuBusyShare(
     }
   });
   return all > 0 ? busy / all : 0;
+}
+
+// ---- loads per file and the character budget (#107 AC 9)
+
+/** How often a file was decoded in one walk, over the runs of a build, and its slowest load. */
+export type LoadCount = { build: string; name: string; perRun: Spread; slowest: number };
+
+/**
+ * Every load counts here, not only the first of a run. runs: the number of walks per build; a walk
+ * without the file counts as 0.
+ */
+export function loadCounts(
+  samples: readonly LoadSample[],
+  runs: Readonly<Record<string, number>>,
+): LoadCount[] {
+  const groups = new Map<string, LoadSample[]>();
+  for (const s of samples) {
+    const k = JSON.stringify([s.build, s.name]);
+    groups.set(k, [...(groups.get(k) ?? []), s]);
+  }
+  return [...groups.values()].map((g) => {
+    const perRun = new Map<number, number>();
+    for (const s of g) perRun.set(s.run, (perRun.get(s.run) ?? 0) + 1);
+    const build = g[0]?.build ?? "";
+    const none = Math.max(0, (runs[build] ?? 0) - perRun.size);
+    return {
+      build,
+      name: g[0]?.name ?? "",
+      perRun: spread([...perRun.values(), ...Array.from({ length: none }, () => 0)]),
+      slowest: Math.max(...g.map((s) => s.decode + s.draw)),
+    };
+  });
+}
+
+/** The Markdown table of the load counts, by name and then by build. */
+export function countsTable(counts: readonly LoadCount[]): string {
+  const rows = [...counts].sort(
+    (x, y) => x.name.localeCompare(y.name) || x.build.localeCompare(y.build),
+  );
+  return [
+    "| file | build | decodes per walk min / median / max | slowest decode + drawImage (ms) |",
+    "| --- | --- | --- | --- |",
+    ...rows.map((c) => {
+      const n = [c.perRun.min, c.perRun.median, c.perRun.max].join(" / ");
+      return "| " + [c.name, c.build, n, ms1(c.slowest)].join(" | ") + " |";
+    }),
+  ].join("\n");
+}
+
+/** #107 AC 9 (D36): decode plus drawImage, the median under 40 ms and every run under 50 ms. */
+export const FIGURE_BUDGET = { median: 40, max: 50 };
+
+/** Whether one character file in one look meets the budget. */
+export function meetsFigureBudget(total: Spread, b = FIGURE_BUDGET): boolean {
+  return total.median < b.median && total.max < b.max;
+}
+
+/** The Markdown table of --file: one row per file and look (the look is the build of a sample). */
+export function figureTable(samples: readonly LoadSample[]): string {
+  const rows = sceneStats(samples).map((s) => {
+    const mine = samples.filter((x) => x.name === s.name && x.build === s.build);
+    const each = mine.map((x) => ms1(x.decode + x.draw)).join(", ");
+    const verdict = meetsFigureBudget(s.decodeDraw) ? "ok" : "OVER";
+    const cells = [s.name, s.build, triple(s.decode), triple(s.decodeDraw), each, verdict];
+    return "| " + cells.join(" | ") + " |";
+  });
+  return [
+    "| file | look | decode min / median / max (ms) | decode + drawImage min / median / max (ms) " +
+      "| each run (ms) | budget |",
+    "| --- | --- | --- | --- | --- | --- |",
+    ...rows,
+  ].join("\n");
 }
