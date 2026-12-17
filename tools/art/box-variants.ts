@@ -1,0 +1,292 @@
+// The variants page of #132 (variants.html, src/dev): the data it shows and the number report.
+//   npx tsx tools/art/box-variants.ts --data
+//     writes src/dev/variants-data.json: the screens of the story over a family cast (EN and HU)
+//     and
+//     the head box of each figure. Run it again when the story or a figure changes; no test
+//     compares it with the story, so it never blocks a story or pose issue.
+//   npx tsx tools/art/box-variants.ts [--out previews/132] [--dist <dir>] [--screens 640x360,...]
+//     [--bundles A,B,C,D] [--scenes arrival,menu2,...] [--no-pictures] [--lang en,hu]
+//     builds the preview (DGU_DEV_STUB=1) into a temp folder, opens variants.html in our own
+//     headless
+//     Edge at each screen size, writes the number report (report.md, report.json) and a picture of
+//     every bundle and scene (previews/ is git-ignored). Pass or fail per aim, EN and HU each.
+// Manual tool, not part of npm run check.
+import { spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { ArtBrowser } from "./browser";
+import { isolateGroup } from "./lib";
+import { figureBox, type Box } from "./raster";
+import { castScreens } from "./story-box";
+import { listOpt, parseCli, parseViewport } from "./scene-metrics";
+import { serve } from "./scene-measure";
+import { BUNDLES, formatHash, SCENE_IDS, type SceneId } from "../../src/dev/variants-model";
+import type { Report } from "../../src/dev/variants";
+
+const ROOT = fileURLToPath(new URL("../../", import.meta.url));
+const DATA = ROOT + "src/dev/variants-data.json";
+
+/** The head group of each figure file, and of each person in the huddle (sheet px, 1600 x 1200). */
+const HEADS: Record<string, Record<string, string>> = {
+  mira: { mira: "head" },
+  lili: { lili: "head" },
+  dani: { dani: "head" },
+  family_huddle: { mira: "mira_head", lili: "lili_head", dani: "dani_head" },
+};
+
+const round = (b: Box): Box => ({
+  x: Math.round(b.x),
+  y: Math.round(b.y),
+  w: Math.round(b.w),
+  h: Math.round(b.h),
+});
+
+async function writeData(): Promise<void> {
+  const screens = castScreens().map((s) => ({
+    scene: s.scene,
+    cast: s.cast,
+    lang: s.lang,
+    text: s.text,
+    ...(s.options ? { options: s.options } : {}),
+  }));
+  const heads: Record<string, Record<string, Box>> = {};
+  const browser = await ArtBrowser.launch();
+  try {
+    await browser.load("<!doctype html><body></body>", 1600, 1200, 1);
+    for (const [file, parts] of Object.entries(HEADS)) {
+      const svg = readFileSync(ROOT + "src/assets/characters/" + file + ".svg", "utf8");
+      heads[file] = {};
+      for (const [who, group] of Object.entries(parts)) {
+        const b = await figureBox(browser, isolateGroup(svg, group), 1, 0);
+        if (!b) throw new Error(file + " " + group + " draws nothing");
+        heads[file][who] = round(b);
+      }
+    }
+  } finally {
+    await browser.close();
+  }
+  writeFileSync(DATA, JSON.stringify({ screens, heads }) + "\n");
+  console.log(screens.length + " screens and " + Object.keys(heads).length + " figure files");
+}
+
+const SCREENS = ["640x360", "800x360", "844x390", "667x375", "800x300"];
+const PICTURE_SCENES: SceneId[] = ["arrival", "menu2", "menu5", "huddle_cart", "hu_longest_line"];
+
+/** The preview build (the page is in it only with the dev stub flag) into a temp folder. */
+function buildPreview(): string {
+  if (!existsSync(ROOT + "src/generated")) {
+    const s = spawnSync(
+      process.execPath,
+      [ROOT + "node_modules/tsx/dist/cli.mjs", "tools/compile-story.ts"],
+      {
+        cwd: ROOT,
+        stdio: "inherit",
+      },
+    );
+    if (s.status !== 0) throw new Error("story compile failed");
+  }
+  const out = mkdtempSync(join(tmpdir(), "dgu-variants-"));
+  const env: NodeJS.ProcessEnv = { ...process.env, DGU_DEV_STUB: "1" };
+  delete env["GITHUB_EVENT_NAME"];
+  const b = spawnSync(
+    process.execPath,
+    [ROOT + "node_modules/vite/bin/vite.js", "build", "--outDir", out, "--emptyOutDir"],
+    { cwd: ROOT, env, encoding: "utf8" },
+  );
+  if (b.status !== 0) throw new Error("vite build failed: " + b.stdout + b.stderr);
+  return out;
+}
+
+const word = (pass: boolean | undefined): string =>
+  pass === undefined ? "-" : pass ? "pass" : "FAIL";
+const pct = (v: number): string => Math.round(v * 100) + " %";
+
+/** One Markdown table per screen and language: the aims, a column per bundle. */
+function tables(rows: Map<string, Map<string, Report>>, langs: readonly ("en" | "hu")[]): string {
+  const out: string[] = [];
+  for (const [screen, bundles] of rows) {
+    for (const lang of langs) {
+      const ids = [...bundles.keys()];
+      out.push("### " + screen + ", " + lang.toUpperCase(), "");
+      out.push("| aim | " + ids.map((i) => "bundle " + i).join(" | ") + " |");
+      out.push("| --- | " + ids.map(() => "---").join(" | ") + " |");
+      const line = (name: string, f: (r: Report) => string): void => {
+        out.push(
+          "| " + name + " | " + ids.map((i) => f(bundles.get(i) as Report)).join(" | ") + " |",
+        );
+      };
+      const cell = (v: string, p: boolean | undefined): string => v + " " + word(p);
+      line("1 median line, share of the area (max 25 %)", (r) =>
+        cell(pct(r[lang].aims.medianArea.value), r[lang].aims.medianArea.pass),
+      );
+      line("1 longest line, share of the area (max 33 %)", (r) =>
+        cell(pct(r[lang].aims.longestArea.value), r[lang].aims.longestArea.pass),
+      );
+      line("2 faces covered at the arrival (0 %)", (r) =>
+        cell(pct(r[lang].aims.faces?.value ?? 0), r[lang].aims.faces?.pass),
+      );
+      line("3 menu of 2, px (max 159)", (r) =>
+        cell(String(Math.round(r[lang].aims.menu2.value)), r[lang].aims.menu2.pass),
+      );
+      line("3 menu of 5, share of the height (max 60 %)", (r) =>
+        cell(pct(r[lang].aims.menu5.value), r[lang].aims.menu5.pass),
+      );
+      line("4 smallest text, px (min 16)", (r) =>
+        cell(String(Math.round(r[lang].aims.text.value * 10) / 10), r[lang].aims.text.pass),
+      );
+      line("4 smallest button, px (min 44)", (r) =>
+        cell(String(Math.round(r[lang].aims.targets.value)), r[lang].aims.targets.pass),
+      );
+      line(
+        "Hungarian longest line, share of the height (marked over 40 %)",
+        (r) => pct(r.hu.input.huLongestBox / r.window.h) + (r[lang].aims.huMarked ? " MARKED" : ""),
+      );
+      line("text contrast against white (min 4.5)", (r) =>
+        cell(r.contrast.text.toFixed(2), r.contrast.ok),
+      );
+      line("gap from the text to Continue beside it, px (info)", (r) =>
+        String(Math.round(r[lang].textGap)),
+      );
+      line("largest height difference inside one menu, px (info)", (r) =>
+        String(Math.round(r[lang].uneven)),
+      );
+      line("hole in the wall visible under the 2-menu (info)", (r) =>
+        pct(r[lang].aims.focal["hole_under_menu2"] ?? 1),
+      );
+      line("guest book visible in the loft (info)", (r) =>
+        pct(r[lang].aims.focal["guest_book_loft"] ?? 1),
+      );
+      out.push("");
+    }
+  }
+  return out.join("\n");
+}
+
+/** The page's own buttons and panel as the owner sees them: panel top, panel bottom, hidden. */
+async function labShots(browser: ArtBrowser, id: string, outDir: string): Promise<void> {
+  const run = (js: string): Promise<unknown> => browser.evaluate("(async () => { " + js + " })()");
+  const wait = "await new Promise((r) => setTimeout(r, 400));";
+  const shot = async (name: string): Promise<void> => {
+    writeFileSync(join(outDir, "lab-" + id + "-" + name + ".png"), await browser.screenshot());
+  };
+  await run(
+    "window.variantsLab.set('box=low&button=beside&bg=90&choices=side&scene=menu2&lang=hu');" +
+      "window.variantsLab.controls(true);" +
+      wait,
+  );
+  await shot("strip");
+  await run("document.querySelector('.lab-strip button:nth-child(3)').click();" + wait);
+  await shot("panel-top");
+  await run("const p = document.querySelector('.lab-panel'); p.scrollTop = p.scrollHeight;" + wait);
+  await shot("panel-bottom");
+  await run("document.querySelector('.lab-panel').scrollTop = 0;" + wait);
+  await run(
+    "[...document.querySelectorAll('.lab-choice')]" +
+      ".find((b) => /Hide|elrejt/.test(b.textContent)).click();" +
+      wait,
+  );
+  await shot("hidden");
+  await run("window.variantsLab.controls(true);" + wait);
+}
+
+async function main(argv: readonly string[]): Promise<number> {
+  const { opts } = parseCli(argv);
+  if (opts["data"]) {
+    await writeData();
+    return 0;
+  }
+  const outDir = resolve(ROOT, opts["out"] ?? "previews/132");
+  mkdirSync(outDir, { recursive: true });
+  const screens = listOpt(opts["screens"], SCREENS);
+  const ids = listOpt(
+    opts["bundles"],
+    BUNDLES.map((b) => b.id),
+  );
+  const scenes = listOpt(opts["scenes"], PICTURE_SCENES);
+  const langs = listOpt(opts["lang"], ["en", "hu"]).filter(
+    (l): l is "en" | "hu" => l === "en" || l === "hu",
+  );
+  const pictures = opts["no-pictures"] === undefined;
+  const built = opts["dist"] ? undefined : buildPreview();
+  const dist = opts["dist"] ? resolve(opts["dist"]) : (built as string);
+  const server = await serve(dist);
+  const address = server.address();
+  if (!address || typeof address === "string") throw new Error("no server port");
+  const base = "http://127.0.0.1:" + address.port + "/variants.html";
+  const browser = await ArtBrowser.launch();
+  const rows = new Map<string, Map<string, Report>>();
+  try {
+    await browser.send("Emulation.setEmulatedMedia", {
+      features: [{ name: "prefers-reduced-motion", value: "reduce" }],
+    });
+    for (const id of screens) {
+      const view = parseViewport(id);
+      await browser.send("Emulation.setDeviceMetricsOverride", {
+        width: view.w,
+        height: view.h,
+        deviceScaleFactor: view.w < 1000 ? 2 : 1,
+        mobile: false,
+      });
+      await browser.navigate(base + "#lang=en");
+      await browser.evaluate("new Promise((r) => setTimeout(r, 800))");
+      const perBundle = new Map<string, Report>();
+      rows.set(id, perBundle);
+      for (const b of BUNDLES.filter((x) => ids.includes(x.id))) {
+        const hash = (scene: SceneId, lang: string): string =>
+          formatHash({ variant: b.variant, scene, lang: lang as "en" | "hu" });
+        await browser.evaluate(
+          "window.variantsLab.set(" + JSON.stringify(hash("arrival", "en")) + ")",
+        );
+        perBundle.set(b.id, await browser.evaluate<Report>("window.variantsLab.report()"));
+        if (!pictures) continue;
+        await browser.evaluate(
+          "window.variantsLab.controls(false);" +
+            "document.querySelector('.lab-show').style.display = 'none'",
+        );
+        for (const scene of scenes) {
+          if (!(SCENE_IDS as readonly string[]).includes(scene))
+            throw new Error("unknown scene " + scene);
+          const lang = scene === "hu_longest_line" ? "hu" : (langs[0] ?? "en");
+          await browser.evaluate(
+            "window.variantsLab.set(" + JSON.stringify(hash(scene as SceneId, lang)) + ")",
+          );
+          await browser.evaluate("new Promise((r) => setTimeout(r, 1300))");
+          const file = join(outDir, id + "-" + b.id + "-" + scene + "-" + lang + ".png");
+          writeFileSync(file, await browser.screenshot());
+        }
+        await browser.evaluate("document.querySelector('.lab-show').style.display = ''");
+      }
+      if (pictures) await labShots(browser, id, outDir);
+    }
+  } finally {
+    await browser.close();
+    server.close();
+    if (built) rmSync(built, { recursive: true, force: true });
+  }
+  const text = tables(rows, langs);
+  writeFileSync(join(outDir, "report.md"), text + "\n");
+  writeFileSync(
+    join(outDir, "report.json"),
+    JSON.stringify(
+      [...rows].map(([k, v]) => [k, [...v]]),
+      null,
+      2,
+    ),
+  );
+  console.log(text);
+  console.log("pictures and report in " + outDir);
+  return 0;
+}
+
+const entry = process.argv[1];
+if (entry && resolve(entry).toLowerCase() === fileURLToPath(import.meta.url).toLowerCase()) {
+  main(process.argv.slice(2)).then(
+    (code) => process.exit(code),
+    (e: unknown) => {
+      console.error(e);
+      process.exit(2);
+    },
+  );
+}
