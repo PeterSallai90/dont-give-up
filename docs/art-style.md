@@ -77,6 +77,9 @@ colour.
   least 15 percent of the pixels lie above WCAG relative luminance 0.35 (fog, snow, the light
   stripe), so a bleak base never turns into a flat dark blob. The owner approved the 15 percent
   line with the proof (2026-11-30). The dark share (below 0.10) is recorded, with no limit.
+- The lodge door and standing Mira have the same proportion in `cabin` and `wood_path` (D60): the
+  door frame is 1.21 times as high as Mira, and the door has the same shape, straps, handle and
+  paint from both sides. Who changes one picture changes the other (tests/lodge-door.test.ts).
 
 ## Palette (characters and details)
 
