@@ -50,11 +50,11 @@ export const PLACEMENTS: Readonly<Record<string, Partial<Record<CastId, Placemen
     // the box, so nobody shrinks when the family sits down. The hem is level with the boots.
     family_huddle: { x: 748, y: 892, scale: 0.94 },
   },
-  // The lark on the sign limits the size here: Mira's hair ends just below it.
+  // The lodge door sets the size here: it is 1.21 times as high as Mira, as in cabin.
   wood_path: {
-    mira: { x: 800, y: 775, scale: 0.68 },
-    lili: { x: 704, y: 779, scale: 0.68 },
-    dani: { x: 892, y: 779, scale: 0.68 },
+    mira: { x: 800, y: 775, scale: 0.66 },
+    lili: { x: 707, y: 779, scale: 0.66 },
+    dani: { x: 889, y: 779, scale: 0.66 },
   },
   manor_gate: {
     mira: { x: 800, y: 762, scale: 0.85 },
