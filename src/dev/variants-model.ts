@@ -2,21 +2,26 @@
 // numbers and their pass or fail. No DOM, no Pixi: it runs in Node (tests/variants-model.test.ts).
 import type { CastId } from "../game/cast-tag";
 import { isCastId } from "../game/cast-tag";
-import { figurePlan } from "../game/figure-plan";
+import { figurePlan, type FigureSpec } from "../game/figure-plan";
+import type { Placement } from "../game/figure-placement";
+import { coverFit } from "../game/scene-fit";
 import type { Look } from "../game/character-look";
 
 export type BoxSize = "today" | "low";
 export type ButtonPlace = "below" | "beside";
 export type Background = 100 | 90 | 80 | 75 | 70 | 50;
 export type ChoiceLayout = "stacked" | "side";
+/** "glass": the box is 50 % see-through where it covers a face (bundle E); "same": it never is. */
+export type FaceRule = "same" | "glass";
 export type Lang = "en" | "hu";
 
-/** The four switches of the page. */
+/** The five switches of the page. */
 export interface Variant {
   box: BoxSize;
   button: ButtonPlace;
   bg: Background;
   choices: ChoiceLayout;
+  faces: FaceRule;
 }
 
 export const SCENE_IDS = [
@@ -52,32 +57,47 @@ export const BACKGROUNDS: readonly { value: Background; pickable: boolean; hardT
     { value: 50, pickable: false, hardToRead: true },
   ];
 
-export type BundleId = "A" | "B" | "C" | "D";
+export type BundleId = "A" | "B" | "C" | "D" | "E";
 
-const LOW: Variant = { box: "low", button: "beside", bg: 90, choices: "side" };
+const LOW: Variant = { box: "low", button: "beside", bg: 90, choices: "side", faces: "same" };
 
 export const BUNDLES: readonly { id: BundleId; variant: Variant; recommended: boolean }[] = [
   {
     id: "A",
-    variant: { box: "today", button: "below", bg: 100, choices: "side" },
+    variant: { box: "today", button: "below", bg: 100, choices: "side", faces: "same" },
     recommended: false,
   },
-  { id: "B", variant: LOW, recommended: true },
+  { id: "B", variant: LOW, recommended: false },
   { id: "C", variant: { ...LOW, bg: 80 }, recommended: false },
   { id: "D", variant: { ...LOW, bg: 75 }, recommended: false },
+  // B, and 50 % where the box covers a face (BA decision 2026-12-17); recommended instead of B.
+  { id: "E", variant: { ...LOW, faces: "glass" }, recommended: true },
 ];
 
 const same = (a: Variant, b: Variant): boolean =>
-  a.box === b.box && a.button === b.button && a.bg === b.bg && a.choices === b.choices;
+  a.box === b.box &&
+  a.button === b.button &&
+  a.bg === b.bg &&
+  a.choices === b.choices &&
+  a.faces === b.faces;
 
 /** The bundle with exactly this combination, if there is one. */
 export function bundleOf(variant: Variant): BundleId | undefined {
   return BUNDLES.find((b) => same(b.variant, variant))?.id;
 }
 
-/** A short name to say in a chat: the bundle letter, or the four values in a row. */
+/** A short name to say in a chat: the bundle letter, or the values in a row (glass only if on). */
 export function codeOf(variant: Variant): string {
-  return bundleOf(variant) ?? [variant.box, variant.button, variant.bg, variant.choices].join("-");
+  return (
+    bundleOf(variant) ??
+    [
+      variant.box,
+      variant.button,
+      variant.bg,
+      variant.choices,
+      ...(variant.faces === "glass" ? ["glass"] : []),
+    ].join("-")
+  );
 }
 
 // ---- the address ------------------------------------------------------------------------------
@@ -108,17 +128,19 @@ export function parseHash(text: string): LabState {
         d.variant.bg,
       ),
       choices: one(p.get("choices"), ["stacked", "side"] as const, d.variant.choices),
+      faces: one(p.get("faces"), ["same", "glass"] as const, d.variant.faces),
     },
     scene: one(p.get("scene"), SCENE_IDS, d.scene),
     lang: one(p.get("lang"), ["en", "hu"] as const, d.lang),
   };
 }
 
-/** The address of a state, without the #. */
+/** The address of a state, without the #; faces=glass is written only when it is on. */
 export function formatHash(s: LabState): string {
   const v = s.variant;
   return (
     `box=${v.box}&button=${v.button}&bg=${v.bg}&choices=${v.choices}` +
+    (v.faces === "glass" ? "&faces=glass" : "") +
     `&scene=${s.scene}&lang=${s.lang}`
   );
 }
@@ -196,6 +218,12 @@ export const ringEdgeContrast = (): number => ratio(RING, RING_EDGE);
 
 /** The text of a button against its opaque fill; the background switch does not touch it. */
 export const buttonTextContrast = (): number => ratio(RING_EDGE, BUTTON_FILL);
+
+/** The dark edge of the story letters in bundle E (night slate, as the button outlines). */
+const EDGE: readonly [number, number, number] = RING_EDGE;
+
+/** The story text against the dark edge around it: what sits right next to every letter in E. */
+export const edgeTextContrast = (): number => ratio(TEXT, EDGE);
 
 export const TEXT_CONTRAST_MIN = 4.5;
 export const FRAME_CONTRAST_MIN = 3;
@@ -425,18 +453,131 @@ export function headBoxes(
   const files = new Set(Object.keys(data.heads).filter(isCastId));
   const plan = figurePlan(sample.scene, { cast: sample.cast, look }, files);
   return plan.flatMap((spec) =>
-    Object.entries(data.heads[spec.file] ?? {}).map(([who, h]) => {
-      const p = spec.place;
-      const s = p.scale;
-      // The sheet point (800, 800) is the middle of the feet; a flip mirrors around x.
-      const x0 = p.x + (h.x - 800) * s;
-      const x1 = p.x + (h.x + h.w - 800) * s;
-      const box = p.flip
-        ? { x: 2 * p.x - x1, y: p.y + (h.y - 800) * s, w: x1 - x0, h: h.h * s }
-        : { x: x0, y: p.y + (h.y - 800) * s, w: x1 - x0, h: h.h * s };
-      return { who, box };
-    }),
+    Object.entries(data.heads[spec.file] ?? {}).map(([who, h]) => ({
+      who,
+      box: boardBox(spec.place, h),
+    })),
   );
+}
+
+/** A box of a figure sheet (sheet px) in board px, as the game places the figure. */
+function boardBox(p: Placement, h: Rect): Rect {
+  const s = p.scale;
+  // The sheet point (800, 800) is the middle of the feet; a flip mirrors around x.
+  const x0 = p.x + (h.x - 800) * s;
+  const x1 = p.x + (h.x + h.w - 800) * s;
+  return p.flip
+    ? { x: 2 * p.x - x1, y: p.y + (h.y - 800) * s, w: x1 - x0, h: h.h * s }
+    : { x: x0, y: p.y + (h.y - 800) * s, w: x1 - x0, h: h.h * s };
+}
+
+// ---- see-through where the box covers a face (bundle E) -----------------------------------------
+
+/** The box goes to 50 % when it covers at least this share of one face (the mouth is reached). */
+export const GLASS_FROM = 0.2;
+/** The fade of the game's box when it changes, and the cut with reduced motion (the page cuts). */
+export const GLASS_FADE_MS = 200;
+
+export function glassFadeMs(reducedMotion: boolean): number {
+  return reducedMotion ? 0 : GLASS_FADE_MS;
+}
+
+/**
+ * The face of each person and figure file, brow to chin (sheet px, 1600 x 1200), read from the
+ * art. Hair, hats and braids are not in it, so they can never switch the box (architect's
+ * addendum on #132). A new pose needs a row here: a test fails without one.
+ */
+export const FACE_BOXES: Readonly<Record<string, Readonly<Record<string, Rect>>>> = {
+  mira: { mira: { x: 750, y: 397, w: 100, h: 92 } },
+  lili: { lili: { x: 760, y: 448, w: 80, h: 68 } },
+  dani: { dani: { x: 755, y: 580, w: 90, h: 62 } },
+  family_huddle: {
+    mira: { x: 750, y: 505, w: 102, h: 90 },
+    lili: { x: 680, y: 630, w: 63, h: 41 },
+    dani: { x: 845, y: 657, w: 100, h: 41 },
+  },
+};
+
+/** One row per story scene, only where the rule is not right for a picture; empty at the start. */
+export type GlassOverride = { line?: "solid" | "glass"; menu?: "solid" | "glass" };
+export const GLASS_OVERRIDES: Partial<Record<string, GlassOverride>> = {};
+
+/** The faces of a figure plan, in board px (as headBoxes places the heads). */
+export function faceBoxes(figures: readonly FigureSpec[]): { who: string; box: Rect }[] {
+  return figures.flatMap((spec) =>
+    Object.entries(FACE_BOXES[spec.file] ?? {}).map(([who, f]) => ({
+      who,
+      box: boardBox(spec.place, f),
+    })),
+  );
+}
+
+/** The share (0 to 1) of each face that the box covers, in screen px, for a window size */
+export function faceCover(a: {
+  figures: readonly FigureSpec[];
+  view: { w: number; h: number };
+  box: Rect;
+}): { who: string; share: number }[] {
+  const f = coverFit(a.view.w, a.view.h);
+  return faceBoxes(a.figures).map(({ who, box }) => ({
+    who,
+    share: coveredShare(
+      {
+        x: f.x + box.x * f.scale,
+        y: f.y + box.y * f.scale,
+        w: box.w * f.scale,
+        h: box.h * f.scale,
+      },
+      a.box,
+    ),
+  }));
+}
+
+/** A sideways window of the phone range (the game's media query: landscape, at most 480 px high). */
+export const isSideways = (view: { w: number; h: number }): boolean =>
+  view.w >= view.h && view.h <= 480;
+
+/**
+ * Whether the box of this story screen is see-through: the sideways window only, a row of
+ * GLASS_OVERRIDES wins (solid or glass, any other word is ignored), else when the box covers at
+ * least GLASS_FROM of one face. The decision reads the real box rectangle and the planned figures.
+ */
+export function wantsGlass(a: {
+  scene: string;
+  figures: readonly FigureSpec[];
+  kind: "line" | "menu";
+  view: { w: number; h: number };
+  box: Rect;
+}): boolean {
+  if (!isSideways(a.view)) return false;
+  const row = Object.hasOwn(GLASS_OVERRIDES, a.scene) ? GLASS_OVERRIDES[a.scene] : undefined;
+  const forced = row?.[a.kind];
+  if (forced === "glass") return true;
+  if (forced === "solid") return false;
+  return faceCover(a).some((c) => c.share >= GLASS_FROM);
+}
+
+/**
+ * The share (0 to 1) of a face under the box that is behind clear glass: not behind a line of
+ * text or a button. Information only (aim 2 counts a face under the box as covered). Sampled on a
+ * grid of about 1 px.
+ */
+export function clearShare(face: Rect, box: Rect, blocked: readonly Rect[]): number {
+  const nx = Math.max(1, Math.round(face.w));
+  const ny = Math.max(1, Math.round(face.h));
+  let covered = 0;
+  let clear = 0;
+  const inside = (r: Rect, x: number, y: number): boolean =>
+    x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
+  for (let j = 0; j < ny; j++)
+    for (let i = 0; i < nx; i++) {
+      const x = face.x + ((i + 0.5) * face.w) / nx;
+      const y = face.y + ((j + 0.5) * face.h) / ny;
+      if (!inside(box, x, y)) continue;
+      covered++;
+      if (!blocked.some((b) => inside(b, x, y))) clear++;
+    }
+  return covered === 0 ? 0 : clear / (nx * ny);
 }
 
 /** One size the page's buttons can take (the row, the column, the small button). */

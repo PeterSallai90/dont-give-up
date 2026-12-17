@@ -9,6 +9,8 @@ import type { Texture } from "pixi.js";
 import { FIGURE_FILES } from "../render/figure-files";
 import { SCENE_FILES, SCENE_URLS } from "../render/scene-files";
 import { FOCAL_BOXES } from "../game/figure-rules";
+import { figurePlan, type FigureSpec } from "../game/figure-plan";
+import { isCastId } from "../game/cast-tag";
 import { coverFit } from "../game/scene-fit";
 import { SceneDisplay } from "../game/scene-display";
 import { createPixiView, type PixiView } from "../game/pixi-view";
@@ -25,15 +27,21 @@ import {
   AIM,
   BACKGROUNDS,
   BUNDLES,
+  GLASS_FROM,
+  GLASS_OVERRIDES,
   SCENE_IDS,
   bundleOf,
   checkAims,
+  clearShare,
   codeOf,
   contrastOnWhite,
   coveredShare,
+  edgeTextContrast,
+  faceBoxes,
   faceVerdict,
   formatHash,
   headBoxes,
+  isSideways,
   meetsTextContrast,
   needsWayBack,
   onStoryBox,
@@ -45,6 +53,7 @@ import {
   stats,
   TEXT_CONTRAST_MIN,
   visibleShare,
+  wantsGlass,
   type AimInput,
   type AimResult,
   type Block,
@@ -82,6 +91,7 @@ function applyAttributes(): void {
   d["button"] = state.variant.button;
   d["bg"] = String(state.variant.bg);
   d["choices"] = state.variant.choices;
+  d["faces"] = state.variant.faces;
 }
 
 // ---- the story box -----------------------------------------------------------------------------
@@ -265,6 +275,15 @@ interface LangRaw {
   uneven: number;
 }
 
+/** The boxes of the text lines of a node (one per line), in window px. */
+function textRects(node: HTMLElement): Rect[] {
+  const range = document.createRange();
+  range.selectNodeContents(node);
+  return [...range.getClientRects()]
+    .filter((r) => r.width > 0 && r.height > 0)
+    .map((r) => ({ x: r.left, y: r.top, w: r.width, h: r.height }));
+}
+
 /** The right edge of the text of a node, as its last line box. */
 function textRight(node: HTMLElement): { right: number; top: number; bottom: number } {
   const range = document.createRange();
@@ -397,7 +416,8 @@ export interface Report {
   window: { w: number; h: number };
   code: string;
   variant: Variant;
-  contrast: { text: number; frame: number; ok: boolean };
+  /** edge: the story text against the dark edge next to the letters (bundle E only). */
+  contrast: { text: number; frame: number; ok: boolean; edge?: number };
   en: LangNumbers;
   hu: LangNumbers;
 }
@@ -447,7 +467,10 @@ function combine(hu: LangRaw, en: LangRaw): Report {
     contrast: {
       text: contrastOnWhite(bg, "text"),
       frame: contrastOnWhite(bg, "frame"),
-      ok: meetsTextContrast(bg),
+      ok:
+        meetsTextContrast(bg) &&
+        (state.variant.faces !== "glass" || edgeTextContrast() >= TEXT_CONTRAST_MIN),
+      ...(state.variant.faces === "glass" ? { edge: edgeTextContrast() } : {}),
     },
     en: numbersOf(en, huMax),
     hu: numbersOf(hu, huMax),
@@ -470,6 +493,69 @@ async function report(): Promise<Report> {
     if (now) return now;
   }
   throw new Error("the numbers kept changing under the measuring");
+}
+
+// ---- see-through where the box covers a face (bundle E) ----------------------------------------
+
+/** The files the game would draw: the figure files that have head boxes (as headBoxes plans). */
+const FILES = new Set(Object.keys(lab.heads).filter(isCastId));
+
+function planOf(sample: Sample): FigureSpec[] {
+  return figurePlan(sample.scene, { cast: sample.cast, look: "worn" }, FILES);
+}
+
+export interface GlassNow {
+  /** The faces switch is on and the box is see-through in this scene, at this size. */
+  on: boolean;
+  /** A row of GLASS_OVERRIDES decided, not the rule. */
+  byHand: boolean;
+  sideways: boolean;
+  /** Each face the box touches: the share covered, and the share behind clear glass (info). */
+  faces: { who: string; covered: number; clear: number }[];
+}
+
+let glassNow: GlassNow = { on: false, byHand: false, sideways: false, faces: [] };
+
+/**
+ * Decides once per settled state, after the choices are laid out and before the next paint, from
+ * the real box rectangle and the planned faces: a calm change (the attribute is written only when
+ * it differs). The hidden measuring box is never touched; the glass moves no line, so the cache
+ * key of the numbers stays right.
+ */
+function updateGlass(): void {
+  const s = current();
+  const node = live.part("box");
+  const view = { w: window.innerWidth, h: window.innerHeight };
+  const kind = s.choices.length > 0 ? "menu" : "line";
+  const box = boxRect();
+  const figures = planOf(s);
+  const glassOn = state.variant.faces === "glass";
+  const on = glassOn && wantsGlass({ scene: s.scene, figures, kind, view, box });
+  const row = Object.hasOwn(GLASS_OVERRIDES, s.scene)
+    ? GLASS_OVERRIDES[s.scene]?.[kind]
+    : undefined;
+  const blocked: Rect[] = [
+    ...textRects(live.part("line")),
+    ...[...node.querySelectorAll<HTMLElement>("button")]
+      .filter((b) => !b.hidden && !b.closest("[hidden]"))
+      .map((b) => {
+        const r = b.getBoundingClientRect();
+        return { x: r.left, y: r.top, w: r.width, h: r.height };
+      }),
+  ];
+  glassNow = {
+    on,
+    byHand: glassOn && (row === "glass" || row === "solid"),
+    sideways: isSideways(view),
+    faces: faceBoxes(planOf(s)).flatMap(({ who, box: b }) => {
+      const face = onScreen(b);
+      const covered = coveredShare(face, box);
+      return covered > 0 ? [{ who, covered, clear: clearShare(face, box, blocked) }] : [];
+    }),
+  };
+  if (!glassOn) node.removeAttribute("data-glass");
+  else if (node.getAttribute("data-glass") !== (on ? "glass" : "solid"))
+    node.setAttribute("data-glass", on ? "glass" : "solid");
 }
 
 // ---- the panel ---------------------------------------------------------------------------------
@@ -537,6 +623,23 @@ function segment(
   return group(name, [box]);
 }
 
+function faceSwitch(v: Variant): HTMLElement {
+  const g = segment(label("switch.faces"), [
+    {
+      text: label("faces.same"),
+      on: v.faces === "same",
+      tap: () => set({ variant: { faces: "same" } }),
+    },
+    {
+      text: label("faces.glass"),
+      on: v.faces === "glass",
+      tap: () => set({ variant: { faces: "glass" } }),
+    },
+  ]);
+  if (v.faces === "glass") g.append(el("p", "lab-note", label("glass.note")));
+  return g;
+}
+
 function adopt(next: LabState): void {
   const langChanged = next.lang !== state.lang;
   state = next;
@@ -557,6 +660,7 @@ function settle(): void {
   history.replaceState(null, "", "#" + formatHash(state));
   applyAttributes();
   render(current(), state.lang);
+  updateGlass();
   live.screen.setSceneAlt(t(altKey, state.lang));
   showPicture();
   paintStrip();
@@ -816,6 +920,7 @@ function paintPanel(): void {
         tap: () => set({ variant: { choices: "side" } }),
       },
     ]),
+    faceSwitch(v),
     segment(label("lang"), [
       { text: "English", on: state.lang === "en", tap: () => set({ lang: "en" }) },
       { text: "Magyar", on: state.lang === "hu", tap: () => set({ lang: "hu" }) },
@@ -844,6 +949,25 @@ function paintPanel(): void {
           state.scene === "arrival" ? label("limit.most", pct(0)) : undefined,
         ),
       );
+  if (v.faces === "glass") {
+    nowRows.push(row(label("aim.glass"), glassNow.on ? "50 %" : v.bg + " %"));
+    for (const f of glassNow.faces)
+      nowRows.push(
+        row(label(`face.${f.who as "mira" | "lili" | "dani"}`), label("glass.clear", pct(f.clear))),
+      );
+    const names = glassNow.faces
+      .filter((f) => f.covered >= GLASS_FROM)
+      .map((f) => label(`face.${f.who as "mira" | "lili" | "dani"}`) + " " + pct(f.covered))
+      .join(", ");
+    const why = !glassNow.sideways
+      ? label("glass.off")
+      : glassNow.byHand
+        ? label("glass.hand", glassNow.on ? "50 %" : v.bg + " %")
+        : glassNow.on
+          ? label("glass.here", names)
+          : label("glass.solid", v.bg + " %");
+    nowRows.push(el("p", "lab-note", why));
+  }
   parts.push(group(label("now") + ": " + label(`scene.${state.scene}`), nowRows));
 
   if (!now) {
@@ -922,6 +1046,16 @@ function paintPanel(): void {
         label("limit.least", TEXT_CONTRAST_MIN + " : 1"),
       ),
       row(label("aim.frame"), contrastOnWhite(v.bg, "frame").toFixed(2) + " : 1"),
+      ...(now.contrast.edge === undefined
+        ? []
+        : [
+            row(
+              label("aim.edge"),
+              now.contrast.edge.toFixed(2) + " : 1",
+              now.contrast.edge >= TEXT_CONTRAST_MIN,
+              label("limit.least", TEXT_CONTRAST_MIN + " : 1"),
+            ),
+          ]),
       row(label("aim.hole"), pct(a.focal["hole_under_menu2"] ?? 1)),
       row(label("aim.book"), pct(a.focal["guest_book_loft"] ?? 1)),
     ];
@@ -1038,6 +1172,8 @@ declare global {
       controls(on: boolean): void;
       pictureFailed(): boolean;
       coverage(): Coverage;
+      /** Is the box see-through here, and how much of each touched face is behind clear glass. */
+      glass(): GlassNow;
     };
   }
 }
@@ -1055,4 +1191,5 @@ window.variantsLab = {
   },
   pictureFailed: () => pixiFailed,
   coverage,
+  glass: () => glassNow,
 };

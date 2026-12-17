@@ -22,6 +22,7 @@ const KEYS = {
   "bundle.b": "dev.variants.bundle.b",
   "bundle.c": "dev.variants.bundle.c",
   "bundle.d": "dev.variants.bundle.d",
+  "bundle.e": "dev.variants.bundle.e",
   recommended: "dev.variants.recommended",
   switches: "dev.variants.switches",
   "switch.box": "dev.variants.switch.box",
@@ -34,6 +35,18 @@ const KEYS = {
   "switch.choices": "dev.variants.switch.choices",
   "choices.stacked": "dev.variants.choices.stacked",
   "choices.side": "dev.variants.choices.side",
+  "switch.faces": "dev.variants.switch.faces",
+  "faces.same": "dev.variants.faces.same",
+  "faces.glass": "dev.variants.faces.glass",
+  "mix.faces.glass": "dev.variants.mix.faces.glass",
+  "glass.note": "dev.variants.glass.note",
+  "glass.here": "dev.variants.glass.here",
+  "glass.hand": "dev.variants.glass.hand",
+  "glass.solid": "dev.variants.glass.solid",
+  "glass.off": "dev.variants.glass.off",
+  "glass.clear": "dev.variants.glass.clear",
+  "aim.glass": "dev.variants.aim.glass",
+  "aim.edge": "dev.variants.aim.edge",
   hard: "dev.variants.hard",
   lang: "dev.variants.lang",
   size: "dev.variants.size",
@@ -105,11 +118,13 @@ export function mixName(v: {
   button: "below" | "beside";
   bg: number;
   choices: "stacked" | "side";
+  faces?: "same" | "glass";
 }): string {
   return [
     label(`mix.box.${v.box}`),
     label(`mix.button.${v.button}`),
     v.bg + " %",
     label(`mix.choices.${v.choices}`),
+    ...(v.faces === "glass" ? [label("mix.faces.glass")] : []),
   ].join(", ");
 }

@@ -5,7 +5,7 @@
 //     the head box of each figure. Run it again when the story or a figure changes; no test
 //     compares it with the story, so it never blocks a story or pose issue.
 //   npx tsx tools/art/box-variants.ts [--out previews/132] [--dist <dir>] [--screens 640x360,...]
-//     [--bundles A,B,C,D] [--scenes arrival,menu2,...] [--no-pictures] [--lang en,hu]
+//     [--bundles A,B,C,D,E] [--scenes arrival,menu2,...] [--no-pictures] [--lang en,hu]
 //     builds the preview (DGU_DEV_STUB=1) into a temp folder, opens variants.html in our own
 //     headless
 //     Edge at each screen size, writes the number report (report.md, report.json) and a picture of
@@ -26,6 +26,7 @@ import {
   BUNDLES,
   buttonTextContrast,
   contrastOnWhite,
+  edgeTextContrast,
   formatHash,
   FRAME_CONTRAST_MIN,
   ringEdgeContrast,
@@ -33,7 +34,7 @@ import {
   TEXT_CONTRAST_MIN,
   type SceneId,
 } from "../../src/dev/variants-model";
-import type { Coverage, Report } from "../../src/dev/variants";
+import type { Coverage, GlassNow, Report } from "../../src/dev/variants";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const DATA = ROOT + "src/dev/variants-data.json";
@@ -186,6 +187,14 @@ function tables(rows: Map<string, Map<string, Report>>, langs: readonly ("en" | 
         const v = ringEdgeContrast();
         return cell(v.toFixed(2), v >= FRAME_CONTRAST_MIN);
       });
+      if (ids.some((i) => bundles.get(i)?.variant.faces === "glass"))
+        line(
+          "3 contrast of the story text against the dark edge next to the letters, bundle E (at least 4.5 : 1; the real pixels are in the glass table)",
+          (r) => {
+            const v = r.contrast.edge;
+            return v === undefined ? "-" : cell(v.toFixed(2), v >= TEXT_CONTRAST_MIN);
+          },
+        );
       line("gap from the text to Continue beside it, px (info)", (r) =>
         String(Math.round(r[lang].textGap)),
       );
@@ -262,7 +271,7 @@ async function coverageRows(
 
 function coverTable(rows: readonly CoverRow[]): string {
   const out = [
-    "### The page's own buttons: cover of the story box, faces and focal objects (all 4 bundles, 12 scenes)",
+    "### The page's own buttons: cover of the story box, faces and focal objects (all 5 bundles, 12 scenes)",
     "",
     "| window | lang | combinations | strip | small button | none | box | faces | focal | smallest button px |",
     "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
@@ -284,6 +293,196 @@ function coverTable(rows: readonly CoverRow[]): string {
         ].join(" | ") +
         " |",
     );
+  return out.join("\n");
+}
+
+/** One scene of bundle E at one size, as measured on the real page. */
+interface GlassRow {
+  screen: string;
+  lang: string;
+  scene: string;
+  box: number;
+  glass: boolean;
+  faces: { who: string; covered: number; clear: number }[];
+  /** The pixels next to the letters, with the edge and without it (undefined: not measured). */
+  near?: Near;
+}
+
+interface Near {
+  ring: number;
+  withEdge: { lowest: number; under: number };
+  plain: { lowest: number; under: number };
+}
+
+/**
+ * Runs in the page: the contrast of the pixels next to the letters against the letter colour.
+ * a = the picture as it is, c = the same without the edge, b = without edge and without letters.
+ * The letters are what c adds to b; the ring is the band right around them (not the letters).
+ */
+const NEAR_SCRIPT = `(async (a64, b64, c64, rects, dpr, ink) => {
+  const load = async (s) => {
+    const img = new Image();
+    img.src = "data:image/png;base64," + s;
+    await img.decode();
+    const cv = document.createElement("canvas");
+    cv.width = img.naturalWidth;
+    cv.height = img.naturalHeight;
+    const g = cv.getContext("2d", { willReadFrequently: true });
+    g.drawImage(img, 0, 0);
+    return { w: cv.width, h: cv.height, d: g.getImageData(0, 0, cv.width, cv.height).data };
+  };
+  const [A, B, C] = [await load(a64), await load(b64), await load(c64)];
+  const lum = (r, g, b) => {
+    const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+    return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+  };
+  const L0 = lum(ink[0], ink[1], ink[2]);
+  const ratio = (r, g, b) => { const l = lum(r, g, b); return (Math.max(l, L0) + 0.05) / (Math.min(l, L0) + 0.05); };
+  const R = Math.max(1, Math.round(1.4 * dpr));
+  const mask = new Uint8Array(A.w * A.h);
+  const area = new Uint8Array(A.w * A.h);
+  for (const r of rects) {
+    const x0 = Math.max(0, Math.floor((r.x - 6) * dpr)), x1 = Math.min(A.w, Math.ceil((r.x + r.w + 6) * dpr));
+    const y0 = Math.max(0, Math.floor((r.y - 6) * dpr)), y1 = Math.min(A.h, Math.ceil((r.y + r.h + 6) * dpr));
+    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+      const i = y * A.w + x;
+      area[i] = 1;
+      const k = i * 4;
+      if (Math.max(Math.abs(C.d[k] - B.d[k]), Math.abs(C.d[k + 1] - B.d[k + 1]), Math.abs(C.d[k + 2] - B.d[k + 2])) > 12) mask[i] = 1;
+    }
+  }
+  const out = { ring: 0, withEdge: { lowest: 99, under: 0 }, plain: { lowest: 99, under: 0 } };
+  for (let y = R; y < A.h - R; y++) for (let x = R; x < A.w - R; x++) {
+    const i = y * A.w + x;
+    if (!area[i] || mask[i]) continue;
+    let near = false;
+    for (let dy = -R; dy <= R && !near; dy++) for (let dx = -R; dx <= R; dx++) if (mask[(y + dy) * A.w + x + dx]) { near = true; break; }
+    if (!near) continue;
+    out.ring++;
+    const k = i * 4;
+    const a = ratio(A.d[k], A.d[k + 1], A.d[k + 2]);
+    const c = ratio(C.d[k], C.d[k + 1], C.d[k + 2]);
+    out.withEdge.lowest = Math.min(out.withEdge.lowest, a);
+    out.plain.lowest = Math.min(out.plain.lowest, c);
+    if (a < 4.5) out.withEdge.under++;
+    if (c < 4.5) out.plain.under++;
+  }
+  return out;
+})`;
+
+/** The pixels next to the letters of the story line on show, with and without the dark edge. */
+async function nearLetters(browser: ArtBrowser): Promise<Near | undefined> {
+  const rects = await browser.evaluate<{ x: number; y: number; w: number; h: number }[]>(
+    "(() => { const r = document.createRange(); r.selectNodeContents(document.querySelector('.story-screen__line'));" +
+      " return [...r.getClientRects()].filter((q) => q.width > 0).map((q) => ({ x: q.left, y: q.top, w: q.width, h: q.height })); })()",
+  );
+  if (rects.length === 0) return undefined;
+  const dpr = await browser.evaluate<number>("window.devicePixelRatio");
+  const style = (css: string): Promise<unknown> =>
+    browser.evaluate(
+      "(async () => { let s = document.getElementById('probe'); if (!s) { s = document.createElement('style'); s.id = 'probe'; document.head.append(s); }" +
+        " s.textContent = " +
+        JSON.stringify(css) +
+        "; await new Promise((r) => setTimeout(r, 150)); })()",
+    );
+  const a = (await browser.screenshot()).toString("base64");
+  await style(".story-screen__line { text-shadow: none !important; }");
+  const c = (await browser.screenshot()).toString("base64");
+  await style(
+    ".story-screen__line { text-shadow: none !important; color: transparent !important; }",
+  );
+  const b = (await browser.screenshot()).toString("base64");
+  await browser.evaluate("document.getElementById('probe')?.remove()");
+  const ink = [0x1d, 0x22, 0x2b];
+  void ink;
+  const frost = [0xec, 0xef, 0xf1];
+  const near = await browser.evaluate<Near>(
+    NEAR_SCRIPT +
+      "(" +
+      [a, b, c].map((s) => JSON.stringify(s)).join(",") +
+      "," +
+      JSON.stringify(rects) +
+      "," +
+      dpr +
+      "," +
+      JSON.stringify(frost) +
+      ")",
+  );
+  return near.ring > 0 ? near : undefined;
+}
+
+/**
+ * Bundle E on the real page: for every scene, the box height, whether the box is see-through, the
+ * covered faces with their share behind clear glass (information), and, where it is see-through
+ * (and in the picture scenes), the contrast of the pixels next to the letters.
+ */
+async function glassRows(browser: ArtBrowser, screen: string): Promise<GlassRow[]> {
+  const out: GlassRow[] = [];
+  const e = BUNDLES.find((b) => b.variant.faces === "glass");
+  if (!e) return out;
+  await browser.evaluate(
+    "window.variantsLab.controls(false); document.querySelector('.lab-show').style.display = 'none'",
+  );
+  for (const lang of ["en", "hu"] as const)
+    for (const scene of SCENE_IDS) {
+      const h = formatHash({ variant: e.variant, scene, lang });
+      await browser.evaluate("window.variantsLab.set(" + JSON.stringify(h) + ")");
+      await browser.evaluate("new Promise((r) => setTimeout(r, 900))");
+      const g = await browser.evaluate<GlassNow>("window.variantsLab.glass()");
+      const box = await browser.evaluate<number>(
+        "document.querySelector('.story-screen__box').getBoundingClientRect().height",
+      );
+      const row: GlassRow = { screen, lang, scene, box, glass: g.on, faces: g.faces };
+      if (g.on || PICTURE_SCENES.includes(scene)) {
+        const near = await nearLetters(browser);
+        if (near) row.near = near;
+      }
+      out.push(row);
+    }
+  await browser.evaluate("document.querySelector('.lab-show').style.display = ''");
+  return out;
+}
+
+function glassTable(rows: readonly GlassRow[]): string {
+  const out = [
+    "### Bundle E on the real page: where the box is see-through (50 %), and the letters",
+    "",
+    "Covered and clear are shares of one face (clear = behind clear glass, not behind a text line or a button; information only, aim 2 still counts a covered face as covered). Next to the letters: the lowest contrast of the pixels around the glyphs against the text colour, with the dark edge and without it (the share of those pixels under 4.5 : 1 in brackets). The limit is 4.5 : 1.",
+    "",
+    "| window | lang | scene | box px | 50 % | faces (covered / clear) | next to the letters, with edge | without edge (info) | pixels measured |",
+    "| --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+  ];
+  for (const r of rows) {
+    const faces = r.faces.length
+      ? r.faces.map((f) => f.who + " " + pct(f.covered) + " / " + pct(f.clear)).join(", ")
+      : "-";
+    const n = r.near;
+    const cell = (v: { lowest: number; under: number }, ring: number): string =>
+      v.lowest.toFixed(1) + " (" + ((v.under / ring) * 100).toFixed(1) + " % under)";
+    out.push(
+      "| " +
+        [
+          r.screen,
+          r.lang.toUpperCase(),
+          r.scene,
+          Math.round(r.box),
+          r.glass ? "YES" : "no",
+          faces,
+          n
+            ? cell(n.withEdge, n.ring) + (n.withEdge.lowest >= TEXT_CONTRAST_MIN ? " ok" : " FAIL")
+            : "-",
+          n ? cell(n.plain, n.ring) : "-",
+          n ? n.ring : "-",
+        ].join(" | ") +
+        " |",
+    );
+  }
+  out.push(
+    "",
+    "The edge against the letter colour on its own (an edge pixel fully covered): " +
+      edgeTextContrast().toFixed(2) +
+      " : 1.",
+  );
   return out.join("\n");
 }
 
@@ -345,6 +544,7 @@ async function main(argv: readonly string[]): Promise<number> {
   const browser = await ArtBrowser.launch();
   const rows = new Map<string, Map<string, Report>>();
   const covers: CoverRow[] = [];
+  const glass: GlassRow[] = [];
   try {
     await browser.send("Emulation.setEmulatedMedia", {
       features: [{ name: "prefers-reduced-motion", value: "reduce" }],
@@ -360,6 +560,8 @@ async function main(argv: readonly string[]): Promise<number> {
       await browser.navigate(base + "#lang=en");
       await browser.evaluate("new Promise((r) => setTimeout(r, 800))");
       covers.push(...(await coverageRows(browser, id, base)));
+      if (BUNDLES.some((b) => b.variant.faces === "glass" && ids.includes(b.id)))
+        glass.push(...(await glassRows(browser, id)));
       const perBundle = new Map<string, Report>();
       rows.set(id, perBundle);
       for (const b of BUNDLES.filter((x) => ids.includes(x.id))) {
@@ -377,13 +579,14 @@ async function main(argv: readonly string[]): Promise<number> {
         for (const scene of scenes) {
           if (!(SCENE_IDS as readonly string[]).includes(scene))
             throw new Error("unknown scene " + scene);
-          const lang = scene === "hu_longest_line" ? "hu" : (langs[0] ?? "en");
-          await browser.evaluate(
-            "window.variantsLab.set(" + JSON.stringify(hash(scene as SceneId, lang)) + ")",
-          );
-          await browser.evaluate("new Promise((r) => setTimeout(r, 1300))");
-          const file = join(outDir, id + "-" + b.id + "-" + scene + "-" + lang + ".png");
-          writeFileSync(file, await browser.screenshot());
+          for (const lang of scene === "hu_longest_line" ? ["hu"] : langs) {
+            await browser.evaluate(
+              "window.variantsLab.set(" + JSON.stringify(hash(scene as SceneId, lang)) + ")",
+            );
+            await browser.evaluate("new Promise((r) => setTimeout(r, 1300))");
+            const file = join(outDir, id + "-" + b.id + "-" + scene + "-" + lang + ".png");
+            writeFileSync(file, await browser.screenshot());
+          }
         }
         await browser.evaluate("document.querySelector('.lab-show').style.display = ''");
       }
@@ -394,7 +597,11 @@ async function main(argv: readonly string[]): Promise<number> {
     server.close();
     if (built) rmSync(built, { recursive: true, force: true });
   }
-  const text = tables(rows, langs) + "\n\n" + coverTable(covers);
+  const text =
+    tables(rows, langs) +
+    "\n\n" +
+    coverTable(covers) +
+    (glass.length ? "\n\n" + glassTable(glass) : "");
   const uncovered = covers.some(
     (r) =>
       r.worst.box > 0 ||
