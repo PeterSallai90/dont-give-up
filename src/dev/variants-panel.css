@@ -6,9 +6,8 @@
   top: max(8px, env(safe-area-inset-top));
   left: max(8px, env(safe-area-inset-left));
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   gap: 8px;
-  width: 7.5rem;
 }
 
 .lab-strip[hidden],
@@ -17,11 +16,19 @@
   display: none;
 }
 
+/* One row along the top edge: it takes 44 px of height and stays clear of the box at the bottom. */
 .lab-button {
-  width: 100%;
+  flex: 0 0 auto;
+  min-width: 5.5rem;
   min-height: 44px;
-  padding: 6px 8px;
+  padding: 6px 10px;
   font-size: 0.9375rem;
+}
+
+/* The hidden second story box that the numbers are measured in. */
+.lab-measure {
+  visibility: hidden;
+  pointer-events: none;
 }
 
 .lab-show {
@@ -29,14 +36,14 @@
   top: max(8px, env(safe-area-inset-top));
   left: max(8px, env(safe-area-inset-left));
   width: auto;
-  opacity: 0.55;
+  opacity: 0.9;
 }
 
 .lab-panel {
   position: fixed;
-  top: max(8px, env(safe-area-inset-top));
+  top: calc(max(8px, env(safe-area-inset-top)) + 54px);
   bottom: 8px;
-  left: calc(max(8px, env(safe-area-inset-left)) + 8.5rem);
+  left: max(8px, env(safe-area-inset-left));
   right: max(8px, env(safe-area-inset-right));
   max-width: 34rem;
   box-sizing: border-box;
@@ -127,6 +134,12 @@
   margin: 0 0 4px;
 }
 
+.lab-row__limit {
+  display: block;
+  font-size: 0.8125rem;
+  opacity: 0.85;
+}
+
 .lab-row__value {
   text-align: end;
 }
@@ -180,9 +193,12 @@
 
   /* The note takes the top line, so the buttons and the panel start under it. */
   .lab-strip,
-  .lab-show,
-  .lab-panel {
+  .lab-show {
     top: 48px;
+  }
+
+  .lab-panel {
+    top: 102px;
   }
 }
 

@@ -16,8 +16,8 @@ import { createFrameClock } from "../ui/frame-clock";
 import { mountStoryScreen } from "../ui/story-screen";
 import type { StoryViewState } from "../game/story-view";
 import { applyLanguage } from "../i18n/document";
-import { detectLanguage, t } from "../i18n";
-import { label, type LabelName } from "./variants-labels";
+import { detectLanguage, t, type StringKey } from "../i18n";
+import { label, mixName, type LabelName } from "./variants-labels";
 import { el } from "../ui/dom";
 import { layoutChoices } from "./variants-layout";
 import data from "./variants-data.json";
@@ -31,6 +31,7 @@ import {
   codeOf,
   contrastOnWhite,
   coveredShare,
+  faceVerdict,
   formatHash,
   headBoxes,
   meetsTextContrast,
@@ -39,6 +40,8 @@ import {
   sampleOf,
   screensOf,
   stats,
+  TEXT_CONTRAST_MIN,
+  visibleShare,
   type AimInput,
   type AimResult,
   type LabState,
@@ -46,6 +49,7 @@ import {
   type Rect,
   type SceneId,
   type Sample,
+  type Stats,
   type Variant,
   type VariantsData,
 } from "./variants-model";
@@ -76,45 +80,65 @@ function applyAttributes(): void {
 
 // ---- the story box -----------------------------------------------------------------------------
 
-const screen = mountStoryScreen(
-  root,
-  { continue: () => undefined, pick: () => undefined, closeCard: () => undefined },
-  () => undefined,
-);
+type StoryScreen = ReturnType<typeof mountStoryScreen>;
 
-const part = <T extends HTMLElement>(cls: string): T => {
-  const node = root.querySelector<T>(".story-screen__" + cls);
-  if (!node) throw new Error("no ." + cls);
-  return node;
-};
+/** One mounted story box: the page shows one, the measuring runs in a hidden second one. */
+interface BoxView {
+  screen: StoryScreen;
+  part<T extends HTMLElement>(cls: string): T;
+  /** Puts one story screen into the box and settles the side-by-side choices. */
+  render(sample: Sample, lang: Lang): void;
+  rect(): Rect;
+}
 
-/** Puts one story screen into the real box and settles the side-by-side choices. */
-function render(sample: Sample, lang: Lang): void {
-  const choice = sample.choices.length > 0;
-  const view: StoryViewState = {
-    screen: choice
-      ? {
-          kind: "choice",
-          text: sample.text,
-          options: sample.choices.map((text, index) => ({ index, text })),
-        }
-      : { kind: "line", text: sample.text },
-    busy: false,
-    scene: sample.scene,
-    figures: { cast: sample.cast, look: "worn" },
-    // "gear" with a screen that does nothing: no focus is taken, so no ring shows on the picture.
-    focus: "gear",
-    seq: ++seq,
+function makeBox(host: HTMLElement): BoxView {
+  const screen = mountStoryScreen(
+    host,
+    { continue: () => undefined, pick: () => undefined, closeCard: () => undefined },
+    () => undefined,
+  );
+  const part = <T extends HTMLElement>(cls: string): T => {
+    const node = host.querySelector<T>(".story-screen__" + cls);
+    if (!node) throw new Error("no ." + cls);
+    return node;
   };
-  screen.update(view);
-  part("continue").textContent = t("story.continue", lang);
-  layoutChoices(part("choices"));
+  return {
+    screen,
+    part,
+    render(sample, lang) {
+      const choice = sample.choices.length > 0;
+      const view: StoryViewState = {
+        screen: choice
+          ? {
+              kind: "choice",
+              text: sample.text,
+              options: sample.choices.map((text, index) => ({ index, text })),
+            }
+          : { kind: "line", text: sample.text },
+        busy: false,
+        scene: sample.scene,
+        figures: { cast: sample.cast, look: "worn" },
+        // "gear" with a screen that does nothing: no focus is taken, so no ring shows on the picture.
+        focus: "gear",
+        seq: ++seq,
+      };
+      screen.update(view);
+      part("continue").textContent = t("story.continue", lang);
+      layoutChoices(part("choices"));
+    },
+    rect() {
+      const r = part("box").getBoundingClientRect();
+      return { x: r.left, y: r.top, w: r.width, h: r.height };
+    },
+  };
 }
 
-function boxRect(): Rect {
-  const r = part("box").getBoundingClientRect();
-  return { x: r.left, y: r.top, w: r.width, h: r.height };
-}
+const live = makeBox(root);
+const render = live.render;
+const boxRect = live.rect;
+
+/** The text alternative of the picture: the key of the picture shown, in the page's language. */
+let altKey: StringKey = "scene.default.alt";
 
 // ---- the picture and the figures ---------------------------------------------------------------
 
@@ -150,7 +174,10 @@ async function startPixi(): Promise<void> {
       load: (file) => layer.load(file),
       show: (art, fadeMs) => layer.show(art, fadeMs),
       release: (art) => layer.release(art),
-      onShown: () => undefined,
+      onShown: (key) => {
+        altKey = key;
+        live.screen.setSceneAlt(t(key, state.lang));
+      },
       reducedMotion: () => layer.reducedMotion(),
     });
     const figureLayer = figureLayerModule.createFigureLayer(app);
@@ -203,20 +230,32 @@ function facesOf(sample: Sample, box: Rect): Record<"mira" | "lili" | "dani", nu
   return out;
 }
 
-/** The share of the focal box (by name) that stays visible under the box. */
-function visibleShare(scene: string, what: RegExp, box: Rect): number {
+/**
+ * The share of the focal object (by name) that you can see: the part that is on the screen (the
+ * picture is cropped to fill the window) and not under the box.
+ */
+function focalShare(scene: string, what: RegExp, box: Rect): number {
   const f = FOCAL_BOXES[scene]?.find((b) => what.test(b.what));
-  return f ? 1 - coveredShare(onScreen(f), box) : 1;
+  const win = { x: 0, y: 0, w: window.innerWidth, h: window.innerHeight };
+  return f ? visibleShare(onScreen(f), win, box) : 1;
 }
 
 export interface LangNumbers {
   input: AimInput;
   aims: AimResult;
-  /** The box height of the longest and the median line in px, and the area shares. */
-  lines: { median: number; p90: number; max: number };
+  /** The box height of the median, the 90th percentile and the longest line, in px. */
+  lines: Stats;
   /** Smallest gap between the end of a line's text and Continue, beside it (px), 0 if none. */
   textGap: number;
   /** The largest height difference between the buttons of one menu (px); 0 is even. */
+  uneven: number;
+}
+
+/** What one language measures; the Hungarian longest line is added afterwards (numbersOf). */
+interface LangRaw {
+  input: Omit<AimInput, "huLongestBox">;
+  lines: Stats;
+  textGap: number;
   uneven: number;
 }
 
@@ -235,27 +274,62 @@ function textRight(node: HTMLElement): { right: number; top: number; bottom: num
   return { right, top, bottom };
 }
 
-/** Every story line of one language through the real box, at this window size. */
-function measureLang(lang: Lang, huLongestBox: number): LangNumbers {
+/**
+ * The measuring box: a second story box that nobody sees (it has the id of the first, so that
+ * every rule of the game's css reaches it, and lives in its own element). The box on show is never
+ * touched while the numbers are measured.
+ */
+let measuring: BoxView | undefined;
+let measureHost: HTMLElement | undefined;
+
+function measurer(lang: Lang): BoxView {
+  if (!measuring) {
+    const host = el("div", "lab-measure lab-still");
+    host.id = "ui-root";
+    host.setAttribute("aria-hidden", "true");
+    host.inert = true;
+    document.body.append(host);
+    measureHost = host;
+    measuring = makeBox(host);
+  }
+  if (measureHost) measureHost.lang = lang;
+  return measuring;
+}
+
+const later = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
+
+/**
+ * Every story line of one language through the real box, at this window size. It works in slices
+ * of about 12 ms and lets the page breathe in between; it stops (undefined) when the window or the
+ * switches change meanwhile.
+ */
+async function measureLang(lang: Lang, stale: () => boolean): Promise<LangRaw | undefined> {
+  const view = measurer(lang);
   const lines: number[] = [];
   const menu: Record<number, number> = {};
   let minText = Infinity;
   const target = { w: Infinity, h: Infinity };
   let textGap = Infinity;
   let uneven = 0;
+  let sliceStart = performance.now();
   for (const s of screensOf(lab, lang)) {
-    render(sampleOf(s), lang);
-    const h = boxRect().h;
-    const cont = part("continue");
+    if (performance.now() - sliceStart > 12) {
+      await later();
+      if (stale()) return undefined;
+      sliceStart = performance.now();
+    }
+    view.render(sampleOf(s), lang);
+    const h = view.rect().h;
+    const cont = view.part("continue");
     if (!s.options && !cont.hidden) {
       // Beside the text: the gap from the end of the last text line to the button.
-      const text = textRight(part("line"));
+      const text = textRight(view.part("line"));
       const b = cont.getBoundingClientRect();
       if (b.left > text.right && text.top < b.bottom && text.bottom > b.top)
         textGap = Math.min(textGap, b.left - text.right);
     }
     if (s.options) {
-      const heights = [...part("choices").querySelectorAll("button")].map(
+      const heights = [...view.part("choices").querySelectorAll("button")].map(
         (b) => b.getBoundingClientRect().height,
       );
       uneven = Math.max(uneven, Math.max(...heights) - Math.min(...heights));
@@ -263,10 +337,10 @@ function measureLang(lang: Lang, huLongestBox: number): LangNumbers {
     if (s.options) menu[s.options.length] = Math.max(menu[s.options.length] ?? 0, h);
     else lines.push(h);
     for (const c of ["line", "continue"]) {
-      const node = part(c);
+      const node = view.part(c);
       if (!node.hidden) minText = Math.min(minText, parseFloat(getComputedStyle(node).fontSize));
     }
-    for (const b of part("box").querySelectorAll<HTMLElement>("button")) {
+    for (const b of view.part("box").querySelectorAll<HTMLElement>("button")) {
       if (b.hidden || b.closest("[hidden]")) continue;
       const r = b.getBoundingClientRect();
       minText = Math.min(minText, parseFloat(getComputedStyle(b).fontSize));
@@ -275,33 +349,41 @@ function measureLang(lang: Lang, huLongestBox: number): LangNumbers {
     }
   }
   const arrival = pickSample(lab, "arrival", lang);
-  render(arrival, lang);
-  const arrivalBox = boxRect();
+  view.render(arrival, lang);
+  const arrivalBox = view.rect();
   const faces = facesOf(arrival, arrivalBox);
-  render(pickSample(lab, "menu2", lang), lang);
-  const hole = visibleShare("cabin", /hole/u, boxRect());
-  render(pickSample(lab, "loft", lang), lang);
-  const book = visibleShare("cabin_loft", /guest book/u, boxRect());
+  view.render(pickSample(lab, "menu2", lang), lang);
+  const hole = focalShare("cabin", /hole/u, view.rect());
+  view.render(pickSample(lab, "loft", lang), lang);
+  const book = focalShare("cabin_loft", /guest book/u, view.rect());
   const st = stats(lines);
-  const input: AimInput = {
-    screen: { w: window.innerWidth, h: window.innerHeight },
-    boxWidth: arrivalBox.w,
-    medianBox: st.median,
-    longestBox: st.max,
-    huLongestBox: lang === "hu" ? st.max : huLongestBox,
-    menu2Box: menu[2] ?? 0,
-    menu5Box: menu[5] ?? 0,
-    faces,
-    minTextPx: minText,
-    minTargetPx: target,
-    focal: { hole_under_menu2: hole, guest_book_loft: book },
-  };
   return {
-    input,
-    aims: checkAims(input),
+    input: {
+      screen: { w: window.innerWidth, h: window.innerHeight },
+      boxWidth: arrivalBox.w,
+      medianBox: st.median,
+      longestBox: st.max,
+      menu2Box: menu[2] ?? 0,
+      menu5Box: menu[5] ?? 0,
+      faces,
+      minTextPx: minText,
+      minTargetPx: target,
+      focal: { hole_under_menu2: hole, guest_book_loft: book },
+    },
     lines: st,
     textGap: Number.isFinite(textGap) ? textGap : 0,
     uneven,
+  };
+}
+
+function numbersOf(raw: LangRaw, huLongestBox: number): LangNumbers {
+  const input: AimInput = { ...raw.input, huLongestBox };
+  return {
+    input,
+    aims: checkAims(input),
+    lines: raw.lines,
+    textGap: raw.textGap,
+    uneven: raw.uneven,
   };
 }
 
@@ -314,14 +396,44 @@ export interface Report {
   hu: LangNumbers;
 }
 
-/** The numbers of the current combination at this window size; the tool reads them. */
-function report(): Report {
-  const hu0 = measureLang("hu", 0);
-  const hu = measureLang("hu", hu0.lines.max);
-  const en = measureLang("en", hu0.lines.max);
+// The numbers depend on the window size, the language and the box, button and choice switches;
+// the background does not move a single line, so B, C and D share one measurement.
+const done = new Map<string, LangRaw>();
+const queue = new Map<string, Promise<LangRaw | undefined>>();
+let chain: Promise<unknown> = Promise.resolve();
+
+const keyOf = (lang: Lang): string => {
+  const v = state.variant;
+  return [window.innerWidth, window.innerHeight, v.box, v.button, v.choices, lang].join("|");
+};
+
+/** One language at the current size and switches: from the cache, or measured in turn. */
+function rawOf(lang: Lang): Promise<LangRaw | undefined> {
+  const key = keyOf(lang);
+  const known = done.get(key);
+  if (known) return Promise.resolve(known);
+  let job = queue.get(key);
+  if (!job) {
+    // One measurement at a time: they share the hidden box.
+    job = chain.then(async () => {
+      if (keyOf(lang) !== key) return undefined;
+      const raw = await measureLang(lang, () => keyOf(lang) !== key);
+      if (raw) done.set(key, raw);
+      return raw;
+    });
+    queue.set(key, job);
+    chain = job.catch(() => undefined);
+    void job.then(
+      () => queue.delete(key),
+      () => queue.delete(key),
+    );
+  }
+  return job;
+}
+
+function combine(hu: LangRaw, en: LangRaw): Report {
   const bg = state.variant.bg;
-  // The numbers moved the box through every line: put the screen on show back.
-  render(current(), state.lang);
+  const huMax = hu.lines.max;
   return {
     window: { w: window.innerWidth, h: window.innerHeight },
     code: codeOf(state.variant),
@@ -331,9 +443,27 @@ function report(): Report {
       frame: contrastOnWhite(bg, "frame"),
       ok: meetsTextContrast(bg),
     },
-    en,
-    hu,
+    en: numbersOf(en, huMax),
+    hu: numbersOf(hu, huMax),
   };
+}
+
+/** The numbers of the current combination if they are measured already; no work, no waiting. */
+function cachedReport(): Report | undefined {
+  const hu = done.get(keyOf("hu"));
+  const en = done.get(keyOf("en"));
+  return hu && en ? combine(hu, en) : undefined;
+}
+
+/** The numbers of the current combination at this window size; the tool reads them. */
+async function report(): Promise<Report> {
+  for (let attempt = 0; attempt < 20; attempt++) {
+    await rawOf("hu");
+    await rawOf("en");
+    const now = cachedReport();
+    if (now) return now;
+  }
+  throw new Error("the numbers kept changing under the measuring");
 }
 
 // ---- the panel ---------------------------------------------------------------------------------
@@ -355,9 +485,12 @@ root.append(strip, showButton, panel, tall, turn);
 const pct = (v: number): string => Math.round(v * 100) + " %";
 const px = (v: number): string => Math.round(v) + " px";
 
-function row(name: string, value: string, pass?: boolean): HTMLElement {
+/** A row of numbers: the name (with its limit in plain words), the value, ok or not ok. */
+function row(name: string, value: string, pass?: boolean, limit?: string): HTMLElement {
   const r = el("p", "lab-row");
-  r.append(el("span", "lab-row__name", name), el("span", "lab-row__value", value));
+  const nameNode = el("span", "lab-row__name", name);
+  if (limit) nameNode.append(el("small", "lab-row__limit", limit));
+  r.append(nameNode, el("span", "lab-row__value", value));
   if (pass !== undefined) {
     const v = el("strong", pass ? "lab-ok" : "lab-bad", label(pass ? "ok" : "notok"));
     r.append(v);
@@ -397,16 +530,19 @@ function segment(
   return group(name, [box]);
 }
 
-function set(patch: { variant?: Partial<Variant>; scene?: SceneId; lang?: Lang }): void {
-  const next: LabState = {
-    variant: { ...state.variant, ...patch.variant },
-    scene: patch.scene ?? state.scene,
-    lang: patch.lang ?? state.lang,
-  };
+function adopt(next: LabState): void {
   const langChanged = next.lang !== state.lang;
   state = next;
   if (langChanged) applyLanguage(state.lang, document);
   settle();
+}
+
+function set(patch: { variant?: Partial<Variant>; scene?: SceneId; lang?: Lang }): void {
+  adopt({
+    variant: { ...state.variant, ...patch.variant },
+    scene: patch.scene ?? state.scene,
+    lang: patch.lang ?? state.lang,
+  });
 }
 
 /** Everything that follows from the state: address, attributes, box, picture, buttons, panel. */
@@ -414,6 +550,7 @@ function settle(): void {
   history.replaceState(null, "", "#" + formatHash(state));
   applyAttributes();
   render(current(), state.lang);
+  live.screen.setSceneAlt(t(altKey, state.lang));
   showPicture();
   paintStrip();
   if (open) paintPanel();
@@ -421,18 +558,32 @@ function settle(): void {
 
 function codeText(): string {
   const id = bundleOf(state.variant);
-  return id ? id : label("own") + " " + codeOf(state.variant);
+  return id ? id : label("own") + ": " + mixName(state.variant);
 }
+
+/** The buttons would sit on the story box (the box is tall on a short window). */
+function stripCovers(): boolean {
+  strip.hidden = false;
+  const s = strip.getBoundingClientRect();
+  const b = boxRect();
+  return s.right > b.x && s.left < b.x + b.w && s.bottom > b.y - 4 && s.top < b.y + b.h;
+}
+
+/** True after a tap on "Show buttons": the buttons stay even where they cover the box. */
+let forced = false;
 
 function paintStrip(): void {
   const n = SCENE_IDS.indexOf(state.scene) + 1;
-  bundleButton.textContent = label("bundle") + " " + (bundleOf(state.variant) ?? "?");
+  const id = bundleOf(state.variant);
+  bundleButton.textContent = id ? label("bundle") + " " + id : label("mix");
   sceneButton.textContent = label("scene") + " " + n + "/" + SCENE_IDS.length;
   moreButton.textContent = label("more");
   moreButton.setAttribute("aria-expanded", String(open));
   showButton.textContent = label("show");
-  strip.hidden = hidden;
-  showButton.hidden = !hidden;
+  // Out of the way by themselves when they would cover the box; one small button brings them back.
+  const away = hidden || (!open && !forced && stripCovers());
+  strip.hidden = away;
+  showButton.hidden = !away;
   panel.hidden = hidden || !open;
   turn.textContent = label("turn");
   tall.textContent = label("tall");
@@ -442,8 +593,8 @@ function paintStrip(): void {
 function paintPanel(): void {
   const keep = panel.scrollTop;
   const v = state.variant;
-  const now = report();
-  const sizes = now.window;
+  const now = cachedReport();
+  const sizes = { w: window.innerWidth, h: window.innerHeight };
   const parts: HTMLElement[] = [];
 
   const head = el("div", "lab-head");
@@ -467,7 +618,10 @@ function paintPanel(): void {
   copy.type = "button";
   copy.addEventListener("click", () => {
     address.select();
-    const done = (): void => void (copy.textContent = label("copied"));
+    const done = (): void => {
+      copy.textContent = label("copied");
+      window.setTimeout(() => void (copy.textContent = label("copy")), 2500);
+    };
     if (navigator.clipboard)
       void navigator.clipboard.writeText(location.href).then(done, () => undefined);
     else if (document.execCommand("copy")) done();
@@ -476,6 +630,7 @@ function paintPanel(): void {
   hide.type = "button";
   hide.addEventListener("click", () => {
     hidden = true;
+    forced = false;
     paintStrip();
   });
   const actions = el("div", "lab-segment");
@@ -491,18 +646,24 @@ function paintPanel(): void {
   }
   codeBox.append(address, actions);
   parts.push(codeBox);
-  const verdicts = [
-    ...Object.values(now[state.lang].aims).filter((a) => typeof a === "object" && "pass" in a),
-    { pass: now.contrast.ok },
-  ] as { pass: boolean }[];
-  const failing = verdicts.filter((a) => !a.pass).length;
-  const sum = el(
-    "p",
-    failing === 0 ? "lab-sum lab-ok" : "lab-sum lab-bad",
-    failing === 0 ? label("allok") : failing + " " + label("somenot"),
-  );
-  sum.setAttribute("role", "status");
-  parts.push(sum);
+  if (now) {
+    const verdicts = [
+      ...Object.values(now[state.lang].aims).filter((a) => typeof a === "object" && "pass" in a),
+      { pass: now.contrast.ok },
+    ] as { pass: boolean }[];
+    const failing = verdicts.filter((a) => !a.pass).length;
+    const sum = el(
+      "p",
+      failing === 0 ? "lab-sum lab-ok" : "lab-sum lab-bad",
+      failing === 0
+        ? label("allok")
+        : failing === 1
+          ? label("somenot.one")
+          : label("somenot", String(failing)),
+    );
+    sum.setAttribute("role", "status");
+    parts.push(sum);
+  }
 
   parts.push(
     segment(
@@ -564,55 +725,103 @@ function paintPanel(): void {
     ]),
   );
 
-  // This scene: the box and what it covers.
+  // This scene: the box and what it covers. A verdict only for the arrival scene (the aim is there).
   const sample = current();
   const box = boxRect();
   const faces = facesOf(sample, box);
   const nowRows: HTMLElement[] = [
     row(
       label("box.height"),
-      px(box.h) + " (" + pct(box.h / sizes.h) + " " + label("of.screen") + ")",
+      px(box.h) + " (" + pct(box.h / sizes.h) + " " + label("of.height") + ")",
     ),
   ];
   const seen = headBoxes(lab, sample).map((h) => h.who);
   if (seen.length === 0) nowRows.push(row(label("aim.faces"), label("nofaces")));
   for (const who of ["mira", "lili", "dani"] as const)
     if (seen.includes(who))
-      nowRows.push(row(label(`face.${who}`), pct(faces[who]), faces[who] === 0));
+      nowRows.push(
+        row(
+          label(`face.${who}`),
+          pct(faces[who]) + " " + label("covered"),
+          faceVerdict(state.scene, faces[who]),
+          state.scene === "arrival" ? label("limit.most", pct(0)) : undefined,
+        ),
+      );
   parts.push(group(label("now") + ": " + label(`scene.${state.scene}`), nowRows));
 
-  // All lines at this size, per language.
-  const lang = state.lang;
-  const n = now[lang];
-  const a = n.aims;
-  const rows: HTMLElement[] = [
-    row(label("size"), sizes.w + " x " + sizes.h),
-    row(label("aim.median"), pct(a.medianArea.value) + " " + label("of.screen"), a.medianArea.pass),
-    row(
-      label("aim.longest"),
-      pct(a.longestArea.value) + " " + label("of.screen"),
-      a.longestArea.pass,
-    ),
-    row(label("aim.faces"), pct(a.faces?.value ?? 0), a.faces?.pass ?? true),
-    row(label("aim.menu2"), px(a.menu2.value) + " (" + AIM.menu2MaxPx + ")", a.menu2.pass),
-    row(label("aim.menu5"), pct(a.menu5.value) + " " + label("of.screen"), a.menu5.pass),
-    row(label("aim.text"), px(a.text.value), a.text.pass),
-    row(label("aim.targets"), px(a.targets.value), a.targets.pass),
-    row(
-      label("aim.hu"),
-      pct(now.hu.input.huLongestBox / sizes.h) + (a.huMarked ? " (" + label("marked") + ")" : ""),
-    ),
-    row(
-      label("aim.contrast"),
-      contrastOnWhite(v.bg, "text").toFixed(2) +
-        " : 1" +
-        (now.contrast.ok ? "" : " (" + label("hard") + ")"),
-      now.contrast.ok,
-    ),
-    row(label("aim.hole"), pct(a.focal["hole_under_menu2"] ?? 1)),
-    row(label("aim.book"), pct(a.focal["guest_book_loft"] ?? 1)),
-  ];
-  parts.push(group(label("all"), rows));
+  if (!now) {
+    // The first look at this size and these switches: measure in small slices, then paint again.
+    parts.push(el("p", "lab-note", label("measuring")));
+    void report().then(() => {
+      if (open) paintPanel();
+    });
+  } else {
+    // All lines at this size, per language.
+    const a = now[state.lang].aims;
+    const rows: HTMLElement[] = [
+      row(label("size"), sizes.w + " x " + sizes.h),
+      row(
+        label("aim.median"),
+        pct(a.medianArea.value) + " " + label("of.area"),
+        a.medianArea.pass,
+        label("limit.most", pct(AIM.medianAreaShare)),
+      ),
+      row(
+        label("aim.longest"),
+        pct(a.longestArea.value) + " " + label("of.area"),
+        a.longestArea.pass,
+        label("limit.most", pct(AIM.longestAreaShare)),
+      ),
+      row(
+        label("aim.faces"),
+        pct(a.faces?.value ?? 0),
+        a.faces?.pass ?? true,
+        label("limit.most", pct(0)),
+      ),
+      row(
+        label("aim.menu2"),
+        px(a.menu2.value),
+        a.menu2.pass,
+        label("limit.most", px(AIM.menu2MaxPx)),
+      ),
+      row(
+        label("aim.menu5"),
+        pct(a.menu5.value) + " " + label("of.height"),
+        a.menu5.pass,
+        label("limit.most", pct(AIM.menu5MaxShare)),
+      ),
+      row(
+        label("aim.text"),
+        px(a.text.value),
+        a.text.pass,
+        label("limit.least", px(AIM.minTextPx)),
+      ),
+      row(
+        label("aim.targets"),
+        px(a.targets.value),
+        a.targets.pass,
+        label("limit.least", px(AIM.minTargetPx)),
+      ),
+      row(
+        label("aim.hu"),
+        pct(now.hu.input.huLongestBox / sizes.h) +
+          " " +
+          label("of.height") +
+          (a.huMarked ? " (" + label("marked") + ")" : ""),
+      ),
+      row(
+        label("aim.contrast"),
+        contrastOnWhite(v.bg, "text").toFixed(2) +
+          " : 1" +
+          (now.contrast.ok ? "" : " (" + label("hard") + ")"),
+        now.contrast.ok,
+        label("limit.least", TEXT_CONTRAST_MIN + " : 1"),
+      ),
+      row(label("aim.hole"), pct(a.focal["hole_under_menu2"] ?? 1)),
+      row(label("aim.book"), pct(a.focal["guest_book_loft"] ?? 1)),
+    ];
+    parts.push(group(label("all"), rows));
+  }
   parts.push(el("p", "lab-note", label("recommendation")));
 
   panel.replaceChildren(...parts);
@@ -637,7 +846,23 @@ sceneButton.addEventListener("click", () => {
 moreButton.addEventListener("click", () => toggleMore(!open));
 showButton.addEventListener("click", () => {
   hidden = false;
+  forced = true;
   paintStrip();
+});
+
+// Escape closes the panel (a keyboard on a desktop).
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && open) {
+    toggleMore(false);
+    moreButton.focus();
+  }
+});
+
+// A pasted variant link in an open tab: the address changes without a reload.
+window.addEventListener("hashchange", () => {
+  const next = parseHash(location.hash);
+  if (!/(^|[#&])lang=/u.test(location.hash)) next.lang = state.lang;
+  if (formatHash(next) !== formatHash(state)) adopt(next);
 });
 
 let resizing = 0;
@@ -653,7 +878,7 @@ void startPixi();
 declare global {
   interface Window {
     variantsLab: {
-      report(): Report;
+      report(): Promise<Report>;
       set(address: string): void;
       /** For the tool: hide or show its own buttons, so a picture shows only the game. */
       controls(on: boolean): void;
@@ -665,12 +890,11 @@ declare global {
 window.variantsLab = {
   report,
   set: (address) => {
-    state = parseHash(address);
-    applyLanguage(state.lang, document);
-    settle();
+    adopt(parseHash(address));
   },
   controls: (on) => {
     hidden = !on;
+    forced = on;
     open = false;
     paintStrip();
   },

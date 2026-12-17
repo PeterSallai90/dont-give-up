@@ -19,10 +19,6 @@
     padding: 8px 12px;
   }
 
-  :root[data-box="low"] .story-screen:not([data-intro]) .story-screen__choices {
-    gap: 8px;
-  }
-
   /* button: beside (Continue stands next to the text, in its own column) */
   :root[data-button="beside"]
     .story-screen:not([data-intro])
