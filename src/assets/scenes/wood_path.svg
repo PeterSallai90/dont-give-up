@@ -207,22 +207,23 @@
         <path d="M 884 656 C 920.2 644 949.8 646 986 656 L 982 664 L 888 664 Z" fill="#D6DBDF" stroke="#919FA9" stroke-width="3"/>
       </g>
       <g id="door">
-        <rect x="744" y="554" width="112" height="184" fill="#56524E" stroke="#3E3B38" stroke-width="6" rx="8"/>
-        <rect x="756" y="566" width="88" height="172" fill="#8A857F" stroke="#3E3B38" stroke-width="5" rx="6"/>
-        <path d="M760 572 L840 572 L840 618 C826 626 830 640 818 646 C806 652 812 668 796 672 C784 676 790 694 776 700 C768 704 766 716 760 722 Z" fill="#9A4B3C" stroke="#6F362B" stroke-width="3" stroke-linejoin="round"/>
-        <path d="M778 572 L778 736 M800 572 L800 736 M822 572 L822 736" fill="none" stroke="#64605B" stroke-width="4"/>
-        <path d="M756 600 L812 600 M756 704 L812 704" fill="none" stroke="#2E3642" stroke-width="9" stroke-linecap="round"/>
-        <circle cx="830" cy="654" r="7" fill="#66717F" stroke="#49515B" stroke-width="3"/>
+        <rect x="754" y="488" width="92" height="250" fill="#56524E" stroke="#3E3B38" stroke-width="5" rx="4"/>
+        <rect x="762" y="497" width="76" height="241" fill="#8A857F" stroke="#3E3B38" stroke-width="4" rx="2"/>
+        <path d="M764 499 L836 499 L836 533 C831 539 834 548 828 555 C822 560 826 571 817 577 C810 582 813 593 806 600 C800 605 803 617 795 622 C786 626 791 643 780 647 C772 651 775 669 764 674 Z" fill="#9A4B3C" stroke="#6F362B" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M781 499 L781 736 M800 499 L800 736 M819 499 L819 736" fill="none" stroke="#64605B" stroke-width="3"/>
+        <path d="M766 533 L834 533 M766 695 L834 695 M768 693 L832 536" fill="none" stroke="#2E3642" stroke-width="8" stroke-linecap="round"/>
+        <path d="M827 606 L827 625 M821 615 L833 615" fill="none" stroke="#2E3642" stroke-width="5" stroke-linecap="round"/>
+        <circle cx="827" cy="615" r="4" fill="#66717F"/>
         <path d="M730 738 L870 738 L878 752 L722 752 Z" fill="#8A857F" stroke="#3E3B38" stroke-width="4"/>
         <path d="M736 740 C752 712 790 716 806 728 C826 712 852 722 864 740 Z" fill="#D6DBDF" stroke="#919FA9" stroke-width="3"/>
       </g>
       <g id="lark">
-        <path d="M716 462 L884 466 L882 552 L718 554 Z" fill="#B8C1CA" stroke="#3E3B38" stroke-width="7" stroke-linejoin="round"/>
-        <path d="M724 540 L876 538 M730 478 C760 482 780 474 810 478 M860 552 L852 534 L858 522" fill="none" stroke="#64605B" stroke-width="3" stroke-opacity="0.7" stroke-linecap="round"/>
-        <path d="M760 520 C770 502 796 498 812 504 C818 492 830 490 836 498 L848 500 L838 506 C836 518 822 530 800 530 C786 530 772 528 760 520 Z" fill="#8A857F" fill-opacity="0.6" stroke="#3E3B38" stroke-width="5" stroke-linejoin="round"/>
-        <path d="M790 512 C780 482 796 468 814 476 C806 488 806 502 804 510 M826 492 C822 480 830 474 834 482 M760 520 L738 512 M760 520 L740 528 M796 530 L792 540 M808 530 L810 540" fill="none" stroke="#3E3B38" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-        <circle cx="828" cy="499" r="3" fill="#3E3B38"/>
-        <path d="M714 462 C760 450 840 454 886 466 L880 472 C840 462 760 458 720 468 Z" fill="#ECEFF1" stroke="#9FAEB8" stroke-width="2"/>
+        <path d="M741.2 415 L858.8 417.8 L857.4 478 L742.6 479.4 Z" fill="#B8C1CA" stroke="#3E3B38" stroke-width="4.9" stroke-linejoin="round"/>
+        <path d="M746.8 469.6 L853.2 468.2 M751 426.2 C772 429 786 423.4 807 426.2 M842 478 L836.4 465.4 L840.6 457" fill="none" stroke="#64605B" stroke-width="2.1" stroke-opacity="0.7" stroke-linecap="round"/>
+        <path d="M772 455.6 C779 443 797.2 440.2 808.4 444.4 C812.6 436 821 434.6 825.2 440.2 L833.6 441.6 L826.6 445.8 C825.2 454.2 815.4 462.6 800 462.6 C790.2 462.6 780.4 461.2 772 455.6 Z" fill="#8A857F" fill-opacity="0.6" stroke="#3E3B38" stroke-width="3.9" stroke-linejoin="round"/>
+        <path d="M793 450 C786 429 797.2 419.2 809.8 424.8 C804.2 433.2 804.2 443 802.8 448.6 M818.2 436 C815.4 427.6 821 423.4 823.8 429 M772 455.6 L756.6 450 M772 455.6 L758 461.2 M797.2 462.6 L794.4 469.6 M805.6 462.6 L807 469.6 M748.2 426.2 h0.1 M851.8 428.3 h0.1 M748.9 472.4 h0.1 M851.1 471 h0.1" fill="none" stroke="#3E3B38" stroke-width="3.9" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="819.6" cy="440.9" r="2.4" fill="#3E3B38"/>
+        <path d="M739.8 415 C772 406.6 828 409.4 860.2 417.8 L856 422 C828 415 772 412.2 744 419.2 Z" fill="#ECEFF1" stroke="#9FAEB8" stroke-width="2"/>
       </g>
     </g>
     <g id="pines_left">

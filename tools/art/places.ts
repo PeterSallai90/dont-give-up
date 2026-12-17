@@ -1918,9 +1918,17 @@ function fogBand(
   };
 }
 
-/** The carved lark over the door: incised lines on a pale, weathered board. */
-function lark(cx: number, cy: number): string {
-  const p = (x: number, y: number): string => num(cx + x) + " " + num(cy + y);
+/**
+ * The carved lark over the door: incised lines on a pale, weathered board, nailed to the wall. The
+ * scale goes into the coordinates and the lines, not into a transform, so tests can read the board.
+ */
+function lark(cx: number, cy: number, scale: number): string {
+  const p = (x: number, y: number): string => num(cx + x * scale) + " " + num(cy + y * scale);
+  // a line may not get thinner than 2 units
+  const line = (w: number): number => Math.max(2, Math.round(w * scale * 10) / 10);
+  // round caps on lines of almost no length: the heads of the four nails
+  const nail = (x: number, y: number): string => " M" + p(x, y) + " h0.1";
+  const nails = nail(-74, -34) + nail(74, -31) + nail(-73, 32) + nail(73, 30);
   const body =
     "M" +
     p(-40, 8) +
@@ -1975,7 +1983,7 @@ function lark(cx: number, cy: number): string {
     path("M" + p(-84, -50) + " L" + p(84, -46) + " L" + p(82, 40) + " L" + p(-82, 42) + " Z", {
       fill: B.fog,
       stroke: B.deadS,
-      "stroke-width": 7,
+      "stroke-width": line(7),
       "stroke-linejoin": "round",
     }),
     // grain and a split in the old board
@@ -2001,7 +2009,7 @@ function lark(cx: number, cy: number): string {
       {
         fill: "none",
         stroke: B.woodS,
-        "stroke-width": 3,
+        "stroke-width": line(3),
         "stroke-opacity": 0.7,
         "stroke-linecap": "round",
       },
@@ -2010,17 +2018,17 @@ function lark(cx: number, cy: number): string {
       fill: B.wood,
       "fill-opacity": 0.55,
       stroke: B.deadS,
-      "stroke-width": 5,
+      "stroke-width": line(5.5),
       "stroke-linejoin": "round",
     }),
-    path(wing + " " + crest + " " + tail + " " + legs, {
+    path(wing + " " + crest + " " + tail + " " + legs + nails, {
       fill: "none",
       stroke: B.deadS,
-      "stroke-width": 5,
+      "stroke-width": line(5.5),
       "stroke-linecap": "round",
       "stroke-linejoin": "round",
     }),
-    circle(cx + 28, cy - 13, 3, { fill: B.deadS }),
+    circle(cx + 28 * scale, cy - 13 * scale, line(3.5), { fill: B.deadS }),
     path(
       "M" +
         p(-86, -50) +
@@ -2042,7 +2050,7 @@ function lark(cx: number, cy: number): string {
       {
         fill: B.frost,
         stroke: B.frostS,
-        "stroke-width": 2,
+        "stroke-width": line(2),
       },
     ),
   ]);
@@ -2260,13 +2268,16 @@ function lodgeFront(): string {
     path("M900 340 C910 320 950 320 960 340 Z", { fill: B.ash, stroke: B.ashS, "stroke-width": 3 }),
     emptyWindow("window_left", 628, 566, 74, 84, true),
     emptyWindow("window_right", 898, 566, 74, 84, false),
+    // the same door as in cabin (#109): its proportions, straps, handle and peeling edge. The frame
+    // is 1.21 times as high as Mira in both pictures (docs/art-style.md)
     g({ id: "door" }, [
-      rect(744, 554, 112, 184, { fill: B.dead, stroke: B.deadS, "stroke-width": 6, rx: 8 }),
-      rect(756, 566, 88, 172, { fill: B.wood, stroke: B.deadS, "stroke-width": 5, rx: 6 }),
+      rect(754, 488, 92, 250, { fill: B.dead, stroke: B.deadS, "stroke-width": 5, rx: 4 }),
+      rect(762, 497, 76, 241, { fill: B.wood, stroke: B.deadS, "stroke-width": 4, rx: 2 }),
       // what is left of the old red paint, faded and peeling (the one accent of the place)
       path(
-        "M760 572 L840 572 L840 618 C826 626 830 640 818 646 C806 652 812 668 796 672 C784 676" +
-          " 790 694 776 700 C768 704 766 716 760 722 Z",
+        "M764 499 L836 499 L836 533 C831 539 834 548 828 555 C822 560 826 571 817 577 C810 582" +
+          " 813 593 806 600 C800 605 803 617 795 622 C786 626 791 643 780 647 C772 651 775 669" +
+          " 764 674 Z",
         {
           fill: B.rust,
           stroke: B.rustS,
@@ -2274,18 +2285,24 @@ function lodgeFront(): string {
           "stroke-linejoin": "round",
         },
       ),
-      path("M778 572 L778 736 M800 572 L800 736 M822 572 L822 736", {
+      path("M781 499 L781 736 M800 499 L800 736 M819 499 L819 736", {
         fill: "none",
         stroke: B.woodS,
-        "stroke-width": 4,
+        "stroke-width": 3,
       }),
-      path("M756 600 L812 600 M756 704 L812 704", {
+      path("M766 533 L834 533 M766 695 L834 695 M768 693 L832 536", {
         fill: "none",
         stroke: B.deep,
-        "stroke-width": 9,
+        "stroke-width": 8,
         "stroke-linecap": "round",
       }),
-      circle(830, 654, 7, { fill: B.storm, stroke: B.stormS, "stroke-width": 3 }),
+      path("M827 606 L827 625 M821 615 L833 615", {
+        fill: "none",
+        stroke: B.deep,
+        "stroke-width": 5,
+        "stroke-linecap": "round",
+      }),
+      circle(827, 615, 4, { fill: B.storm }),
       path("M730 738 L870 738 L878 752 L722 752 Z", {
         fill: B.wood,
         stroke: B.deadS,
@@ -2298,7 +2315,8 @@ function lodgeFront(): string {
         "stroke-width": 3,
       }),
     ]),
-    lark(800, 512),
+    // on the gable planks, its lower edge on the top log: the door needs the wall below
+    lark(800, 450, 0.7),
   ]);
 }
 

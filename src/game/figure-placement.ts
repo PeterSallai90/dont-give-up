@@ -28,6 +28,7 @@ export const FIGURE_BOXES: Partial<Record<CastId, Box>> = {
   mira: { x: 675, y: 339, w: 236, h: 467 },
   lili: { x: 715, y: 411, w: 170, h: 395 },
   dani: { x: 702, y: 505, w: 196, h: 301 },
+  family_huddle: { x: 571, y: 447, w: 458, h: 359 },
 };
 
 /** Scene id, then cast entry. An entry without a row here shows its stand-ins or nothing. */
@@ -36,6 +37,8 @@ export const PLACEMENTS: Readonly<Record<string, Partial<Record<CastId, Placemen
     mira: { x: 860, y: 754, scale: 0.85 },
     lili: { x: 748, y: 764, scale: 0.85 },
     dani: { x: 964, y: 764, scale: 0.85 },
+    // Where the standing family is, at the same size; the blanket ends just above the rug.
+    family_huddle: { x: 856, y: 772, scale: 0.85 },
   },
   // On the snow in front of the rear wheel: the ground comes before the box rule (D57). Lili
   // stands nearest to the trunk, so in #113 only her arm moves to reach the luggage tag.
@@ -43,12 +46,15 @@ export const PLACEMENTS: Readonly<Record<string, Partial<Record<CastId, Placemen
     mira: { x: 722, y: 883, scale: 0.95 },
     lili: { x: 826, y: 892, scale: 0.95 },
     dani: { x: 627, y: 889, scale: 0.95 },
+    // The largest size that keeps her hair below the luggage tag and the hem above the limit of
+    // the box, so nobody shrinks when the family sits down. The hem is level with the boots.
+    family_huddle: { x: 748, y: 892, scale: 0.94 },
   },
-  // The lark on the sign limits the size here: Mira's hair ends just below it.
+  // The lodge door sets the size here: it is 1.21 times as high as Mira, as in cabin.
   wood_path: {
-    mira: { x: 800, y: 775, scale: 0.68 },
-    lili: { x: 704, y: 779, scale: 0.68 },
-    dani: { x: 892, y: 779, scale: 0.68 },
+    mira: { x: 800, y: 775, scale: 0.66 },
+    lili: { x: 707, y: 779, scale: 0.66 },
+    dani: { x: 889, y: 779, scale: 0.66 },
   },
   manor_gate: {
     mira: { x: 800, y: 762, scale: 0.85 },

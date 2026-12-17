@@ -84,7 +84,7 @@ export const BOX_LIMITS: Readonly<Record<string, BoxLimits>> = {
 export const FOCAL_BOXES: Readonly<Record<string, readonly (Box & { what: string })[]>> = {
   cabin: [{ what: "hole and patches", x: 420, y: 245, w: 188, h: 105 }],
   cart_camp: [{ what: "luggage tag", x: 916, y: 512, w: 49, h: 47 }],
-  wood_path: [{ what: "lark", x: 671, y: 312, w: 258, h: 149 }],
+  wood_path: [{ what: "lark", x: 709, y: 250, w: 182, h: 106 }],
   manor_gate: [
     { what: "sign", x: 644, y: 254, w: 309, h: 51 },
     { what: "bushes", x: 0, y: 893, w: 1600, h: 307 },
