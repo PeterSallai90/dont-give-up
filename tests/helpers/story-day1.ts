@@ -1,4 +1,4 @@
-import { StoryRunner, type StoryStep } from "../../src/story/runner";
+import { StoryRunner, type RunnerOptions, type StoryStep } from "../../src/story/runner";
 import { BANDS, type Band } from "../../src/story/bands";
 import { compileLanguage } from "../../tools/ink";
 
@@ -111,7 +111,7 @@ export function kindFromVisits(before: Visits, after: Visits): Kind | undefined 
   return undefined;
 }
 
-/** The choices of a choice stop as target paths (for example "leave.choice.c-0"), from the state. */
+/** The choices of a choice stop as target paths (like "leave.choice.c-0"), from the state. */
 export function choiceTargets(snapshot: string): string[] {
   const state = JSON.parse(snapshot) as {
     currentFlowName?: string;
@@ -122,8 +122,8 @@ export function choiceTargets(snapshot: string): string[] {
 }
 
 /** A fresh StoryRunner, next(), then every move in order. */
-export function play(lang: string, trail: Move[]): Played {
-  const runner = new StoryRunner(storyJson(lang));
+export function play(lang: string, trail: Move[], options: RunnerOptions = {}): Played {
+  const runner = new StoryRunner(storyJson(lang), options);
   const steps: StoryStep[] = [];
   const vars: Vars[] = [];
   const snaps: string[] = [];

@@ -1,5 +1,5 @@
 // Pure helpers for the art tools (no I/O, testable in Node). See tools/art/README.md.
-import { LOOKS, lookGroupVisibility, type Look } from "../../src/game/character-look";
+import { LOOKS, type Look } from "../../src/game/character-look";
 import { gzipSync } from "node:zlib";
 
 export const PALETTE: Record<string, string> = {
@@ -525,22 +525,8 @@ export function checkLooks(
   return { problems };
 }
 
-/**
- * The file with one look shown: display="none" is set on the variants of the other two looks and
- * removed from the chosen look's variants. No other element changes; applying it twice gives the
- * same text.
- */
-export function applyLook(svg: string, look: ArtLook): string {
-  const ids = [...svg.matchAll(/<g\b[^>]*\bid\s*=\s*"([^"]*)"/gu)].map((m) => m[1] as string);
-  const hidden = new Set(lookGroupVisibility(ids, look).hide);
-  return svg.replace(/<g\b[^>]*>/g, (tag) => {
-    const m = /\bid\s*=\s*"([^"]*)"/u.exec(tag);
-    if (!m || !/^look_(gaunt|worn|mended)_/u.test(m[1] as string)) return tag;
-    const bare = tag.replace(/\s+display\s*=\s*"none"/u, "");
-    if (!hidden.has(m[1] as string)) return bare;
-    return bare.replace(m[0], `${m[0]} display="none"`);
-  });
-}
+/** The file with one look shown; the one implementation lives in the game (#107). */
+export { applyLook } from "../../src/game/character-look";
 
 /**
  * Share of differing pixels between two RGBA images of the same size (#74 AC 4): the count is
