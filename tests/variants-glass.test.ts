@@ -194,6 +194,8 @@ describe("#132 bundle E: the face boxes (brow to chin, not heads)", () => {
       lili: { x: 680, y: 630, w: 63, h: 41 },
       dani: { x: 845, y: 657, w: 100, h: 41 },
     },
+    // seen from behind: nobody shows a face, so the row is empty (#110)
+    family_walk: {},
   };
   it("the table is the architect's (sheet px, read from the art)", () => {
     expect(FACE_BOXES).toEqual(table);
@@ -222,6 +224,29 @@ describe("#132 bundle E: the face boxes (brow to chin, not heads)", () => {
         Object.keys((FACE_BOXES as Record<string, Record<string, Rect>>)[f] ?? {}).sort(),
         "a new pose needs a face box: " + f,
       ).toEqual(Object.keys(data.heads[f]).sort());
+  });
+  it("every placed figure file is an own key of heads and of FACE_BOXES (#110, guards #111 to #114)", () => {
+    const placed = new Set<string>();
+    for (const scene of Object.values(PLACEMENTS))
+      for (const f of Object.keys(scene)) placed.add(f);
+    for (const f of placed) {
+      expect(Object.hasOwn(data.heads, f), "heads: " + f).toBe(true);
+      expect(Object.hasOwn(FACE_BOXES, f), "FACE_BOXES: " + f).toBe(true);
+    }
+  });
+  it("a file with an empty face row has no eye or face group in its SVG", () => {
+    const empty = Object.entries(FACE_BOXES as Record<string, Record<string, Rect>>)
+      .filter(([, people]) => Object.keys(people).length === 0)
+      .map(([f]) => f);
+    expect(empty, "an empty row is for a pose from behind").toContain("family_walk");
+    for (const f of empty) {
+      const svg = readFileSync(resolve(root, "src/assets/characters", f + ".svg"), "utf8");
+      const ids = [...svg.matchAll(/\bid="([^"]*)"/gu)].map((m) => String(m[1]));
+      expect(
+        ids.filter((id) => /eye|face/iu.test(id)),
+        f,
+      ).toEqual([]);
+    }
   });
   it("on the board, in every scene and cast the page can show, each face is inside its head box", () => {
     let checked = 0;
