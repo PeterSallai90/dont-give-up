@@ -1,2 +1,0 @@
-import{p as e}from"./story-screen-ZK1KuJlP.js";function t(t,n){let r=Math.max(t/e.w,n/e.h),i=(t-e.w*r)/2,a=(n-e.h*r)/2;return{scale:r,x:i,y:a,visible:{x:-i/r,y:-a/r,w:t/r,h:n/r}}}export{t};
-//# sourceMappingURL=scene-fit-BAzGgPMb.js.map
