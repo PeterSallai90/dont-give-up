@@ -1,1 +1,0 @@
-export{WebGLRenderer}from"./lib-DLKobd47.js";
