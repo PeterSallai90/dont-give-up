@@ -225,7 +225,7 @@ describe("#132 bundle E: the face boxes (brow to chin, not heads)", () => {
         "a new pose needs a face box: " + f,
       ).toEqual(Object.keys(data.heads[f]).sort());
   });
-  it("every placed figure file is an own key of heads and of FACE_BOXES (#110, guards #111 to #114)", () => {
+  it("every placed figure file is an own key of heads and FACE_BOXES (#110)", () => {
     const placed = new Set<string>();
     for (const scene of Object.values(PLACEMENTS))
       for (const f of Object.keys(scene)) placed.add(f);

@@ -66,7 +66,7 @@ function measuredBox(): Box {
 }
 
 describe("AC 2: the figure box of family_walk", () => {
-  it("has a row in FIGURE_BOXES that is the measured box of the file (all three looks)", async () => {
+  it("has a FIGURE_BOXES row that is the measured box of the file", async () => {
     const { FIGURE_BOXES } = await placementApi();
     const row = FIGURE_BOXES.family_walk;
     expect(row, "FIGURE_BOXES.family_walk").toBeDefined();
@@ -96,7 +96,7 @@ describe("AC 2: the placement rows of family_walk", () => {
     }
   });
 
-  it("the scale is the scale of the standing Mira in the same scene (no jump in size, D60)", async () => {
+  it("the scale is the standing Mira's scale in the same scene (D60)", async () => {
     const { PLACEMENTS } = await placementApi();
     for (const scene of SCENES) {
       const p = PLACEMENTS[scene]?.family_walk;
@@ -113,15 +113,12 @@ describe("AC 2: the placement rows of family_walk", () => {
 
   it("the existing rows of the standing figures did not move", async () => {
     const { PLACEMENTS } = await placementApi();
-    const before = JSON.stringify([
-      PLACEMENTS.wood_path?.mira,
-      PLACEMENTS.wood_path?.lili,
-      PLACEMENTS.wood_path?.dani,
-      PLACEMENTS.manor_gate?.mira,
-      PLACEMENTS.manor_gate?.lili,
-      PLACEMENTS.manor_gate?.dani,
-    ]);
-    expect(before).not.toContain("null");
+    expect(PLACEMENTS.wood_path?.mira).toEqual({ x: 800, y: 775, scale: 0.66 });
+    expect(PLACEMENTS.wood_path?.lili).toEqual({ x: 707, y: 779, scale: 0.66 });
+    expect(PLACEMENTS.wood_path?.dani).toEqual({ x: 889, y: 779, scale: 0.66 });
+    expect(PLACEMENTS.manor_gate?.mira).toEqual({ x: 800, y: 762, scale: 0.85 });
+    expect(PLACEMENTS.manor_gate?.lili).toEqual({ x: 682, y: 773, scale: 0.85 });
+    expect(PLACEMENTS.manor_gate?.dani).toEqual({ x: 912, y: 773, scale: 0.85 });
     expect(PLACEMENTS.cabin?.mira).toEqual({ x: 860, y: 754, scale: 0.85 });
     expect(PLACEMENTS.cart_camp?.lili).toEqual({ x: 826, y: 892, scale: 0.95 });
   });
@@ -148,7 +145,7 @@ describe("AC 2: the rules hold for the walk in each scene (D56, D57)", () => {
     }
   });
 
-  it("point 2: the lowest edge is above the story box on the four non-sideways screens", async () => {
+  it("point 2: the lowest edge is above the story box (non-sideways)", async () => {
     for (const [scene, , r] of await rows())
       expect(r.y1, scene).toBeLessThanOrEqual(LIMITS[scene]!.bottom);
   });
@@ -162,7 +159,7 @@ describe("AC 2: the rules hold for the walk in each scene (D56, D57)", () => {
       for (const f of FOCAL[scene] ?? []) expect(overlaps(r, f), scene).toBe(false);
   });
 
-  it("point 6 (D57): the soles are on the ground line, Lili's too (10 board px higher, half a step ahead)", async () => {
+  it("point 6 (D57): soles on the ground line, Lili 10 px higher", async () => {
     for (const [scene, p] of await rows()) {
       expect(p.y, scene + " feet y").toBeGreaterThanOrEqual(GROUND[scene]!);
       expect(p.y - 10 * p.scale, scene + " Lili soles y").toBeGreaterThanOrEqual(GROUND[scene]!);
@@ -183,7 +180,7 @@ describe("AC 1 and 5: the walk is drawn, and the standing trio is the fallback",
     expect(FIGURE_FILES.has("family_walk" as CastId)).toBe(true);
   });
 
-  it("with the file: one figure in wood_path and in manor_gate, in the look of the cast", async () => {
+  it("with the file: one figure in wood_path and manor_gate, cast look", async () => {
     const { figurePlan } = await planApi();
     const { PLACEMENTS } = await placementApi();
     for (const scene of SCENES) {
