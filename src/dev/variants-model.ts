@@ -485,7 +485,8 @@ export function glassFadeMs(reducedMotion: boolean): number {
 /**
  * The face of each person and figure file, brow to chin (sheet px, 1600 x 1200), read from the
  * art. Hair, hats and braids are not in it, so they can never switch the box (architect's
- * addendum on #132). A new pose needs a row here: a test fails without one.
+ * addendum on #132). A new pose needs a row here: a test fails without one. A pose from behind
+ * has an empty row.
  */
 export const FACE_BOXES: Readonly<Record<string, Readonly<Record<string, Rect>>>> = {
   mira: { mira: { x: 750, y: 397, w: 100, h: 92 } },
@@ -496,6 +497,7 @@ export const FACE_BOXES: Readonly<Record<string, Readonly<Record<string, Rect>>>
     lili: { x: 680, y: 630, w: 63, h: 41 },
     dani: { x: 845, y: 657, w: 100, h: 41 },
   },
+  family_walk: {},
 };
 
 /** One row per story scene, only where the rule is not right for a picture; empty at the start. */

@@ -39,12 +39,16 @@ import type { Coverage, GlassNow, Report } from "../../src/dev/variants";
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const DATA = ROOT + "src/dev/variants-data.json";
 
-/** The head group of each figure file, and of each person in the huddle (sheet px, 1600 x 1200). */
+/**
+ * The head group of each figure file, and of each person in the huddle (sheet px, 1600 x 1200).
+ * A pose from behind has an empty row.
+ */
 const HEADS: Record<string, Record<string, string>> = {
   mira: { mira: "head" },
   lili: { lili: "head" },
   dani: { dani: "head" },
   family_huddle: { mira: "mira_head", lili: "lili_head", dani: "dani_head" },
+  family_walk: {},
 };
 
 const round = (b: Box): Box => ({
