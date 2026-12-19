@@ -29,6 +29,7 @@ export const FIGURE_BOXES: Partial<Record<CastId, Box>> = {
   lili: { x: 715, y: 411, w: 170, h: 395 },
   dani: { x: 702, y: 505, w: 196, h: 301 },
   family_huddle: { x: 571, y: 447, w: 458, h: 359 },
+  family_walk: { x: 563, y: 341, w: 490, h: 465 },
 };
 
 /** Scene id, then cast entry. An entry without a row here shows its stand-ins or nothing. */
@@ -55,11 +56,15 @@ export const PLACEMENTS: Readonly<Record<string, Partial<Record<CastId, Placemen
     mira: { x: 800, y: 775, scale: 0.66 },
     lili: { x: 707, y: 779, scale: 0.66 },
     dani: { x: 889, y: 779, scale: 0.66 },
+    // The same size as the standing family, so the door keeps its proportion to Mira.
+    family_walk: { x: 800, y: 778, scale: 0.66 },
   },
   manor_gate: {
     mira: { x: 800, y: 762, scale: 0.85 },
     lili: { x: 682, y: 773, scale: 0.85 },
     dani: { x: 912, y: 773, scale: 0.85 },
+    // Fits just between the two pillars; the feet are in front of them, on the path.
+    family_walk: { x: 800, y: 778, scale: 0.85 },
   },
   // Lili stands on the left of the light, the guest book lies free on the right.
   cabin_loft: {
