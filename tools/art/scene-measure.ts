@@ -32,6 +32,7 @@ import {
   parseCli,
   parsePick,
   parseViewport,
+  pickOption,
   sceneStats,
   statsTable,
   taskOf,
@@ -44,7 +45,8 @@ const USAGE = [
   "npx tsx tools/art/scene-measure.ts [--base <ref>] [--new worktree|<ref>]",
   "  [--base-dist <dir>] [--new-dist <dir>] [--scenes a,b] [--runs 5] [--throttle 4]",
   "  [--view 360x640@2] [--lang hu] [--step-ms 700] [--max-steps 200] [--max-load 15]",
-  "  [--fail <scene,...>] [--pick first|last] [--visits cabin,wood_path,cabin] [--json <file>]",
+  "  [--fail <scene,...>] [--pick first|last] [--choose <text,...>]",
+  "  [--visits cabin,wood_path,cabin] [--json <file>]",
   "npx tsx tools/art/scene-measure.ts --file <svg,...> [--look gaunt,worn,mended] [--scale 0.95]",
   "  [--runs 5] [--throttle 4] [--view 360x640@2] [--max-load 15] [--warm] [--json <file>]",
 ].join("\n");
@@ -216,13 +218,16 @@ const HOOK =
   ")()";
 
 /**
- * One click on the first visible control of the story flow (with --pick last the last option); its
- * selector and text, or "none".
+ * One click on the first visible control of the story flow; in a story menu the option of --choose
+ * and --pick (pickOption). Returns its selector and text, or "none". The script runs once per step
+ * in the same page, so pickOption is a var: a const would fail on the second step.
  */
-const stepScript = (introSel: string, pick: "first" | "last"): string =>
+const stepScript = (introSel: string, pick: "first" | "last", choose: readonly string[]): string =>
   PAGE_SHIM +
-  "(" +
-  ((introSel: string, pick: string) => {
+  "var pickOption = " +
+  pickOption.toString() +
+  "; (" +
+  ((introSel: string, pick: "first" | "last", choose: readonly string[]) => {
     const vis = (b: HTMLButtonElement): boolean =>
       !b.disabled && b.offsetParent !== null && !b.closest("[hidden]");
     const order = [
@@ -235,9 +240,11 @@ const stepScript = (introSel: string, pick: "first" | "last"): string =>
     ];
     for (const sel of order) {
       const bs = [...document.querySelectorAll<HTMLButtonElement>(sel)].filter(vis);
-      const last =
-        sel === ".minigame-actions__button" || (sel === ".story-choice" && pick === "last");
-      const b = last ? bs[bs.length - 1] : bs[0];
+      const labels = bs.map((b) => b.textContent ?? "");
+      let at = 0;
+      if (sel === ".minigame-actions__button") at = bs.length - 1;
+      if (sel === ".story-choice") at = pickOption(labels, pick, choose);
+      const b = bs[at];
       if (b) {
         const txt = (b.textContent ?? "").trim().slice(0, 40);
         b.click();
@@ -250,6 +257,8 @@ const stepScript = (introSel: string, pick: "first" | "last"): string =>
   JSON.stringify(introSel) +
   ", " +
   JSON.stringify(pick) +
+  ", " +
+  JSON.stringify(choose) +
   ")";
 
 const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
@@ -277,6 +286,7 @@ type WalkOptions = {
   stepMs: number;
   maxSteps: number;
   pick: "first" | "last";
+  choose: string[];
   visits: string[];
   /** The picture label of each scene in the language of the walk. */
   alts: ReadonlyMap<string, string>;
@@ -344,6 +354,7 @@ async function walk(
         ? ".intro-controls__next"
         : ".intro-controls__skip",
       o.pick,
+      o.choose,
     );
     const seen = new Set<string>();
     const shown: string[] = [];
@@ -524,6 +535,7 @@ async function main(argv: readonly string[]): Promise<number> {
   }
   if (opts["file"]) return measureFiles(opts);
   const pick = parsePick(opts["pick"]);
+  const choose = listOpt(opts["choose"], []);
   const visits = listOpt(opts["visits"], []);
   const base = opts["base"] ?? MEASURE_DEFAULTS.base;
   const next = opts["new"] ?? MEASURE_DEFAULTS.next;
@@ -567,6 +579,7 @@ async function main(argv: readonly string[]): Promise<number> {
           stepMs,
           maxSteps,
           pick,
+          choose,
           visits,
           alts,
         });
@@ -601,6 +614,8 @@ async function main(argv: readonly string[]): Promise<number> {
       (fail.length ? fail.join(",") : "none") +
       " | pick " +
       pick +
+      " | choose " +
+      (choose.length ? choose.join(",") : "none") +
       " | CPU load before runs (%): " +
       log.map((l) => l.load).join(", "),
   );
@@ -611,7 +626,7 @@ async function main(argv: readonly string[]): Promise<number> {
   console.log("\n" + countsTable(loadCounts(samples, walks)));
   console.log("\npictures shown: " + [...new Set(log.map((l) => l.shown.join(" > ")))].join(" | "));
   if (opts["json"]) {
-    const meta = { base, next, view, lang, throttle, runs, fail, pick, visits };
+    const meta = { base, next, view, lang, throttle, runs, fail, pick, choose, visits };
     await writeFile(opts["json"], JSON.stringify({ meta, log, samples, stats }, null, 2));
   }
   return 0;
