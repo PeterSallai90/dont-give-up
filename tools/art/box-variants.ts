@@ -514,13 +514,13 @@ function glassTable(rows: readonly GlassRow[]): string {
   const out = [
     "### Bundle E on the real page: where the box is see-through (50 %), and the letters",
     "",
-    "Covered and clear are shares of one face (clear = behind clear glass, not behind a text line " +
-      "or a button; information only, aim 2 still counts a covered face as covered). Next to the " +
-      "letters (addendum 2): letter = glyph coverage of 40 % or more, background = pixels up to " +
-      "1.5 css px from the outline (rim pixels of 2 to 40 % skipped), value = linear light over a " +
-      "1 css px circle against the text colour; the lowest value counts, with the dark edge and " +
-      "without it (the lowest single device pixel and the share of background pixels under " +
-      "4.5 : 1 in brackets). Fails under 4.5 : 1; 5.0 is wanted.",
+    "Covered and clear are shares of one face (clear = behind clear glass, not behind a text " +
+      "line or a button; information only, aim 2 still counts a covered face as covered). Next " +
+      "to the letters (addendum 2): letter = glyph coverage of 40 % or more, background = " +
+      "pixels up to 1.5 css px from the outline (rim pixels of 2 to 40 % skipped), value = " +
+      "linear light over a 1 css px circle against the text colour; the lowest value counts, " +
+      "with the dark edge and without it (the lowest single device pixel and the share of " +
+      "background pixels under 4.5 : 1 in brackets). Fails under 4.5 : 1; 5.0 is wanted.",
     "",
     "| window | ratio | lang | scene | box px | 50 % | faces (covered / clear) " +
       "| next to the letters, with edge | without edge (info) | pixels measured |",
