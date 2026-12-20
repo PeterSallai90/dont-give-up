@@ -65,6 +65,8 @@ The repository is public: anyone can open issues, comment or send pull requests.
 - Read the issue's acceptance criteria first.
 - Write or update Vitest tests for every acceptance criterion that can be tested automatically.
 - Before opening a pull request run `npm run check` and `npm run build`; both must pass.
+- Every pull request raises the PATCH version before its code review, and again for each fix round
+  after the owner has seen a preview; see docs/dev-setup.md, Versions.
 - A pull request is opened only after the code-reviewer approved the current HEAD commit; a hook
   blocks `gh pr create` otherwise.
 - Pull request description: "Closes #N", what changed, how to playtest (the preview link is
@@ -135,6 +137,15 @@ consultant still reviews everything in its scope, and the acceptance criteria, e
   depend on each other, into one script; run its independent parts at the same time; keep large
   results in variables and return only what is needed (failures, counts, a short preview).
 
+## Night rule
+
+On a night before a work day the owner turns the PC off at about midnight. The night guard hook
+(`.claude/hooks/night_guard.py`) adds a "Night guard" message from 22:00; every agent follows it.
+Plan long runs so they finish before the wrap-up time, split work that would not, and always leave
+a resumable state (commit or handoff note) before shutdown. A subagent that gets the message
+repeats it in its report. Times, extra work days and bridge days: `config/local/night-guard.json`
+(optional, gitignored; format in the hook's header).
+
 ## Lanes
 
 - Full lane (default): features, story, minigames, anything the player sees.
@@ -164,7 +175,7 @@ by a SessionStart hook (.claude/hooks/orchestrator_context.py). Subagents do not
 
 - Install: npm ci
 - Dev server: npm run dev (http://localhost:5180)
-- All checks: npm run check (lint, typecheck, check:i18n, check:story, test)
+- All checks: npm run check (lint, typecheck, check:i18n, check:version, check:story, test)
 - Build: npm run build (output in dist/)
 - Story only: npm run check:story
 - Format: npm run format

@@ -152,7 +152,12 @@ describe("#54 AC 3 c: text on the picture sits on a plate", () => {
     )[0] as Rgba;
     for (const under of [col("--ui-bg"), lightest]) {
       const p = over(plate(), under);
-      for (const s of [".start-screen__title", ".start-screen__heading", ".start-screen__note"])
+      for (const s of [
+        ".start-screen__title",
+        ".start-screen__heading",
+        ".start-screen__note",
+        ".start-screen__version",
+      ])
         expect(contrast(colorOf([s], [".start-screen"]), p), s).toBeGreaterThanOrEqual(4.5);
     }
   });
@@ -347,4 +352,104 @@ it("the parser itself reads a nested @media block", () => {
     ["(a)", [".x", ".y"]],
     [null, [".z"]],
   ]);
+});
+
+// #130 AC 8, 12: the version line on the start screen and in the settings panel.
+describe("#130 AC 12: .start-screen__version", () => {
+  const SEL = ".start-screen__version";
+  const hits = (media: boolean): ReturnType<typeof parseCss> =>
+    all.filter((r) => (r.media !== null) === media && r.selectors.some((s) => s.trim() === SEL));
+  const landscape = (r: { media: string | null }): boolean =>
+    (r.media ?? "").includes("max-height: 480px");
+  const rem = (v: string): number => (v.endsWith("rem") ? Number.parseFloat(v) : px(v) / 16);
+  const sizes = (rules: ReturnType<typeof parseCss>): number[] =>
+    rules.flatMap((r) =>
+      r.entries.filter(([k]) => k === "font-size").map(([, v]) => rem(v.trim())),
+    );
+
+  it("a base rule exists and it sits at the bottom of the column", () => {
+    const base = hits(false);
+    expect(base.length).toBeGreaterThan(0);
+    expect(
+      lastOf(
+        base.flatMap((r) => r.entries),
+        ["margin-top"],
+      ),
+    ).toBe("auto");
+  });
+
+  it("the font size is at least 0.75rem in the base rule and in the landscape block", () => {
+    const base = sizes(hits(false));
+    expect(base.length).toBeGreaterThan(0);
+    for (const s of [...base, ...sizes(hits(true))]) expect(s).toBeGreaterThanOrEqual(0.75);
+  });
+
+  it("it has the plate as background and the UI text colour, like the other start-screen texts", () => {
+    const entries = hits(false).flatMap((r) => r.entries);
+    expect(lastOf(entries, ["background", "background-color"])).toBe("var(--ui-plate)");
+    expect(lastOf(entries, ["color"]) ?? "var(--ui-text)").toBe("var(--ui-text)");
+  });
+
+  it("it is never fixed, absolute or hidden, at any size", () => {
+    const bad = all
+      .filter((r) => r.selectors.some((s) => s.includes(SEL)))
+      .flatMap((r) => r.entries)
+      .filter(
+        ([k, v]) =>
+          (k === "position" && /fixed|absolute/u.test(v)) ||
+          (k === "display" && v.trim() === "none") ||
+          (k === "visibility" && v.trim() === "hidden"),
+      );
+    expect(bad).toEqual([]);
+  });
+
+  it("the landscape phone block tightens the row gap to 8px and the line padding to 2px 10px", () => {
+    const block = theme.filter(landscape);
+    const gap = lastOf(
+      block
+        .filter((r) => r.selectors.some((s) => s.trim() === ".start-screen"))
+        .flatMap((r) => r.entries),
+      ["gap", "row-gap"],
+    );
+    expect(gap).toBe("8px");
+    const pad = lastOf(
+      block.filter((r) => r.selectors.some((s) => s.trim() === SEL)).flatMap((r) => r.entries),
+      ["padding"],
+    );
+    expect(pad).toBe("2px 10px");
+  });
+
+  it("the comment at the top of theme.css lists both new classes", () => {
+    const head = readFileSync("src/ui/theme.css", "utf8").split("*/")[0] ?? "";
+    expect(head).toContain("start-screen__version");
+    expect(head).toContain("settings-dialog__version");
+  });
+});
+
+describe("#130 AC 8: .settings-dialog__version", () => {
+  const SEL = ".settings-dialog__version";
+  const rules = all.filter((r) => r.selectors.some((s) => s.trim() === SEL));
+
+  it("a rule exists, with a font size of at least 0.75rem", () => {
+    expect(rules.length).toBeGreaterThan(0);
+    const sizes = rules.flatMap((r) => r.entries.filter(([k]) => k === "font-size"));
+    expect(sizes.length).toBeGreaterThan(0);
+    for (const [, v] of sizes) {
+      const rem = v.trim().endsWith("rem") ? Number.parseFloat(v) : px(v) / 16;
+      expect(rem).toBeGreaterThanOrEqual(0.75);
+    }
+  });
+
+  it("its text reaches 4.5:1 on the dialog surface", () => {
+    const bg = col("--ui-bg");
+    const surface = bgOf([".settings-dialog"], bg);
+    expect(contrast(colorOf([SEL], [".settings-dialog"]), surface)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("it is never hidden", () => {
+    const bad = rules
+      .flatMap((r) => r.entries)
+      .filter(([k, v]) => k === "display" && v.trim() === "none");
+    expect(bad).toEqual([]);
+  });
 });

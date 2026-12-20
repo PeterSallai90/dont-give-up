@@ -246,6 +246,24 @@
             "command": "py",
             "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/orchestrator_context.py"],
             "timeout": 30
+          },
+          {
+            "type": "command",
+            "command": "py",
+            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/night_guard.py", "SessionStart"],
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "py",
+            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/night_guard.py", "UserPromptSubmit"],
+            "timeout": 30
           }
         ]
       }
@@ -258,6 +276,18 @@
             "type": "command",
             "command": "py",
             "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/require_review.py"],
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "py",
+            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/night_guard.py", "PostToolUse"],
             "timeout": 30
           }
         ]
