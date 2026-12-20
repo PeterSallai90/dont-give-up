@@ -1,0 +1,2198 @@
+{
+  "screens": [
+    {
+      "scene": "cart_camp",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "Mira pulls the tarp over the tipped cart and makes a shelter underneath."
+    },
+    {
+      "scene": "cart_camp",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "In the trunk they find blankets, bread, a lantern and a jar of honey."
+    },
+    {
+      "scene": "cart_camp",
+      "cast": "mira lili_tag dani",
+      "lang": "en",
+      "text": "A luggage tag hangs from the handle. Lili reads it out: \"Lark Hill.\""
+    },
+    {
+      "scene": "cart_camp",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "Nobody knows what it means. Mira tucks it into her pocket anyway."
+    },
+    {
+      "scene": "cart_camp",
+      "cast": "family_huddle",
+      "lang": "en",
+      "text": "By lantern light she tells a story she makes up as she goes. Dani falls asleep in the middle."
+    },
+    {
+      "scene": "cart_camp",
+      "cast": "family_huddle",
+      "lang": "en",
+      "text": "Nobody comes back. The night is long and cold."
+    },
+    {
+      "scene": "cart_camp",
+      "cast": "family_huddle",
+      "lang": "en",
+      "text": "Far away something howls once, then the wood is still. The children sleep through it."
+    },
+    {
+      "scene": "wood_path",
+      "cast": "family_walk",
+      "lang": "en",
+      "text": "In the morning they follow a footpath through the trees."
+    },
+    {
+      "scene": "wood_path",
+      "cast": "family_walk",
+      "lang": "en",
+      "text": "At midday they reach a small lodge. A lark is carved over the door."
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "Inside there is dust, a cold stove, a hole in the wall, a woodbox and a bench chest."
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "Grey light seeps through the hole, and cold air pours in with it."
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "Dani: \"The lodge has a second window!\""
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "An old map hangs on the wall: this lodge with a small lark, a path down the valley, and a big house about two hours' walk away."
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "The lettering on the map has faded. Nobody can read the name."
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "Mira checks the stove, the flue and the woodbox without thinking."
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "Mira: \"My hands remember what I don't.\""
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "Mira rolls up her sleeves. Where to begin?",
+      "options": [
+        "Light the stove",
+        "Patch the hole in the wall",
+        "Forage in the wood",
+        "Explore the loft",
+        "Rest and play"
+      ]
+    },
+    {
+      "scene": "cart_camp",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "Mira ráhúzza a ponyvát a megdőlt szekérre, és menedéket rak össze alatta."
+    },
+    {
+      "scene": "cart_camp",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "Az utazóládában takarókat, kenyeret, egy lámpást és egy üveg mézet találnak."
+    },
+    {
+      "scene": "cart_camp",
+      "cast": "mira lili_tag dani",
+      "lang": "hu",
+      "text": "A fogantyún csomagcímke lóg. Lili felolvassa: „Pacsirtadomb.”"
+    },
+    {
+      "scene": "cart_camp",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "Senki sem tudja, mit jelent. Mira azért zsebre teszi."
+    },
+    {
+      "scene": "cart_camp",
+      "cast": "family_huddle",
+      "lang": "hu",
+      "text": "A lámpás fényénél mesélni kezd, és menet közben találja ki a mesét. Dani a közepén elalszik."
+    },
+    {
+      "scene": "cart_camp",
+      "cast": "family_huddle",
+      "lang": "hu",
+      "text": "Nem jön vissza senki. Hosszú és hideg az éjszaka."
+    },
+    {
+      "scene": "cart_camp",
+      "cast": "family_huddle",
+      "lang": "hu",
+      "text": "Messze valami egyszer felvonít, aztán újra csend van az erdőben. A gyerekek átalusszák."
+    },
+    {
+      "scene": "wood_path",
+      "cast": "family_walk",
+      "lang": "hu",
+      "text": "Reggel egy ösvényen indulnak el a fák között."
+    },
+    {
+      "scene": "wood_path",
+      "cast": "family_walk",
+      "lang": "hu",
+      "text": "Délre egy kis vadászlakhoz érnek. Az ajtó fölé pacsirtát faragtak."
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "Bent por, hideg kályha, egy lyuk a falon, egy fásláda és egy padláda."
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "A lyukon szürke fény szűrődik be, és ömlik be rajta a hideg."
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "Dani: „Itt egy második ablak is van!”"
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "A falon régi térkép lóg: rajta ez a vadászlak egy kis pacsirtával, egy völgybe vezető ösvény és egy nagy ház, nagyjából kétórányi járásra."
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "A térképen kifakult a felirat. A nevet senki sem tudja kiolvasni."
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "Mira gondolkodás nélkül megnézi a kályhát, a kéményt és a fásládát."
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "Mira: „A kezem emlékszik arra, amire én nem.”"
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "Mira feltűri az ingujját. Hol kezdje?",
+      "options": [
+        "A kályha begyújtása",
+        "A fal befoltozása",
+        "Gyűjtögetés az erdőben",
+        "A padlás felfedezése",
+        "Pihenés és játék"
+      ]
+    },
+    {
+      "scene": "cart_camp",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "Mira takes Dani's hand."
+    },
+    {
+      "scene": "cart_camp",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "Mira: \"Lili, you have the sharpest eyes. You lead.\""
+    },
+    {
+      "scene": "wood_path",
+      "cast": "family_walk",
+      "lang": "en",
+      "text": "They follow a narrow footpath between the pines."
+    },
+    {
+      "scene": "wood_path",
+      "cast": "family_walk",
+      "lang": "en",
+      "text": "At dusk Lili stops and points. Above a door among the trees, a lark is carved in the wood."
+    },
+    {
+      "scene": "wood_path",
+      "cast": "family_walk",
+      "lang": "en",
+      "text": "Lili: \"Mama, look! A house!\""
+    },
+    {
+      "scene": "wood_path",
+      "cast": "family_walk",
+      "lang": "en",
+      "text": "A roof before dark. Dani cheers so loudly that the snow falls off a branch."
+    },
+    {
+      "scene": "wood_path",
+      "cast": "family_walk",
+      "lang": "en",
+      "text": "The door creaks open in the last of the light."
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "Mira rolls up her sleeves. Where to begin?",
+      "options": ["Light the stove", "Patch the hole in the wall"]
+    },
+    {
+      "scene": "cart_camp",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "Mira kézen fogja Danit."
+    },
+    {
+      "scene": "cart_camp",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "Mira: „Lili, neked van a legjobb szemed. Te mutatod az utat.”"
+    },
+    {
+      "scene": "wood_path",
+      "cast": "family_walk",
+      "lang": "hu",
+      "text": "Keskeny ösvényen indulnak el a fenyők között."
+    },
+    {
+      "scene": "wood_path",
+      "cast": "family_walk",
+      "lang": "hu",
+      "text": "Alkonyatkor Lili megáll, és előremutat. A fák között egy ajtó fölé pacsirtát faragtak."
+    },
+    {
+      "scene": "wood_path",
+      "cast": "family_walk",
+      "lang": "hu",
+      "text": "Lili: „Anya, nézd! Egy ház!”"
+    },
+    {
+      "scene": "wood_path",
+      "cast": "family_walk",
+      "lang": "hu",
+      "text": "Fedél sötétedés előtt. Dani akkorát ujjong, hogy lehull a hó egy ágról."
+    },
+    {
+      "scene": "wood_path",
+      "cast": "family_walk",
+      "lang": "hu",
+      "text": "Az utolsó fénynél nyikorogva kinyílik az ajtó."
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "Mira feltűri az ingujját. Hol kezdje?",
+      "options": ["A kályha begyújtása", "A fal befoltozása"]
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "Mira kneels by the cold stove."
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "The wood in the woodbox is dry."
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "Mira letérdel a hideg kályha elé."
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "A fásládában száraz a fa."
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "Mira takes the cart tarp and a hammer from the trunk."
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "She pulls the bench chest under the hole and climbs up."
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "Mira előveszi az utazóládából a szekérponyvát és egy kalapácsot."
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "A padládát a lyuk alá húzza, és felmászik rá."
+    },
+    {
+      "scene": "wood_clearing",
+      "cast": "mira_basket",
+      "lang": "en",
+      "text": "Mira takes a basket out into the wood."
+    },
+    {
+      "scene": "wood_clearing",
+      "cast": "mira_basket",
+      "lang": "en",
+      "text": "Rose hips glow red against the snow. Under an old stump, a squirrel has hidden a whole store of hazelnuts."
+    },
+    {
+      "scene": "wood_clearing",
+      "cast": "mira_basket",
+      "lang": "en",
+      "text": "Mira: \"Sorry, squirrel. We'll leave you half.\""
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "She comes home with a full basket."
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "Mira looks around. What next?",
+      "options": ["Light the stove", "Patch the hole in the wall"]
+    },
+    {
+      "scene": "wood_clearing",
+      "cast": "mira_basket",
+      "lang": "hu",
+      "text": "Mira kosarat vesz a karjára, és kimegy az erdőbe."
+    },
+    {
+      "scene": "wood_clearing",
+      "cast": "mira_basket",
+      "lang": "hu",
+      "text": "Pirosan világít a csipkebogyó a hóban. Egy öreg tönk alatt egy mókus egész mogyorókincset rejtett el."
+    },
+    {
+      "scene": "wood_clearing",
+      "cast": "mira_basket",
+      "lang": "hu",
+      "text": "Mira: „Bocs, mókus. A felét itt hagyjuk neked.”"
+    },
+    { "scene": "cabin", "cast": "mira lili dani", "lang": "hu", "text": "Tele kosárral ér haza." },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "Mira körülnéz. Mi legyen a következő?",
+      "options": ["A kályha begyújtása", "A fal befoltozása"]
+    },
+    {
+      "scene": "cabin_loft",
+      "cast": "lili",
+      "lang": "en",
+      "text": "Lili climbs the ladder to the loft."
+    },
+    {
+      "scene": "cabin_loft",
+      "cast": "lili",
+      "lang": "en",
+      "text": "Dust dances in a stripe of light. Under it lies an old guest book."
+    },
+    {
+      "scene": "cabin_loft",
+      "cast": "lili_reading",
+      "lang": "en",
+      "text": "The last entry is years old: a short thank-you to the lodge in a neat, old-fashioned hand, signed only with an A."
+    },
+    {
+      "scene": "cabin_loft",
+      "cast": "lili_reading",
+      "lang": "en",
+      "text": "Lili reads it aloud: \"Snow on the pines, a fire in the stove. Thank you, old lodge.\""
+    },
+    {
+      "scene": "cabin_loft",
+      "cast": "lili_reading",
+      "lang": "en",
+      "text": "Lili: \"Mama, I can read joined-up writing. Somebody made me copy whole pages of it. I can feel it in my fingers.\""
+    },
+    {
+      "scene": "cabin_loft",
+      "cast": "lili_reading",
+      "lang": "en",
+      "text": "Mira: \"Then we both have clever hands.\""
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "Lili climbs down with the book under her arm."
+    },
+    {
+      "scene": "cabin_loft",
+      "cast": "lili",
+      "lang": "hu",
+      "text": "Lili felmászik a létrán a padlásra."
+    },
+    {
+      "scene": "cabin_loft",
+      "cast": "lili",
+      "lang": "hu",
+      "text": "Egy fénycsíkban por táncol. Alatta egy régi vendégkönyv hever."
+    },
+    {
+      "scene": "cabin_loft",
+      "cast": "lili_reading",
+      "lang": "hu",
+      "text": "Az utolsó bejegyzés évekkel ezelőtti: rövid köszönet a vadászlaknak, gondos, régimódi kézírással, alatta csak egy Á betű."
+    },
+    {
+      "scene": "cabin_loft",
+      "cast": "lili_reading",
+      "lang": "hu",
+      "text": "Lili hangosan felolvassa: „Hó a fenyőkön, tűz a kályhában. Köszönöm, öreg vadászlak.”"
+    },
+    {
+      "scene": "cabin_loft",
+      "cast": "lili_reading",
+      "lang": "hu",
+      "text": "Lili: „Anya, el tudom olvasni a folyóírást. Valaki egész oldalakat másoltatott le velem. Érzem az ujjaimban.”"
+    },
+    {
+      "scene": "cabin_loft",
+      "cast": "lili_reading",
+      "lang": "hu",
+      "text": "Mira: „Akkor mindkettőnknek ügyes a keze.”"
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "Lili a hóna alatt a könyvvel mászik le."
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "Dani: \"Rest means play. Everybody knows that.\""
+    },
+    {
+      "scene": "wood_path",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "They build a snowman by the door. He gets a pine-cone nose and a very serious face."
+    },
+    {
+      "scene": "wood_path",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "Dani: \"He's the lodge's grandpa. He keeps an eye on things.\""
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "They come in pink-cheeked, and the lodge feels a little less empty."
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "Dani: „A pihenés azt jelenti, hogy játszunk. Ezt mindenki tudja.”"
+    },
+    {
+      "scene": "wood_path",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "Hóembert építenek az ajtó mellé. Tobozorrot kap és nagyon komoly arcot."
+    },
+    {
+      "scene": "wood_path",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "Dani: „Ő a vadászlak nagypapája. Ő vigyáz mindenre.”"
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "Kipirult arccal jönnek be, és a vadászlak már nem tűnik olyan üresnek."
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "Mira gathers pine boughs and moss by the door."
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "Mira fenyőágat és mohát gyűjt az ajtó előtt."
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "Smoke fills the room. Mira comes out with a sooty face, and Lili laughs until she hiccups."
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "Mira brushes off her hands."
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "Mira looks around. What next?",
+      "options": [
+        "Patch the hole in the wall",
+        "Forage in the wood",
+        "Explore the loft",
+        "Rest and play"
+      ]
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "Füst tölti meg a szobát. Mira kormos arccal bukkan elő, Lili pedig addig nevet, amíg csuklani nem kezd."
+    },
+    { "scene": "cabin", "cast": "mira lili dani", "lang": "hu", "text": "Mira leporolja a kezét." },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "Mira körülnéz. Mi legyen a következő?",
+      "options": [
+        "A fal befoltozása",
+        "Gyűjtögetés az erdőben",
+        "A padlás felfedezése",
+        "Pihenés és játék"
+      ]
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "The fire holds, but only if someone feeds it."
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "Lili: \"I'll do it. You sit.\""
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "A tűz kitart, de csak ha valaki eteti."
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "Lili: „Majd én. Te ülj le.”"
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "The stove catches at once and purrs like a small, happy bear."
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "A kályha azonnal lángra kap, és úgy dorombol, mint egy kis, elégedett medve."
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "The patch sags and drips. Dani names the drip Gerald."
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "Mira looks around. What next?",
+      "options": ["Light the stove", "Forage in the wood", "Explore the loft", "Rest and play"]
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "A folt megereszkedik és csöpög. Dani elnevezi a csöpögést Gézának."
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "Mira körülnéz. Mi legyen a következő?",
+      "options": [
+        "A kályha begyújtása",
+        "Gyűjtögetés az erdőben",
+        "A padlás felfedezése",
+        "Pihenés és játék"
+      ]
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "The patch sags a little. Mira and Lili hold it up together until it sets."
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "A folt kicsit megereszkedik. Mira és Lili együtt tartják, amíg meg nem köt."
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "The patch holds tight. Not a single snowflake gets in."
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "A folt szorosan tart. Egyetlen hópehely sem jut be."
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "Before supper they fetch wood from the woodshed."
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "A thin dog watches from under the woodshed. One eye sits in a dark patch."
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "Dani: \"Mama, can he have my crust? He's looking at it.\"",
+      "options": [
+        "\"Give him your crust, Dani.\"",
+        "\"Keep your crust, Dani. We need our bread tonight.\""
+      ]
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "Vacsora előtt fát hoznak a fáskamrából."
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "Egy sovány kutya figyel a fáskamra alól. Az egyik szeme egy sötét foltban ül."
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "Dani: „Anya, megkaphatja a kenyérhéjamat? Nagyon nézi.”",
+      "options": [
+        "„Add oda neki a kenyérhéjadat, Dani.”",
+        "„Tartsd meg a kenyérhéjadat, Dani. Ma este nekünk is kell a kenyér.”"
+      ]
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "Mira: \"Go on, then. Slowly, so he isn't scared.\""
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "The dog takes the crust as politely as a gentleman."
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "Dani: \"He's got a patch, like a pirate. He's Patch!\""
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "Evening comes to the lodge."
+    },
+    {
+      "scene": "cabin",
+      "cast": "family_huddle",
+      "lang": "en",
+      "text": "Supper is thin barley from the jar on the shelf. It fills them, just."
+    },
+    {
+      "scene": "cabin",
+      "cast": "family_huddle",
+      "lang": "en",
+      "text": "Dani: \"Tomorrow I'm counting every spider in this house.\""
+    },
+    {
+      "scene": "cabin",
+      "cast": "family_huddle",
+      "lang": "en",
+      "text": "Lili: \"Then you'll be up all week.\""
+    },
+    {
+      "scene": "cabin",
+      "cast": "family_huddle",
+      "lang": "en",
+      "text": "The hole in the wall whistles all night. They sleep in their coats."
+    },
+    {
+      "scene": "cabin",
+      "cast": "family_huddle",
+      "lang": "en",
+      "text": "Patch sleeps across the doorway, his nose on Dani's boot."
+    },
+    {
+      "scene": "cabin",
+      "cast": "family_huddle",
+      "lang": "en",
+      "text": "They sleep in one heap under every coat."
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "Morning comes softly to the lodge. Outside, the snow lies blue and still."
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "Mira looks around. What next?",
+      "options": [
+        "Patch the hole in the wall",
+        "Walk back to the cart",
+        "Forage in the wood",
+        "Explore the loft",
+        "Rest and play"
+      ]
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "Mira: „Jól van. Csak lassan, hogy meg ne ijedjen.”"
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "A kutya olyan udvariasan veszi el a kenyérhéjat, mint egy úriember."
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "Dani: „Folt van a szemén, mint egy kalóznak. Ő lesz Foltos!”"
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "Beesteledik a vadászlakban."
+    },
+    {
+      "scene": "cabin",
+      "cast": "family_huddle",
+      "lang": "hu",
+      "text": "Vacsorára híg árpakása a polcon álló bödönből. Épp hogy jóllaknak."
+    },
+    {
+      "scene": "cabin",
+      "cast": "family_huddle",
+      "lang": "hu",
+      "text": "Dani: „Holnap megszámolom az összes pókot a házban.”"
+    },
+    {
+      "scene": "cabin",
+      "cast": "family_huddle",
+      "lang": "hu",
+      "text": "Lili: „Akkor egész héten fent leszel.”"
+    },
+    {
+      "scene": "cabin",
+      "cast": "family_huddle",
+      "lang": "hu",
+      "text": "A fal lyukán egész éjjel fütyül a szél. Kabátban alszanak."
+    },
+    {
+      "scene": "cabin",
+      "cast": "family_huddle",
+      "lang": "hu",
+      "text": "Foltos keresztben alszik az ajtó előtt, orrát Dani csizmáján pihenteti."
+    },
+    {
+      "scene": "cabin",
+      "cast": "family_huddle",
+      "lang": "hu",
+      "text": "Egy kupacban alszanak, minden kabát alatt."
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "Csendesen virrad a vadászlakban. Odakint kéken, mozdulatlanul fekszik a hó."
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "Mira körülnéz. Mi legyen a következő?",
+      "options": [
+        "A fal befoltozása",
+        "Séta vissza a szekérhez",
+        "Gyűjtögetés az erdőben",
+        "A padlás felfedezése",
+        "Pihenés és játék"
+      ]
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "Mira: \"Not tonight, love. Let's see what we find first.\""
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "Dani: \"Bye, dog. Don't go far.\""
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "The dog curls up under the woodshed, close enough to watch them."
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "Lili: \"He's guarding us. We've got a night watchman, and he's free.\""
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "Dani giggles into his sleeve."
+    },
+    {
+      "scene": "cabin",
+      "cast": "family_huddle",
+      "lang": "en",
+      "text": "They share supper on the bench chest, slowly, to make it last."
+    },
+    {
+      "scene": "cabin",
+      "cast": "family_huddle",
+      "lang": "en",
+      "text": "Under the woodshed, the thin dog sighs in his sleep. Dani whispers goodnight to him."
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "Mira: „Ma este még nem, kicsim. Előbb nézzük meg, mit találunk.”"
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "Dani: „Szia, kutya. Ne menj messzire.”"
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "A kutya összegömbölyödik a fáskamra alatt, épp olyan közel, hogy lássa őket."
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "Lili: „Vigyáz ránk. Lett egy éjjeliőrünk, ráadásul ingyen.”"
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "Dani a ruhaujjába kuncog."
+    },
+    {
+      "scene": "cabin",
+      "cast": "family_huddle",
+      "lang": "hu",
+      "text": "A padládán osztják el a vacsorát, lassan, hogy tovább tartson."
+    },
+    {
+      "scene": "cabin",
+      "cast": "family_huddle",
+      "lang": "hu",
+      "text": "A fáskamra alatt nagyot sóhajt álmában a sovány kutya. Dani jó éjszakát suttog neki."
+    },
+    {
+      "scene": "cabin",
+      "cast": "family_huddle",
+      "lang": "en",
+      "text": "The lodge creaks in the frost. Nobody's toes are warm, but nobody complains."
+    },
+    {
+      "scene": "cabin",
+      "cast": "family_huddle",
+      "lang": "hu",
+      "text": "A vadászlak recseg a fagyban. Senkinek sem meleg a lábujja, de senki sem panaszkodik."
+    },
+    {
+      "scene": "cabin",
+      "cast": "family_huddle",
+      "lang": "en",
+      "text": "The stove stays cold. Three noses, one blanket."
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "Mira looks around. What next?",
+      "options": [
+        "Light the stove",
+        "Walk back to the cart",
+        "Forage in the wood",
+        "Explore the loft",
+        "Rest and play"
+      ]
+    },
+    {
+      "scene": "cabin",
+      "cast": "family_huddle",
+      "lang": "hu",
+      "text": "A kályha hideg marad. Három orr, egy takaró."
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "Mira körülnéz. Mi legyen a következő?",
+      "options": [
+        "A kályha begyújtása",
+        "Séta vissza a szekérhez",
+        "Gyűjtögetés az erdőben",
+        "A padlás felfedezése",
+        "Pihenés és játék"
+      ]
+    },
+    {
+      "scene": "cabin",
+      "cast": "family_huddle",
+      "lang": "en",
+      "text": "The children eat without a word."
+    },
+    {
+      "scene": "cabin",
+      "cast": "family_huddle",
+      "lang": "en",
+      "text": "Mira: \"Tomorrow we make this place ours, one corner at a time.\""
+    },
+    {
+      "scene": "cabin",
+      "cast": "family_huddle",
+      "lang": "en",
+      "text": "Lili leans on her shoulder. Dani holds on to her sleeve."
+    },
+    {
+      "scene": "cabin",
+      "cast": "family_huddle",
+      "lang": "en",
+      "text": "Lili: \"Rose hips for supper, and a hole in the wall for a view.\""
+    },
+    {
+      "scene": "cabin",
+      "cast": "family_huddle",
+      "lang": "en",
+      "text": "Mira: \"We chose the rose hips. Tonight we pay for them in socks.\""
+    },
+    {
+      "scene": "cabin",
+      "cast": "family_huddle",
+      "lang": "en",
+      "text": "Dani: \"I'm wearing four!\""
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "Mira looks around. What next?",
+      "options": ["Patch the hole in the wall", "Explore the loft", "Rest and play"]
+    },
+    {
+      "scene": "cabin",
+      "cast": "family_huddle",
+      "lang": "hu",
+      "text": "A gyerekek szó nélkül esznek."
+    },
+    {
+      "scene": "cabin",
+      "cast": "family_huddle",
+      "lang": "hu",
+      "text": "Mira: „Holnap belakjuk ezt a helyet, sarokról sarokra.”"
+    },
+    {
+      "scene": "cabin",
+      "cast": "family_huddle",
+      "lang": "hu",
+      "text": "Lili a vállára hajtja a fejét. Dani a ruhaujjába kapaszkodik."
+    },
+    {
+      "scene": "cabin",
+      "cast": "family_huddle",
+      "lang": "hu",
+      "text": "Lili: „Csipkebogyó vacsorára, kilátásnak meg egy lyuk a falon.”"
+    },
+    {
+      "scene": "cabin",
+      "cast": "family_huddle",
+      "lang": "hu",
+      "text": "Mira: „A csipkebogyót választottuk. Ma éjjel zokniban fizetünk érte.”"
+    },
+    { "scene": "cabin", "cast": "family_huddle", "lang": "hu", "text": "Dani: „Rajtam négy van!”" },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "Mira körülnéz. Mi legyen a következő?",
+      "options": ["A fal befoltozása", "A padlás felfedezése", "Pihenés és játék"]
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "Mira looks around. What next?",
+      "options": ["Patch the hole in the wall", "Forage in the wood", "Rest and play"]
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "Mira körülnéz. Mi legyen a következő?",
+      "options": ["A fal befoltozása", "Gyűjtögetés az erdőben", "Pihenés és játék"]
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "Mira looks around. What next?",
+      "options": ["Light the stove", "Explore the loft", "Rest and play"]
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "Mira körülnéz. Mi legyen a következő?",
+      "options": ["A kályha begyújtása", "A padlás felfedezése", "Pihenés és játék"]
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "Mira looks around. What next?",
+      "options": ["Light the stove", "Forage in the wood", "Rest and play"]
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "Mira körülnéz. Mi legyen a következő?",
+      "options": ["A kályha begyújtása", "Gyűjtögetés az erdőben", "Pihenés és játék"]
+    },
+    {
+      "scene": "cart_camp",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "They walk back along the footpath to the cart, all three together."
+    },
+    {
+      "scene": "cart_camp",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "By daylight the wood is only a wood."
+    },
+    {
+      "scene": "cart_camp",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "The cart leans where they left it, deep in new snow."
+    },
+    {
+      "scene": "cart_camp",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "Patch runs ahead and back, ahead and back."
+    },
+    {
+      "scene": "cart_camp",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "They tie the trunk onto the cart tarp and pull it home like a sledge. Dani rides on top until the first hill."
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "They are back at the lodge before dark."
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "The light goes blue between the pines."
+    },
+    {
+      "scene": "cabin",
+      "cast": "family_huddle",
+      "lang": "en",
+      "text": "Dani: \"When I'm big, I'll build a house with a stove in every room.\""
+    },
+    {
+      "scene": "cabin",
+      "cast": "family_huddle",
+      "lang": "en",
+      "text": "Lili: \"And who carries the wood?\""
+    },
+    { "scene": "cabin", "cast": "family_huddle", "lang": "en", "text": "Dani: \"You do.\"" },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "A crow calls from the roof. Icicles drip from the eaves."
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "Mira stands by the old map and looks at the path down the valley.",
+      "options": ["\"We go on to the manor on the map.\"", "\"One more day here.\""]
+    },
+    {
+      "scene": "cart_camp",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "Mindhárman együtt sétálnak vissza az ösvényen a szekérhez."
+    },
+    {
+      "scene": "cart_camp",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "Nappal az erdő csak erdő."
+    },
+    {
+      "scene": "cart_camp",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "A szekér ott áll ferdén, ahol hagyták, mélyen a friss hóban."
+    },
+    {
+      "scene": "cart_camp",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "Foltos hol előreszalad, hol visszafut hozzájuk."
+    },
+    {
+      "scene": "cart_camp",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "Az utazóládát a szekérponyvára kötik, és úgy húzzák haza, mint egy szánkót. Dani az első emelkedőig a tetején utazik."
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "Sötétedés előtt visszaérnek a vadászlakhoz."
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "A fenyők között kékre vált a fény."
+    },
+    {
+      "scene": "cabin",
+      "cast": "family_huddle",
+      "lang": "hu",
+      "text": "Dani: „Ha nagy leszek, építek egy házat, és minden szobában lesz kályha.”"
+    },
+    {
+      "scene": "cabin",
+      "cast": "family_huddle",
+      "lang": "hu",
+      "text": "Lili: „És ki hordja be a fát?”"
+    },
+    { "scene": "cabin", "cast": "family_huddle", "lang": "hu", "text": "Dani: „Te.”" },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "A tetőn egy varjú károg. Az ereszről csöpögnek a jégcsapok."
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "Mira a régi térkép elé áll, és a völgybe vezető ösvényt nézi.",
+      "options": ["„Továbbmegyünk a térképen jelölt kúriához.”", "„Még egy napot maradunk.”"]
+    },
+    {
+      "scene": "wood_path",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "They slide down the slope behind the lodge on the lid of the bench chest."
+    },
+    {
+      "scene": "wood_path",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "Dani: \"I won. I make the rules, so I always win.\""
+    },
+    {
+      "scene": "wood_path",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "Patch chases the lid all the way down and barks at the bottom, very proud."
+    },
+    {
+      "scene": "wood_path",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "A padláda fedelén csúsznak le a vadászlak mögötti lejtőn."
+    },
+    {
+      "scene": "wood_path",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "Dani: „Nyertem. Én hozom a szabályokat, úgyhogy mindig én nyerek.”"
+    },
+    {
+      "scene": "wood_path",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "Foltos végig üldözi a fedelet a lejtőn, lent pedig nagyon büszkén ugat."
+    },
+    {
+      "scene": "cabin",
+      "cast": "family_huddle",
+      "lang": "en",
+      "text": "Mira: \"Tomorrow we find one more good thing. Then another.\""
+    },
+    {
+      "scene": "cabin",
+      "cast": "family_huddle",
+      "lang": "hu",
+      "text": "Mira: „Holnap találunk még egy jó dolgot. Aztán még egyet.”"
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "Mira looks around. What next?",
+      "options": ["Forage in the wood", "Explore the loft", "Rest and play"]
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "Mira körülnéz. Mi legyen a következő?",
+      "options": ["Gyűjtögetés az erdőben", "A padlás felfedezése", "Pihenés és játék"]
+    },
+    {
+      "scene": "cabin",
+      "cast": "family_huddle",
+      "lang": "en",
+      "text": "Lili lifts a loose board in the bench chest, looking for a sock."
+    },
+    {
+      "scene": "cabin",
+      "cast": "family_huddle",
+      "lang": "en",
+      "text": "Lili: \"Mama! Someone hid the good quilts!\""
+    },
+    {
+      "scene": "cabin",
+      "cast": "family_huddle",
+      "lang": "en",
+      "text": "Under the board lie two old feather quilts."
+    },
+    {
+      "scene": "cabin",
+      "cast": "family_huddle",
+      "lang": "en",
+      "text": "Patch leaves the doorway and settles across their feet, warm as a stove."
+    },
+    {
+      "scene": "cabin",
+      "cast": "family_huddle",
+      "lang": "en",
+      "text": "Dani: \"We're a sandwich. I'm the filling!\""
+    },
+    {
+      "scene": "cabin",
+      "cast": "family_huddle",
+      "lang": "en",
+      "text": "They fall asleep in one warm heap."
+    },
+    {
+      "scene": "cabin",
+      "cast": "family_huddle",
+      "lang": "hu",
+      "text": "Lili zoknit keres a padládában, és felemel egy kotyogó deszkát."
+    },
+    {
+      "scene": "cabin",
+      "cast": "family_huddle",
+      "lang": "hu",
+      "text": "Lili: „Anya! Valaki eldugta a jó dunyhákat!”"
+    },
+    {
+      "scene": "cabin",
+      "cast": "family_huddle",
+      "lang": "hu",
+      "text": "A deszka alatt két régi dunyha lapul."
+    },
+    {
+      "scene": "cabin",
+      "cast": "family_huddle",
+      "lang": "hu",
+      "text": "Foltos otthagyja az ajtót, és a lábukra fekszik. Olyan meleg, mint egy kályha."
+    },
+    {
+      "scene": "cabin",
+      "cast": "family_huddle",
+      "lang": "hu",
+      "text": "Dani: „Szendvics vagyunk. Én vagyok a töltelék!”"
+    },
+    {
+      "scene": "cabin",
+      "cast": "family_huddle",
+      "lang": "hu",
+      "text": "Egy meleg kupacban alszanak el."
+    },
+    {
+      "scene": "cabin",
+      "cast": "family_huddle",
+      "lang": "en",
+      "text": "Dani kicks off his blanket in his sleep. The lodge is warm."
+    },
+    {
+      "scene": "cabin",
+      "cast": "family_huddle",
+      "lang": "hu",
+      "text": "Dani álmában lerúgja a takarót. Meleg van a vadászlakban."
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "Mira fills a sack with dry kindling, right to the top."
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "Lili takes the old map off the wall and rolls it up."
+    },
+    {
+      "scene": "wood_path",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "Mira pulls the lodge door shut. The carved lark watches them go."
+    },
+    {
+      "scene": "wood_path",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "The path down the valley is longer in deep snow than it looked on the map."
+    },
+    {
+      "scene": "wood_path",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "Lili: \"Two hours, the map said.\""
+    },
+    {
+      "scene": "wood_path",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "Dani: \"The map doesn't have short legs.\""
+    },
+    {
+      "scene": "manor_gate",
+      "cast": "family_walk",
+      "lang": "en",
+      "text": "It is dusk when the path climbs out of the trees."
+    },
+    {
+      "scene": "manor_gate",
+      "cast": "family_walk",
+      "lang": "en",
+      "text": "Still tired, they climb the hill."
+    },
+    {
+      "scene": "manor_gate",
+      "cast": "family_walk",
+      "lang": "en",
+      "text": "At the top stands an iron gate, and beyond it a big, dark house."
+    },
+    {
+      "scene": "manor_gate",
+      "cast": "family_walk",
+      "lang": "en",
+      "text": "Lili unrolls the map. The hill, the path, the house: they match."
+    },
+    {
+      "scene": "manor_gate",
+      "cast": "family_walk",
+      "lang": "en",
+      "text": "Iron letters over the gate spell a name: Lark Hill."
+    },
+    {
+      "scene": "manor_gate",
+      "cast": "family_walk",
+      "lang": "en",
+      "text": "Lili holds up the luggage tag: \"Lark Hill. Mama, we were coming here?\""
+    },
+    {
+      "scene": "manor_gate",
+      "cast": "family_walk",
+      "lang": "en",
+      "text": "Mira squeezes her hand: \"It seems we were. Then we're in the right place.\""
+    },
+    {
+      "scene": "manor_gate",
+      "cast": "family_walk",
+      "lang": "en",
+      "text": "Patch runs ahead and sits by the gate, as if he has always lived here."
+    },
+    {
+      "scene": "manor_gate",
+      "cast": "family_walk",
+      "lang": "en",
+      "text": "Mira pushes the gate. It squeals, and swings open."
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "Mira színültig tölt egy zsákot száraz gyújtóssal."
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "Lili leveszi a falról a régi térképet, és összetekeri."
+    },
+    {
+      "scene": "wood_path",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "Mira behúzza maga mögött a vadászlak ajtaját. A faragott pacsirta utánuk néz."
+    },
+    {
+      "scene": "wood_path",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "A mély hóban hosszabb a völgybe vezető út, mint amilyennek a térképen látszott."
+    },
+    {
+      "scene": "wood_path",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "Lili: „A térkép szerint két óra.”"
+    },
+    {
+      "scene": "wood_path",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "Dani: „Könnyű a térképnek, neki nincs rövid lába.”"
+    },
+    {
+      "scene": "manor_gate",
+      "cast": "family_walk",
+      "lang": "hu",
+      "text": "Alkonyodik, mire az ösvény kiér a fák közül."
+    },
+    {
+      "scene": "manor_gate",
+      "cast": "family_walk",
+      "lang": "hu",
+      "text": "Még fáradtan kapaszkodnak fel a dombra."
+    },
+    {
+      "scene": "manor_gate",
+      "cast": "family_walk",
+      "lang": "hu",
+      "text": "Fent egy vaskapu áll, mögötte egy nagy, sötét ház."
+    },
+    {
+      "scene": "manor_gate",
+      "cast": "family_walk",
+      "lang": "hu",
+      "text": "Lili kiteríti a térképet. A domb, az ösvény, a ház: minden egyezik."
+    },
+    {
+      "scene": "manor_gate",
+      "cast": "family_walk",
+      "lang": "hu",
+      "text": "A kapu fölött vasbetűkkel egy név áll: Pacsirtadomb."
+    },
+    {
+      "scene": "manor_gate",
+      "cast": "family_walk",
+      "lang": "hu",
+      "text": "Lili felmutatja a csomagcímkét: „Pacsirtadomb. Anya, mi ide tartottunk?”"
+    },
+    {
+      "scene": "manor_gate",
+      "cast": "family_walk",
+      "lang": "hu",
+      "text": "Mira megszorítja a kezét: „Úgy látszik, igen. Akkor jó helyen vagyunk.”"
+    },
+    {
+      "scene": "manor_gate",
+      "cast": "family_walk",
+      "lang": "hu",
+      "text": "Foltos előreszalad, és leül a kapu mellé, mintha mindig is itt lakott volna."
+    },
+    {
+      "scene": "manor_gate",
+      "cast": "family_walk",
+      "lang": "hu",
+      "text": "Mira meglöki a kaput. Az felnyikordul, és kitárul."
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "Dani: \"One more day! I knew it.\""
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "Lili: \"You didn't know it. You hoped it.\""
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "Dani: „Még egy nap! Tudtam!”"
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "Lili: „Nem tudtad. Csak remélted.”"
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "Mira looks around. What next?",
+      "options": [
+        "Patch the hole in the wall",
+        "Walk back to the cart",
+        "Explore the loft",
+        "Rest and play"
+      ]
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "Mira körülnéz. Mi legyen a következő?",
+      "options": [
+        "A fal befoltozása",
+        "Séta vissza a szekérhez",
+        "A padlás felfedezése",
+        "Pihenés és játék"
+      ]
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "Mira looks around. What next?",
+      "options": [
+        "Patch the hole in the wall",
+        "Walk back to the cart",
+        "Forage in the wood",
+        "Rest and play"
+      ]
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "Mira körülnéz. Mi legyen a következő?",
+      "options": [
+        "A fal befoltozása",
+        "Séta vissza a szekérhez",
+        "Gyűjtögetés az erdőben",
+        "Pihenés és játék"
+      ]
+    },
+    {
+      "scene": "manor_gate",
+      "cast": "family_walk",
+      "lang": "en",
+      "text": "Behind them, two eyes shine in the bushes. One of them sits in a dark patch."
+    },
+    {
+      "scene": "manor_gate",
+      "cast": "family_walk",
+      "lang": "hu",
+      "text": "Mögöttük két szem világít a bokrok közt. Az egyik egy sötét foltban ül."
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "Mira looks around. What next?",
+      "options": ["Light the stove", "Walk back to the cart", "Explore the loft", "Rest and play"]
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "Mira körülnéz. Mi legyen a következő?",
+      "options": [
+        "A kályha begyújtása",
+        "Séta vissza a szekérhez",
+        "A padlás felfedezése",
+        "Pihenés és játék"
+      ]
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "Mira looks around. What next?",
+      "options": ["Light the stove", "Walk back to the cart", "Forage in the wood", "Rest and play"]
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "Mira körülnéz. Mi legyen a következő?",
+      "options": [
+        "A kályha begyújtása",
+        "Séta vissza a szekérhez",
+        "Gyűjtögetés az erdőben",
+        "Pihenés és játék"
+      ]
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "Mira looks around. What next?",
+      "options": ["Patch the hole in the wall", "Rest and play"]
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "Mira körülnéz. Mi legyen a következő?",
+      "options": ["A fal befoltozása", "Pihenés és játék"]
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "Mira looks around. What next?",
+      "options": ["Light the stove", "Rest and play"]
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "Mira körülnéz. Mi legyen a következő?",
+      "options": ["A kályha begyújtása", "Pihenés és játék"]
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "Mira looks around. What next?",
+      "options": [
+        "Walk back to the cart",
+        "Forage in the wood",
+        "Explore the loft",
+        "Rest and play"
+      ]
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "Mira körülnéz. Mi legyen a következő?",
+      "options": [
+        "Séta vissza a szekérhez",
+        "Gyűjtögetés az erdőben",
+        "A padlás felfedezése",
+        "Pihenés és játék"
+      ]
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "Snow falls softly as evening comes."
+    },
+    {
+      "scene": "cabin",
+      "cast": "family_huddle",
+      "lang": "en",
+      "text": "Lili: \"I'm writing down everything that creaks in this lodge.\""
+    },
+    {
+      "scene": "cabin",
+      "cast": "family_huddle",
+      "lang": "en",
+      "text": "Dani: \"Write me down! I creak!\""
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "The sky is low and grey. Snow sifts down without a sound."
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "Lili traces the valley path on the map with one finger.",
+      "options": ["\"We go on to the manor on the map.\"", "\"One more day here.\""]
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "Puhán hull a hó, ahogy beesteledik."
+    },
+    {
+      "scene": "cabin",
+      "cast": "family_huddle",
+      "lang": "hu",
+      "text": "Lili: „Felírom, mi minden nyikorog ebben a vadászlakban.”"
+    },
+    {
+      "scene": "cabin",
+      "cast": "family_huddle",
+      "lang": "hu",
+      "text": "Dani: „Engem is írj fel! Én is tudok nyikorogni: nyiiik!”"
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "Alacsony, szürke az ég. Hangtalanul szitál a hó."
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "Lili egy ujjal végigköveti a térképen a völgybe vezető ösvényt.",
+      "options": ["„Továbbmegyünk a térképen jelölt kúriához.”", "„Még egy napot maradunk.”"]
+    },
+    {
+      "scene": "wood_path",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "Dani invents a game called Snow Pirates. Lili adds rules. Dani takes them out."
+    },
+    {
+      "scene": "wood_path",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "Lili: \"A game needs rules.\""
+    },
+    {
+      "scene": "wood_path",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "Dani: \"Pirates don't.\""
+    },
+    {
+      "scene": "wood_path",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "Patch is the pirate ship's dog. He takes the job very seriously."
+    },
+    {
+      "scene": "wood_path",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "Dani kitalál egy játékot, Hókalózok a neve. Lili szabályokat talál ki hozzá. Dani mindet eltörli."
+    },
+    {
+      "scene": "wood_path",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "Lili: „Egy játékhoz szabályok kellenek.”"
+    },
+    {
+      "scene": "wood_path",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "Dani: „A kalózoknak nem.”"
+    },
+    {
+      "scene": "wood_path",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "Foltos a kalózhajó kutyája. Nagyon komolyan veszi a feladatát."
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "Mira looks around. What next?",
+      "options": ["Explore the loft", "Rest and play"]
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "Mira körülnéz. Mi legyen a következő?",
+      "options": ["A padlás felfedezése", "Pihenés és játék"]
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "Mira looks around. What next?",
+      "options": ["Forage in the wood", "Rest and play"]
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "Mira körülnéz. Mi legyen a következő?",
+      "options": ["Gyűjtögetés az erdőben", "Pihenés és játék"]
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "Mira ties a small bundle of dry kindling."
+    },
+    {
+      "scene": "manor_gate",
+      "cast": "family_walk",
+      "lang": "en",
+      "text": "They climb the hill at a steady pace."
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "Mira egy kis köteg száraz gyújtóst köt össze."
+    },
+    {
+      "scene": "manor_gate",
+      "cast": "family_walk",
+      "lang": "hu",
+      "text": "Egyenletes léptekkel kapaszkodnak fel a dombra."
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "Mira: \"One more day, then. Let's use it well.\""
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "Lili is already rolling up her sleeves."
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "Mira: „Akkor még egy nap. Használjuk ki jól.”"
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "Lili már fel is tűrte az ingujját."
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "Mira looks around. What next?",
+      "options": ["Patch the hole in the wall", "Walk back to the cart", "Rest and play"]
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "Mira körülnéz. Mi legyen a következő?",
+      "options": ["A fal befoltozása", "Séta vissza a szekérhez", "Pihenés és játék"]
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "Mira looks around. What next?",
+      "options": ["Light the stove", "Walk back to the cart", "Rest and play"]
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "Mira körülnéz. Mi legyen a következő?",
+      "options": ["A kályha begyújtása", "Séta vissza a szekérhez", "Pihenés és játék"]
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "Mira looks around. What next?",
+      "options": ["Walk back to the cart", "Explore the loft", "Rest and play"]
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "Mira körülnéz. Mi legyen a következő?",
+      "options": ["Séta vissza a szekérhez", "A padlás felfedezése", "Pihenés és játék"]
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "Mira looks around. What next?",
+      "options": ["Walk back to the cart", "Forage in the wood", "Rest and play"]
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "Mira körülnéz. Mi legyen a következő?",
+      "options": ["Séta vissza a szekérhez", "Gyűjtögetés az erdőben", "Pihenés és játék"]
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "Frost draws ferns on the window."
+    },
+    {
+      "scene": "cabin",
+      "cast": "family_huddle",
+      "lang": "en",
+      "text": "Dani tells a joke about a snowman and forgets how it ends. They laugh anyway."
+    },
+    {
+      "scene": "cabin",
+      "cast": "family_huddle",
+      "lang": "en",
+      "text": "Mira wakes before the children and listens to them breathe."
+    },
+    {
+      "scene": "cabin",
+      "cast": "family_huddle",
+      "lang": "en",
+      "text": "Mira lifts the lid of the woodbox. Only bark and dust are left."
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "Mira: \"A lodge is no place for a whole winter. Today we go to the big house on the map.\""
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "Dani: \"Can I carry something?\""
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "Lili: \"You can carry yourself. That's plenty.\""
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "There is no kindling to carry. They travel light."
+    },
+    {
+      "scene": "manor_gate",
+      "cast": "family_walk",
+      "lang": "en",
+      "text": "Rested, they almost race each other up the hill."
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "A fagy jégvirágot rajzol az ablakra."
+    },
+    {
+      "scene": "cabin",
+      "cast": "family_huddle",
+      "lang": "hu",
+      "text": "Dani elmesél egy viccet egy hóemberről, de elfelejti a végét. Azért mindenki nevet."
+    },
+    {
+      "scene": "cabin",
+      "cast": "family_huddle",
+      "lang": "hu",
+      "text": "Mira a gyerekek előtt ébred, és hallgatja a szuszogásukat."
+    },
+    {
+      "scene": "cabin",
+      "cast": "family_huddle",
+      "lang": "hu",
+      "text": "Mira felemeli a fásláda fedelét. Csak kéreg és por maradt benne."
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "Mira: „Egy vadászlak nem egész télre való. Ma elindulunk a térképen látott nagy házhoz.”"
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "Dani: „Vihetek valamit?”"
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "Lili: „Te csak magadat vidd. Az épp elég.”"
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "Nincs gyújtós, amit vihetnének. Könnyű a csomagjuk."
+    },
+    {
+      "scene": "manor_gate",
+      "cast": "family_walk",
+      "lang": "hu",
+      "text": "Kipihenten szinte versenyt futnak fel a dombra."
+    },
+    {
+      "scene": "wood_path",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "They lie in the snow and make snow angels. Dani's has extra arms, because he wiggled."
+    },
+    {
+      "scene": "wood_path",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "Patch flops down beside them and makes a dog angel."
+    },
+    {
+      "scene": "wood_path",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "Hanyatt fekszenek a hóban, és hóangyalt csinálnak. Dani angyalának több karja lett, mert fészkelődött."
+    },
+    {
+      "scene": "wood_path",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "Foltos melléjük hemperedik, és kutyaangyalt csinál."
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "en",
+      "text": "Mira looks around. What next?",
+      "options": ["Rest and play"]
+    },
+    {
+      "scene": "cabin",
+      "cast": "mira lili dani",
+      "lang": "hu",
+      "text": "Mira körülnéz. Mi legyen a következő?",
+      "options": ["Pihenés és játék"]
+    }
+  ],
+  "heads": {
+    "mira": { "mira": { "x": 730, "y": 339, "w": 139, "h": 150 } },
+    "lili": { "lili": { "x": 728, "y": 411, "w": 144, "h": 204 } },
+    "dani": { "dani": { "x": 744, "y": 546, "w": 112, "h": 96 } },
+    "family_huddle": {
+      "mira": { "x": 730, "y": 447, "w": 139, "h": 150 },
+      "lili": { "x": 645, "y": 574, "w": 102, "h": 100 },
+      "dani": { "x": 838, "y": 567, "w": 114, "h": 132 }
+    },
+    "family_walk": {},
+    "mira_basket": { "mira": { "x": 730, "y": 339, "w": 139, "h": 150 } }
+  }
+}

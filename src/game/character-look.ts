@@ -48,3 +48,54 @@ export function lookGroupVisibility(
   }
   return { show, hide };
 }
+
+/**
+ * The file with one look shown: display="none" is set on the variants of the other two looks and
+ * removed from the chosen look's variants. No other element changes; applying it twice gives the
+ * same text. Used by the figure raster (#107) and by tools/art.
+ */
+export function applyLook(svg: string, look: Look): string {
+  const ids = [...svg.matchAll(/<g\b[^>]*\bid\s*=\s*"([^"]*)"/gu)].map((m) => m[1] as string);
+  const hidden = new Set(lookGroupVisibility(ids, look).hide);
+  return svg.replace(/<g\b[^>]*>/g, (tag) => {
+    const m = /\bid\s*=\s*"([^"]*)"/u.exec(tag);
+    if (!m || !LOOK_ID.test(m[1] as string)) return tag;
+    const bare = tag.replace(/\s+display\s*=\s*"none"/u, "");
+    if (!hidden.has(m[1] as string)) return bare;
+    return bare.replace(m[0], `${m[0]} display="none"`);
+  });
+}
+
+const HIDDEN_LOOK =
+  /<g\b(?=[^>]*\bid\s*=\s*"look_(?:gaunt|worn|mended)_)(?=[^>]*\bdisplay\s*=\s*"none")[^>]*>/u;
+const G_TAG = /<(\/?)g\b[^>]*>/gu;
+
+/**
+ * Takes the look groups that applyLook hid out of the text, with everything inside them. The
+ * picture is the same; the browser has less to read and nothing to skip.
+ */
+export function dropHiddenLooks(svg: string): string {
+  let out = svg;
+  for (;;) {
+    const open = HIDDEN_LOOK.exec(out);
+    if (!open) return out;
+    const start = open.index;
+    if (open[0].endsWith("/>")) {
+      out = out.slice(0, start) + out.slice(start + open[0].length);
+      continue;
+    }
+    let depth = 1;
+    let end = -1;
+    G_TAG.lastIndex = start + open[0].length;
+    for (let m = G_TAG.exec(out); m; m = G_TAG.exec(out)) {
+      if (m[1]) depth--;
+      else if (!m[0].endsWith("/>")) depth++;
+      if (depth === 0) {
+        end = m.index + m[0].length;
+        break;
+      }
+    }
+    if (end < 0) return out;
+    out = out.slice(0, start) + out.slice(end);
+  }
+}

@@ -1,0 +1,120 @@
+/* The variants of the story box on a phone held sideways (#132 step 1, preview builds only).
+   Every rule starts with an attribute on the root, contains .story-screen:not([data-intro]) and
+   sits inside the sideways-phone query, so without the attributes the box is today's box and the
+   intro box never changes. The build issue moves the rules of the picked bundle into theme.css. */
+
+@media (orientation: landscape) and (max-height: 480px) {
+  /* box: low (a thinner frame, less padding, a tighter line) */
+  :root[data-box="low"] .story-screen:not([data-intro]) .story-screen__box {
+    padding: 6px 12px;
+    border-width: 3px;
+    gap: 8px 12px;
+  }
+
+  :root[data-box="low"] .story-screen:not([data-intro]) .story-screen__line {
+    line-height: 1.35;
+  }
+
+  :root[data-box="low"] .story-screen:not([data-intro]) .story-choice {
+    padding: 8px 12px;
+  }
+
+  /* button: beside (Continue stands next to the text, in its own column) */
+  :root[data-button="beside"]
+    .story-screen:not([data-intro])
+    .story-screen__box:not([data-choice]) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 16px;
+  }
+
+  :root[data-button="beside"]
+    .story-screen:not([data-intro])
+    .story-screen__box:not([data-choice]):has(.story-screen__continue[hidden]) {
+    column-gap: 0;
+  }
+
+  :root[data-button="beside"] .story-screen:not([data-intro]) .story-screen__continue {
+    align-self: center;
+  }
+
+  /* choices: side by side, as many columns as layoutChoices sets (equal cells, 12 px apart) */
+  :root[data-choices="side"]
+    .story-screen:not([data-intro])
+    .story-screen__choices[data-layout="side"] {
+    grid-template-columns: repeat(var(--choice-cols, 2), minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  /* background: the box colour at n percent; buttons keep their solid fill */
+  :root[data-bg="90"] .story-screen:not([data-intro]) .story-screen__box {
+    background: color-mix(in srgb, var(--ui-surface) 90%, transparent);
+  }
+
+  :root[data-bg="80"] .story-screen:not([data-intro]) .story-screen__box {
+    background: color-mix(in srgb, var(--ui-surface) 80%, transparent);
+  }
+
+  :root[data-bg="75"] .story-screen:not([data-intro]) .story-screen__box {
+    background: color-mix(in srgb, var(--ui-surface) 75%, transparent);
+  }
+
+  :root[data-bg="70"] .story-screen:not([data-intro]) .story-screen__box {
+    background: color-mix(in srgb, var(--ui-surface) 70%, transparent);
+  }
+
+  :root[data-bg="50"] .story-screen:not([data-intro]) .story-screen__box {
+    background: color-mix(in srgb, var(--ui-surface) 50%, transparent);
+  }
+
+  /* faces: the story letters get a dark edge: a filled 2 px disc on whole pixels (20 hard
+     shadows, so no gaps at any pixel ratio) and two soft 4 px layers; also at 90 % where it only
+     makes the letters a little bolder, so only the background changes where a face is covered */
+  :root[data-faces="glass"] .story-screen:not([data-intro]) .story-screen__line {
+    text-shadow:
+      -2px -1px var(--ui-ink),
+      -2px 0 var(--ui-ink),
+      -2px 1px var(--ui-ink),
+      -1px -2px var(--ui-ink),
+      -1px -1px var(--ui-ink),
+      -1px 0 var(--ui-ink),
+      -1px 1px var(--ui-ink),
+      -1px 2px var(--ui-ink),
+      0 -2px var(--ui-ink),
+      0 -1px var(--ui-ink),
+      0 1px var(--ui-ink),
+      0 2px var(--ui-ink),
+      1px -2px var(--ui-ink),
+      1px -1px var(--ui-ink),
+      1px 0 var(--ui-ink),
+      1px 1px var(--ui-ink),
+      1px 2px var(--ui-ink),
+      2px -1px var(--ui-ink),
+      2px 0 var(--ui-ink),
+      2px 1px var(--ui-ink),
+      0 0 4px var(--ui-ink),
+      0 0 4px var(--ui-ink);
+  }
+
+  /* faces: 50 % where the page marked the box (data-glass, set after the box settled); it comes
+     after every bg rule, so it wins at any background value. The page cuts (lab-still). */
+  :root[data-faces="glass"] .story-screen:not([data-intro]) .story-screen__box[data-glass="glass"] {
+    background: color-mix(in srgb, var(--ui-surface) 50%, transparent);
+  }
+}
+
+/* Forced colours and reduced transparency: back to the solid box. */
+@media (orientation: landscape) and (max-height: 480px) and (forced-colors: active) {
+  :root[data-bg] .story-screen:not([data-intro]) .story-screen__box,
+  :root[data-faces="glass"] .story-screen:not([data-intro]) .story-screen__box[data-glass="glass"] {
+    background: var(--ui-surface);
+  }
+}
+
+@media (orientation: landscape) and (max-height: 480px) and (prefers-reduced-transparency: reduce) {
+  :root[data-bg] .story-screen:not([data-intro]) .story-screen__box,
+  :root[data-faces="glass"] .story-screen:not([data-intro]) .story-screen__box[data-glass="glass"] {
+    background: var(--ui-surface);
+  }
+}
