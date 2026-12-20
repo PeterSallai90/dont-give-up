@@ -31,6 +31,7 @@ export const FIGURE_BOXES: Partial<Record<CastId, Box>> = {
   family_huddle: { x: 571, y: 447, w: 458, h: 359 },
   family_walk: { x: 563, y: 341, w: 490, h: 465 },
   mira_basket: { x: 591, y: 339, w: 320, h: 467 },
+  lili_reading: { x: 659, y: 513, w: 270, h: 293 },
 };
 
 /** Scene id, then cast entry. An entry without a row here shows its stand-ins or nothing. */
@@ -70,6 +71,8 @@ export const PLACEMENTS: Readonly<Record<string, Partial<Record<CastId, Placemen
   // Lili stands on the left of the light, the guest book lies free on the right.
   cabin_loft: {
     lili: { x: 735, y: 800, scale: 0.95 },
+    // She kneels down where she stood; her mitten ends just before the pages of the book.
+    lili_reading: { x: 735, y: 800, scale: 0.95 },
   },
   // On the snow before the stump, right of the hazelnuts (D57). Her back edge is cut on 360 x 800.
   wood_clearing: {

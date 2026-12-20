@@ -50,6 +50,7 @@ const HEADS: Record<string, Record<string, string>> = {
   family_huddle: { mira: "mira_head", lili: "lili_head", dani: "dani_head" },
   family_walk: {},
   mira_basket: { mira: "head" },
+  lili_reading: { lili: "head" },
 };
 
 const round = (b: Box): Box => ({
@@ -177,7 +178,8 @@ function tables(rows: Map<string, Map<string, Report>>, langs: readonly ("en" | 
         return cell(v.toFixed(2), v >= TEXT_CONTRAST_MIN);
       });
       line(
-        "3 contrast of the focus ring against white behind the box (at least 3 : 1, or through its dark edge)",
+        "3 contrast of the focus ring against white behind the box " +
+          "(at least 3 : 1, or through its dark edge)",
         (r) => {
           // The ring has its own dark edge: where the blue is faint against the box, the edge is
           // what you see, so the ring is visible when either one reaches 3 : 1.
@@ -194,7 +196,8 @@ function tables(rows: Map<string, Map<string, Report>>, langs: readonly ("en" | 
       });
       if (ids.some((i) => bundles.get(i)?.variant.faces === "glass"))
         line(
-          "3 contrast of the story text against the dark edge next to the letters, bundle E (at least 4.5 : 1; the real pixels are in the glass table)",
+          "3 contrast of the story text against the dark edge next to the letters, bundle E " +
+            "(at least 4.5 : 1; the real pixels are in the glass table)",
           (r) => {
             const v = r.contrast.edge;
             return v === undefined ? "-" : cell(v.toFixed(2), v >= TEXT_CONTRAST_MIN);
@@ -258,7 +261,8 @@ async function coverageRows(
         const c = await browser.evaluate<Coverage>(
           "(async () => { window.variantsLab.set(" +
             JSON.stringify(h) +
-            "); await new Promise((r) => setTimeout(r, 120)); return window.variantsLab.coverage(); })()",
+            "); await new Promise((r) => setTimeout(r, 120));" +
+            " return window.variantsLab.coverage(); })()",
         );
         row.combos++;
         row[c.control === "none" ? "none" : c.control]++;
@@ -276,9 +280,11 @@ async function coverageRows(
 
 function coverTable(rows: readonly CoverRow[]): string {
   const out = [
-    "### The page's own buttons: cover of the story box, faces and focal objects (all 5 bundles, 12 scenes)",
+    "### The page's own buttons: cover of the story box, faces and focal objects " +
+      "(all 5 bundles, 12 scenes)",
     "",
-    "| window | lang | combinations | strip | small button | none | box | faces | focal | smallest button px |",
+    "| window | lang | combinations | strip | small button | none | box | faces | focal " +
+      "| smallest button px |",
     "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
   ];
   for (const r of rows)
@@ -359,20 +365,26 @@ const NEAR_SCRIPT = `(async (m64, e64, p64, rects, dpr, frost) => {
   const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
   const lumOf = (I) => {
     const o = new Float64Array(I.w * I.h);
-    for (let i = 0; i < o.length; i++) o[i] = 0.2126 * f(I.d[i * 4]) + 0.7152 * f(I.d[i * 4 + 1]) + 0.0722 * f(I.d[i * 4 + 2]);
+    for (let i = 0; i < o.length; i++)
+      o[i] =
+        0.2126 * f(I.d[i * 4]) + 0.7152 * f(I.d[i * 4 + 1]) + 0.0722 * f(I.d[i * 4 + 2]);
     return o;
   };
   const [M, E, P] = [await load(m64), await load(e64), await load(p64)];
   const W = M.w, H = M.h;
   const K = 0.2126 * f(frost[0]) + 0.7152 * f(frost[1]) + 0.0722 * f(frost[2]) + 0.05;
   const cov = new Float32Array(W * H);
-  for (let i = 0; i < W * H; i++) cov[i] = Math.max(M.d[i * 4], M.d[i * 4 + 1], M.d[i * 4 + 2]) / 255;
+  for (let i = 0; i < W * H; i++)
+    cov[i] = Math.max(M.d[i * 4], M.d[i * 4 + 1], M.d[i * 4 + 2]) / 255;
   const area = new Uint8Array(W * H);
+  const from = (a) => Math.max(0, Math.floor((a - 4) * dpr));
+  const to = (b, max) => Math.min(max, (b + 4) * dpr);
   for (const r of rects)
-    for (let y = Math.max(0, Math.floor((r.y - 4) * dpr)); y < Math.min(H, (r.y + r.h + 4) * dpr); y++)
-      for (let x = Math.max(0, Math.floor((r.x - 4) * dpr)); x < Math.min(W, (r.x + r.w + 4) * dpr); x++) area[y * W + x] = 1;
+    for (let y = from(r.y); y < to(r.y + r.h, H); y++)
+      for (let x = from(r.x); x < to(r.x + r.w, W); x++) area[y * W + x] = 1;
   const m = Math.ceil(3.5 * dpr), off = [];
-  for (let dy = -m; dy <= m; dy++) for (let dx = -m; dx <= m; dx++) off.push([dx, dy, Math.hypot(dx, dy)]);
+  for (let dy = -m; dy <= m; dy++)
+    for (let dx = -m; dx <= m; dx++) off.push([dx, dy, Math.hypot(dx, dy)]);
   off.sort((a, b) => a[2] - b[2]);
   // distance from the letter outline in css px (centre of a pixel to the edge of a letter pixel)
   const dist = new Float32Array(W * H).fill(99);
@@ -380,11 +392,14 @@ const NEAR_SCRIPT = `(async (m64, e64, p64, rects, dpr, frost) => {
     const i = y * W + x;
     if (!area[i]) continue;
     if (cov[i] >= 0.4) { dist[i] = 0; continue; }
-    for (const o of off) if (cov[(y + o[1]) * W + x + o[0]] >= 0.4) { dist[i] = (o[2] - 0.5) / dpr; break; }
+    for (const o of off)
+      if (cov[(y + o[1]) * W + x + o[0]] >= 0.4) { dist[i] = (o[2] - 0.5) / dpr; break; }
   }
   const bgd = (i) => area[i] === 1 && cov[i] <= 0.02 && dist[i] <= 1.5;
   const rad = 0.5 * dpr, mm = Math.floor(rad), circle = [];
-  for (let dy = -mm; dy <= mm; dy++) for (let dx = -mm; dx <= mm; dx++) if (Math.hypot(dx, dy) <= rad + 1e-6) circle.push(dy * W + dx);
+  for (let dy = -mm; dy <= mm; dy++)
+    for (let dx = -mm; dx <= mm; dx++)
+      if (Math.hypot(dx, dy) <= rad + 1e-6) circle.push(dy * W + dx);
   let ring = 0;
   for (let i = 0; i < W * H; i++) if (bgd(i)) ring++;
   const run = (I) => {
@@ -411,14 +426,18 @@ const NEAR_SCRIPT = `(async (m64, e64, p64, rects, dpr, frost) => {
  */
 async function nearLetters(browser: ArtBrowser): Promise<Near | undefined> {
   const rects = await browser.evaluate<{ x: number; y: number; w: number; h: number }[]>(
-    "(() => { const r = document.createRange(); r.selectNodeContents(document.querySelector('.story-screen__line'));" +
-      " return [...r.getClientRects()].filter((q) => q.width > 0).map((q) => ({ x: q.left, y: q.top, w: q.width, h: q.height })); })()",
+    "(() => { const r = document.createRange();" +
+      " r.selectNodeContents(document.querySelector('.story-screen__line'));" +
+      " return [...r.getClientRects()].filter((q) => q.width > 0)" +
+      ".map((q) => ({ x: q.left, y: q.top, w: q.width, h: q.height })); })()",
   );
   if (rects.length === 0) return undefined;
   const dpr = await browser.evaluate<number>("window.devicePixelRatio");
   const style = (css: string): Promise<unknown> =>
     browser.evaluate(
-      "(async () => { let s = document.getElementById('probe'); if (!s) { s = document.createElement('style'); s.id = 'probe'; document.head.append(s); }" +
+      "(async () => { let s = document.getElementById('probe');" +
+        " if (!s) { s = document.createElement('style'); s.id = 'probe';" +
+        " document.head.append(s); }" +
         " s.textContent = " +
         JSON.stringify(css) +
         "; await new Promise((r) => setTimeout(r, 150)); })()",
@@ -427,7 +446,8 @@ async function nearLetters(browser: ArtBrowser): Promise<Near | undefined> {
   const line = ".story-screen__line";
   await style(
     box +
-      " { background: transparent !important; border-color: transparent !important; box-shadow: none !important; }" +
+      " { background: transparent !important; border-color: transparent !important;" +
+      " box-shadow: none !important; }" +
       line +
       " { text-shadow: none !important; color: #fff !important; will-change: transform; }" +
       "html, body, #app, #ui-root { background: #000 !important; }" +
@@ -467,7 +487,8 @@ async function glassRows(browser: ArtBrowser, screen: string, dpr: number): Prom
   const e = BUNDLES.find((b) => b.variant.faces === "glass");
   if (!e) return out;
   await browser.evaluate(
-    "window.variantsLab.controls(false); document.querySelector('.lab-show').style.display = 'none'",
+    "window.variantsLab.controls(false);" +
+      " document.querySelector('.lab-show').style.display = 'none'",
   );
   for (const lang of ["en", "hu"] as const)
     for (const scene of SCENE_IDS) {
@@ -493,9 +514,16 @@ function glassTable(rows: readonly GlassRow[]): string {
   const out = [
     "### Bundle E on the real page: where the box is see-through (50 %), and the letters",
     "",
-    "Covered and clear are shares of one face (clear = behind clear glass, not behind a text line or a button; information only, aim 2 still counts a covered face as covered). Next to the letters (addendum 2): letter = glyph coverage of 40 % or more, background = pixels up to 1.5 css px from the outline (rim pixels of 2 to 40 % skipped), value = linear light over a 1 css px circle against the text colour; the lowest value counts, with the dark edge and without it (the lowest single device pixel and the share of background pixels under 4.5 : 1 in brackets). Fails under 4.5 : 1; 5.0 is wanted.",
+    "Covered and clear are shares of one face (clear = behind clear glass, not behind a text line " +
+      "or a button; information only, aim 2 still counts a covered face as covered). Next to the " +
+      "letters (addendum 2): letter = glyph coverage of 40 % or more, background = pixels up to " +
+      "1.5 css px from the outline (rim pixels of 2 to 40 % skipped), value = linear light over a " +
+      "1 css px circle against the text colour; the lowest value counts, with the dark edge and " +
+      "without it (the lowest single device pixel and the share of background pixels under " +
+      "4.5 : 1 in brackets). Fails under 4.5 : 1; 5.0 is wanted.",
     "",
-    "| window | ratio | lang | scene | box px | 50 % | faces (covered / clear) | next to the letters, with edge | without edge (info) | pixels measured |",
+    "| window | ratio | lang | scene | box px | 50 % | faces (covered / clear) " +
+      "| next to the letters, with edge | without edge (info) | pixels measured |",
     "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
   ];
   for (const r of rows) {
@@ -558,7 +586,8 @@ async function labShots(browser: ArtBrowser, id: string, outDir: string): Promis
   await shot("strip");
   // The strip or, where it has no clear spot, the small button opens the panel.
   await run(
-    "(document.querySelector('.lab-strip:not([hidden]) button:nth-child(3)') || document.querySelector('.lab-show')).click();" +
+    "(document.querySelector('.lab-strip:not([hidden]) button:nth-child(3)')" +
+      " || document.querySelector('.lab-show')).click();" +
       wait,
   );
   await shot("panel-top");
@@ -597,7 +626,8 @@ async function main(argv: readonly string[]): Promise<number> {
     throw new Error(
       "--dist " +
         given +
-        " has no variants.html (the folder is missing or not a preview build); leave --dist out to build one",
+        " has no variants.html (the folder is missing or not a preview build);" +
+        " leave --dist out to build one",
     );
   const built = given ? undefined : buildPreview();
   const dist = given ?? (built as string);
