@@ -65,6 +65,8 @@ The repository is public: anyone can open issues, comment or send pull requests.
 - Read the issue's acceptance criteria first.
 - Write or update Vitest tests for every acceptance criterion that can be tested automatically.
 - Before opening a pull request run `npm run check` and `npm run build`; both must pass.
+- Every pull request raises the PATCH version before its code review, and again for each fix round
+  after the owner has seen a preview; see docs/dev-setup.md, Versions.
 - A pull request is opened only after the code-reviewer approved the current HEAD commit; a hook
   blocks `gh pr create` otherwise.
 - Pull request description: "Closes #N", what changed, how to playtest (the preview link is
@@ -173,7 +175,7 @@ by a SessionStart hook (.claude/hooks/orchestrator_context.py). Subagents do not
 
 - Install: npm ci
 - Dev server: npm run dev (http://localhost:5180)
-- All checks: npm run check (lint, typecheck, check:i18n, check:story, test)
+- All checks: npm run check (lint, typecheck, check:i18n, check:version, check:story, test)
 - Build: npm run build (output in dist/)
 - Story only: npm run check:story
 - Format: npm run format
