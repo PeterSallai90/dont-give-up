@@ -49,6 +49,7 @@ const HEADS: Record<string, Record<string, string>> = {
   dani: { dani: "head" },
   family_huddle: { mira: "mira_head", lili: "lili_head", dani: "dani_head" },
   family_walk: {},
+  mira_basket: { mira: "head" },
 };
 
 const round = (b: Box): Box => ({

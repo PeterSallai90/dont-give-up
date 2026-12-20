@@ -498,6 +498,7 @@ export const FACE_BOXES: Readonly<Record<string, Readonly<Record<string, Rect>>>
     dani: { x: 845, y: 657, w: 100, h: 41 },
   },
   family_walk: {},
+  mira_basket: { mira: { x: 750, y: 397, w: 100, h: 92 } },
 };
 
 /** One row per story scene, only where the rule is not right for a picture; empty at the start. */
