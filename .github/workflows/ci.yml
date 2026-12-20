@@ -26,6 +26,15 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm run check:i18n
+      - run: npm run check:version
+      - name: Version is higher than on develop
+        if: github.event_name == 'pull_request' && github.base_ref == 'develop'
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          git fetch --no-tags --depth=1 origin "+refs/heads/develop:refs/remotes/origin/develop"
+          git fetch --no-tags --depth=1 origin "+refs/pull/$PR_NUMBER/head:refs/remotes/origin/pr-head"
+          npm run check:version-raised -- origin/pr-head origin/develop
 
   test:
     runs-on: ubuntu-latest
