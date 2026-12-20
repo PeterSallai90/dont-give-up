@@ -30,6 +30,7 @@
   "settings.effects.off": "Ki",
   "settings.effects.note": "Díszítő effektek, például hóesés. A történetet nem befolyásolják.",
   "settings.effects.reduced": "Az eszközödön be van kapcsolva a mozgás csökkentése, ezért az effektek nem jelennek meg.",
+  "settings.version.label": "Verzió",
   "settings.newgame.button": "Új játék",
   "settings.newgame.confirm.title": "Új játékot kezdesz?",
   "settings.newgame.confirm.body": "A mentett játékod törlődik, és újra választasz játékmódot.",

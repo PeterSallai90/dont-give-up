@@ -1,6 +1,7 @@
 import { t } from "../i18n";
 import type { GameMode } from "../game/mode";
 import { el } from "./dom";
+import { versionLine } from "./version-line";
 
 const MODES: readonly GameMode[] = ["easy", "normal"];
 
@@ -8,6 +9,8 @@ const MODES: readonly GameMode[] = ["easy", "normal"];
 export function mountStartScreen(
   root: HTMLElement,
   onPick: (mode: GameMode) => Promise<boolean>,
+  /** The build version; the line is left out when it is missing or not a version. */
+  version?: string,
 ): { showArt(): void; destroy(): void } {
   const screen = el("main", "start-screen");
   screen.append(el("h1", "start-screen__title", t("app.title")));
@@ -33,6 +36,8 @@ export function mountStartScreen(
     cards.append(card);
   }
   screen.append(cards, el("p", "start-screen__note", t("mode.pick.note")));
+  const line = versionLine(version, t);
+  if (line !== null) screen.append(el("p", "start-screen__version", line));
   root.append(screen);
   let gone = false;
   return {

@@ -227,7 +227,7 @@ const shell: GameShell = new GameShell({
   },
   onStart: () => {
     startScreen?.destroy();
-    const screen = mountStartScreen(root, (mode) => shell.pick(mode));
+    const screen = mountStartScreen(root, (mode) => shell.pick(mode), __APP_VERSION__);
     startScreen = screen;
     // The picture waits for Pixi and an idle moment, so a tap on a card never queues behind it.
     const joinArt = (): void => {
@@ -308,7 +308,12 @@ const menu = new SettingsMenu({
     reduced: () => !motionAllowed(),
   },
 });
-const settings = mountSettings(root, menu, () => introView?.focusControl() ?? false);
+const settings = mountSettings(
+  root,
+  menu,
+  () => introView?.focusControl() ?? false,
+  __APP_VERSION__,
+);
 
 onHidden(() => intro?.interrupt());
 

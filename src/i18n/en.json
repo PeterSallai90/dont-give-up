@@ -30,6 +30,7 @@
   "settings.effects.off": "Off",
   "settings.effects.note": "Decorations such as falling snow. They never change the story.",
   "settings.effects.reduced": "Your device asks for less motion, so effects are not shown.",
+  "settings.version.label": "Version",
   "settings.newgame.button": "New game",
   "settings.newgame.confirm.title": "Start a new game?",
   "settings.newgame.confirm.body": "Your saved game will be deleted, and you will choose a game mode again.",

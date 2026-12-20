@@ -82,7 +82,9 @@ on one issue (the orchestrator counts the rounds).
    auto-merge alone (`gh pr merge <number> --auto --squash`, see Workflow in CLAUDE.md). Add
    `needs:owner` when the change is visible to the player (look, feel, story text, sound) or
    changes rules.
-7. CI, the preview deployment and the owner gate run. For `needs:owner` pull requests the owner
+7. CI, the preview deployment and the owner gate run. The hand-over message names the pull request
+   and the version read from its head commit (`git show HEAD:package.json`); see
+   docs/dev-setup.md, Versions. For `needs:owner` pull requests the owner
    playtests the preview link and adds `owner-approved`. Fix CI failures through the
    implementer and a new review.
 8. board-keeper updates the issue and the board.

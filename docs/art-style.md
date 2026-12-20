@@ -205,7 +205,8 @@ src/ui/theme.css; tests/ui-theme.test.ts checks the rules below on the token val
 ## Typography
 
 Readable first: body text at least 16 px on phones, with high contrast. A decorative display
-font is allowed for titles only, with a licence row in docs/asset-licenses.md.
+font is allowed for titles only, with a licence row in docs/asset-licenses.md. A caption that only
+names the build (the version line) may be 12 px (0.75 rem), never smaller.
 
 # Character looks (#74)
 
