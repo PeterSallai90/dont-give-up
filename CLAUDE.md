@@ -135,6 +135,15 @@ consultant still reviews everything in its scope, and the acceptance criteria, e
   depend on each other, into one script; run its independent parts at the same time; keep large
   results in variables and return only what is needed (failures, counts, a short preview).
 
+## Night rule
+
+On a night before a work day the owner turns the PC off at about midnight. The night guard hook
+(`.claude/hooks/night_guard.py`) adds a "Night guard" message from 22:00; every agent follows it.
+Plan long runs so they finish before the wrap-up time, split work that would not, and always leave
+a resumable state (commit or handoff note) before shutdown. A subagent that gets the message
+repeats it in its report. Times, extra work days and bridge days: `config/local/night-guard.json`
+(optional, gitignored; format in the hook's header).
+
 ## Lanes
 
 - Full lane (default): features, story, minigames, anything the player sees.

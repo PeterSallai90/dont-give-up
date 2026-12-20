@@ -3,7 +3,8 @@
 ## Requirements
 
 - Node 24 (`node -v`), npm 11.
-- Python 3.12 (`py`) for the Claude Code hooks.
+- Python 3.12 (`py`) for the Claude Code hooks. `npm test` also needs Python 3.9 or newer (the
+  night guard tests start the hook as a subprocess).
 - GitHub CLI logged in as PeterSallai90.
 
 ## Everyday commands
