@@ -236,7 +236,7 @@ describe("night guard: stages and messages (AC 1, 2, 9)", () => {
       const text = said(`2027-03-08T${hhmm}`);
       expect(text).toContain("Stop now");
       expect(text).toContain("0 min to shutdown");
-      expect(text).not.toContain("-");
+      expect(text).not.toMatch(/-\d+ min/);
     }
   });
 
