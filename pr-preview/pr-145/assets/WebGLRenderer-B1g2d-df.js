@@ -1,0 +1,1 @@
+export{WebGLRenderer}from"./lib-BG7ilpMo.js";
