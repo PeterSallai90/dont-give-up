@@ -9,7 +9,7 @@
  * Class names the views use:
  *   start screen   .start-screen > .start-screen__title (h1), .start-screen__heading (h2),
  *                  .mode-cards > button.mode-card > .mode-card__name + .mode-card__hint,
- *                  .start-screen__note (p)
+ *                  .start-screen__note (p), .start-screen__version (p, last, "Version 0.0.1")
  *   gear           button.settings-button > svg (src/assets/ui/settings.svg, inline)
  *   panel          dialog.settings-dialog > .settings-dialog__header > .settings-dialog__title (h2)
  *                  + button.ui-button.settings-dialog__close;
@@ -17,7 +17,8 @@
  *                  .option-row (src/ui/option-row.ts): .option-row__title (h3),
  *                  .option-row__group > button.option-row__option[aria-pressed] (x2),
  *                  .option-row__note (p),
- *                  .settings-dialog__note (p); button.ui-button (New game)
+ *                  .settings-dialog__note (p); button.ui-button (New game);
+ *                  .settings-dialog__version (p, last, "Version 0.0.1")
  *   confirm        same dialog: .settings-dialog__title, .settings-dialog__body (p),
  *                  .button-pair > button.ui-button (x2, same class, no modifier)
  *   story view     section.story-screen[data-scene] > .story-screen__box >
@@ -235,7 +236,8 @@
 /* Text on the picture sits on a plate, never on the picture itself (AC 3 c; no drop shadow). */
 .start-screen__title,
 .start-screen__heading,
-.start-screen__note {
+.start-screen__note,
+.start-screen__version {
   border-radius: var(--ui-hand);
   background: var(--ui-plate);
   color: var(--ui-text);
@@ -295,10 +297,19 @@
   font-size: var(--ui-text-body);
 }
 
+/* The build version (#130): a quiet caption at the bottom of the column; 12 px is allowed for it
+   (docs/art-style.md, Typography). */
+.start-screen__version {
+  margin-top: auto;
+  padding: 4px 12px;
+  font-size: 0.75rem;
+}
+
 /* Landscape phones (640 x 360, 844 x 390): a smaller title and tighter cards, so the whole screen
    fits without scrolling and the wood stays in view at the sides. */
 @media (orientation: landscape) and (max-height: 480px) {
   .start-screen {
+    gap: 8px;
     padding-block: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-bottom));
   }
 
@@ -319,6 +330,10 @@
 
   .start-screen__note {
     padding: 6px 12px;
+  }
+
+  .start-screen__version {
+    padding: 2px 10px;
   }
 }
 
@@ -428,6 +443,13 @@
 
 .settings-dialog__body {
   margin: 14px 0 20px;
+}
+
+.settings-dialog__version {
+  margin-top: 14px;
+  font-size: 0.75rem;
+  color: var(--ui-text);
+  text-align: center;
 }
 
 .settings-dialog .ui-button {

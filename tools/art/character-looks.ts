@@ -470,7 +470,8 @@ export function applyEdit(worn: string[], edit: PartEdit = {}): string[] {
     ];
     for (const [from, to] of pairs) text = text.replace(new RegExp(from, "gi"), to);
   }
-  return [...text.split("\n"), ...(edit.add ?? []).map(named)];
+  // no kept line gives no line, not an empty one
+  return [...(text ? text.split("\n") : []), ...(edit.add ?? []).map(named)];
 }
 
 /** Rebuilds the look variants of the listed parts in one character file. */
@@ -491,12 +492,16 @@ export function buildLooks(svg: string, spec: CharacterLooks): string {
     ).exec(body);
     let worn: string[];
     let shared: string[];
+    // Shared shapes that stand before the look groups stay there: they are painted under them.
+    let under = "";
     if (variant) {
       worn = (variant[1] ?? "")
         .split("\n")
         .filter((l) => l.trim())
         .map((l) => l.trim());
+      under = body.slice(0, body.search(new RegExp(`^${inner}<g id="look_`, "m")));
       shared = body
+        .slice(under.length)
         .replace(
           new RegExp(
             `^${inner}<g id="look_(gaunt|worn|mended)_${part}"[\\s\\S]*?^${inner}</g>\\n`,
@@ -537,7 +542,7 @@ export function buildLooks(svg: string, spec: CharacterLooks): string {
       v("mended", applyEdit(worn, spec.edits.mended[part])),
       ...shared,
     ].join("\n");
-    out = out.slice(0, bodyStart) + rebuilt + out.slice(close);
+    out = out.slice(0, bodyStart) + under + rebuilt + out.slice(close);
   }
   return out;
 }
