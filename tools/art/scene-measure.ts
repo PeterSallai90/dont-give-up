@@ -2,29 +2,40 @@
 // build of a base ref and of the new state, measured in one session. Each run is a fresh headless
 // Edge of our own (tools/art/browser.ts, GPU route as in the game) that walks the story in the
 // chosen language with reduced motion at a phone viewport under DevTools CPU throttle. Hooks on
-// Image.decode and drawImage time each scene SVG; long tasks give the whole load task.
+// Image.decode and drawImage time each scene SVG; long tasks give the whole load task. Character
+// files are counted in the walk too, and these loads decide (#107 AC 9, D58); --file measures one
+// alone on a blank page, for information.
 // Manual tool, not part of npm run check; the pure parts are in scene-metrics.ts.
 import { spawn, spawnSync } from "node:child_process";
 import { createServer, type Server } from "node:http";
 import { cpus } from "node:os";
 import { mkdtemp, readFile, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { extname, join, normalize, resolve, sep } from "node:path";
+import { basename, extname, join, normalize, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { isCastId } from "../../src/game/cast-tag";
+import { applyLook, dropHiddenLooks, LOOKS, type Look } from "../../src/game/character-look";
+import { FIGURE_BOXES, PLACEMENTS, type Box } from "../../src/game/figure-placement";
 import { ArtBrowser } from "./browser";
+import { figureBox, unionBox } from "./raster";
 import { npmCommand, removeBuildDir } from "./temp-build";
 import {
   SCENE_BUDGET,
+  assetNameOf,
+  countsTable,
   cpuBusyShare,
+  figureTable,
   isSceneAsset,
   listOpt,
+  loadCounts,
   numberOpt,
   parseCli,
+  parsePick,
   parseViewport,
-  sceneNameOf,
   sceneStats,
   statsTable,
   taskOf,
+  visited,
   type LoadSample,
   type Viewport,
 } from "./scene-metrics";
@@ -33,7 +44,9 @@ const USAGE = [
   "npx tsx tools/art/scene-measure.ts [--base <ref>] [--new worktree|<ref>]",
   "  [--base-dist <dir>] [--new-dist <dir>] [--scenes a,b] [--runs 5] [--throttle 4]",
   "  [--view 360x640@2] [--lang hu] [--step-ms 700] [--max-steps 200] [--max-load 15]",
-  "  [--fail <scene,...>] [--json <file>]",
+  "  [--fail <scene,...>] [--pick first|last] [--visits cabin,wood_path,cabin] [--json <file>]",
+  "npx tsx tools/art/scene-measure.ts --file <svg,...> [--look gaunt,worn,mended] [--scale 0.95]",
+  "  [--runs 5] [--throttle 4] [--view 360x640@2] [--max-load 15] [--warm] [--json <file>]",
 ].join("\n");
 
 export const MEASURE_DEFAULTS = {
@@ -136,7 +149,11 @@ export async function serve(dist: string, fail: readonly string[] = []): Promise
  */
 const PAGE_SHIM = "var __name = (f) => f; ";
 
-/** Page hooks: every scene SVG decode and its drawImage, and the long tasks. */
+/**
+ * Page hooks: every SVG picture that is drawn into a canvas, and the long tasks. The load starts
+ * at decode() (the backdrops) or, for a picture that waits for its load event (the figures,
+ * src/render/figure-raster.ts), where src is set, and then lasts until the drawImage.
+ */
 const HOOK =
   PAGE_SHIM +
   "(" +
@@ -147,19 +164,31 @@ const HOOK =
     w["__loads"] = loads;
     w["__longtasks"] = longtasks;
     type Tagged = HTMLImageElement & { __head?: string; __t0?: number; __dec?: number };
+    const headOf = (src: string): string => {
+      const c = src.indexOf(",");
+      try {
+        return decodeURIComponent(src.slice(c + 1, c + 900).replace(/%[0-9A-Fa-f]?$/, ""));
+      } catch {
+        return "";
+      }
+    };
+    const src = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, "src");
+    Object.defineProperty(HTMLImageElement.prototype, "src", {
+      ...src,
+      set(this: Tagged, v: string) {
+        if (String(v).startsWith("data:image/svg+xml")) {
+          this.__head = headOf(v);
+          this.__t0 = performance.now();
+        }
+        src?.set?.call(this, v);
+      },
+    });
     const decode = HTMLImageElement.prototype.decode;
     HTMLImageElement.prototype.decode = function (this: Tagged): Promise<void> {
       const src = this.src || "";
       if (!src.startsWith("data:image/svg+xml")) return decode.call(this);
       const t0 = performance.now();
-      const c = src.indexOf(",");
-      let head = src.slice(c + 1, c + 900).replace(/%[0-9A-Fa-f]?$/, "");
-      try {
-        head = decodeURIComponent(head);
-      } catch {
-        head = "";
-      }
-      this.__head = head;
+      this.__head = headOf(src);
       this.__t0 = t0;
       const p = decode.call(this);
       void p.then(() => (this.__dec = performance.now() - t0));
@@ -175,7 +204,9 @@ const HOOK =
       (draw as (...x: unknown[]) => void).apply(this, a);
       if (img && img.__head !== undefined) {
         const end = performance.now();
-        loads.push({ head: img.__head, decode: img.__dec, draw: end - t0, t0: img.__t0, end });
+        const from = img.__t0 ?? t0;
+        const dec = img.__dec ?? t0 - from;
+        loads.push({ head: img.__head, decode: dec, draw: end - t0, t0: from, end });
       }
     };
     new PerformanceObserver((l) => {
@@ -184,11 +215,14 @@ const HOOK =
   }).toString() +
   ")()";
 
-/** One click on the first visible control of the story flow; its selector and text, or "none". */
-const stepScript = (introSel: string): string =>
+/**
+ * One click on the first visible control of the story flow (with --pick last the last option); its
+ * selector and text, or "none".
+ */
+const stepScript = (introSel: string, pick: "first" | "last"): string =>
   PAGE_SHIM +
   "(" +
-  ((introSel: string) => {
+  ((introSel: string, pick: string) => {
     const vis = (b: HTMLButtonElement): boolean =>
       !b.disabled && b.offsetParent !== null && !b.closest("[hidden]");
     const order = [
@@ -201,7 +235,9 @@ const stepScript = (introSel: string): string =>
     ];
     for (const sel of order) {
       const bs = [...document.querySelectorAll<HTMLButtonElement>(sel)].filter(vis);
-      const b = sel === ".minigame-actions__button" ? bs[bs.length - 1] : bs[0];
+      const last =
+        sel === ".minigame-actions__button" || (sel === ".story-choice" && pick === "last");
+      const b = last ? bs[bs.length - 1] : bs[0];
       if (b) {
         const txt = (b.textContent ?? "").trim().slice(0, 40);
         b.click();
@@ -212,6 +248,8 @@ const stepScript = (introSel: string): string =>
   }).toString() +
   ")(" +
   JSON.stringify(introSel) +
+  ", " +
+  JSON.stringify(pick) +
   ")";
 
 const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
@@ -223,14 +261,63 @@ async function cpuLoad(): Promise<number> {
   return Math.round(cpuBusyShare(a, cpus()) * 1000) / 10;
 }
 
-type Walk = { samples: LoadSample[]; steps: number; seen: string[] };
+/** seen: the files that were decoded; shown: the pictures in the order the player saw them. */
+type Walk = {
+  samples: LoadSample[];
+  steps: number;
+  seen: string[];
+  shown: string[];
+  /** Every long task of the walk (start, length), for the JSON: what a slow load waited for. */
+  longtasks: [number, number][];
+};
+
+type WalkOptions = {
+  throttle: number;
+  scenes: string[];
+  stepMs: number;
+  maxSteps: number;
+  pick: "first" | "last";
+  visits: string[];
+  /** The picture label of each scene in the language of the walk. */
+  alts: ReadonlyMap<string, string>;
+};
+
+/** Scene id by its picture label (scene.<id>.alt); a later sentence about the cast may follow. */
+async function sceneAlts(lang: string): Promise<Map<string, string>> {
+  const file = join(ROOT, "src/i18n/" + lang + ".json");
+  const keys = JSON.parse(await readFile(file, "utf8")) as Record<string, string>;
+  return new Map(
+    Object.entries(keys).flatMap(([k, v]) => {
+      const id = /^scene\.([a-z_]+)\.alt$/.exec(k)?.[1];
+      return id === undefined ? [] : [[v, id] as [string, string]];
+    }),
+  );
+}
+
+type PageLoad = { head: string; decode: number; draw: number; t0: number; end: number };
+
+/** The loads the hooks saw in the page, with the long task round each. */
+async function pageLoads(b: ArtBrowser, run: number, build: string): Promise<LoadSample[]> {
+  const loads = await b.evaluate<PageLoad[]>("window.__loads");
+  const lt = await b.evaluate<[number, number][]>("window.__longtasks");
+  return loads.map((l) => ({
+    run,
+    build,
+    name: assetNameOf(l.head) ?? "?",
+    decode: l.decode,
+    draw: l.draw,
+    t0: l.t0,
+    end: l.end,
+    task: taskOf(lt, l.t0, l.end),
+  }));
+}
 
 async function walk(
   url: string,
   build: string,
   runNo: number,
   view: Viewport,
-  o: { throttle: number; scenes: string[]; stepMs: number; maxSteps: number },
+  o: WalkOptions,
 ): Promise<Walk> {
   const b = await ArtBrowser.launch({ gpu: true });
   try {
@@ -256,37 +343,177 @@ async function walk(
       o.scenes.some((s) => s.startsWith("beat_"))
         ? ".intro-controls__next"
         : ".intro-controls__skip",
+      o.pick,
     );
     const seen = new Set<string>();
+    const shown: string[] = [];
     const route: string[] = [];
     for (let step = 0; step < o.maxSteps; step++) {
       route.push(await b.evaluate<string>(script));
       await sleep(o.stepMs);
       const heads = await b.evaluate<string[]>("window.__loads.map((l) => l.head)");
-      for (const h of heads) seen.add(sceneNameOf(h) ?? "?");
-      if (o.scenes.every((s) => seen.has(s))) break;
+      for (const h of heads) seen.add(assetNameOf(h) ?? "?");
+      const label = await b.evaluate<string>(
+        "document.querySelector('.story-screen__scene')?.getAttribute('aria-label') ?? ''",
+      );
+      const now = [...o.alts].find(([alt]) => label.startsWith(alt))?.[1];
+      if (now !== undefined && now !== shown.at(-1)) shown.push(now);
+      const done = o.visits.length ? visited(shown, o.visits) : o.scenes.every((s) => seen.has(s));
+      if (done) break;
       if (route.length > 6 && route.slice(-6).every((r) => r === "none")) break;
     }
     await sleep(1500);
-    const loads =
-      await b.evaluate<{ head: string; decode: number; draw: number; t0: number; end: number }[]>(
-        "window.__loads",
-      );
-    const lt = await b.evaluate<[number, number][]>("window.__longtasks");
-    const samples = loads.map((l) => ({
-      run: runNo,
-      build,
-      name: sceneNameOf(l.head) ?? "?",
-      decode: l.decode,
-      draw: l.draw,
-      t0: l.t0,
-      end: l.end,
-      task: taskOf(lt, l.t0, l.end),
-    }));
-    return { samples, steps: route.length, seen: [...seen] };
+    const samples = await pageLoads(b, runNo, build);
+    for (const s of samples) seen.add(s.name);
+    const longtasks = await b.evaluate<[number, number][]>("window.__longtasks");
+    return { samples, steps: route.length, seen: [...seen], shown, longtasks };
   } finally {
     await b.close();
   }
+}
+
+/** The two pure functions of src/render/figure-raster.ts that make the picture text of the game. */
+type RasterModule = {
+  cropFigure(svg: string, box: Box, px: { w: number; h: number }): string;
+  figureResolution(w: number, h: number, dpr: number, placeScale: number): number;
+};
+
+/**
+ * The game's own raster code, loaded through Vite: the module lists the character files with
+ * import.meta.glob, which Node alone does not know. So the tool never has a second copy of it.
+ */
+async function rasterModule(): Promise<{ mod: RasterModule; close: () => Promise<void> }> {
+  const { createServer: createVite } = await import("vite");
+  const vite = await createVite({
+    root: ROOT,
+    appType: "custom",
+    logLevel: "error",
+    server: { middlewareMode: true, hmr: false, watch: null },
+    optimizeDeps: { noDiscovery: true },
+  });
+  const mod = (await vite.ssrLoadModule("/src/render/figure-raster.ts")) as RasterModule;
+  return { mod, close: () => vite.close() };
+}
+
+/** The sheet box of a character file: its row in FIGURE_BOXES, else measured over the looks. */
+async function boxOfFile(id: string, svg: string): Promise<Box> {
+  const known = isCastId(id) ? FIGURE_BOXES[id] : undefined;
+  if (known) return known;
+  const b = await ArtBrowser.launch();
+  try {
+    await b.load("<!doctype html><body></body>", 100, 100, 1);
+    const all: Box[] = [];
+    for (const l of LOOKS) {
+      const box = await figureBox(b, applyLook(svg, l));
+      if (box) all.push(box);
+    }
+    const box = unionBox(all);
+    console.log(id + " has no row in FIGURE_BOXES; measured " + JSON.stringify(box));
+    return box;
+  } finally {
+    await b.close();
+  }
+}
+
+/**
+ * One cold browser, a blank page, one figure. The first SVG a page draws into a canvas also starts
+ * the browser's canvas and GPU code, which the game has long done for its backdrops; warm draws an
+ * empty picture first, so the difference shows how much of a run is that start.
+ */
+async function fileRun(
+  svg: string,
+  px: { w: number; h: number },
+  at: { run: number; look: Look; view: Viewport; throttle: number; warm: boolean },
+): Promise<LoadSample[]> {
+  const b = await ArtBrowser.launch({ gpu: true });
+  try {
+    await b.send("Page.addScriptToEvaluateOnNewDocument", { source: HOOK });
+    await b.load("<!doctype html><body></body>", at.view.w, at.view.h, at.view.dpr);
+    await b.send("Emulation.setCPUThrottlingRate", { rate: at.throttle });
+    await sleep(500);
+    // drawn(text, w, h): the steps of createFigureRaster(...).load after the text is made.
+    await b.evaluate(
+      "window.__drawn = async (svg, w, h) => { const img = new Image();" +
+        " const ok = new Promise((r, j) => { img.onload = () => r();" +
+        " img.onerror = () => j(new Error('no decode')); });" +
+        " img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); await ok;" +
+        " const c = document.createElement('canvas'); c.width = w; c.height = h;" +
+        " c.getContext('2d').drawImage(img, 0, 0, w, h); }",
+    );
+    if (at.warm) {
+      const dot =
+        "<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'>" +
+        "<path d='M0 0h9v9z'/></svg>";
+      await b.evaluate("window.__drawn(" + JSON.stringify(dot) + ", 300, 300)");
+      await sleep(300);
+    }
+    await b.evaluate(`window.__drawn(${JSON.stringify(svg)}, ${px.w}, ${px.h})`);
+    await sleep(300);
+    return (await pageLoads(b, at.run, at.look)).filter((s) => s.name !== "?");
+  } finally {
+    await b.close();
+  }
+}
+
+/**
+ * --file: character files alone, each look, the raster the game makes at the largest placement.
+ * Information only: the loads in the game's walk decide (D58).
+ */
+async function measureFiles(opts: Record<string, string>): Promise<number> {
+  const files = listOpt(opts["file"], []);
+  const looks = listOpt(opts["look"], LOOKS).map((l) => {
+    const look = LOOKS.find((x) => x === l);
+    if (!look) throw new Error("--look needs gaunt, worn or mended, got " + JSON.stringify(l));
+    return look;
+  });
+  const runs = numberOpt(opts["runs"], MEASURE_DEFAULTS.runs, "runs");
+  const throttle = numberOpt(opts["throttle"], MEASURE_DEFAULTS.throttle, "throttle");
+  const maxLoad = numberOpt(opts["max-load"], MEASURE_DEFAULTS.maxLoad, "max-load");
+  const view = parseViewport(opts["view"] ?? MEASURE_DEFAULTS.view);
+  const warm = opts["warm"] !== undefined;
+  const jobs: { look: Look; svg: string; px: { w: number; h: number } }[] = [];
+  const raster = await rasterModule();
+  try {
+    for (const f of files) {
+      const source = await readFile(f, "utf8");
+      const id = basename(f, ".svg");
+      const box = await boxOfFile(id, source);
+      const placed = Object.values(PLACEMENTS).flatMap((rows) =>
+        isCastId(id) ? (rows[id]?.scale ?? []) : [],
+      );
+      const largest = placed.length ? Math.max(...placed) : 0.95;
+      const scale = numberOpt(opts["scale"], largest, "scale");
+      const res = raster.mod.figureResolution(view.w, view.h, view.dpr, scale);
+      const px = { w: Math.ceil(box.w * res), h: Math.ceil(box.h * res) };
+      console.log(`${id}: scale ${scale}, texture ${px.w} x ${px.h} px (resolution ${res})`);
+      for (const look of looks) {
+        const text = dropHiddenLooks(applyLook(source, look));
+        jobs.push({ look, px, svg: raster.mod.cropFigure(text, box, px) });
+      }
+    }
+  } finally {
+    await raster.close();
+  }
+  const samples: LoadSample[] = [];
+  const loads: number[] = [];
+  for (let run = 0; run < runs; run++) {
+    const load = await cpuLoad();
+    loads.push(load);
+    if (load > maxLoad) console.warn("run " + run + ": CPU load " + load + " %");
+    for (const j of run % 2 ? [...jobs].reverse() : jobs)
+      samples.push(...(await fileRun(j.svg, j.px, { run, look: j.look, view, throttle, warm })));
+  }
+  console.log(
+    `${view.tag} | throttle ${throttle}x | runs ${runs} | ${warm ? "warm" : "cold"} canvas` +
+      " | CPU load before runs (%): " +
+      loads.join(", "),
+  );
+  console.log(figureTable(samples));
+  if (opts["json"]) {
+    const meta = { files, looks, view, throttle, runs, warm, loads };
+    await writeFile(opts["json"], JSON.stringify({ meta, samples }, null, 2));
+  }
+  return 0;
 }
 
 async function main(argv: readonly string[]): Promise<number> {
@@ -295,6 +522,9 @@ async function main(argv: readonly string[]): Promise<number> {
     console.log(USAGE);
     return 0;
   }
+  if (opts["file"]) return measureFiles(opts);
+  const pick = parsePick(opts["pick"]);
+  const visits = listOpt(opts["visits"], []);
   const base = opts["base"] ?? MEASURE_DEFAULTS.base;
   const next = opts["new"] ?? MEASURE_DEFAULTS.next;
   const scenes = listOpt(opts["scenes"], MEASURE_DEFAULTS.scenes);
@@ -306,10 +536,11 @@ async function main(argv: readonly string[]): Promise<number> {
   const stepMs = numberOpt(opts["step-ms"], MEASURE_DEFAULTS.stepMs, "step-ms");
   const maxSteps = numberOpt(opts["max-steps"], MEASURE_DEFAULTS.maxSteps, "max-steps");
   const maxLoad = numberOpt(opts["max-load"], MEASURE_DEFAULTS.maxLoad, "max-load");
+  const alts = await sceneAlts(lang);
   const builds: { label: string; dist: string; cleanup: () => Promise<void> }[] = [];
   const servers: Server[] = [];
   const samples: LoadSample[] = [];
-  const log: { run: number; build: string; load: number; steps: number; seen: string[] }[] = [];
+  const log: ({ run: number; build: string; load: number } & Omit<Walk, "samples">)[] = [];
   try {
     for (const [label, ref, dist] of [
       ["base", base, opts["base-dist"]],
@@ -335,9 +566,15 @@ async function main(argv: readonly string[]): Promise<number> {
           scenes,
           stepMs,
           maxSteps,
+          pick,
+          visits,
+          alts,
         });
-        samples.push(...w.samples);
-        log.push({ run: r, build: bd.label, load, steps: w.steps, seen: w.seen });
+        const { samples: own, ...rest } = w;
+        samples.push(...own);
+        log.push({ run: r, build: bd.label, load, ...rest });
+        if (visits.length && !visited(w.shown, visits))
+          console.warn("run " + r + " " + bd.label + ": pictures shown were only " + w.shown);
         const missing = scenes.filter((s) => !w.seen.includes(s));
         if (missing.length) console.warn("run " + r + " " + bd.label + ": not seen " + missing);
       }
@@ -362,12 +599,19 @@ async function main(argv: readonly string[]): Promise<number> {
       runs +
       " | fail " +
       (fail.length ? fail.join(",") : "none") +
+      " | pick " +
+      pick +
       " | CPU load before runs (%): " +
       log.map((l) => l.load).join(", "),
   );
   console.log(statsTable(stats, scenes, SCENE_BUDGET));
+  const walks = Object.fromEntries(
+    builds.map((b) => [b.label, log.filter((l) => l.build === b.label).length]),
+  );
+  console.log("\n" + countsTable(loadCounts(samples, walks)));
+  console.log("\npictures shown: " + [...new Set(log.map((l) => l.shown.join(" > ")))].join(" | "));
   if (opts["json"]) {
-    const meta = { base, next, view, lang, throttle, runs, fail };
+    const meta = { base, next, view, lang, throttle, runs, fail, pick, visits };
     await writeFile(opts["json"], JSON.stringify({ meta, log, samples, stats }, null, 2));
   }
   return 0;

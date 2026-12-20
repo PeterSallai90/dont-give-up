@@ -470,7 +470,8 @@ export function applyEdit(worn: string[], edit: PartEdit = {}): string[] {
     ];
     for (const [from, to] of pairs) text = text.replace(new RegExp(from, "gi"), to);
   }
-  return [...text.split("\n"), ...(edit.add ?? []).map(named)];
+  // no kept line gives no line, not an empty one
+  return [...(text ? text.split("\n") : []), ...(edit.add ?? []).map(named)];
 }
 
 /** Rebuilds the look variants of the listed parts in one character file. */

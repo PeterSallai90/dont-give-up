@@ -2,6 +2,7 @@ import type { Band } from "../story/bands";
 import type { StringKey } from "../i18n";
 import type { StoryStep } from "../story/runner";
 import type { SaveFlow } from "./save-flow";
+import { heldForLines, NO_CAST, type HeldCast, type ShownCast } from "./cast-look";
 import { scenesForShownLines, type ShownLine } from "./scene-tag";
 import { hintKey } from "./tutorial-hint";
 
@@ -20,6 +21,8 @@ export interface StoryViewState {
   /** A next, choose or accept is pending: every story control is disabled. */
   readonly busy: boolean;
   readonly scene: string | undefined;
+  /** Who stands in the picture, in which look (#107); absent when nobody does. */
+  readonly figures?: ShownCast;
   readonly focus: "continue" | "first-option" | "lines" | "gear" | "card";
   /** The tutorial card of the line on show; present only while it is open (#17). */
   readonly card?: { readonly key: StringKey };
@@ -47,6 +50,11 @@ export type TriggerHandler = (ctx: TriggerContext) => void;
 /** The default seam handler (D26): no minigame is shown, the band is "fair". */
 export const silentFair = (ctx: Omit<TriggerContext, "submit">): void => ctx.accept("fair");
 
+/** The cast and look to show; null when nobody stands in the picture (undefined means "keep"). */
+function shownCast(held: HeldCast | undefined): ShownCast | null {
+  return held && held.cast.length > 0 ? { cast: held.cast, look: held.look } : null;
+}
+
 function isDead(step: StoryStep): boolean {
   return (
     step.lines.every((l) => l.text === "") &&
@@ -71,6 +79,9 @@ interface Current {
   lines: ShownLine[];
   /** The scene of the choice, trigger and end screen. */
   end: string | undefined;
+  /** The cast of each shown line, and of the choice, trigger and end screen. */
+  figures: (ShownCast | null)[];
+  endFigures: ShownCast | null;
   i: number;
   resumed: boolean;
 }
@@ -85,6 +96,8 @@ export class StoryViewModel {
   private pickTaken = false;
   private shownAt = 0;
   private fallback: StoryScreen = { kind: "blank" };
+  /** The cast held at the end of the last step (ADR 0009); empty after a reload until #108. */
+  private carry: HeldCast = NO_CAST;
   private s: StoryViewState = {
     screen: { kind: "blank" },
     busy: false,
@@ -178,6 +191,7 @@ export class StoryViewModel {
       screen,
       busy,
       scene: this.s.scene,
+      ...(this.s.figures ? { figures: this.s.figures } : {}),
       focus: this.focusFor(screen),
       seq: this.s.seq + 1,
     };
@@ -196,6 +210,7 @@ export class StoryViewModel {
     this.cur = undefined;
     this.pickTaken = false;
     this.fallback = { kind: "blank" };
+    this.carry = NO_CAST;
     this.s = {
       screen: { kind: "blank" },
       busy: false,
@@ -233,12 +248,14 @@ export class StoryViewModel {
     busy: boolean,
     card?: StringKey,
     scene: string | undefined = this.s.scene,
+    figures: ShownCast | null = this.s.figures ?? null,
   ): void {
     this.shownAt = (this.deps.now ?? Date.now)();
     this.s = {
       screen,
       busy,
       scene,
+      ...(figures ? { figures } : {}),
       focus: card ? "card" : this.focusFor(screen),
       seq: this.s.seq + 1,
       ...(card ? { card: { key: card } } : {}),
@@ -286,19 +303,22 @@ export class StoryViewModel {
     }
     this.pickTaken = false;
     const { shown: lines, end } = scenesForShownLines(step.lines, this.s.scene);
-    this.cur = { step, lines, end, i: 0, resumed };
+    const { held, end: heldEnd } = heldForLines(step.lines, this.carry);
+    this.carry = heldEnd;
+    const figures = step.lines.flatMap((l, i) => (l.text === "" ? [] : [shownCast(held[i])]));
+    this.cur = { step, lines, end, figures, endFigures: shownCast(heldEnd), i: 0, resumed };
     this.present();
   }
 
   private present(): void {
     const cur = this.cur;
     if (!cur) return;
-    const { step, lines, i, end } = cur;
+    const { step, lines, i, end, figures, endFigures } = cur;
     const last = i >= lines.length - 1;
     const text = lines[i]?.text;
     const card = hintKey(lines[i]?.tags ?? []);
     if (text !== undefined && !(last && step.choices.length > 0)) {
-      this.setScreen({ kind: "line", text }, false, card, lines[i]?.scene);
+      this.setScreen({ kind: "line", text }, false, card, lines[i]?.scene, figures[i]);
       return;
     }
     if (step.choices.length > 0) {
@@ -308,6 +328,7 @@ export class StoryViewModel {
         false,
         text === undefined ? undefined : card,
         end,
+        endFigures,
       );
       return;
     }
@@ -320,7 +341,7 @@ export class StoryViewModel {
     if (!cur) return;
     const { step } = cur;
     if (step.ended) {
-      this.setScreen({ kind: "end" }, false, undefined, cur.end);
+      this.setScreen({ kind: "end" }, false, undefined, cur.end, cur.endFigures);
     } else if (step.minigame !== undefined) {
       this.runTrigger(step, step.minigame, cur.resumed, from);
     } else {
@@ -338,6 +359,7 @@ export class StoryViewModel {
       false,
       undefined,
       this.cur?.end,
+      this.cur?.endFigures,
     );
     let accepted = false;
     let pending = false;

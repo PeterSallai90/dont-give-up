@@ -1,4 +1,6 @@
 import type { Language } from "../i18n";
+import type { ShownCast } from "./cast-look";
+import type { FigureDisplay } from "./figure-display";
 import type { Beat, IntroFrame } from "./intro-player";
 import type { IntroPictures } from "./intro-session";
 import type { SceneDisplay } from "./scene-display";
@@ -8,7 +10,10 @@ import type { StoryViewState } from "./story-view";
 /** The Pixi side as the game sees it. T is Pixi's Texture type; this file has no Pixi. */
 export interface PixiView<T> {
   show(visible: boolean): void;
-  want(id: string | undefined, lang: Language): void;
+  /** The scene picture, and the figures of its cast over it (#107). */
+  want(id: string | undefined, lang: Language, figures?: ShownCast): void;
+  /** A round is on screen: the figures hide, and come back when it is off. */
+  coverFigures(on: boolean): void;
   /** loadDefault false: the intro asks for its own first backdrop, so default.svg is not loaded. */
   reset(loadDefault?: boolean): void;
   /** The pictures of the intro (#19): the backdrops, the five stills, the white and the move. */
@@ -27,21 +32,34 @@ export interface IntroStageLike<T> {
 
 export interface PixiViewDeps<T> {
   app: { stage: { visible: boolean }; render(): void };
-  display: Pick<SceneDisplay<T>, "want" | "preload" | "reset">;
+  display: Pick<SceneDisplay<T>, "want" | "preload" | "reset" | "showsOwn" | "keepPrevious">;
+  /** The figure layer's display; without it the view draws no figures. */
+  figures?: Pick<FigureDisplay<T>, "want" | "cover" | "reset">;
   /** Called once per intro: end() of a stage is final. */
   createIntroStage(): IntroStageLike<T>;
 }
 
 export function createPixiView<T>(deps: PixiViewDeps<T>): PixiView<T> {
-  const { app, display } = deps;
+  const { app, display, figures } = deps;
   return {
     show(visible) {
+      if (!visible) figures?.reset();
       app.stage.visible = visible;
       app.render();
     },
-    want: (id, lang) => void display.want(id, lang),
-    reset: (loadDefault) => display.reset(loadDefault),
+    want: (id, lang, shown) => {
+      // The story keeps its last picture alive; the intro does not (it brings its own backdrops).
+      display.keepPrevious(true);
+      void display.want(id, lang);
+      figures?.want(id, shown, display.showsOwn(id, lang));
+    },
+    coverFigures: (on) => figures?.cover(on),
+    reset: (loadDefault) => {
+      figures?.reset();
+      display.reset(loadDefault);
+    },
     intro: (lang) => {
+      display.keepPrevious(false);
       // One stage per intro: end() is final and takes its containers and listener with it.
       const stage = deps.createIntroStage();
       return {
@@ -65,9 +83,9 @@ export function createPixiView<T>(deps: PixiViewDeps<T>): PixiView<T> {
  */
 export function storyBackdrop<T>(
   pixi: Promise<Pick<PixiView<T>, "want">>,
-  state: Pick<StoryViewState, "screen" | "scene">,
+  state: Pick<StoryViewState, "screen" | "scene" | "figures">,
   lang: Language,
 ): void {
   if (state.screen.kind === "blank" && state.scene === undefined) return;
-  void pixi.then((p) => p.want(state.scene, lang));
+  void pixi.then((p) => p.want(state.scene, lang, state.figures));
 }

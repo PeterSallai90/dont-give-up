@@ -96,6 +96,21 @@ describe("#61 AC 12: the release bundle has no dev stub", () => {
       for (const f of js) expect(readFileSync(f, "utf8"), name + " in " + f).not.toContain(mid);
     }
   });
+  it("#132: no file of the release build has variants in its name", () => {
+    const names = walk(out).map((f) => f.replace(/\\/gu, "/").split("/").pop() ?? "");
+    expect(names.length).toBeGreaterThan(0);
+    expect(names.filter((n) => /variants/iu.test(n))).toEqual([]);
+  });
+  it("#132: no js, css or html file holds the page code or its attributes", () => {
+    const files = walk(out).filter((f) => /\.(js|css|html)$/u.test(f));
+    expect(files.length).toBeGreaterThan(0);
+    for (const f of files) {
+      const text = readFileSync(f, "utf8");
+      expect(text, f).not.toContain("variantsLab");
+      expect(text, f).not.toContain("data-box");
+      expect(text, f).not.toContain("variants.html");
+    }
+  });
   it("no js or html file contains the devband parameter or the stub marker", () => {
     const files = walk(out).filter((f) => /\.(js|html)$/u.test(f));
     expect(files.length).toBeGreaterThan(0);
