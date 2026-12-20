@@ -130,7 +130,7 @@ describe("AC 2: the placement row of lili_reading", () => {
       if (scene !== SCENE) expect(rows.lili_reading, scene).toBeUndefined();
   });
 
-  it("the row is 735, 800, 0.95, the row of standing Lili (she kneels where she stood)", async () => {
+  it("the row is 735, 800, 0.95: where standing Lili stands", async () => {
     const { PLACEMENTS } = await placementApi();
     expect(PLACEMENTS[SCENE]?.lili_reading).toEqual(ROW);
     expect(PLACEMENTS[SCENE]?.lili_reading).toEqual(PLACEMENTS[SCENE]?.lili);
