@@ -78,7 +78,8 @@ interface Rect {
 }
 export const FOCAL: Record<string, Rect[]> = {
   cabin: [{ x0: 420, y0: 245, x1: 608, y1: 350 }],
-  cart_camp: [{ x0: 916, y0: 512, x1: 965, y1: 559 }],
+  // the plate of the luggage tag, not its string (#113): a mitten may touch the string
+  cart_camp: [{ x0: 923, y0: 512, x1: 966, y1: 559 }],
   wood_path: [{ x0: 709, y0: 250, x1: 891, y1: 356 }],
   manor_gate: [
     { x0: 644, y0: 254, x1: 953, y1: 305 },
