@@ -26,6 +26,9 @@ and at the end of the settings panel, so a playtester can say which build they r
   review, because the approval is tied to HEAD. Run `git fetch origin develop` (plain, no
   `--depth`, which would make a full clone shallow), then
   `npm version patch --no-git-tag-version`, and commit package.json and package-lock.json.
+  The implementer is whoever does the issue's work (developer, technical-artist,
+  narrative-designer or another chosen agent); the version lines of package.json and
+  package-lock.json are part of that work, also where an agent file limits which files it edits.
 - After the owner has seen a preview, each fix round raises PATCH again in its first commit, so two
   previews of one pull request never show the same number. This is a rule, not a CI check. The
   hand-over message names the pull request and the version read from the head commit
