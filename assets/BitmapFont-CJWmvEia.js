@@ -1,0 +1,1 @@
+export{BitmapFont}from"./lib-C-P8iBNV.js";
