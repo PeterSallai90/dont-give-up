@@ -34,15 +34,17 @@ import {
 
 // #132 bundle E, "50 % where the box covers a face" (architect's addendum, issuecomment-7821822274;
 // BA decision issuecomment-7821862664). The API the developer builds in src/dev/variants-model.ts
-// (names and shapes are the tester's reading of the addendum; the game copy in src/game/box-glass.ts
-// of the build issue has the same names):
+// (names and shapes are the tester's reading of the addendum; the game copy of the build issue in
+// src/game/box-glass.ts has the same names):
 //   Variant gets a fifth field faces: "same" | "glass"
 //   BUNDLES gets { id: "E", variant: { box: "low", button: "beside", bg: 90, choices: "side",
 //     faces: "glass" }, recommended: true }; B is no longer recommended
-//   formatHash writes "faces=glass" after choices only for glass; parseHash: missing or wrong = same
+//   formatHash writes "faces=glass" after choices only for glass;
+//     parseHash: missing or wrong = same
 //   GLASS_FROM = 0.2
 //   FACE_BOXES: Record<figure file, Record<person, Rect>> in sheet px (same shape as heads)
-//   GLASS_OVERRIDES: Partial<Record<story scene, { line?: "solid"|"glass"; menu?: "solid"|"glass" }>>,
+//   GLASS_OVERRIDES:
+//     Partial<Record<story scene, { line?: "solid"|"glass"; menu?: "solid"|"glass" }>>,
 //     an empty object at the start (a plain mutable const, the tests set a row and remove it)
 //   faceBoxes(figures: FigureSpec[]): { who: string; box: Rect }[]  (board px, as headBoxes)
 //   faceCover({ figures, view, box }): { who: string; share: number }[]  (screen px, 0 to 1)
@@ -347,7 +349,7 @@ describe("#132 bundle E: the rule, 20 % of one face", () => {
     expect(ask(over)).toBe(false);
   });
   it("the share of one face counts, not the sum of the faces", () => {
-    // 15 % of Dani and nothing else: below 20 %, so the box stays solid, however many faces there are
+    // 15 % of Dani and nothing else: below 20 %, so the box stays solid, with any number of faces
     expect(figures.length).toBe(3);
     expect(ask(coveringFromBelow(0.15))).toBe(false);
   });
