@@ -4,6 +4,7 @@ import type { GameMode } from "../game/mode";
 import type { SettingsMenu, MenuView } from "../game/settings-menu";
 import { el } from "./dom";
 import { optionRow, type OptionRow } from "./option-row";
+import { versionLine } from "./version-line";
 
 const MODES: readonly GameMode[] = ["easy", "normal"];
 
@@ -13,6 +14,8 @@ export function mountSettings(
   menu: SettingsMenu,
   /** Called when the panel closes: true when the caller has put the focus somewhere better. */
   returnFocus?: () => boolean,
+  /** The build version; the line is left out when it is missing or not a version. */
+  version?: string,
 ): { update(): void; destroy(): void; focusGear(): void } {
   const gear = el("button", "settings-button");
   gear.type = "button";
@@ -94,6 +97,8 @@ export function mountSettings(
     if (menu.showNewGame) {
       frag.append(button(t("settings.newgame.button"), "ui-button", () => menu.askNewGame()));
     }
+    const line = versionLine(version, t);
+    if (line !== null) frag.append(el("p", "settings-dialog__version", line));
     return frag;
   }
 

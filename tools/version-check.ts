@@ -67,7 +67,7 @@ export function checkRaised(
       };
     }
     const r = versionOf(text, `package.json at ${ref}`);
-    return r.problem ? { message: r.problem } : { value: r.value };
+    return r.value !== undefined ? { value: r.value } : { message: r.problem ?? "" };
   };
   const h = read(head);
   if (h.value === undefined) return { ok: false, message: h.message ?? "" };
