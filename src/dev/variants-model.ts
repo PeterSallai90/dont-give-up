@@ -498,6 +498,7 @@ export const FACE_BOXES: Readonly<Record<string, Readonly<Record<string, Rect>>>
     dani: { x: 845, y: 657, w: 100, h: 41 },
   },
   family_walk: {},
+  mira_basket: { mira: { x: 750, y: 397, w: 100, h: 92 } },
 };
 
 /** One row per story scene, only where the rule is not right for a picture; empty at the start. */
@@ -535,7 +536,7 @@ export function faceCover(a: {
   }));
 }
 
-/** A sideways window of the phone range (the game's media query: landscape, at most 480 px high). */
+/** A sideways window of the phone range (the game's media query: landscape, up to 480 px high). */
 export const isSideways = (view: { w: number; h: number }): boolean =>
   view.w >= view.h && view.h <= 480;
 
@@ -651,7 +652,7 @@ export function needsWayBack(s: {
   return !s.strip && !s.show && !s.panel && !s.quiet;
 }
 
-/** Whether a tap at this point is on the story box (with the margin), where it belongs to the game. */
+/** Whether a tap at this point is on the story box (with margin), where it belongs to the game. */
 export function onStoryBox(p: { x: number; y: number }, box: Rect, margin = 4): boolean {
   return (
     p.x >= box.x - margin &&

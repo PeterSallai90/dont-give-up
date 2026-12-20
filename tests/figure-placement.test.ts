@@ -7,9 +7,12 @@ import {
   cropHoldsCore,
   figureRect,
   FOCAL,
+  BOX_EXCEPTIONS,
   GROUND,
+  isBoxException,
   LIMITS,
   overlaps,
+  partBoxes,
   rightLimit,
   ROWS,
   SCREENS,
@@ -125,15 +128,44 @@ describe("AC 8: the box rule on the six screens", () => {
       const bad: string[] = [];
       for (const [scene, rows] of Object.entries(PLACEMENTS)) {
         for (const [entry, p] of Object.entries(rows)) {
-          const r = figureRect(FIGURE_BOXES[entry as CastId] as never, p);
-          (FOCAL[scene] ?? []).forEach((f, i) => {
-            if (overlaps(r, f)) bad.push(`${scene} ${entry} over focal ${i}`);
-          });
+          // The listed exception is checked per part rectangle (#111): the one rectangle of the
+          // whole figure holds empty space under the basket. Every other entry: one rectangle.
+          const rects = isBoxException(scene, entry)
+            ? partBoxes(entry).map((part) => figureRect(part.box, p))
+            : [figureRect(FIGURE_BOXES[entry as CastId] as never, p)];
+          for (const r of rects)
+            (FOCAL[scene] ?? []).forEach((f, i) => {
+              if (overlaps(r, f)) bad.push(`${scene} ${entry} over focal ${i}`);
+            });
         }
       }
       expect(bad).toEqual([]);
     },
   );
+
+  it("point 4 exception: the list is exactly mira_basket, and it is needed", async () => {
+    expect(BOX_EXCEPTIONS).toEqual([{ scene: "wood_clearing", entry: "mira_basket" }]);
+    const { PLACEMENTS, FIGURE_BOXES } = await placementApi();
+    for (const { scene, entry } of BOX_EXCEPTIONS) {
+      const p = PLACEMENTS[scene]?.[entry];
+      expect(p, `${scene} ${entry} row`).toBeDefined();
+      const whole = figureRect(FIGURE_BOXES[entry] as never, p as never);
+      const hit = (FOCAL[scene] ?? []).some((f) => overlaps(whole, f));
+      expect(
+        hit,
+        "the one rectangle must overlap a focal box, or the exception is not needed",
+      ).toBe(true);
+    }
+  });
+
+  it("point 4 exception: every part rectangle of the listed entry is measured and counted", () => {
+    const parts = partBoxes("mira_basket");
+    const ids = new Set(parts.map((x) => x.id));
+    for (const id of ["basket", "body", "head", "arm_right", "arm_left", "leg_right", "leg_left"])
+      expect(ids.has(id), id).toBe(true);
+    for (const look of ["gaunt", "worn", "mended"])
+      expect(parts.filter((x) => x.look === look).length, look).toBeGreaterThanOrEqual(7);
+  });
 
   it("point 6: the feet of every figure stand on or below the ground line", async () => {
     const { PLACEMENTS } = await placementApi();

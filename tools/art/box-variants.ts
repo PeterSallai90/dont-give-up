@@ -49,6 +49,7 @@ const HEADS: Record<string, Record<string, string>> = {
   dani: { dani: "head" },
   family_huddle: { mira: "mira_head", lili: "lili_head", dani: "dani_head" },
   family_walk: {},
+  mira_basket: { mira: "head" },
 };
 
 const round = (b: Box): Box => ({
@@ -217,7 +218,7 @@ function tables(rows: Map<string, Map<string, Report>>, langs: readonly ("en" | 
   return out.join("\n");
 }
 
-/** One line per window size and language: the worst cover of any bundle and scene, and the count. */
+/** One line per window size and language: the worst cover of any bundle and scene, and a count. */
 interface CoverRow {
   screen: string;
   lang: string;
@@ -373,7 +374,7 @@ const NEAR_SCRIPT = `(async (m64, e64, p64, rects, dpr, frost) => {
   const m = Math.ceil(3.5 * dpr), off = [];
   for (let dy = -m; dy <= m; dy++) for (let dx = -m; dx <= m; dx++) off.push([dx, dy, Math.hypot(dx, dy)]);
   off.sort((a, b) => a[2] - b[2]);
-  // distance from the letter outline in css px (the centre of a pixel to the edge of a letter pixel)
+  // distance from the letter outline in css px (centre of a pixel to the edge of a letter pixel)
   const dist = new Float32Array(W * H).fill(99);
   for (let y = m; y < H - m; y++) for (let x = m; x < W - m; x++) {
     const i = y * W + x;

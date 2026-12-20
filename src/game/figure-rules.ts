@@ -80,7 +80,11 @@ export const BOX_LIMITS: Readonly<Record<string, BoxLimits>> = {
   manor_gate: SHORT_LINES,
 };
 
-/** What the story points at in each picture: no figure box may overlap it, edges may touch. */
+/**
+ * What the story points at in each picture: no figure box may overlap it, edges may touch. Only
+ * mira_basket in wood_clearing is checked per part and per drawing, because the nuts are in the
+ * empty space under her basket, see tests/figure-placement-basket.test.ts.
+ */
 export const FOCAL_BOXES: Readonly<Record<string, readonly (Box & { what: string })[]>> = {
   cabin: [{ what: "hole and patches", x: 420, y: 245, w: 188, h: 105 }],
   cart_camp: [{ what: "luggage tag", x: 916, y: 512, w: 49, h: 47 }],

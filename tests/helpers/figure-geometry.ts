@@ -1,7 +1,10 @@
 // The numbers of the box rule (#107 AC 8, technical plan and addenda, D56, D57), kept here by the
 // tester so the tests do not read them from the code under test. Board px (1600 x 1200).
+import { readFileSync } from "node:fs";
 import { coverFit } from "../../src/game/scene-fit";
+import { applyLook, groupBox } from "../../tools/art/lib";
 import type { Box, CastId, Placement } from "./figure-api";
+import { parseSvg } from "./svg-art";
 
 /** The figure on its own 1600 x 1200 sheet, the same for all three looks (x, y, w, h). */
 export const BOXES: Record<"mira" | "lili" | "dani", Box> = {
@@ -87,6 +90,48 @@ export const FOCAL: Record<string, Rect[]> = {
   ],
   cabin_loft: [{ x0: 847, y0: 769, x1: 1052, y1: 869 }],
 };
+
+/**
+ * The entries whose box rule is checked per part and per drawing and not by the one rectangle of
+ * the whole figure (#111 plan, section 1). The list is exactly this; every other figure keeps the
+ * one-rectangle rule. A test fails if the list grows or if the exception is no longer needed.
+ */
+export const BOX_EXCEPTIONS: readonly { scene: string; entry: CastId }[] = [
+  { scene: "wood_clearing", entry: "mira_basket" },
+];
+export const isBoxException = (scene: string, entry: string): boolean =>
+  BOX_EXCEPTIONS.some((e) => e.scene === scene && e.entry === entry);
+
+export const LOOK_NAMES = ["gaunt", "worn", "mended"] as const;
+
+/** One top group of a figure file in one look, as a box on the 1600 x 1200 sheet (not rounded). */
+export interface Part {
+  look: (typeof LOOK_NAMES)[number];
+  id: string;
+  box: Box;
+}
+
+/** The ids of the top groups of a character file, in file order. */
+export function topIds(file: string): string[] {
+  const svg = readFileSync(`src/assets/characters/${file}.svg`, "utf8");
+  return parseSvg(svg)
+    .children.map((c) => c.attrs["id"])
+    .filter((x): x is string => x !== undefined);
+}
+
+/** The rectangle of every top group (outlines included) of a file, in each of the three looks. */
+export function partBoxes(file: string): Part[] {
+  const svg = readFileSync(`src/assets/characters/${file}.svg`, "utf8");
+  const out: Part[] = [];
+  for (const look of LOOK_NAMES) {
+    const shown = applyLook(svg, look);
+    for (const id of topIds(file)) {
+      const b = groupBox(shown, id);
+      if (b) out.push({ look, id, box: { x: b.x0, y: b.y0, w: b.x1 - b.x0, h: b.y1 - b.y0 } });
+    }
+  }
+  return out;
+}
 
 /** The figure box on the board for a placement: left, top, right, bottom. */
 export function figureRect(box: Box, p: Placement): Rect {
