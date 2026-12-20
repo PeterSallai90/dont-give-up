@@ -32,14 +32,16 @@ poseArtTests({
   sameSize: { group: "head", file: "mira", of: "head" },
 });
 
-// The limits that follow come from the one row of wood_clearing in src/game/figure-placement.ts
-// on 107-figure-layer, mira at (1030, 792, 0.7), and from figure-rules.ts there (D57). Board x =
-// 1030 + 0.7 * (sheet x - 800), board y = 792 + 0.7 * (sheet y - 800).
+// The limits that follow come from the row of mira_basket in wood_clearing in
+// src/game/figure-placement.ts, (1030, 790, 0.7) since #111 Part B (standing Mira keeps y 792),
+// and from figure-rules.ts there (D57). Board x = 1030 + 0.7 * (sheet x - 800), board y =
+// 790 + 0.7 * (sheet y - 800).
 //  - Right edge: the core of wood_clearing ends at board x 1108, so sheet x 911 (standing Mira,
 //    worn, ends at 910.6).
 //  - Hazelnuts: the box is board x 811 to 942, y 736 to 810. Board x 942 is sheet x 674.3 and
-//    board y 736 is sheet y 720. Whatever is left of sheet x 674 must end above sheet y 720.
-//    Standing Mira's left edge is 675.5, so only the basket and its arm can break this.
+//    board y 736 is sheet y 722.9. The limit of 720 stays and is a little stricter.
+//    Whatever is left of sheet x 674 must end above sheet y 720. Standing Mira's left edge is
+//    675.5, so only the basket and its arm can break this.
 //  - Rose hips (board x 536 to 764): board x 764 is sheet x 420. The 410 width with the right
 //    edge at 911 keeps the left edge at 501 or more, so they are never reached.
 // If Part B moves the row, these numbers are calculated again from the new row.
