@@ -1,1 +1,0 @@
-export{WebGPURenderer}from"./lib-SmKF0uf4.js";
