@@ -1,0 +1,1 @@
+export{BitmapFont}from"./lib-b_KASHM5.js";
