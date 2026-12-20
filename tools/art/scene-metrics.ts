@@ -303,6 +303,21 @@ export function parsePick(value: string | undefined): "first" | "last" {
   throw new Error("--pick needs first or last, got " + JSON.stringify(value));
 }
 
+/**
+ * --choose: the option of a menu that the walk takes: the first whose label holds one of the texts,
+ * else the first or last (--pick). scene-measure.ts puts this function into the page as text, so it
+ * uses nothing from outside.
+ */
+export function pickOption(
+  labels: readonly string[],
+  pick: "first" | "last",
+  choose: readonly string[],
+): number {
+  const at = labels.findIndex((label) => choose.some((text) => label.includes(text)));
+  if (at >= 0) return at;
+  return pick === "last" ? labels.length - 1 : 0;
+}
+
 /** True when the wanted pictures were shown in this order, others in between allowed (#107). */
 export function visited(shown: readonly string[], wanted: readonly string[]): boolean {
   let at = 0;

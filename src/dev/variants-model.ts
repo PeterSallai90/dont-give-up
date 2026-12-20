@@ -499,6 +499,8 @@ export const FACE_BOXES: Readonly<Record<string, Readonly<Record<string, Rect>>>
   },
   family_walk: {},
   mira_basket: { mira: { x: 750, y: 397, w: 100, h: 92 } },
+  // The face of standing Lili, moved and turned by 8 degrees as in the drawing.
+  lili_reading: { lili: { x: 776, y: 545, w: 89, h: 79 } },
 };
 
 /** One row per story scene, only where the rule is not right for a picture; empty at the start. */

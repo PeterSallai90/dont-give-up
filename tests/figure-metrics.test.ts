@@ -11,6 +11,11 @@ import {
   visited,
   type LoadSample,
 } from "../tools/art/scene-metrics";
+import * as metrics from "../tools/art/scene-metrics";
+
+// pickOption is new in #112 Part B; loaded as a member so a missing export fails the test only
+const pickOption = (...a: [readonly string[], "first" | "last", readonly string[]]): number =>
+  (metrics as unknown as { pickOption: (...x: typeof a) => number }).pickOption(...a);
 
 // #107 AC 9 and the measuring tools: the pure functions of tools/art/scene-metrics.ts that the
 // figure gate (--file, --counts, --pick, the scene walk) rests on. The browser tools need no test.
@@ -53,6 +58,27 @@ describe("parsePick", () => {
   it("throws on another word, naming it", () => {
     expect(() => parsePick("middle")).toThrow(/--pick needs first or last.*middle/);
     expect(() => parsePick("")).toThrow();
+  });
+});
+
+describe("pickOption (#112, --choose)", () => {
+  const labels = ["Stay with the cart", "Explore the loft", "Go to the wood", "Look at the loft"];
+  it("takes the first option whose label holds one of the texts, in the middle too", () => {
+    expect(pickOption(labels, "first", ["Explore"])).toBe(1);
+    expect(pickOption(labels, "last", ["Explore"])).toBe(1);
+    expect(pickOption(labels, "first", ["nothing", "wood"])).toBe(2);
+  });
+  it("two matching options give the first option", () => {
+    expect(pickOption(labels, "last", ["loft"])).toBe(1);
+    expect(pickOption(labels, "first", ["wood", "cart"])).toBe(0);
+  });
+  it("no match falls back to the first or to the last option", () => {
+    expect(pickOption(labels, "first", ["castle"])).toBe(0);
+    expect(pickOption(labels, "last", ["castle"])).toBe(3);
+  });
+  it("an empty list changes nothing", () => {
+    expect(pickOption(labels, "first", [])).toBe(0);
+    expect(pickOption(labels, "last", [])).toBe(3);
   });
 });
 
