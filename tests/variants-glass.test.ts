@@ -118,7 +118,7 @@ function faceOnScreen(
 }
 
 describe("#132 bundle E: the five switches and the five bundles", () => {
-  it("E is the low box, Continue beside the text, 90 %, side by side, and glass where a face is covered", () => {
+  it("E is the low box, Continue beside the text, 90 %, side by side, glass on covered faces", () => {
     expect(BUNDLES.find((b) => b.id === "E")?.variant).toEqual(E);
   });
   it("E is the recommended bundle, B is not, and the others do not change", () => {
@@ -137,7 +137,7 @@ describe("#132 bundle E: the five switches and the five bundles", () => {
     expect(codeOf(E)).toBe("E");
     expect(codeOf({ ...E, bg: 80 })).toContain("glass");
   });
-  it("plain 50 % and 70 % are still marked too hard to read, not pickable, and in no bundle", () => {
+  it("plain 50 % and 70 % are still marked too hard to read, not pickable, in no bundle", () => {
     for (const bg of [70, 50]) {
       const b = BACKGROUNDS.find((x) => x.value === bg);
       expect(b?.hardToRead, String(bg)).toBe(true);
@@ -198,6 +198,8 @@ describe("#132 bundle E: the face boxes (brow to chin, not heads)", () => {
     },
     // the head of standing Mira (#111)
     mira_basket: { mira: { x: 750, y: 397, w: 100, h: 92 } },
+    // the face of standing Lili, moved and turned by 8 degrees as drawn (#112)
+    lili_reading: { lili: { x: 776, y: 545, w: 89, h: 79 } },
     // seen from behind: nobody shows a face, so the row is empty (#110)
     family_walk: {},
   };
@@ -252,7 +254,7 @@ describe("#132 bundle E: the face boxes (brow to chin, not heads)", () => {
       ).toEqual([]);
     }
   });
-  it("on the board, in every scene and cast the page can show, each face is inside its head box", () => {
+  it("on the board, in every scene and cast the page shows, each face is inside its head box", () => {
     let checked = 0;
     for (const lang of ["en", "hu"] as const)
       for (const id of SCENE_IDS) {
@@ -471,7 +473,7 @@ describe("#132 bundle E: the per-scene override, solid or glass only", () => {
       clear();
     }
   });
-  it("a row with a free percentage or any other word is ignored: the rule decides, the answer is a boolean", () => {
+  it("a row with a free percentage or any other word is ignored: the rule decides a boolean", () => {
     try {
       set({ cabin: { line: "50" as never, menu: "solid " as never } });
       expect(ask("cabin", "line", covered)).toBe(true);

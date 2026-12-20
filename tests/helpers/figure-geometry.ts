@@ -88,7 +88,8 @@ export const FOCAL: Record<string, Rect[]> = {
     { x0: 536, y0: 500, x1: 764, y1: 730 },
     { x0: 811, y0: 736, x1: 942, y1: 810 },
   ],
-  cabin_loft: [{ x0: 847, y0: 769, x1: 1052, y1: 869 }],
+  // the pages of the guest book, not the rim of its cover (#112): a hand may touch them
+  cabin_loft: [{ x0: 858, y0: 769, x1: 1052, y1: 869 }],
 };
 
 /**
