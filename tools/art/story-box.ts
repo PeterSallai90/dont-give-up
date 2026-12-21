@@ -7,9 +7,16 @@
 //     when the story text or the box style changes; a lower number than the row of that cast
 //     means the placements need a new look
 //   npx tsx tools/art/story-box.ts --check [--insets]
-//     aims 1 to 3 (src/game/box-aims.ts) at the six sideways windows and the 320 x 180 fallback,
-//     EN and HU; exit code 1 on a miss. --insets: with simulated safe-area insets (44 px left
-//     and right, 21 px bottom); then aims 2 and 3 are information and a miss goes to product-ba
+//     aims 1 to 3 (src/game/box-aims.ts) at the five sideways windows (640 x 360 and up; 568 x 320
+//     is on the stacked layout and information only) and the 320 x 180 fallback, EN and HU, and
+//     the browser checks of AC 4 and 8 at 640 x 360: (a) the longest Hungarian option decides
+//     like its measured line count, (b) a made-up long fifth label stacks the menu of 5, (c) after
+//     a resize the layout equals a fresh mount; exit code 1 on a miss. --insets: with simulated
+//     safe-area insets (44 px left and right, 21 px bottom); then aims 2 and 3 are information
+//     and a miss goes to product-ba
+//   npx tsx tools/art/story-box.ts --browser-checks [--fault a|b|c]
+//     only those three checks; --fault breaks the code under test on purpose (a: no decision,
+//     b: never stacks, c: no resize observer), so the exit code 1 of each check can be seen
 //   npx tsx tools/art/story-box.ts --baseline <file>
 //     every window: not worse than the baseline (sideways windows and the fallback), equal on the
 //     upright and large windows (AC 9, 14); exit code 1 on a difference
@@ -22,7 +29,7 @@ import { basename, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "vite";
 import { AIM, arrivalScreen, checkAims, stats, type WalkScreen } from "../../src/game/box-aims";
-import { isSideways } from "../../src/game/box-layout";
+import { choiceGrid, isSideways } from "../../src/game/box-layout";
 import { castsForLines, isCastId, type Cast, type CastId } from "../../src/game/cast-tag";
 import { faceCover } from "../../src/game/face-cover";
 import { figurePlan } from "../../src/game/figure-plan";
@@ -182,13 +189,27 @@ interface View {
   h: number;
 }
 
+/** --fault: breaks the code under test in the bundle, to show that a check can fail. */
+let fault: string | undefined;
+function withFault(code: string): string {
+  const swaps: Record<string, [RegExp, string]> = {
+    a: [/typeof document\.createRange === "function"/u, "false"],
+    b: [/choiceLayout\(buttons\.map\(linesOf\)\)\.mode === "side"/u, "true"],
+    c: [/typeof ResizeObserver === "function"/u, "false"],
+  };
+  if (fault === undefined) return code;
+  const swap = swaps[fault];
+  if (!swap || !swap[0].test(code)) throw new Error("no such fault in the bundle: " + fault);
+  return code.replace(swap[0], swap[1]);
+}
+
 async function openPage(browser: ArtBrowser, view: View, css: string): Promise<void> {
   const page =
     "<!doctype html><meta charset=utf-8><style>" +
     css +
     "</style>" +
     BOX_ROOT +
-    scriptTag(await pageScript());
+    scriptTag(withFault(await pageScript()));
   await browser.load(page, view.w, view.h, view.w < 1000 ? 2 : 1);
 }
 
@@ -370,12 +391,14 @@ function checkWindow(name: string, lang: Lang, got: Measured[], insets: boolean)
     // [name, pass, value, hard in the insets run]
     ["median area", res.medianArea.pass, pct(res.medianArea.value), true],
     ["longest area", res.longestArea.pass, pct(res.longestArea.value), true],
-    ["arrival faces", res.faces?.pass ?? true, pct(res.faces?.value ?? 0), false],
+    arrival
+      ? ["arrival faces", res.faces?.pass ?? true, pct(res.faces?.value ?? 0), false]
+      : ["arrival faces", !side, "no arrival screen", false],
     ["menu of 2", res.menu2.pass, Math.round(res.menu2.value) + " px", false],
     ["menu of 5", res.menu5.pass, pct(res.menu5.value), false],
     ["text", res.text.pass, res.text.value + " px", false],
     ["target", res.targets.pass, res.targets.value + " px", false],
-    ["gap", gap >= 12, gap === 999 ? "-" : gap + " px", false],
+    ["gap", !side || gap >= 12, !side || gap === 999 ? "-" : gap + " px", false],
   ];
   const outside = got.filter(
     (g) =>
@@ -423,13 +446,136 @@ function checkWindow(name: string, lang: Lang, got: Measured[], insets: boolean)
         lang,
         lines.length + " + " + menus.length,
         ...cells,
-        stacked + " of " + menus.length,
+        side ? stacked + " of " + menus.length : "-",
         pct(hu) + (hu > AIM.huMaxShare ? " (over 40 %)" : ""),
       ].join(" | ") +
       " |",
     misses,
     infos,
   };
+}
+
+// ---- the stack decision in the browser (AC 4 and 8) ---------------------------------------------
+
+interface Stack {
+  cols: number;
+  lines: number[];
+}
+interface Shown {
+  cols: number;
+  top: number;
+  height: number;
+}
+
+const WIDE: View = { w: 800, h: 360 };
+const NARROW: View = { w: 640, h: 360 };
+
+/** What the decision must be for the lines the labels need in their cells. */
+const expectedCols = (lines: readonly number[]): number =>
+  lines.length >= 1 && lines.length <= 5 && lines.every((l) => l <= 2)
+    ? choiceGrid(lines.length).columns
+    : 0;
+
+/**
+ * (a) the longest Hungarian option at 640 x 360, alone in a menu of 3 (three narrow columns), of
+ * 5 (3 + 2) and in its own menu; (b) a made-up long fifth label; (c) after a resize the layout is
+ * the one of a fresh mount at that size. Each failure is a miss.
+ */
+async function browserChecks(browser: ArtBrowser, css: string): Promise<Report> {
+  const misses: string[] = [];
+  const lines: string[] = [];
+  const hu = storyScreens().filter((s) => s.lang === "hu" && s.options);
+  const owner = hu.reduce<BoxScreen | undefined>((best, s) => {
+    const len = Math.max(...(s.options ?? []).map((o) => o.length));
+    const was = best ? Math.max(...(best.options ?? []).map((o) => o.length)) : 0;
+    return len > was ? s : best;
+  }, undefined);
+  if (!owner?.options) throw new Error("no Hungarian menu in the story walk");
+  const longest = owner.options.reduce((a, b) => (b.length > a.length ? b : a));
+  const menu = (options: string[], text = "Q"): BoxScreen => ({
+    lang: "hu",
+    scene: "cabin",
+    cast: "",
+    text,
+    options,
+  });
+  const stack = async (s: BoxScreen): Promise<Stack> =>
+    browser.evaluate<Stack>("boxPage.stack(" + JSON.stringify(s) + ")");
+  const note = (name: string, got: Stack, want: number): void => {
+    const ok = got.cols === want;
+    lines.push(
+      "| " +
+        name +
+        " | lines per label " +
+        got.lines.join(",") +
+        " | columns " +
+        got.cols +
+        " | expected " +
+        want +
+        " | " +
+        (ok ? "pass" : "**FAIL**") +
+        " |",
+    );
+    if (!ok) misses.push(name + ": decided " + got.cols + " columns, the lines say " + want);
+  };
+  await openPage(browser, NARROW, css);
+  const cases: [string, BoxScreen][] = [
+    ["(a) its own menu", owner],
+    ["(a) menu of 3 with the longest option", menu([longest, "Igen", "Nem"])],
+    ["(a) menu of 5 with the longest option last", menu(["A", "B", "C", "D", longest])],
+  ];
+  for (const [name, s] of cases) {
+    const got = await stack(s);
+    note(name, got, expectedCols(got.lines));
+  }
+  const made = "Elmegyek a falu szélére, megkérdezem az öreg asszonyt a kútnál, ".repeat(3);
+  const five = await stack(menu(["A", "B", "C", "D", made]));
+  note("(b) made-up long fifth label", five, 0);
+  if (Math.max(...five.lines) <= 2)
+    misses.push("(b) the made-up label needs only 2 lines: no test");
+  // (c) a label that fits in 3 columns at 800 px and not at 640 px.
+  const fresh = async (view: View, s: BoxScreen): Promise<Shown> => {
+    await openPage(browser, view, css);
+    await browser.evaluate("boxPage.show(" + JSON.stringify(s) + ")");
+    return browser.evaluate<Shown>("boxPage.state()");
+  };
+  let borderline: BoxScreen | undefined;
+  for (let n = 20; n <= 70 && !borderline; n += 2) {
+    const s = menu([made.slice(0, n), "Igen", "Nem"]);
+    if ((await fresh(WIDE, s)).cols !== (await fresh(NARROW, s)).cols) borderline = s;
+  }
+  if (!borderline) misses.push("(c) no label that decides differently at 800 and 640 px");
+  else
+    for (const [from, to] of [
+      [WIDE, NARROW],
+      [NARROW, WIDE],
+    ] as const) {
+      await fresh(from, borderline);
+      await browser.send("Emulation.setDeviceMetricsOverride", {
+        width: to.w,
+        height: to.h,
+        deviceScaleFactor: 2,
+        mobile: false,
+      });
+      await browser.evaluate("boxPage.frames()");
+      const after = await browser.evaluate<Shown>("boxPage.state()");
+      const want = await fresh(to, borderline);
+      const ok = JSON.stringify(after) === JSON.stringify(want);
+      const name = "(c) resize " + from.w + " to " + to.w;
+      lines.push(
+        "| " +
+          name +
+          " | after " +
+          JSON.stringify(after) +
+          " | fresh " +
+          JSON.stringify(want) +
+          " | " +
+          (ok ? "pass" : "**FAIL**") +
+          " |",
+      );
+      if (!ok) misses.push(name + ": the layout differs from a fresh mount");
+    }
+  return { lines: lines.join("\n"), misses, infos: [] };
 }
 
 async function main(argv: readonly string[]): Promise<number> {
@@ -439,8 +585,14 @@ async function main(argv: readonly string[]): Promise<number> {
   const baselineFile = opts["baseline"];
   const writeFile = opts["write-baseline"];
   const css = insets ? withInsets(BOX_CSS) : BOX_CSS;
+  fault = opts["fault"];
   const browser = await ArtBrowser.launch();
   try {
+    if (opts["browser-checks"] !== undefined) {
+      const r = await browserChecks(browser, css);
+      console.log(r.lines + (r.misses.length ? "\nMISSES:\n" + r.misses.join("\n") : "\nno miss"));
+      return r.misses.length ? 1 : 0;
+    }
     if (check || baselineFile !== undefined || writeFile !== undefined) {
       const screens = storyScreens();
       const windows = [
@@ -479,7 +631,10 @@ async function main(argv: readonly string[]): Promise<number> {
             "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
         );
         for (const r of reports) console.log(r.lines);
-        const misses = reports.flatMap((r) => r.misses);
+        console.log("\nBrowser checks at 640 x 360 (AC 4 and 8):");
+        const browserReport = await browserChecks(browser, css);
+        console.log(browserReport.lines);
+        const misses = [...reports.flatMap((r) => r.misses), ...browserReport.misses];
         console.log(misses.length ? "\nMISSES:\n" + misses.join("\n") : "\nno miss");
         const infos = reports.flatMap((r) => r.infos);
         if (infos.length)

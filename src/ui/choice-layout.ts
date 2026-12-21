@@ -1,7 +1,7 @@
 import { choiceGrid, choiceLayout } from "../game/box-layout";
 
 /** How many lines the text of a button takes (the tops of the line boxes of its text). */
-function linesOf(button: HTMLElement): number {
+export function linesOf(button: HTMLElement): number {
   const range = document.createRange();
   range.selectNodeContents(button);
   const tops = new Set<number>();

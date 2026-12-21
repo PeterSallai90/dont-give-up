@@ -3,6 +3,8 @@
 // at a time and measures the box and its parts. No story text or option text lives here.
 import { setLanguage, type Language } from "../../src/i18n";
 import type { StoryScreen } from "../../src/game/story-view";
+import { choiceGrid } from "../../src/game/box-layout";
+import { linesOf } from "../../src/ui/choice-layout";
 import { mountStoryScreen } from "../../src/ui/story-screen";
 
 /** What the page reports about one screen, in css px of the window. */
@@ -134,6 +136,30 @@ const boxPage = {
   },
   /** One screen, for the picture tools. */
   show,
+  /**
+   * The stack decision of the menu on show: its columns (0 = stacked) and the lines every label
+   * needs with the columns of the grid set (as the decision counts them), measured and restored.
+   */
+  stack(s: PageScreen): { cols: number; lines: number[] } {
+    show(s);
+    const group = q(".story-screen__choices");
+    const was = group.getAttribute("data-cols");
+    const buttons = [...group.querySelectorAll<HTMLElement>("button")];
+    group.setAttribute("data-cols", String(choiceGrid(buttons.length).columns));
+    const lines = buttons.map(linesOf);
+    if (was === null) group.removeAttribute("data-cols");
+    else group.setAttribute("data-cols", was);
+    return { cols: Number(was ?? 0), lines };
+  },
+  /** The columns and the box now on show, without showing anything. */
+  state(): { cols: number; top: number; height: number } {
+    const r = q(".story-screen__box").getBoundingClientRect();
+    const cols = Number(q(".story-screen__choices").getAttribute("data-cols") ?? 0);
+    return { cols, top: round(r.top), height: round(r.height) };
+  },
+  /** Resolves after two animation frames. */
+  frames: (): Promise<void> =>
+    new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))),
   /** The width of a fixed text in the body font: another font gives another number. */
   probe(): number {
     if (!ui) mount("en");
