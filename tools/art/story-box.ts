@@ -236,7 +236,7 @@ export function highest(
   return best;
 }
 
-// ---- the numbers of every screen, rows, the baseline ---------------------------------------------
+// ---- the numbers of every screen, rows, the baseline -------------------------------------------
 
 /** The windows of #139 AC 1 (sideways, or the width limit decides), the fallback and the rest. */
 export const SIDE_WINDOWS = ["568x320", "640x360", "667x375", "800x300", "800x360", "844x390"];
@@ -473,8 +473,9 @@ async function main(argv: readonly string[]): Promise<number> {
       let code = 0;
       if (check) {
         console.log(
-          "| window | lang | lines + menus | median area | longest area | arrival faces | menu of 2 | " +
-            "menu of 5 | text | target | gap | inside | stacked menus | longest line of the height |\n" +
+          "| window | lang | lines + menus | median area | longest area | arrival faces | " +
+            "menu of 2 | menu of 5 | text | target | gap | inside | stacked menus | " +
+            "longest line of the height |\n" +
             "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
         );
         for (const r of reports) console.log(r.lines);

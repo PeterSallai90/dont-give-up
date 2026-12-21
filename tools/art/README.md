@@ -92,8 +92,14 @@ Notes
     shows a verdict against `FIGURE_BUDGET`: a cold blank page also pays for the start of the
     browser's canvas code in the same run; `--warm` draws an empty picture first. Put the cold
     numbers of all three looks in the report, because the walk shows only the looks of its own path.
-  - story-box.ts: all story lines over a family cast, EN and HU, in the real box on the six screens
-    of the box rule. Run it when story text or the box style changes; compare with `BOX_LIMITS` in
+  - story-box.ts: the real story screen (src/ui/story-screen.ts bundled with the real css, no
+    hand-made markup) in our own headless Edge. Without a flag: all story lines over a family cast,
+    EN and HU, on the six screens of the box rule. `--check [--insets]` (#139): aims 1 to 3 at the
+    six sideways windows and 320 x 180, exit code 1 on a miss; `--insets` simulates 44 px left and
+    right and 21 px bottom. `--baseline <file>` and `--write-baseline <file>`: every window
+    against tools/art/story-box-baseline.json (made on develop 0.0.7 before the layout change;
+    valid on one PC only, the probe width of the font tells), not worse on the sideways windows,
+    equal on the upright and large ones. Part 1 of the variants page is the game's own now. Run it when story text or the box style changes; compare with `BOX_LIMITS` in
     src/game/figure-rules.ts ("behind" is right only where the ground comes first, D57). A cast with
     a row in `CAST_BOX_LIMITS` is compared with that row instead.
   - figure-preview.ts: the pictures go to previews/107/figures, with an index.html. The box shows
