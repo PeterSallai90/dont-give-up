@@ -1,4 +1,7 @@
 import { isLanguage, type Language } from "../i18n";
+import { isCastId } from "./cast-tag";
+import { LOOKS } from "./character-look";
+import type { ShownCast } from "./cast-look";
 import { ID_PATTERN } from "../story/minigame-tag";
 import { isGameMode, type GameMode } from "./mode";
 
@@ -11,6 +14,8 @@ export interface SaveHeader {
   timestamp: string;
   game_mode: GameMode;
   scene?: string;
+  /** Who stood in the picture, in which look (#108). Names only; never read by ink. */
+  figures?: ShownCast;
   pending?: string;
 }
 
@@ -29,6 +34,18 @@ export function encodeSave(save: SaveFile): string {
 
 const isObject = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);
+
+/** The saved figures; anything that cannot be read counts as absent (ADR 0002 section 1). */
+function readFigures(v: unknown): ShownCast | undefined {
+  if (!isObject(v) || !Array.isArray(v.cast)) return undefined;
+  const look = LOOKS.find((l) => l === v.look);
+  if (look === undefined) return undefined;
+  const cast: ShownCast["cast"][number][] = [];
+  for (const id of v.cast as unknown[]) {
+    if (typeof id === "string" && isCastId(id) && !cast.includes(id)) cast.push(id);
+  }
+  return cast.length > 0 ? { cast, look } : undefined;
+}
 
 /** Pure; never throws. Unknown header fields are dropped. */
 export function decodeSave(raw: string): Decoded {
@@ -60,6 +77,8 @@ export function decodeSave(raw: string): Decoded {
   }
   const header: SaveHeader = { version: 1, storyBuildId, language, timestamp, game_mode: mode };
   if (scene !== undefined) header.scene = scene;
+  const figures = readFigures(h.figures);
+  if (figures !== undefined) header.figures = figures;
   if (pending !== undefined) header.pending = pending;
   return { ok: true, save: { header, ink: doc.ink } };
 }

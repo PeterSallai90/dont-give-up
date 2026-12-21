@@ -23,6 +23,12 @@ export interface OpeningStillDeps<T> {
   motion(): boolean;
   /** Once per change; "off" when the leaving starts. */
   onChange(state: OpeningState): void;
+  /**
+   * Called once, when picture 5 is gone for good: art released, pictures ended (or they never
+   * came). Whichever way it went out (leave, destroy, a late or missing Pixi). The figures wait
+   * for it (#108). A throw is caught.
+   */
+  onGone?(): void;
 }
 
 const FIVE: Beat = 5;
@@ -44,6 +50,7 @@ export class OpeningStill<T> {
   private running = false;
   private ended = false;
   private emitted: OpeningState | undefined;
+  private told = false;
 
   constructor(private readonly deps: OpeningStillDeps<T>) {}
 
@@ -250,10 +257,25 @@ export class OpeningStill<T> {
     this.stopClock();
     const art = this.art;
     this.art = undefined;
-    this.whenGone((p) => {
+    const letGo = (p: IntroPictures<T>): void => {
       if (art !== undefined) void guard("releaseStill", () => p.releaseStill(art));
       this.endPictures(p);
-    });
+      this.tellGone();
+    };
+    if (this.pics) letGo(this.pics);
+    else if (this.pictures) this.pictures.then(letGo, () => this.tellGone());
+    else this.tellGone();
+  }
+
+  /** Picture 5 is gone for good, told once. */
+  private tellGone(): void {
+    if (this.told) return;
+    this.told = true;
+    try {
+      this.deps.onGone?.();
+    } catch (e) {
+      console.warn("the opening still could not tell that it is gone", e);
+    }
   }
 
   /** Like whenPics, but also after the phase is gone (the pictures may come late). */

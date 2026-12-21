@@ -25,6 +25,15 @@ export interface FigureDisplayDeps<T> {
   /** Resolves in a later task, so one figure is made per task. */
   nextTask(): Promise<void>;
   reducedMotion(): boolean;
+  /** The figures that stay or join, when that list changes; empty when none (#108, the label). */
+  onShown?(specs: readonly FigureSpec[]): void;
+}
+
+interface Staged<T> {
+  scene: string | undefined;
+  plan: FigureSpec[];
+  staged: Map<string, { art: T; spec: FigureSpec }>;
+  cut: boolean;
 }
 
 interface Entry<T> {
@@ -55,6 +64,12 @@ export class FigureDisplay<T> {
   private clockOn = false;
   /** The scene the entries belong to. */
   private shownScene: string | undefined;
+  /** The hand-over from picture 5 (#108): figures load but do not show until released. */
+  private held = false;
+  /** Loaded and waiting for the release. */
+  private waiting: Staged<T> | undefined;
+  /** The files last reported to onShown, as one string. */
+  private reported = "";
 
   constructor(private readonly deps: FigureDisplayDeps<T>) {}
 
@@ -66,12 +81,28 @@ export class FigureDisplay<T> {
     scene: string | undefined,
     shown: ShownCast | undefined,
     ownBackdrop: Promise<boolean>,
+    cut = false,
   ): void {
     const plan = figurePlan(scene, shown, this.deps.files);
     const key = `${scene ?? ""}#${plan.map(specKey).join(";")}`;
     if (key === this.wantKey) return;
     this.wantKey = key;
-    void this.run(++this.token, scene, shown, ownBackdrop);
+    this.dropWaiting();
+    void this.run(++this.token, scene, shown, ownBackdrop, cut);
+  }
+
+  /**
+   * The hand-over from picture 5 (#108). While held, figures load as usual but do not show; the
+   * release brings them in with the normal fade (a cut with reduced motion). A newer want drops
+   * the ones that wait, and reset() ends the hold.
+   */
+  hold(on: boolean): void {
+    if (on === this.held) return;
+    this.held = on;
+    const w = this.waiting;
+    if (on || !w) return;
+    this.waiting = undefined;
+    this.commit(w.scene, w.plan, w.staged, w.cut);
   }
 
   /** A round is on screen: draw nothing, keep the textures; off fades the held cast in. */
@@ -80,6 +111,7 @@ export class FigureDisplay<T> {
     this.covered = on;
     if (!on) {
       this.begin();
+      this.report();
       return;
     }
     this.stopClock();
@@ -88,6 +120,7 @@ export class FigureDisplay<T> {
     for (const e of this.entries) Object.assign(e, { alpha: 0, from: 0, to: 1 });
     if (gone.length > 0 || this.entries.length > 0) this.deps.draw([]);
     for (const g of gone) this.deps.release(g.art);
+    this.report();
   }
 
   /** New game: everything goes at once; loads that land later are released unseen. */
@@ -95,11 +128,34 @@ export class FigureDisplay<T> {
     this.token++;
     this.wantKey = undefined;
     this.shownScene = undefined;
+    this.held = false;
+    this.dropWaiting();
     this.stopClock();
     const all = this.entries;
     this.entries = [];
     if (all.length > 0) this.deps.draw([]);
     for (const e of all) this.deps.release(e.art);
+    this.report();
+  }
+
+  /** The figures that wait for the release go, unseen. */
+  private dropWaiting(): void {
+    const w = this.waiting;
+    this.waiting = undefined;
+    if (w) for (const s of w.staged.values()) this.deps.release(s.art);
+  }
+
+  /** Tells onShown which files stay or join; only when the list changed. */
+  private report(): void {
+    const specs = this.covered ? [] : this.entries.filter((e) => e.to === 1).map((e) => e.spec);
+    const key = specs.map((s) => s.file).join(",");
+    if (key === this.reported) return;
+    this.reported = key;
+    try {
+      this.deps.onShown?.(specs);
+    } catch (e) {
+      console.warn("the figure list could not be reported", e);
+    }
   }
 
   private has(spec: FigureSpec): boolean {
@@ -112,6 +168,7 @@ export class FigureDisplay<T> {
     scene: string | undefined,
     shown: ShownCast | undefined,
     own: Promise<boolean>,
+    cut: boolean,
   ): Promise<void> {
     let ok: boolean;
     try {
@@ -120,7 +177,7 @@ export class FigureDisplay<T> {
       ok = false;
     }
     if (mine !== this.token) return;
-    if (ok && scene !== this.shownScene) this.sendAway(scene, shown);
+    if (ok && scene !== this.shownScene) this.sendAway(scene, shown, cut);
     const staged = new Map<string, { art: T; spec: FigureSpec }>();
     const failed = new Set<CastId>();
     const dropStaged = (): void => {
@@ -154,18 +211,24 @@ export class FigureDisplay<T> {
       }
       staged.set(specKey(next), { art, spec: next });
     }
-    this.commit(scene, ok ? plan : [], staged);
+    const done = ok ? plan : [];
+    if (this.held && ok) {
+      this.waiting = { scene, plan: done, staged, cut };
+      return;
+    }
+    this.commit(scene, done, staged, cut);
   }
 
   /** The new picture shows: the old scene's figures start to leave, loaded or not. */
-  private sendAway(scene: string | undefined, shown: ShownCast | undefined): void {
+  private sendAway(scene: string | undefined, shown: ShownCast | undefined, cut: boolean): void {
     const keep = new Set(figurePlan(scene, shown, this.deps.files).map(specKey));
     for (const e of this.entries) {
       e.from = e.alpha; // the shared fade restarts, so every entry starts from where it shows now
       if (e.to === 0 || keep.has(e.key)) continue;
       e.to = 0;
     }
-    if (this.entries.some((e) => e.to === 0)) this.begin(); // restart the shared fade for all
+    if (this.entries.some((e) => e.to === 0)) this.begin(cut); // restart the shared fade for all
+    this.report();
   }
 
   /** Every figure of the plan has settled: join the new ones, send the others away. */
@@ -173,6 +236,7 @@ export class FigureDisplay<T> {
     scene: string | undefined,
     plan: FigureSpec[],
     staged: Map<string, { art: T; spec: FigureSpec }>,
+    cut: boolean,
   ): void {
     const old = new Map(this.entries.map((e) => [e.key, e]));
     const kept: Entry<T>[] = [];
@@ -195,11 +259,12 @@ export class FigureDisplay<T> {
     for (const e of leaving) Object.assign(e, { from: e.alpha, to: 0 });
     this.entries = [...leaving, ...kept];
     this.shownScene = scene;
-    this.begin();
+    this.begin(cut);
+    this.report();
   }
 
   /** Starts the fade to the targets, or cuts when motion is reduced or there is nothing to fade. */
-  private begin(): void {
+  private begin(cut = false): void {
     if (this.covered) {
       // Nothing shows during a round; the leaving figures are gone, the others wait at alpha 0.
       const gone = this.entries.filter((e) => e.to === 0);
@@ -209,7 +274,7 @@ export class FigureDisplay<T> {
       return;
     }
     const moving = this.entries.some((e) => e.alpha !== e.to);
-    if (moving && !this.deps.reducedMotion()) {
+    if (moving && !cut && !this.deps.reducedMotion()) {
       this.fade = { elapsed: 0 };
       if (!this.clockOn) {
         this.clockOn = true;

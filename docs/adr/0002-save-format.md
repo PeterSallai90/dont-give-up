@@ -2,6 +2,7 @@
 
 - Status: Accepted (pull request for #16)
 - Amended: sections 7 and 8 for the choice save and the post-pick save (pull request for #35)
+- Amended: sections 1, 2, 5, 7 and 8 for the figures in the header (pull request for #108)
 
 ## Context
 
@@ -43,26 +44,30 @@ A save is one JSON document with a header and the ink state:
     "language": "en",
     "timestamp": "2026-11-27T15:00:00.000Z",
     "game_mode": "normal",
-    "scene": "wood_crash",
+    "scene": "cabin",
+    "figures": { "cast": ["mira", "lili", "dani"], "look": "worn" },
     "pending": "fire"
   },
   "ink": "<the ink state JSON, as the string StoryState.ToJson() returns>"
 }
 ```
 
-| Field          | Type and rule                                                                                 |
-| -------------- | --------------------------------------------------------------------------------------------- |
-| `version`      | Integer. The only supported value is `1`. Any other value is unsupported.                     |
-| `storyBuildId` | String. Build id of the compiled story of `language` (section 5).                             |
-| `language`     | A supported language code (`en`, `hu`). The ink state belongs to that language's story.       |
-| `timestamp`    | ISO 8601 UTC string of the write. Information only; no logic reads it in M1.                  |
-| `game_mode`    | `easy` or `normal`. The single store of the mode (section 3).                                 |
-| `scene`        | Optional string. The id of the last `# scene:` tag the game showed. Unknown ids are no error. |
-| `pending`      | Optional string, minigame id pattern `[a-z][a-z0-9_]*`. Present only on a trigger checkpoint. |
-| `ink`          | String, the ink state JSON.                                                                   |
+| Field          | Type and rule                                                                                                                                            |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `version`      | Integer. The only supported value is `1`. Any other value is unsupported.                                                                                |
+| `storyBuildId` | String. Build id of the compiled story of `language` (section 5).                                                                                        |
+| `language`     | A supported language code (`en`, `hu`). The ink state belongs to that language's story.                                                                  |
+| `timestamp`    | ISO 8601 UTC string of the write. Information only; no logic reads it in M1.                                                                             |
+| `game_mode`    | `easy` or `normal`. The single store of the mode (section 3).                                                                                            |
+| `scene`        | Optional string. The id of the last `# scene:` tag the game showed. Unknown ids are no error.                                                            |
+| `figures`      | Optional object: `cast`, the entry ids of the last `# cast:` tag in effect, and `look`, one look name (section 2). Absent when nobody is in the picture. |
+| `pending`      | Optional string, minigame id pattern `[a-z][a-z0-9_]*`. Present only on a trigger checkpoint.                                                            |
+| `ink`          | String, the ink state JSON.                                                                                                                              |
 
 Unknown extra header fields are ignored. There is no `chapter` field (it has no source in M1).
-A missing required field or a wrong type makes the whole save invalid.
+A missing required field or a wrong type makes the whole save invalid. `figures` is the one
+exception (#108): unknown entry ids are skipped, and a value that is not readable (wrong type,
+unknown look, no known entry left) counts as absent. A picture never costs the player a save.
 
 ### 2. Ink state is the only story state
 
@@ -71,6 +76,27 @@ Nothing in the header is read by ink or changes story text. `version`, `storyBui
 `pending` and `scene` are UI position pointers: they say where the screen was, because tags are
 not part of the ink state; the story never reads them. A future field that the story would read is
 an ink variable instead, never a header field.
+
+`figures` (#108) is a third pointer of this kind, and the one place where something derived from
+story numbers is stored. It says who stood in the picture and in which look when the save was
+written. It cannot be derived again after a load:
+
+- the `# cast:` tag is gone, like every tag;
+- the look was read from `warmth`, `hope` and `trust` at the tagged line and then held (ADR 0009
+  points 1 to 3). At the save ink has often moved on, so the saved numbers can give another look,
+  and the family would change on a reload.
+
+The exception to "TypeScript keeps no second copy of story state" (CLAUDE.md) is limited by four
+rules:
+
+1. Names only: entry ids and a look name. No number, no variable name and no flag. `dog` is an entry
+   id here, not a copy of the ink variable.
+2. It is written from the held cast of the lines the player was given, by the same pure function
+   that the story view uses (`heldForLines` in src/game/cast-look.ts), never from ink variables.
+3. It is read once, at a load, as the cast that holds until the next tag. Nothing in it goes back to
+   ink, and no story text, choice or band depends on it.
+4. The next `cast` or `scene` tag replaces it, so a wrong or missing value costs one picture at
+   most.
 
 ### 3. game_mode has one store
 
@@ -93,7 +119,8 @@ same key and can leave it untouched (#16 AC 10). There is one slot per base path
 `storyBuildId` is the first 16 hex characters of the SHA-256 of the compiled story JSON of one
 language, exactly as `tools/compile-story.ts` writes it. The compile step writes the ids into
 `src/generated/` (gitignored), so the game computes no hash at runtime. A save whose id differs
-from the running build's id for `header.language` is treated as no save.
+from the running build's id for `header.language` is treated as no save. The id covers the compiled
+story only: a change of the header, of the code or of the UI strings does not change it.
 
 ### 6. Storage interface
 
@@ -118,9 +145,9 @@ also "no save", and the game does not overwrite it until the player starts a new
 exists for version 1; a version 2 brings its own migration rule.
 
 On a valid save the game opens at the saved position in the saved language (a different `?lang=`
-or browser language applies from a new game) with the saved `game_mode` and `scene`. A choice
-save opens at the same options, with no line replayed and nothing chosen (#35). A post-pick save
-opens without the start screen at the state right after the pick: the first read replays the
+or browser language applies from a new game) with the saved `game_mode`, `scene` and `figures`. A
+choice save opens at the same options, with no line replayed and nothing chosen (#35). A post-pick
+save opens without the start screen at the state right after the pick: the first read replays the
 reaction lines of that pick from their start, with their tags (so a tutorial hint in them can show
 again, accepted by the owner), applies their state changes once (the saved state is from before
 them) and writes the save of the next stop; the picked choice is never shown again (#35 AC 16 to
@@ -128,12 +155,22 @@ them) and writes the save of the next stop; the picked choice is never shown aga
 not taken right after a pick (only hand-edited storage produces one, for example a trigger
 checkpoint with `pending` removed, which then plays on without its minigame).
 
+The saved figures are the held cast of the restored game (#108): a choice save shows them at once,
+with no fade; a trigger save shows them until the round covers them and again at the first line
+after it; a post-pick save keeps them until the first reaction line with its own `cast` or `scene`
+tag. A valid save without `figures` starts with nobody in the picture, until the next `cast` tag.
+That is right for a stop with no cast (P0-1, where picture 5 shows, D44), and it is also what a save
+gives that was written before #108 by a build with the same story: it still loads, with no error. A
+save from before the `cast` tags has another `storyBuildId` and is no save (section 5). `version`
+stays 1, because `figures` is optional and an older build ignores it.
+
 ### 8. Writing
 
 - Saves are written at stops and right after picks: at a trigger, before the minigame view
   starts (`pending` set); at a choice (any stop with at least one option), before the options are
   shown (`pending` absent, #35); and after every pick, before any reaction line is read (the
-  post-pick save: the ink state right after the pick, `pending` absent, the scene of that stop;
+  post-pick save: the ink state right after the pick, `pending` absent, the scene and the figures of
+  that stop;
   the pick call resolves only after the write settled or the storage bound passed, #35 AC 15 and
   20). This holds after an accepted band too. Each write replaces the previous save. Nothing is
   written inside the reaction lines. A close after the post-pick write landed keeps the pick, which
@@ -176,6 +213,10 @@ checkpoint with `pending` removed, which then plays on without its minigame).
 - IndexedDB: more code for a document of a few kilobytes. Rejected for now.
 - A header field that marks a post-pick save: a format change for something the ink state
   already tells; ruled out by the owner decision of 2026-11-28 (#35). Rejected.
+- For the figures (#108): derive the look from the saved numbers (wrong when ink has moved on, see
+  section 2); a table from ink position to cast in TypeScript (a second copy of the tags); the cast
+  as an ink variable (picture state in the story, twice per tag and per language, and it changes
+  every story build id); replay the lines before the stop (section 7 forbids it). Rejected.
 - Hashing the story at runtime with `crypto.subtle`: costs boot time on every start. Rejected.
 - Migrations or a story-stable save across story edits: nothing to migrate yet. Deferred.
 

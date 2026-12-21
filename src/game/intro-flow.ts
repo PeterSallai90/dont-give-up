@@ -49,6 +49,9 @@ export function introFlow(
     get scene() {
       return flow.scene;
     },
+    get held() {
+      return flow.held;
+    },
     choose: (index) => flow.choose(index),
     accept: (band) => flow.accept(band),
     async next() {

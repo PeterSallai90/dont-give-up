@@ -23,6 +23,8 @@ export function mountStoryScreen(
   focusBox(): void;
   /** The text alternative of the picture (a non-live label; the line keeps its own live region). */
   setSceneAlt(text: string): void;
+  /** The sentence about who is in the picture, read after the place; undefined for none (#108). */
+  setCastAlt(text: string | undefined): void;
   /**
    * Picture 5 stays over the cart camp until P0-1 is answered (D44). While it is shown, the one
    * scene node carries its alt text; the low intro box stays until the state is off.
@@ -76,9 +78,11 @@ export function mountStoryScreen(
   let layoutSeq: number | undefined;
   let opening: OpeningState | undefined;
   let sceneAlt = t("scene.default.alt");
+  let castAlt: string | undefined;
 
   function applyAlt(): void {
-    scene.setAttribute("aria-label", opening === "shown" ? t("intro.beat.5.alt") : sceneAlt);
+    const place = castAlt === undefined ? sceneAlt : sceneAlt + " " + castAlt;
+    scene.setAttribute("aria-label", opening === "shown" ? t("intro.beat.5.alt") : place);
   }
 
   function update(state: StoryViewState): void {
@@ -155,6 +159,10 @@ export function mountStoryScreen(
     stage,
     setSceneAlt: (text) => {
       sceneAlt = text;
+      applyAlt();
+    },
+    setCastAlt: (text) => {
+      castAlt = text;
       applyAlt();
     },
     setOpening: (state) => {

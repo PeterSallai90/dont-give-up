@@ -8,6 +8,7 @@ import { SettingsMenu } from "./game/settings-menu";
 import { introFlow } from "./game/intro-flow";
 import { startIntro, type IntroSession } from "./game/intro-session";
 import { OpeningStill } from "./game/opening-still";
+import { castAltKey } from "./game/cast-alt";
 import { SceneDisplay } from "./game/scene-display";
 import { roundCover } from "./game/round-cover";
 import { createPixiView, storyBackdrop, type PixiView } from "./game/pixi-view";
@@ -45,6 +46,9 @@ function afterFirstPaint(): Promise<void> {
   });
 }
 let sceneAlt: StringKey = "scene.default.alt";
+/** The sentence about who is drawn, from what the figure display reports (#108). */
+let castAlt: StringKey | undefined;
+const castAltText = (): string | undefined => (castAlt === undefined ? undefined : t(castAlt));
 // Pixi loads after the first screen (ADR 0003). The story text is DOM (ADR 0004); Pixi draws the
 // background and the scene picture under it.
 let pixi: Promise<PixiView<Texture>> | undefined;
@@ -105,6 +109,10 @@ function loadPixi(): Promise<PixiView<Texture>> {
         clock: createFrameClock(),
         nextTask: () => new Promise<void>((resolve) => setTimeout(resolve, 0)),
         reducedMotion: () => layer.reducedMotion(),
+        onShown: (specs) => {
+          castAlt = castAltKey(specs.map((s) => s.file));
+          storyScreen?.setCastAlt(castAltText());
+        },
       });
       return createPixiView<Texture>({
         app,
@@ -250,6 +258,7 @@ const shell: GameShell = new GameShell({
     storyLanguage = flow.language;
     storyScreen = mountStoryScreen(root, storyView, () => settings.focusGear());
     storyScreen.setSceneAlt(t(sceneAlt));
+    storyScreen.setCastAlt(castAltText());
     const screen = storyScreen;
     const lang = flow.language;
     opening?.destroy();
@@ -258,7 +267,15 @@ const shell: GameShell = new GameShell({
       clock: createFrameClock(),
       motion: motionAllowed,
       onChange: (state) => {
-        if (opening === still) screen.setOpening(state);
+        if (opening !== still) return;
+        screen.setOpening(state);
+        // The figures wait while picture 5 is open or shown (#108).
+        if (state !== "off") void loadPixi().then((p) => p.holdFigures(true));
+      },
+      // Picture 5 is gone for good, on every way out of it. A late call of a dropped still must not
+      // release the hold of the next game, so only the current still counts.
+      onGone: () => {
+        if (opening === still) void loadPixi().then((p) => p.holdFigures(false));
       },
     });
     opening = still;
@@ -268,6 +285,8 @@ const shell: GameShell = new GameShell({
       focusGear: () => settings.focusGear(),
       focusStory: () => storyScreen?.focusBox(),
     });
+    // A saved cast shows at once, with no fade (#108); a new game and P0-1 have none.
+    if (flow.held.cast.length > 0) void loadPixi().then((p) => p.restored());
     storyView.attach(
       introFlow(flow, step, (lines) => playIntro(still, lines), still),
       step,

@@ -1,7 +1,7 @@
 import type { Language } from "../i18n";
 import type { Band } from "../story/bands";
 import { StoryRunner, type StoryStep } from "../story/runner";
-import { LOOK_VARS } from "./cast-look";
+import { heldForLines, LOOK_VARS, NO_CAST, shownCast, type HeldCast } from "./cast-look";
 import type { GameMode } from "./mode";
 import { lastScene } from "./scene-tag";
 import type { SaveStore } from "./save-store";
@@ -19,6 +19,7 @@ export type Boot = { kind: "resume"; flow: SaveFlow; step: StoryStep } | { kind:
 export class SaveFlow {
   private currentMode: GameMode;
   private currentScene: string | undefined;
+  private heldCast: HeldCast;
   private pendingId: string | undefined;
   private finished = false;
   private pickInFlight: Promise<void> | null = null;
@@ -30,9 +31,11 @@ export class SaveFlow {
     readonly language: Language,
     mode: GameMode,
     scene: string | undefined,
+    held?: HeldCast,
   ) {
     this.currentMode = mode;
     this.currentScene = scene;
+    this.heldCast = held ?? NO_CAST;
   }
 
   static async boot(deps: SaveFlowDeps): Promise<Boot> {
@@ -40,7 +43,7 @@ export class SaveFlow {
       const save = await deps.store.read();
       if (!save) return { kind: "start" };
       const pending = save.header.pending;
-      const { language, game_mode: mode, scene } = save.header;
+      const { language, game_mode: mode, scene, figures } = save.header;
       const story = await deps.loadStory(language);
       // Probe on a throwaway runner: a state that loads but cannot continue is no save.
       const probe = new StoryRunner(story);
@@ -58,7 +61,11 @@ export class SaveFlow {
         pending === undefined
           ? restorePendingless(runner, save.ink).step
           : runner.restore(save.ink, pending);
-      const flow = new SaveFlow(deps, runner, language, mode, scene);
+      const flow = new SaveFlow(deps, runner, language, mode, scene, {
+        cast: figures?.cast ?? [],
+        look: figures?.look ?? NO_CAST.look,
+        scene,
+      });
       flow.pendingId = pending;
       if (afterPick) flow.pickInFlight = Promise.resolve();
       return { kind: "resume", flow, step };
@@ -85,6 +92,11 @@ export class SaveFlow {
 
   get scene(): string | undefined {
     return this.currentScene;
+  }
+
+  /** The cast held at the stop the game is at (#108); a loaded game's view starts from it. */
+  get held(): HeldCast {
+    return this.heldCast;
   }
 
   async setMode(mode: GameMode): Promise<void> {
@@ -151,6 +163,7 @@ export class SaveFlow {
 
   private async afterStep(step: StoryStep): Promise<void> {
     this.currentScene = lastScene(step.lines) ?? this.currentScene;
+    this.heldCast = heldForLines(step.lines, this.heldCast).end;
     if (step.minigame !== undefined && step.checkpoint !== undefined) {
       this.pendingId = step.minigame;
       await this.write(step.checkpoint);
@@ -165,10 +178,12 @@ export class SaveFlow {
 
   private write(ink: string, opts?: { keepOnFail?: boolean }): Promise<void> {
     if (this.finished) return Promise.resolve();
+    const figures = shownCast(this.heldCast);
     const save = {
       language: this.language,
       game_mode: this.currentMode,
       ...(this.currentScene !== undefined ? { scene: this.currentScene } : {}),
+      ...(figures ? { figures } : {}),
       ...(this.pendingId !== undefined ? { pending: this.pendingId } : {}),
       ink,
     };
