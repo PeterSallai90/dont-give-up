@@ -41,6 +41,22 @@ export const LIMITS: Record<string, { bottom: number; top: number }> = {
 };
 
 /**
+ * The limits of one entry (#114 Part B, plan section 3): the sleeping Patch is shown on the night
+ * lines only, so his lowest edge is 809 (the longest line shown over him) and he has no top
+ * limit, because he is fully hidden on the two sideways phones (D56). Every other entry has the
+ * limits of its scene.
+ */
+export const DOG_SLEEP_LIMIT = { scene: "cabin", entry: "dog_sleep", bottom: 809 } as const;
+export function limitsOf(
+  scene: string,
+  entry: string,
+): { bottom: number; top?: number } | undefined {
+  if (scene === DOG_SLEEP_LIMIT.scene && entry === DOG_SLEEP_LIMIT.entry)
+    return { bottom: DOG_SLEEP_LIMIT.bottom };
+  return LIMITS[scene];
+}
+
+/**
  * The right edge of the core per scene. Only wood_clearing differs (addendum 2): the 360 x 800
  * crop ends at 1070 and cuts Mira there by at most 38 board px; the other five screens show 1108.
  */

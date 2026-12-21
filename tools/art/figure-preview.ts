@@ -1,7 +1,8 @@
 // Previews of the figure placements (#107 AC 8, 11): every scene of PLACEMENTS in the three looks,
 // as the game places and stacks them (figurePlan and coverFit), without and with the story box. The
-// box is the real one (story-box.ts) with the longest story line over a cast in that scene, the
-// worst case. Two more pictures set the look against the light with a stand-in light.
+// box is the real one (story-box.ts) with the longest story line of the cast in that scene (Patch
+// left out), the worst case, or the longest line of the scene if that cast has none. Two more
+// pictures set the look against the light with a stand-in light.
 // Usage: npx tsx tools/art/figure-preview.ts [--out previews/107/figures] [--scenes a,b]
 //   [--screens 1280x720,1600x720,640x360,800x360,360x640,360x800] [--looks gaunt,worn,mended]
 //   [--cast "mira lili dani"] [--light cabin] [--lang en]
@@ -61,6 +62,8 @@ const views = listOpt(opts["screens"], [
 });
 const nameOf = (v: Viewport): string => v.w + "x" + v.h;
 const cast = (opts["cast"] ?? "mira lili dani").split(" ").filter(isCastId);
+/** The cast as castScreens names it, without Patch. */
+const castName = cast.filter((c) => !c.startsWith("dog")).join(" ");
 const files = new Set<CastId>(
   readdirSync(ASSETS + "characters")
     .map((f) => basename(f, ".svg"))
@@ -172,8 +175,18 @@ try {
   const lines = castScreens().filter((s) => s.lang === lang);
   const longest = new Map<string, Map<string, BoxScreen>>();
   for (const v of views) {
-    const best = highest(lines, await measureBoxes(browser, lines, v));
-    longest.set(nameOf(v), new Map([...best].map(([scene, b]) => [scene, b.screen])));
+    const boxes = await measureBoxes(browser, lines, v);
+    const ofScene = highest(lines, boxes);
+    const ofCast = highest(lines, boxes, false, (s) => s.scene + " | " + s.cast);
+    longest.set(
+      nameOf(v),
+      new Map(
+        [...ofScene].map(([scene, b]) => [
+          scene,
+          (ofCast.get(scene + " | " + castName) ?? b).screen,
+        ]),
+      ),
+    );
   }
   for (const scene of scenes) {
     const names: string[] = [];

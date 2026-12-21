@@ -6,8 +6,9 @@ import type { Box } from "./figure-placement";
 // tools/art/story-box.ts again when the longest lines or the box style change. Where the ground
 // line forces a figure lower than the box allows, the ground comes first (D57): cart_camp and
 // wood_clearing have wider limits for it. The limits of cabin_loft leave out the longer lines of
-// lili_reading, see BOX_LIMITS. Choice menus, the tutorial card and Patch are not part of the
-// rule (D56).
+// lili_reading, see BOX_LIMITS. The sleeping Patch has the limits of the night lines, see
+// CAST_BOX_LIMITS. Choice menus, the tutorial card and the sitting Patch are not part of the rule
+// (D56).
 
 /** The part of the board that every screen shows: each figure box lies inside it. */
 export const FIGURE_CORE: Box = { x: 530, y: 240, w: 540, h: 720 };
@@ -78,6 +79,18 @@ export const BOX_LIMITS: Readonly<Record<string, BoxLimits>> = {
   // line (784) leaves only 1 px above that limit, so the ground comes first (D57).
   cabin_loft: SHORT_LINES,
   manor_gate: SHORT_LINES,
+};
+
+/**
+ * The limits of the lines with one cast (named without Patch), by scene, where a figure shows on
+ * those lines only. The sleeping Patch lies beside the huddle in the cabin nights; the longer line
+ * about the old map, which sets BOX_LIMITS.cabin, never shows there. On a phone held sideways he
+ * may be fully behind the box (D56).
+ */
+export const CAST_BOX_LIMITS: Readonly<Record<string, Readonly<Record<string, BoxLimits>>>> = {
+  cabin: {
+    family_huddle: { ...SHORT_LINES, "360x640": 826, "360x800": 901, "640x360": 612 },
+  },
 };
 
 /**

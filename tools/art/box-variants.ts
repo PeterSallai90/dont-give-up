@@ -52,6 +52,7 @@ const HEADS: Record<string, Record<string, string>> = {
   mira_basket: { mira: "head" },
   lili_reading: { lili: "head" },
   lili_tag: { lili: "head" },
+  dog_sleep: { dog: "head" },
 };
 
 const round = (b: Box): Box => ({

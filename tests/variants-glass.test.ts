@@ -196,6 +196,8 @@ describe("#132 bundle E: the face boxes (brow to chin, not heads)", () => {
       lili: { x: 680, y: 630, w: 63, h: 41 },
       dani: { x: 845, y: 657, w: 100, h: 41 },
     },
+    // from the eye patch to the chin of the sleeping Patch (#114)
+    dog_sleep: { dog: { x: 666, y: 695, w: 100, h: 100 } },
     // the head of standing Mira (#111)
     mira_basket: { mira: { x: 750, y: 397, w: 100, h: 92 } },
     // the face of standing Lili, moved and turned by 8 degrees as drawn (#112)

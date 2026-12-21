@@ -10,6 +10,7 @@ import {
   BOX_EXCEPTIONS,
   GROUND,
   isBoxException,
+  limitsOf,
   LIMITS,
   overlaps,
   partBoxes,
@@ -97,9 +98,9 @@ describe("AC 8: the box rule on the six screens", () => {
       const { PLACEMENTS, FIGURE_BOXES } = await placementApi();
       const bad: string[] = [];
       for (const [scene, rows] of Object.entries(PLACEMENTS)) {
-        const limit = LIMITS[scene];
-        expect(limit, scene).toBeDefined();
         for (const [entry, p] of Object.entries(rows)) {
+          const limit = limitsOf(scene, entry);
+          expect(limit, scene + " " + entry).toBeDefined();
           const r = figureRect(FIGURE_BOXES[entry as CastId] as never, p);
           if (r.y1 > (limit?.bottom ?? 0)) bad.push(`${scene} ${entry} bottom ${r.y1}`);
         }
@@ -112,8 +113,9 @@ describe("AC 8: the box rule on the six screens", () => {
     const { PLACEMENTS, FIGURE_BOXES } = await placementApi();
     const bad: string[] = [];
     for (const [scene, rows] of Object.entries(PLACEMENTS)) {
-      const limit = LIMITS[scene];
       for (const [entry, p] of Object.entries(rows)) {
+        const limit = limitsOf(scene, entry);
+        if (limit && limit.top === undefined) continue; // fully hidden there is allowed (D56)
         const r = figureRect(FIGURE_BOXES[entry as CastId] as never, p);
         if (!(r.y0 < (limit?.top ?? 0))) bad.push(`${scene} ${entry} top ${r.y0}`);
       }

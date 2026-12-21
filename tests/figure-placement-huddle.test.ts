@@ -67,14 +67,14 @@ function measuredBox(): Box {
 }
 
 describe("AC 2: the figure box of family_huddle", () => {
-  it("has a row in FIGURE_BOXES that is the measured box of the file (all three looks)", async () => {
+  it("has a row in FIGURE_BOXES that is the measured box of the file (three looks)", async () => {
     const { FIGURE_BOXES } = await placementApi();
     const row = FIGURE_BOXES.family_huddle;
     expect(row, "FIGURE_BOXES.family_huddle").toBeDefined();
     expect(row).toEqual(measuredBox());
   });
 
-  it("the box is inside the size limit of the plan (460 x 360) and on the ground line", async () => {
+  it("the box is inside the plan size limit (460 x 360) and on the ground line", async () => {
     const { FIGURE_BOXES } = await placementApi();
     const b = FIGURE_BOXES.family_huddle!;
     expect(b.w).toBeLessThanOrEqual(460);
@@ -198,7 +198,7 @@ describe("AC 2: the rules can hold together (the calculation)", () => {
     }
   });
 
-  it("cart_camp: not at 0.95, the scale of the standing family there (the tag is in the way)", () => {
+  it("cart_camp: not at 0.95, the scale of the standing family (the tag is in the way)", () => {
     expect(feasible("cart_camp", 0.95)).toEqual([]);
   });
 
@@ -231,10 +231,10 @@ describe("AC 5: the huddle is drawn, and the standing trio is the fallback", () 
     }
   });
 
-  it("with the sleeping Patch in the cast the huddle is still the only figure", async () => {
+  it("with the sleeping Patch in the cast the huddle is drawn first and Patch on top", async () => {
     const { figurePlan } = await planApi();
     const plan = figurePlan("cabin", shown(["family_huddle", "dog_sleep"]), FIGURE_FILES);
-    expect(plan.map((p) => p.file)).toEqual(["family_huddle"]);
+    expect(plan.map((p) => p.file)).toEqual(["family_huddle", "dog_sleep"]);
   });
 
   it("without the file: the standing trio at the rows of the scene, in both places", async () => {

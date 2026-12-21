@@ -33,6 +33,7 @@ export const FIGURE_BOXES: Partial<Record<CastId, Box>> = {
   mira_basket: { x: 591, y: 339, w: 320, h: 467 },
   lili_reading: { x: 659, y: 513, w: 270, h: 293 },
   lili_tag: { x: 705, y: 411, w: 197, h: 395 },
+  dog_sleep: { x: 648, y: 676, w: 297, h: 130 },
 };
 
 /** Scene id, then cast entry. An entry without a row here shows its stand-ins or nothing. */
@@ -43,6 +44,9 @@ export const PLACEMENTS: Readonly<Record<string, Partial<Record<CastId, Placemen
     dani: { x: 964, y: 764, scale: 0.85 },
     // Where the standing family is, at the same size; the blanket ends just above the rug.
     family_huddle: { x: 856, y: 772, scale: 0.85 },
+    // In front of the blanket at Dani's end, low enough to keep Dani's face free. Shown on the
+    // night lines only, so he has the box limits of those lines (CAST_BOX_LIMITS).
+    dog_sleep: { x: 930, y: 800, scale: 0.85 },
   },
   // On the snow in front of the rear wheel: the ground comes before the box rule (D57). Lili
   // stands nearest to the trunk, so in lili_tag only her arm reaches for the luggage tag.
