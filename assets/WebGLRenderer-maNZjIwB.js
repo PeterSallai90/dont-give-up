@@ -1,1 +1,0 @@
-export{WebGLRenderer}from"./lib-C-P8iBNV.js";

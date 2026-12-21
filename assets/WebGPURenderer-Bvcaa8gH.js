@@ -1,1 +1,0 @@
-export{WebGPURenderer}from"./lib-C-P8iBNV.js";
