@@ -94,7 +94,7 @@ function rig(o: Opts = {}) {
 }
 
 describe("drawInParts: the order of the work (#93 AC 1)", () => {
-  it("one fetch, then part 1, a task end, part 2, the canvas, both draws in file order", async () => {
+  it("one fetch, part 1, a task end, part 2, the canvas, both draws in order", async () => {
     const r = rig();
     await drawInParts(URL, DATA, r.deps);
     expect(r.fetched).toEqual([URL]);
@@ -132,7 +132,7 @@ describe("drawInParts: the order of the work (#93 AC 1)", () => {
     expect(r.freed).toEqual([]);
   });
 
-  it("the canvas is board size times resolution, rounded up, and drawn at the exact size", async () => {
+  it("the canvas is board size times resolution, rounded up, drawn at exact size", async () => {
     const r = rig();
     await drawInParts(URL, { ...DATA, width: 101, height: 51, resolution: 1.25 }, r.deps);
     expect(r.created.map((c) => [c.w, c.h])).toEqual([[127, 64]]);
@@ -219,7 +219,7 @@ describe("drawInParts: nothing is drawn before both parts are decoded (#93 AC 3)
 });
 
 describe("drawInParts: a part that fails (#93 AC 6, 7)", () => {
-  it("part 2 fails to decode: it rejects, nothing is drawn, no canvas is left, no retry", async () => {
+  it("part 2 fails to decode: rejects, nothing drawn, no canvas left, no retry", async () => {
     const r = rig({ failDecode: ["2/2"] });
     await expect(drawInParts(URL, DATA, r.deps)).rejects.toThrow(/decode failed 2\/2/u);
     expect(r.drawn).toEqual([]);

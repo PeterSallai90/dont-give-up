@@ -111,7 +111,7 @@ describe("which parser loads which file (#93 AC 1, 10)", () => {
 });
 
 describe("the picture appears only when it is whole (#93 AC 3, 5)", () => {
-  it("while the file is loading the previous picture stays, and the new one is not on the stage", async () => {
+  it("while the file loads the previous picture stays, the new one is not on stage", async () => {
     const r = rig();
     r.d.want("cabin", "en");
     await flush();
@@ -128,7 +128,7 @@ describe("the picture appears only when it is whole (#93 AC 3, 5)", () => {
     expect(spritesOf(r.app.stage)[0]?.alpha).toBe(1);
   });
 
-  it("the want of a late picture resolves only when it is shown, and the story is not asked to wait", async () => {
+  it("the want of a late picture resolves only when it is shown, no story wait", async () => {
     const r = rig();
     control.hold.add("wood_path");
     let wanted = false;
@@ -180,7 +180,7 @@ describe("a picture that fails (#93 AC 6, 7)", () => {
 });
 
 describe("the player leaves between the parts (#93 AC 8)", () => {
-  it("a scene change: the late picture is released once, never shown, nothing stays cached", async () => {
+  it("a scene change: the late picture is released once, never shown, not cached", async () => {
     const r = rig();
     control.hold.add("wood_path");
     r.d.want("wood_path", "en");
@@ -197,7 +197,7 @@ describe("the player leaves between the parts (#93 AC 8)", () => {
     expect(warn).not.toHaveBeenCalled();
   });
 
-  it("a reset (new game, Back to menu, load of a save): the late picture is dropped and released once", async () => {
+  it("a reset (new game, menu, save load): the late picture is dropped, released once", async () => {
     const r = rig();
     control.hold.add("wood_path");
     r.d.want("wood_path", "en");
@@ -213,7 +213,7 @@ describe("the player leaves between the parts (#93 AC 8)", () => {
     expect(warn).not.toHaveBeenCalled();
   });
 
-  it("a language change asks for the same file again: one load, shown once, not released", async () => {
+  it("a language change asks for the same file: one load, shown once, not released", async () => {
     const r = rig();
     control.hold.add("wood_path");
     r.d.want("wood_path", "en");
@@ -230,7 +230,7 @@ describe("the player leaves between the parts (#93 AC 8)", () => {
 });
 
 describe("a resize or rotation between the parts (#93 plan 3)", () => {
-  it("the resolution is read once before the load; the sprite is fitted to the new screen", async () => {
+  it("the resolution is read once before the load; the sprite fits the new screen", async () => {
     const r = rig();
     control.hold.add("wood_path");
     r.d.want("wood_path", "en");
