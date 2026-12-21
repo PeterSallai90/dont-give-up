@@ -21,7 +21,7 @@ import { applyLanguage } from "../i18n/document";
 import { detectLanguage, t, type StringKey } from "../i18n";
 import { label, mixName, type LabelName } from "./variants-labels";
 import { el } from "../ui/dom";
-import { layoutChoices } from "./variants-layout";
+import { layoutChoices } from "../ui/choice-layout";
 import data from "./variants-data.json";
 import {
   AIM,

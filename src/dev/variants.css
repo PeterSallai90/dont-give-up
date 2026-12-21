@@ -40,10 +40,13 @@
   }
 
   /* choices: side by side, as many columns as layoutChoices sets (equal cells, 12 px apart) */
-  :root[data-choices="side"]
-    .story-screen:not([data-intro])
-    .story-screen__choices[data-layout="side"] {
-    grid-template-columns: repeat(var(--choice-cols, 2), minmax(0, 1fr));
+  :root[data-choices="side"] .story-screen:not([data-intro]) .story-screen__choices[data-cols="2"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  :root[data-choices="side"] .story-screen:not([data-intro]) .story-screen__choices[data-cols="3"] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 12px;
   }
 
