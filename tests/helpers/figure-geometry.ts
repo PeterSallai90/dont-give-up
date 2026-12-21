@@ -151,9 +151,12 @@ export function partBoxes(file: string): Part[] {
   return out;
 }
 
-/** The figure box on the board for a placement: left, top, right, bottom. */
+/**
+ * The figure box on the board for a placement: left, top, right, bottom. A mirrored figure (flip)
+ * is mirrored around the sheet point 800: left = x + (800 - box.x - box.w) x scale (#104).
+ */
 export function figureRect(box: Box, p: Placement): Rect {
-  const x0 = p.x + (box.x - 800) * p.scale;
+  const x0 = p.flip ? p.x + (800 - box.x - box.w) * p.scale : p.x + (box.x - 800) * p.scale;
   const y0 = p.y + (box.y - 800) * p.scale;
   return { x0, y0, x1: x0 + box.w * p.scale, y1: y0 + box.h * p.scale };
 }

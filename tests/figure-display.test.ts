@@ -367,26 +367,61 @@ describe("AC 3: the cast changes inside one scene", () => {
 });
 
 describe("AC 10: Patch joins, leaves or swaps without the family blinking", () => {
-  const family = [
-    { name: "the naming line", from: TRIO, to: [...TRIO, "dog"] },
-    { name: "the gate line", from: ["family_walk"], to: ["family_walk", "dog"] },
-    { name: "the sleeping Patch", from: ["family_huddle"], to: ["family_huddle", "dog_sleep"] },
-    { name: "Patch swapped", from: ["family_huddle", "dog"], to: ["family_huddle", "dog_sleep"] },
-    { name: "Patch removed", from: [...TRIO, "dog"], to: TRIO },
+  // #104: Patch (dog) has a file and rows now, so he is loaded and faded on his own; the family
+  // is never loaded again and stays at alpha 1 in every frame. dog_sleep has no file in this rig
+  // (FILES of the helper), so the sleeping Patch is still skipped here.
+  const patchOwn = [
+    { name: "the naming line", from: TRIO, to: [...TRIO, "dog"], loads: ["dog"], gone: false },
+    {
+      name: "the gate line",
+      from: ["family_walk"],
+      to: ["family_walk", "dog"],
+      loads: ["dog"],
+      gone: false,
+    },
+    {
+      name: "Patch swapped",
+      from: ["family_huddle", "dog"],
+      to: ["family_huddle", "dog_sleep"],
+      loads: [],
+      gone: true,
+    },
+    { name: "Patch removed", from: [...TRIO, "dog"], to: TRIO, loads: [], gone: true },
   ];
-  for (const c of family) {
-    it(`${c.name}: no load, no frame, no clock, no release (Patch has no figure yet)`, async () => {
+  for (const c of patchOwn) {
+    it(`${c.name}: only Patch's own files load and fade, the family stays at 1`, async () => {
       const r = await figureRig();
       r.d.want("cabin", shown(c.from as never, "mended"), r.own(true));
       await micro();
       r.clock.run(r.FADE * 2);
-      const marks = [r.loads.length, r.frames.length, r.clock.starts, r.released.length];
+      const family = r.visible().filter((a) => a.spec.file !== "dog");
+      expect(family, "the family is on screen").toHaveLength(3);
+      const loaded = r.loads.length;
+      const from = r.frames.length;
       r.d.want("cabin", shown(c.to as never, "mended"), r.own(true));
       await micro();
-      expect([r.loads.length, r.frames.length, r.clock.starts, r.released.length]).toEqual(marks);
-      expect(r.visible()).toHaveLength(3);
+      r.clock.run(r.FADE * 2);
+      expect(r.loads.slice(loaded).map((s) => s.file)).toEqual(c.loads);
+      for (const a of family) expect(r.series(a, from).every((x) => x === 1)).toBe(true);
+      const dog = r.visible().some((a) => a.spec.file === "dog");
+      expect(dog, "Patch on screen at the end").toBe(!c.gone);
+      expect(r.visible().filter((a) => a.spec.file !== "dog")).toEqual(family);
+      expect(r.released.filter((a) => family.includes(a))).toEqual([]);
+      expect(r.violations).toEqual([]);
     });
   }
+
+  it("the sleeping Patch without a file: no load, no frame, no clock, no release", async () => {
+    const r = await figureRig();
+    r.d.want("cabin", shown(["family_huddle"], "mended"), r.own(true));
+    await micro();
+    r.clock.run(r.FADE * 2);
+    const marks = [r.loads.length, r.frames.length, r.clock.starts, r.released.length];
+    r.d.want("cabin", shown(["family_huddle", "dog_sleep"], "mended"), r.own(true));
+    await micro();
+    expect([r.loads.length, r.frames.length, r.clock.starts, r.released.length]).toEqual(marks);
+    expect(r.visible()).toHaveLength(3);
+  });
 
   it(
     "a family figure whose look is read again " + "would fade (the rule is in the held look)",

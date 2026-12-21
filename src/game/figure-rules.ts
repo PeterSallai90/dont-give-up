@@ -7,8 +7,7 @@ import type { Box } from "./figure-placement";
 // line forces a figure lower than the box allows, the ground comes first (D57): cart_camp and
 // wood_clearing have wider limits for it. The limits of cabin_loft leave out the longer lines of
 // lili_reading, see BOX_LIMITS. The sleeping Patch has the limits of the night lines, see
-// CAST_BOX_LIMITS. Choice menus, the tutorial card and the sitting Patch are not part of the rule
-// (D56).
+// CAST_BOX_LIMITS. Choice menus and the tutorial card are not part of the rule (D56).
 
 /** The part of the board that every screen shows: each figure box lies inside it. */
 export const FIGURE_CORE: Box = { x: 530, y: 240, w: 540, h: 720 };

@@ -17,6 +17,13 @@
     <path d="M742 690 C744 668 760 660 782 660 C812 660 840 670 862 692 C888 716 904 752 902 786 C900 796 890 800 876 800 L790 800 C770 800 754 790 748 770 C742 748 740 716 742 690 Z" fill="#F4E9D8" stroke="#D8B074"/>
     <path d="M752 700 C759 707 754 715 761 722 C756 728 760 734 758 740" fill="none" stroke="#D8B074" stroke-width="4"/>
   </g>
+  <!-- The neck joins the head to the body (D63): under the front legs, the collar and the head. -->
+  <g id="neck" stroke-width="6" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M746 632 C746 652 743 668 742 692 L833 692 L833 671.3 C814 662 804 648 802 632 Z"
+      fill="#F4E9D8" stroke="none"/>
+    <path d="M746 632 C746 652 743 668 742 692 M802 632 C804 648 814 662 833 671.3"
+      fill="none" stroke="#D8B074"/>
+  </g>
   <g id="leg_front_right" data-pivot="790 690" stroke-width="6" stroke-linejoin="round" stroke-linecap="round">
     <path d="M790 690 C794 724 796 756 796 784" fill="none" stroke="#D8B074" stroke-width="32"/>
     <path d="M790 690 C794 724 796 756 796 784" fill="none" stroke="#F4E9D8" stroke-width="20"/>

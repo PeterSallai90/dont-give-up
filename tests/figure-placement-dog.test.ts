@@ -193,17 +193,19 @@ describe("AC 1: the sleeping Patch is drawn on top of the huddle", () => {
     }
   });
 
-  it("standing family to supper: huddle and Patch at 1, no sitting dog", async () => {
+  it("standing family to supper: huddle and the sleeping Patch at 1, no sitting dog", async () => {
     const r = await figureRig({ files: FIGURE_FILES });
     r.d.want(SCENE, shown(STANDING, "worn"), r.own(true));
     await micro();
     r.clock.run(r.FADE * 2);
+    // #104: the sitting Patch stands with the trio before supper
     expect(
       r
         .last()
         .map((f) => f.spec.file)
         .sort(),
-    ).toEqual(["dani", "lili", "mira"]);
+    ).toEqual(["dani", "dog", "lili", "mira"]);
+    const sitting = r.created.find((a) => a.spec.file === "dog")!;
     r.d.want(SCENE, shown(NIGHT, "worn"), r.own(true));
     await micro();
     r.clock.run(r.FADE * 2);
@@ -212,12 +214,14 @@ describe("AC 1: the sleeping Patch is drawn on top of the huddle", () => {
       ["family_huddle", 1],
     ]);
     expect(r.last().find((f) => f.spec.file === "dog_sleep")?.spec.place).toEqual(ROW);
-    expect(r.loads.some((s) => s.file === "dog")).toBe(false);
-    for (const fr of r.frames) expect(fr.figures.some((f) => f.spec.file === "dog")).toBe(false);
+    // after the fade only the sleeping Patch is there: the sitting one is gone and released
+    expect(r.last().some((f) => f.spec.file === "dog")).toBe(false);
+    expect(r.visible()).not.toContain(sitting);
+    expect(r.loads.filter((s) => s.file === "dog")).toHaveLength(1);
     expect(r.violations).toEqual([]);
   });
 
-  it("the next morning: the standing family is back and Patch is gone", async () => {
+  it("the next morning: the standing family is back with the sitting Patch only", async () => {
     const r = await figureRig({ files: FIGURE_FILES });
     r.d.want(SCENE, shown(NIGHT, "worn"), r.own(true));
     await micro();
@@ -231,6 +235,7 @@ describe("AC 1: the sleeping Patch is drawn on top of the huddle", () => {
     r.clock.run(r.FADE * 2);
     expect(files(r.last())).toEqual([
       ["dani", 1],
+      ["dog", 1],
       ["lili", 1],
       ["mira", 1],
     ]);

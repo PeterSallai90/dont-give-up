@@ -33,6 +33,7 @@ export const FIGURE_BOXES: Partial<Record<CastId, Box>> = {
   mira_basket: { x: 591, y: 339, w: 320, h: 467 },
   lili_reading: { x: 659, y: 513, w: 270, h: 293 },
   lili_tag: { x: 705, y: 411, w: 197, h: 395 },
+  dog: { x: 697, y: 504, w: 287, h: 304 },
   dog_sleep: { x: 648, y: 676, w: 297, h: 130 },
 };
 
@@ -44,6 +45,9 @@ export const PLACEMENTS: Readonly<Record<string, Partial<Record<CastId, Placemen
     dani: { x: 964, y: 764, scale: 0.85 },
     // Where the standing family is, at the same size; the blanket ends just above the rug.
     family_huddle: { x: 856, y: 772, scale: 0.85 },
+    // In front of Mira, between the children, looking at Dani: right of Dani there is no room, and
+    // left of Lili he would hide the stove. He covers her coat and legs and Lili's boots, no face.
+    dog: { x: 824, y: 774, scale: 0.85, flip: true },
     // In front of the blanket at Dani's end, low enough to keep Dani's face free. Shown on the
     // night lines only, so he has the box limits of those lines (CAST_BOX_LIMITS).
     dog_sleep: { x: 930, y: 800, scale: 0.85 },
@@ -59,6 +63,8 @@ export const PLACEMENTS: Readonly<Record<string, Partial<Record<CastId, Placemen
     // The largest size that keeps her hair below the luggage tag and the hem above the limit of
     // the box, so nobody shrinks when the family sits down. The hem is level with the boots.
     family_huddle: { x: 748, y: 892, scale: 0.94 },
+    // Right of Lili at the wheel, his tail behind her, and below the plate of the luggage tag.
+    dog: { x: 964, y: 884, scale: 0.95, flip: true },
   },
   // The lodge door sets the size here: it is 1.21 times as high as Mira, as in cabin.
   wood_path: {
@@ -67,6 +73,8 @@ export const PLACEMENTS: Readonly<Record<string, Partial<Record<CastId, Placemen
     dani: { x: 889, y: 779, scale: 0.66 },
     // The same size as the standing family, so the door keeps its proportion to Mira.
     family_walk: { x: 800, y: 778, scale: 0.66 },
+    // Right of Dani, his tail behind Dani.
+    dog: { x: 994, y: 775, scale: 0.66, flip: true },
   },
   manor_gate: {
     mira: { x: 800, y: 762, scale: 0.85 },
@@ -74,6 +82,9 @@ export const PLACEMENTS: Readonly<Record<string, Partial<Record<CastId, Placemen
     dani: { x: 912, y: 773, scale: 0.85 },
     // Fits just between the two pillars; the feet are in front of them, on the path.
     family_walk: { x: 800, y: 778, scale: 0.85 },
+    // He ran ahead: at the left pillar on the foot of the gate, further back than the family, so
+    // smaller. Lili covers only his back and tail; his head stays free.
+    dog: { x: 595, y: 742, scale: 0.6 },
   },
   // Lili stands on the left of the light, the guest book lies free on the right.
   cabin_loft: {
