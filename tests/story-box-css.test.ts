@@ -45,7 +45,7 @@ describe("#139 AC 9: the new rules stay out of the intro, the card and the other
     for (const r of block)
       for (const s of r.selectors) {
         expect(s, s).toContain(".story-screen:not([data-intro])");
-        expect(s, s).not.toMatch(/(^|[^:])\[data-intro\]/u);
+        expect(s.replaceAll(":not([data-intro])", ""), s).not.toContain("data-intro");
       }
   });
   it("no selector reaches the tutorial card or the stage", () => {
