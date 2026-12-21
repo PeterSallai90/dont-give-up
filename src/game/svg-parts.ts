@@ -54,10 +54,9 @@ export function scanTags(svg: string): SvgTag[] {
 const COMPOSED = /\s(?:opacity|filter|mask|clip-path|mix-blend-mode|style)=/u;
 
 /** True for a group whose only attribute is id: nothing about it changes how children draw. */
-const isPlainGroup = (t: SvgTag): boolean =>
-  t.name === "g" && /^\s+id="[^"]*"\s*$/u.test(t.attrs);
+const isPlainGroup = (t: SvgTag): boolean => t.name === "g" && /^\s+id="[^"]*"\s*$/u.test(t.attrs);
 
-/** Where the picture starts: the end of the root's <defs> (or of the root tag), and the tags after. */
+/** Where the picture starts: the end of the root's <defs> (or root tag), and the tags after it. */
 function body(tags: readonly SvgTag[]): { root: SvgTag; headEnd: number; rest: SvgTag[] } | null {
   const root = tags[0];
   if (!root || root.name !== "svg" || root.close || root.self) return null;

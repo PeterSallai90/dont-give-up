@@ -68,6 +68,11 @@ const nextBrowserTask = (): Promise<void> => new Promise((r) => setTimeout(r, 0)
 
 const PARSER_NAME = "svgParts";
 
+function freeCanvas(canvas: { width: number; height: number }): void {
+  canvas.width = 0;
+  canvas.height = 0;
+}
+
 function browserDeps(): PartsDeps<HTMLCanvasElement, HTMLImageElement> {
   const adapter = DOMAdapter.get();
   return {
@@ -91,10 +96,7 @@ function browserDeps(): PartsDeps<HTMLCanvasElement, HTMLImageElement> {
       context.imageSmoothingQuality = "high";
       context.drawImage(img, 0, 0, w, h);
     },
-    free(canvas) {
-      canvas.width = 0;
-      canvas.height = 0;
-    },
+    free: freeCanvas,
     nextTask: nextBrowserTask,
   };
 }
@@ -109,11 +111,7 @@ const svgParts = {
   id: PARSER_NAME,
   /** Never picked by Pixi on its own: only a load that asks for it by name comes here. */
   test: (): boolean => false,
-  async load(
-    url: string,
-    asset: { data: PartsData },
-    loader: unknown,
-  ): Promise<Texture> {
+  async load(url: string, asset: { data: PartsData }, loader: unknown): Promise<Texture> {
     const { cut, ...rest } = asset.data;
     const deps = browserDeps();
     const canvas = await drawInParts(url, { ...rest, cut }, deps);
@@ -128,7 +126,7 @@ const svgParts = {
   unload(texture: Texture): void {
     const canvas = texture.source.resource as HTMLCanvasElement | undefined;
     texture.destroy(true);
-    if (canvas) browserDeps().free(canvas);
+    if (canvas) freeCanvas(canvas);
   },
 };
 
