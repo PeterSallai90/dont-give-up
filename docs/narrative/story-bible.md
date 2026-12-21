@@ -611,9 +611,9 @@ gone, and so is the horse. Writes `camp`. Intro picture 5 (Mira lying in the sno
 kneeling beside her) stays over `cart_camp` for the cart lines and the open choice, and leaves when
 P0-1 is answered (see Intro storyboard). Only when it is gone does the standing family fade in, so
 Mira is never there twice; a reload on the open choice brings back picture 5, a later one the
-family (#108). On Stay the luggage tag line shows Lili at the trunk (`lili_tag`), the lantern story and the night show the
-family in the huddle, and the morning walk shows them from behind; on Explore the trio stands by the
-cart until the footpath.
+family (#108). On Stay the luggage tag line shows Lili at the trunk (`lili_tag`), the lantern story
+and the night show the family in the huddle, and the morning walk shows them from behind; on Explore
+the trio stands by the cart until the footpath.
 
 - a) **Stay.** EN: "We stay with the cart. Someone will come." / HU: „A szekérnél maradunk. Valaki
   majd jön.” A shelter under the cart with the tarp, a lantern and a story. They search the trunk:
@@ -1001,8 +1001,8 @@ Reading time (seconds with the whole line visible, without the transitions) and 
   stay in the picture). It rests without motion over `cart_camp` through the cart lines and while
   P0-1 is open, because every one of those lines finds Mira where she woke, with Lili and Dani
   right beside her. It is the same after a full play, after Skip, with reduced motion and after a
-  reload that lands on P0-1, where the family is not drawn a second time. After a reload on any later
-  line the family is there at once, without the hand-over (#108).
+  reload that lands on P0-1, where the family is not drawn a second time. After a reload on any
+  later line the family is there at once, without the hand-over (#108).
 - Picture 5 leaves when the player answers P0-1: it fades out in about 0.5 s (a plain cut with
   reduced motion) while the first line of the answer shows at once, because in both branches Mira is
   up (she builds the shelter, or takes Dani's hand). When it is fully gone, the standing family
@@ -1014,7 +1014,8 @@ Reading time (seconds with the whole line visible, without the transitions) and 
 - While picture 5 stays, a screen reader gets its alt text in place of the `cart_camp` alt text,
   never both; the `cart_camp` alt text is back when the picture leaves; once the family is in, its
   cast sentence follows the place in that label (#103, #108; see Characters). If picture 5 is
-  late, it joins while P0-1 is still open; if it fails, only the backdrop and its own alt text are there.
+  late, it joins while P0-1 is still open; if it fails, only the backdrop and its own alt text are
+  there.
 
 12+ limits: no blood, no injury shown (no bump drawn), no child lying unconscious on screen (in
 beats 3 and 4 the family lies still, stunned by the tumble, not unconscious: no closed-eye face is
