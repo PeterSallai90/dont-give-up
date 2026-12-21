@@ -200,6 +200,8 @@ describe("#132 bundle E: the face boxes (brow to chin, not heads)", () => {
     mira_basket: { mira: { x: 750, y: 397, w: 100, h: 92 } },
     // the face of standing Lili, moved and turned by 8 degrees as drawn (#112)
     lili_reading: { lili: { x: 776, y: 545, w: 89, h: 79 } },
+    // the face of standing Lili, head turned by 5 degrees as drawn: the same margin (#113)
+    lili_tag: { lili: { x: 762, y: 440, w: 81, h: 75 } },
     // seen from behind: nobody shows a face, so the row is empty (#110)
     family_walk: {},
   };

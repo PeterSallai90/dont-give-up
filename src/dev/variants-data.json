@@ -2194,6 +2194,7 @@
     },
     "family_walk": {},
     "mira_basket": { "mira": { "x": 730, "y": 339, "w": 139, "h": 150 } },
-    "lili_reading": { "lili": { "x": 746, "y": 513, "w": 128, "h": 201 } }
+    "lili_reading": { "lili": { "x": 746, "y": 513, "w": 128, "h": 201 } },
+    "lili_tag": { "lili": { "x": 739, "y": 421, "w": 108, "h": 174 } }
   }
 }
