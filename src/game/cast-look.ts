@@ -24,7 +24,7 @@ export function shownCast(held: HeldCast | undefined): ShownCast | null {
   return held && held.cast.length > 0 ? { cast: held.cast, look: held.look } : null;
 }
 
-/** What a game starts with, and what a reload gives until the save carries it (#108). */
+/** What a game starts with: nobody in the picture. A save without figures gives it too. */
 export const NO_CAST: HeldCast = Object.freeze({ cast: [], look: "worn", scene: undefined });
 
 /** The look of the values on a line; a line without values gives the look of the start values. */

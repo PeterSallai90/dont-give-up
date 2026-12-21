@@ -1,4 +1,3 @@
-import type { CastId } from "./cast-tag";
 import type { StringKey } from "../i18n";
 
 // The sentence of the picture description for the figures that are really drawn (#108). Pure
@@ -12,7 +11,7 @@ const same = (a: ReadonlySet<string>, b: ReadonlySet<string>): boolean =>
   a.size === b.size && [...a].every((x) => b.has(x));
 
 /** The key of the sentence for these figure files, or undefined when none is true. */
-export function castAltKey(files: readonly CastId[] | readonly string[]): StringKey | undefined {
+export function castAltKey(files: readonly string[]): StringKey | undefined {
   const all = new Set<string>(files);
   const sitting = all.delete("dog");
   const sleeping = all.delete("dog_sleep");
