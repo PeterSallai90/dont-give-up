@@ -26,7 +26,9 @@ tests/                    Vitest tests.
 - The story is compiled from ink to JSON at build time (`npm run story`, output in
   src/generated/, gitignored).
 - All state the story reads lives in ink variables. Saving the game saves the ink state JSON plus a
-  small game-side header (version, chapter, language, timestamp). - The game saves at every trigger,
+  small game-side header (version, language, timestamp, game_mode, scene, the figures of the stop,
+  and the pending minigame id; ADR 0002). The figures are names only (entry ids and a look name,
+  #108), written from the held cast of the lines shown and read once at a load. The game saves at every trigger,
   at every choice stop and right after every pick, and deletes the save when the story ends (ADR
   0002 section 8). The save logic is src/game/save-flow.ts; it writes only through
   src/game/save-store.ts.
@@ -35,7 +37,7 @@ tests/                    Vitest tests.
   docs/narrative/story-bible.md.
 - The line tag `# cast: <entry> ...` says who is in the picture. src/game/cast-tag.ts
   (`CAST_FIGURES`, `castOf`, `castsForLines`) resolves it: a cast holds until the next cast tag, and
-  a scene tag without one clears it. It is pure logic; nothing draws it yet.
+  a scene tag without one clears it. It is pure logic; the figures (see below) draw it.
   tools/story-cast-check.ts, called from the story check, enforces the form and the same tags in
   every language.
 
@@ -129,6 +131,22 @@ index 1; it destroys the textures it was given). On a scene change the old figur
 out as soon as the new picture shows, not when the new figures have loaded.
 `SceneDisplay.keepPrevious` keeps the last story picture through a second user of its file, so a
 return to it decodes nothing again.
+
+A reload keeps the family (#108). `SaveFlow.held` is the held cast of the stop (cast-look.ts
+`heldForLines`, the same function the story view uses); it is saved in the header as `figures`.
+After a load the story view starts from it, and main.ts calls `PixiView.restored()` first, so the
+next picture and its figures are cuts (`fadeMs: 0`, `FigureDisplay.want(..., cut)`).
+
+The hand-over from picture 5 (#108): `OpeningStill` owns picture 5 and tells `onGone` once, when it
+is gone for good (leave, destroy, a late or missing Pixi). main.ts holds the figures
+(`PixiView.holdFigures`, `FigureDisplay.hold`) while the still is open or shown and releases them in
+`onGone`; a held display loads but does not show, and the release joins the group with the normal
+fade. A new game ends the hold (`reset`).
+
+The picture label (#108): `FigureDisplay` reports the figures that stay or join (`onShown`). Pure
+src/game/cast-alt.ts turns the exact set of files into one sentence key (`scene.cast.*`) or none;
+`setCastAlt` appends it to the place in the one `.story-screen__scene` label. While picture 5 is
+shown, its own alt text is read instead.
 
 The intro (#19) plays on the first step of a fresh game, in the browser only. src/game/intro-flow.ts
 wraps the story flow: the real first `next()` runs (and autosaves) first, then the intro plays and
