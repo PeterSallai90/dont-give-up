@@ -110,7 +110,7 @@ describe("AC 2: the placement row of dog_sleep", () => {
     FOCAL[SCENE]!.forEach((f, i) => expect(overlaps(r, f), "focal " + i).toBe(false));
   });
 
-  it("the rectangle overlaps none of the three faces of the huddle (control: y 785 does)", async () => {
+  it("the rectangle meets none of the huddle's three faces (control: y 785 does)", async () => {
     const { PLACEMENTS } = await placementApi();
     const huddle = PLACEMENTS[SCENE]!.family_huddle!;
     const faces = Object.entries(FACE_BOXES.family_huddle!).map(
@@ -125,7 +125,7 @@ describe("AC 2: the placement row of dog_sleep", () => {
     for (const [who, face] of faces) expect(overlaps(r, face), who).toBe(false);
   });
 
-  it("he lies at Dani's end: right of the huddle, in front of the door (x 890 to 1066)", async () => {
+  it("he lies at Dani's end: right of the huddle, in front of the door", async () => {
     const { PLACEMENTS } = await placementApi();
     expect(PLACEMENTS[SCENE]?.dog_sleep, SCENE).toBeDefined();
     const r = await dogRect(PLACEMENTS[SCENE]!.dog_sleep!);
@@ -193,7 +193,7 @@ describe("AC 1: the sleeping Patch is drawn on top of the huddle", () => {
     }
   });
 
-  it("from the standing family with Patch to supper: huddle and Patch at 1, no sitting dog", async () => {
+  it("standing family to supper: huddle and Patch at 1, no sitting dog", async () => {
     const r = await figureRig({ files: FIGURE_FILES });
     r.d.want(SCENE, shown(STANDING, "worn"), r.own(true));
     await micro();
@@ -265,7 +265,7 @@ describe("AC 1: the sleeping Patch is drawn on top of the huddle", () => {
 });
 
 describe("AC 5 and 6: failed loads and a missing file", () => {
-  it("his load fails: the huddle ends at 1, one load of dog_sleep, a warning, no error", async () => {
+  it("his load fails: the huddle ends at 1, one load, a warning, no error", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     const err = vi.spyOn(console, "error").mockImplementation(() => undefined);
     const r = await figureRig({ files: FIGURE_FILES, fail: ["dog_sleep"] });
