@@ -1,1 +1,0 @@
-export{WebGLRenderer}from"./lib-Br3BYWf6.js";
