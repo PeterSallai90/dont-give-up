@@ -1,7 +1,18 @@
 import { describe, expect, it } from "vitest";
 import * as model from "../src/dev/variants-model";
 import { coverFit } from "../src/game/scene-fit";
-import { FACE_BOXES, coveredShare, faceBoxes, faceCover, type Rect } from "../src/game/face-cover";
+import {
+  FACE_BOXES,
+  FROM_BEHIND,
+  coveredShare,
+  faceBoxes,
+  faceCover,
+  type Rect,
+} from "../src/game/face-cover";
+import { isCastId, type CastId } from "../src/game/cast-tag";
+import { FIGURE_BOXES } from "../src/game/figure-placement";
+import { readdirSync } from "node:fs";
+import { resolve } from "node:path";
 
 // #139 AC 15: the face-measuring code has one source for the game, the tools and the variants
 // page, in src/game/face-cover.ts. The blocks of tests/variants-model.test.ts and
@@ -80,5 +91,51 @@ describe("#139 AC 2: faces of a figure plan in board and screen px", () => {
     expect(faceCover({ figures, view, box: { x: 0, y: top + faceH, w: view.w, h: 50 } })).toEqual([
       { who: "dani", share: 0 },
     ]);
+  });
+});
+
+describe("#150 AC 11: a face row for every figure file", () => {
+  const placed: CastId[] = readdirSync(resolve(__dirname, "../src/assets/characters"))
+    .map((f) => f.replace(/\.svg$/u, ""))
+    .filter(isCastId);
+
+  it("the files of today are all there", () => {
+    expect(placed.sort()).toEqual(
+      [
+        "mira",
+        "lili",
+        "dani",
+        "family_huddle",
+        "family_walk",
+        "mira_basket",
+        "lili_reading",
+        "lili_tag",
+        "dog",
+        "dog_sleep",
+      ].sort(),
+    );
+  });
+  it("every file has its own row (a new pose adds it in the same pull request)", () => {
+    for (const f of placed) expect(Object.hasOwn(FACE_BOXES, f), f).toBe(true);
+  });
+  it("a row is empty exactly for the files marked from behind", () => {
+    expect(FROM_BEHIND, "FROM_BEHIND in src/game/face-cover.ts").toBeDefined();
+    expect([...FROM_BEHIND]).toEqual(["family_walk"]);
+    const empty = placed.filter((f) => Object.keys(FACE_BOXES[f] ?? {}).length === 0);
+    expect(empty).toEqual([...FROM_BEHIND]);
+  });
+  it("each face box lies inside the figure box of its file (sheet px, 1600 x 1200)", () => {
+    for (const f of placed) {
+      const outer = FIGURE_BOXES[f];
+      expect(outer, f).toBeDefined();
+      const o = outer as Rect;
+      for (const [who, b] of Object.entries(FACE_BOXES[f] ?? {})) {
+        const at = f + " " + who;
+        expect(b.x, at).toBeGreaterThanOrEqual(o.x);
+        expect(b.y, at).toBeGreaterThanOrEqual(o.y);
+        expect(b.x + b.w, at).toBeLessThanOrEqual(o.x + o.w);
+        expect(b.y + b.h, at).toBeLessThanOrEqual(o.y + o.h);
+      }
+    }
   });
 });
