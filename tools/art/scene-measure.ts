@@ -63,6 +63,10 @@ export const MEASURE_DEFAULTS = {
   stepMs: 700,
   maxSteps: 200,
   maxLoad: 15,
+  need: 18,
+  controlLoads: 9,
+  countLimit: 30,
+  maxWalks: 80,
 };
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
