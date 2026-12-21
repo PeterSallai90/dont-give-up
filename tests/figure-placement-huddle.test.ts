@@ -231,10 +231,10 @@ describe("AC 5: the huddle is drawn, and the standing trio is the fallback", () 
     }
   });
 
-  it("with the sleeping Patch in the cast the huddle is still the only figure", async () => {
+  it("with the sleeping Patch in the cast the huddle is drawn first and Patch on top", async () => {
     const { figurePlan } = await planApi();
     const plan = figurePlan("cabin", shown(["family_huddle", "dog_sleep"]), FIGURE_FILES);
-    expect(plan.map((p) => p.file)).toEqual(["family_huddle"]);
+    expect(plan.map((p) => p.file)).toEqual(["family_huddle", "dog_sleep"]);
   });
 
   it("without the file: the standing trio at the rows of the scene, in both places", async () => {
