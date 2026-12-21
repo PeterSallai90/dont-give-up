@@ -1,1 +1,0 @@
-export{BitmapFont}from"./lib-CNyIXZE3.js";
