@@ -19,10 +19,13 @@ import { StoryViewModel } from "../../src/game/story-view";
 import { INTRO_URLS } from "../../src/render/intro-files";
 import { createIntroStage } from "../../src/render/intro-stage";
 import { createSceneLayer } from "../../src/render/scene-layer";
+import { createFigureLayer } from "../../src/render/figure-layer";
+import { FigureDisplay } from "../../src/game/figure-display";
+import { FIGURE_BOXES } from "../../src/game/figure-placement";
 import { SCENE_FILES, SCENE_URLS } from "../../src/render/scene-files";
 import { mod } from "./intro-api";
 import { deferred, line, step, type Deferred } from "./story-view-rig";
-import { loadLog, makeApp, spritesOf } from "./strict-pixi";
+import { loadLog, makeApp, makeTexture, spritesOf } from "./strict-pixi";
 
 /** Lets loads (one macrotask each) and the promise chains behind them run. */
 export async function settle(hops = 12): Promise<void> {
@@ -49,10 +52,91 @@ export const introStep = () =>
   );
 /** What the story gives after the answer to P0-1. */
 export const answerStep = () => step(["The answer line."]);
+/** What the story gives after the answer when the trio stands in the picture (#108). */
+export const answerFigureStep = () =>
+  step([
+    { text: "The answer line.", tags: ["cast: mira lili dani"], vars: LOOK_WORN } as any,
+    "The second answer line.",
+  ]);
+const LOOK_WORN = { warmth: 3, hope: 2, trust: 5 };
+
+/** The figure display and layer of #108 on the strict Pixi fake. */
+function makeFigures(first: "now" | "late" | "fail", app: any, clock: Clock, motion: boolean) {
+  let mode = first;
+  const layer = createFigureLayer(app);
+  const gate: Deferred<void> = deferred();
+  const log: { overlaps: string[]; alphas: number[] } = { overlaps: [], alphas: [] };
+  const display = new FigureDisplay<any>({
+    files: new Set(["mira", "lili", "dani", "dog"]) as any,
+    load: (spec) => {
+      if (mode === "fail") return Promise.reject(new Error("figure failed: " + spec.file));
+      const box = FIGURE_BOXES[spec.file] as { w: number; h: number };
+      const tex = makeTexture("fig/" + spec.file, box.w * 2, box.h * 2);
+      return mode === "late" ? gate.promise.then(() => tex) : Promise.resolve(tex);
+    },
+    release: (art) => layer.release(art),
+    draw: (list) => layer.draw(list),
+    clock: {
+      start: (f: (dt: number) => void) => {
+        clock.tick = f;
+        clock.starts++;
+      },
+      stop: () => (clock.tick = undefined),
+    },
+    nextTask: () => new Promise<void>((resolve) => setTimeout(resolve, 0)),
+    reducedMotion: () => !motion,
+  });
+  // The frame check: no frame has picture 5 and any figure above alpha 0 together.
+  const render = app.render;
+  app.render = () => {
+    const all = spritesOf(app.stage).filter((x) => !x.destroyed && x.visible);
+    const five = all.filter((x) => /beat_5\.svg/.test(x.url) && x.alpha > 0);
+    const fig = all.filter((x) => x.url.startsWith("fig/") && x.alpha > 0);
+    log.alphas.push(Math.max(0, ...fig.map((x) => x.alpha)));
+    if (five.length > 0 && fig.length > 0) {
+      log.overlaps.push(
+        "picture 5 at " + five[0]?.alpha + " with " + fig.map((x) => x.url + "@" + x.alpha),
+      );
+    }
+    render();
+  };
+  const api = {
+    overlaps: log.overlaps,
+    /** The highest figure alpha at each rendered frame. */
+    alphas: log.alphas,
+    arrive: () => gate.resolve(),
+    /** From now on the files land at once, late or never. */
+    setMode: (m: "now" | "late" | "fail") => {
+      mode = m;
+    },
+    display,
+    /** The figure sprites on the stage now (not destroyed, visible). */
+    sprites: () =>
+      spritesOf(app.stage).filter((x) => x.url.startsWith("fig/") && !x.destroyed && x.visible),
+    /** Does a want that is not held show at once? A stuck hold would hide the figures for ever. */
+    async probe(run: (ms: number) => Promise<void>): Promise<number> {
+      display.want(
+        "cabin",
+        { cast: ["mira", "lili", "dani"], look: "mended" },
+        Promise.resolve(true),
+      );
+      await run(1000);
+      return spritesOf(app.stage).filter(
+        (x) => x.url.startsWith("fig/") && !x.destroyed && x.visible && x.alpha === 1,
+      ).length;
+    },
+  };
+  return { display, api };
+}
+
 /** The step of a game restored at P0-1: no lines, two choices (what restoreChoice returns). */
 export const restoredStep = () => step([], { choices: CHOICES });
 
-type Clock = { kind: "intro" | "still"; tick: undefined | ((dt: number) => void); starts: number };
+type Clock = {
+  kind: "intro" | "still" | "figures";
+  tick: undefined | ((dt: number) => void);
+  starts: number;
+};
 export type PicMethod =
   "backdrop" | "preload" | "loadStill" | "releaseStill" | "draw" | "settle" | "end";
 
@@ -63,6 +147,13 @@ export interface WiringOptions {
   pixi?: "now" | "late" | "never";
   /** Every call of this picture method throws or rejects. */
   hostile?: { method: PicMethod; mode: "throw" | "reject" };
+  /**
+   * #108: draw the figures of the story over the backdrop with the real FigureDisplay and figure
+   * layer, wired as main.ts wires them (hold while picture 5 is up, release when it is gone). The
+   * answer to P0-1 then carries the cast tag of the trio. The files land at once (now), when
+   * figuresArrive() is called (late) or never (fail).
+   */
+  figures?: "now" | "late" | "fail";
 }
 
 /** Control of the story flow of one game. */
@@ -108,10 +199,22 @@ export function makeWiring(opts: WiringOptions = {}) {
       underCalls++;
       return realUnder.call(layer, c);
     };
+  const clocks: Clock[] = [];
+  const newClock = (kind: Clock["kind"]): Clock => {
+    const c: Clock = { kind, tick: undefined, starts: 0 };
+    clocks.push(c);
+    return c;
+  };
+  // #108: the real figure layer and display, on request (off by default, so every older test keeps
+  // its meaning). The figure files are the test's: they land at once, late or never.
+  const figs = opts.figures
+    ? makeFigures(opts.figures, app, newClock("figures"), motion)
+    : undefined;
   // The same module main.ts uses for the PixiView.
   const real = createPixiView<any>({
     app: app as any,
     display,
+    ...(figs ? { figures: figs.display } : {}),
     createIntroStage: () => createIntroStage(app as any, layer),
   });
   const view: typeof real = opts.hostile
@@ -136,12 +239,6 @@ export function makeWiring(opts: WiringOptions = {}) {
         ? gate.promise.then(() => view)
         : Promise.resolve(view);
 
-  const clocks: Clock[] = [];
-  const newClock = (kind: Clock["kind"]): Clock => {
-    const c: Clock = { kind, tick: undefined, starts: 0 };
-    clocks.push(c);
-    return c;
-  };
   const time = { now: 1000 };
   const lang = "en" as const;
   const introStates: any[] = [];
@@ -217,7 +314,7 @@ export function makeWiring(opts: WiringOptions = {}) {
           ctl.failNext--;
           throw new Error("next failed");
         }
-        return answerStep();
+        return opts.figures ? answerFigureStep() : answerStep();
       },
       choose: async (index: number) => {
         if (ctl.failChoose > 0) {
@@ -263,7 +360,14 @@ export function makeWiring(opts: WiringOptions = {}) {
         motion: () => motion,
         onChange: (s: string) => {
           // main.ts forwards to the screen only while the still is the current one.
-          if (openingRef === still) openingStates.push(s);
+          if (openingRef !== still) return;
+          openingStates.push(s);
+          // #108: the figures wait while picture 5 is open or shown.
+          if (s !== "off") void pixi.then((p: any) => p.holdFigures?.(true));
+        },
+        // #108: picture 5 is gone, whichever way it went; the figures may join.
+        onGone: () => {
+          if (openingRef === still) void pixi.then((p: any) => p.holdFigures?.(false));
         },
       });
       game.opening = still;
@@ -397,6 +501,8 @@ export function makeWiring(opts: WiringOptions = {}) {
     mark: () => loadLog.length,
     sprites: () => spritesOf(app.stage),
     resizeListeners: () => app.listenerCount("resize"),
+    /** #108: the figures (only with the figures option). */
+    figures: figs?.api,
   };
 
   return api;

@@ -37,6 +37,8 @@ export async function figureRig(opts: RigOptions = {}) {
   const released: Art[] = [];
   const frames: Frame[] = [];
   const violations: string[] = [];
+  /** The files each onShown call reported (#108), in order. */
+  const shownLog: CastId[][] = [];
   const fail = new Set<CastId>(opts.fail ?? []);
   let hold = opts.hold ?? false;
   const waiting: { art: Art; go(): void }[] = [];
@@ -95,6 +97,9 @@ export async function figureRig(opts: RigOptions = {}) {
       frames.push({ figures: copy });
     },
     clock,
+    onShown(specs: readonly FigureSpec[]): void {
+      shownLog.push(specs.map((s) => s.file));
+    },
     nextTask(): Promise<void> {
       taskCalls++;
       if (!opts.gated) return Promise.resolve();
@@ -112,6 +117,7 @@ export async function figureRig(opts: RigOptions = {}) {
     released,
     frames,
     violations,
+    shownLog,
     clock,
     fail,
     get taskCalls() {

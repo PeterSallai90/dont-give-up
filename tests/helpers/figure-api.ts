@@ -52,11 +52,21 @@ export interface FigureDeps<T> {
   clock: FrameClockLike;
   nextTask(): Promise<void>;
   reducedMotion(): boolean;
+  /** #108: the figures that stay or join, when that list changes. */
+  onShown?(specs: readonly FigureSpec[]): void;
 }
 export interface FigureDisplayLike {
-  want(scene: string | undefined, shown: ShownCast | undefined, own: Promise<boolean>): void;
+  /** cut (#108): the figures join at once, with no fade (a restored game). */
+  want(
+    scene: string | undefined,
+    shown: ShownCast | undefined,
+    own: Promise<boolean>,
+    cut?: boolean,
+  ): void;
   cover(on: boolean): void;
   reset(): void;
+  /** #108: while held, figures load but do not show; releasing brings them in with the fade. */
+  hold(on: boolean): void;
 }
 
 export interface CastLookApi {
