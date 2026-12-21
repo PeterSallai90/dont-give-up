@@ -6,7 +6,7 @@
  * A phone held sideways: landscape, at most maxHeight px high and at least minWidth px wide.
  * Narrower windows keep the stacked box of the upright phone (docs/art-style.md says why).
  */
-export const SIDEWAYS = { minWidth: 560, maxHeight: 480 } as const;
+export const SIDEWAYS = { minWidth: 640, maxHeight: 480 } as const;
 
 /** Whether a window (visible viewport, css px) gets the low box with the choices side by side. */
 export const isSideways = (view: { w: number; h: number }): boolean =>
