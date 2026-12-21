@@ -67,17 +67,20 @@ const SHORT_LINES: BoxLimits = {
   "800x360": 658,
 };
 
+/** The sideways screens with the low box of #139 (68 px high on every line). */
+const LOW_BOX = { "640x360": 839, "800x360": 791 } as const;
+
 /** Upright and large screens: the feet end at or above it. Sideways: the top is above it. */
 export const BOX_LIMITS: Readonly<Record<string, BoxLimits>> = {
-  cabin: { ...OUTDOORS, "360x640": 781, "360x800": 865 },
-  cart_camp: { ...OUTDOORS, "360x640": 898, "1280x720": 898, "1600x720": 898 }, // D57
-  wood_path: OUTDOORS,
-  wood_clearing: { ...OUTDOORS, "1600x720": 797 }, // D57
+  cabin: { ...OUTDOORS, "360x640": 781, "360x800": 865, ...LOW_BOX },
+  cart_camp: { ...OUTDOORS, "360x640": 898, "1280x720": 898, "1600x720": 898, ...LOW_BOX }, // D57
+  wood_path: { ...OUTDOORS, ...LOW_BOX },
+  wood_clearing: { ...OUTDOORS, "1600x720": 797, ...LOW_BOX }, // D57
   // Measured on the lines with standing Lili. The lines of lili_reading make the box a row higher:
   // 785 at 1600x720, not 809, so there her soles (y 800) are a little behind the box. The ground
   // line (784) leaves only 1 px above that limit, so the ground comes first (D57).
-  cabin_loft: SHORT_LINES,
-  manor_gate: SHORT_LINES,
+  cabin_loft: { ...SHORT_LINES, ...LOW_BOX },
+  manor_gate: { ...SHORT_LINES, ...LOW_BOX },
 };
 
 /**
@@ -88,7 +91,7 @@ export const BOX_LIMITS: Readonly<Record<string, BoxLimits>> = {
  */
 export const CAST_BOX_LIMITS: Readonly<Record<string, Readonly<Record<string, BoxLimits>>>> = {
   cabin: {
-    family_huddle: { ...SHORT_LINES, "360x640": 826, "360x800": 901, "640x360": 612 },
+    family_huddle: { ...SHORT_LINES, "360x640": 826, "360x800": 901, ...LOW_BOX },
   },
 };
 
