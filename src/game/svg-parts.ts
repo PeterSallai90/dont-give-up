@@ -51,6 +51,9 @@ export function scanTags(svg: string): SvgTag[] {
   return out;
 }
 
+// This rule is stricter than AC 10 on purpose: AC 10 asks only for plain groups around the cut, but
+// wood_path's `far` group holds an opacity group, and the tests refuse a cut inside it. So a group
+// that holds a composited group anywhere below it is never cut, even when it is plain itself.
 const COMPOSED = /\s(?:opacity|filter|mask|clip-path|mix-blend-mode|style)=/u;
 
 /** True for a group whose only attribute is id: nothing about it changes how children draw. */
