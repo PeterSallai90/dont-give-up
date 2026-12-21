@@ -37,6 +37,8 @@ const Runner = StoryRunner as unknown as Ctor;
 const LV = ["warmth", "hope", "trust"];
 const has = (l: VarLine, prefix: string): boolean => l.tags.some((t) => t.startsWith(prefix));
 const j = (v: unknown): string => JSON.stringify(v);
+/** The files of the helper plus the sleeping Patch, so every Patch entry has a file here. */
+const WITH_SLEEP: ReadonlySet<CastId> = new Set<CastId>([...FILES, "dog_sleep"]);
 
 interface Run {
   from: number;
@@ -352,6 +354,14 @@ describe("AC 2 and 10: the held cast on every path", () => {
           if (plan.length === 0) bad.push(`${scene} ${cast.join(" ")}: no figure`);
           if (new Set(files).size !== files.length) bad.push(`${scene} ${cast.join(" ")}: twice`);
           if (plan.some((p) => p.look !== look)) bad.push(`${scene} ${cast.join(" ")}: look`);
+          // #104: a cast with Patch gives exactly his figure, one without gives none, so no
+          // placement is missing anywhere in the real story (dog_sleep has a file here too)
+          const patch = figurePlan(scene, { cast, look }, WITH_SLEEP).filter((p) =>
+            PATCH.includes(p.file),
+          );
+          const want = cast.filter((c) => PATCH.includes(c));
+          if (j(patch.map((p) => p.entry)) !== j(want))
+            bad.push(`${scene} ${cast.join(" ")}: Patch gives ${patch.length} figures`);
         }
         expect(bad).toEqual([]);
       },

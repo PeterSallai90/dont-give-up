@@ -189,6 +189,58 @@ describe("AC 8: place and size on every screen", () => {
   });
 });
 
+describe("#104: a mirrored figure (placement flip)", () => {
+  const flipped = { x: 824, y: 774, scale: 0.85, flip: true };
+  /** The mirrored box on the board: left edge x + (800 - box.x - box.w) x scale. */
+  const mirrored = (b: { x: number; y: number; w: number; h: number }, p = flipped) => ({
+    left: p.x + (800 - b.x - b.w) * p.scale,
+    top: p.y + (b.y - 800) * p.scale,
+  });
+
+  for (const s of SCREENS) {
+    it(`${s.name}: mirrored, from the right edge, same size`, async () => {
+      const { app, layer, drawn, FIGURE_BOXES } = await rig(s.w, s.h);
+      const d = drawn("cabin", "mira");
+      d.spec = { ...d.spec, place: flipped };
+      layer.draw([d]);
+      const [sp] = figSprites(app);
+      const box = FIGURE_BOXES.mira as { x: number; y: number; w: number; h: number };
+      const fit = coverFit(s.w, s.h);
+      const k = fit.scale * flipped.scale;
+      const m = mirrored(box);
+      expect(sp?.scale ?? 0).toBeLessThan(0);
+      expect(Math.abs(sp?.scale ?? 0) * d.art.width).toBeCloseTo(box.w * k, 3);
+      expect(sp?.x).toBeCloseTo(fit.x + fit.scale * (m.left + box.w * flipped.scale), 3);
+      expect(sp?.y).toBeCloseTo(fit.y + fit.scale * m.top, 3);
+    });
+  }
+
+  it("is still mirrored and on the same board place after a resize, and renders", async () => {
+    const { app, layer, drawn, FIGURE_BOXES } = await rig(360, 640);
+    const d = drawn("cabin", "mira");
+    d.spec = { ...d.spec, place: flipped };
+    layer.draw([d]);
+    app.resize(1280, 720);
+    const [sp] = figSprites(app);
+    const box = FIGURE_BOXES.mira as { x: number; y: number; w: number; h: number };
+    const fit = coverFit(1280, 720);
+    const m = mirrored(box);
+    expect(sp?.scale ?? 0).toBeLessThan(0);
+    expect(Math.abs(sp?.scale ?? 0) * d.art.width).toBeCloseTo(
+      box.w * flipped.scale * fit.scale,
+      3,
+    );
+    expect(sp?.x).toBeCloseTo(fit.x + fit.scale * (m.left + box.w * flipped.scale), 3);
+    expect(() => app.render()).not.toThrow();
+  });
+
+  it("a figure without flip is not mirrored (control)", async () => {
+    const { app, layer, drawn } = await rig();
+    layer.draw([drawn("cabin", "mira")]);
+    expect(figSprites(app)[0]?.scale ?? 0).toBeGreaterThan(0);
+  });
+});
+
 describe("AC 6: a texture is destroyed after its sprite and never rendered destroyed", () => {
   it("release() takes the sprite away first and then destroys the texture", async () => {
     const { app, layer, drawn } = await rig();

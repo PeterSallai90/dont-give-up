@@ -110,21 +110,47 @@ describe("AC 4: nothing to draw, and nothing to complain about", () => {
     expect(figurePlan("not_a_scene", shown(TRIO), FILES)).toEqual([]);
   });
 
-  it("dog and dog_sleep are skipped without any message, with and without a file", async () => {
+  it("dog and dog_sleep: skipped without a file or a row, silently", async () => {
     const { figurePlan } = await planApi();
     const spies = (["log", "info", "warn", "error"] as const).map((k) =>
       vi.spyOn(console, k).mockImplementation(() => undefined),
     );
-    for (const dog of ["dog", "dog_sleep"] as const) {
-      for (const files of [FILES, new Set<CastId>(["mira", "lili", "dani"])]) {
-        const plan = figurePlan("cabin", shown([...TRIO, dog]), files);
-        expect(
-          inCastOrder(plan).map((p) => p.entry),
-          dog,
-        ).toEqual(["mira", "lili", "dani"]);
-      }
-      expect(figurePlan("cabin", shown([dog]), FILES)).toEqual([]);
+    const noDog = new Set<CastId>(["mira", "lili", "dani"]);
+    const withSleep = new Set<CastId>([...FILES, "dog_sleep"]);
+    // without a file the entry is skipped and the trio stays
+    expect(
+      inCastOrder(figurePlan("cabin", shown([...TRIO, "dog"]), noDog)).map((p) => p.entry),
+    ).toEqual(["mira", "lili", "dani"]);
+    expect(
+      inCastOrder(figurePlan("cabin", shown([...TRIO, "dog_sleep"]), FILES)).map((p) => p.entry),
+    ).toEqual(["mira", "lili", "dani"]);
+    expect(figurePlan("cabin", shown(["dog"]), noDog)).toEqual([]);
+    expect(figurePlan("cabin", shown(["dog_sleep"]), FILES)).toEqual([]);
+    // with a file and a row (#104, #114) he is drawn, and only once
+    for (const [scene, dog, files] of [
+      ["cabin", "dog", FILES],
+      ["cart_camp", "dog", FILES],
+      ["wood_path", "dog", FILES],
+      ["manor_gate", "dog", FILES],
+      ["cabin", "dog_sleep", withSleep],
+    ] as const) {
+      const plan = figurePlan(scene, shown([...TRIO, dog]), files);
+      expect(
+        plan.filter((p) => p.entry === dog).map((p) => p.file),
+        scene + dog,
+      ).toEqual([dog]);
     }
+    // in a scene without a row (the loft and the clearing) he is skipped, with the file
+    for (const scene of ["cabin_loft", "wood_clearing"]) {
+      for (const dog of ["dog", "dog_sleep"] as const) {
+        const plan = figurePlan(scene, shown(["mira", "lili", dog]), withSleep);
+        expect(
+          plan.map((p) => p.file),
+          scene + dog,
+        ).not.toContain(dog);
+      }
+    }
+    expect(figurePlan("not_a_scene", shown(["dog"]), FILES)).toEqual([]);
     for (const spy of spies) expect(spy).not.toHaveBeenCalled();
   });
 
