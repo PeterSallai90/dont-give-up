@@ -94,7 +94,7 @@ export class SaveFlow {
     return this.currentScene;
   }
 
-  /** The cast held at the stop the game is at (#108); the story view starts from it after a load. */
+  /** The cast held at the stop the game is at (#108); a loaded game's view starts from it. */
   get held(): HeldCast {
     return this.heldCast;
   }

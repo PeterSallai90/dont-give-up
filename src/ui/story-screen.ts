@@ -23,7 +23,7 @@ export function mountStoryScreen(
   focusBox(): void;
   /** The text alternative of the picture (a non-live label; the line keeps its own live region). */
   setSceneAlt(text: string): void;
-  /** The sentence about who stands in the picture, read after the place; undefined for none (#108). */
+  /** The sentence about who is in the picture, read after the place; undefined for none (#108). */
   setCastAlt(text: string | undefined): void;
   /**
    * Picture 5 stays over the cart camp until P0-1 is answered (D44). While it is shown, the one

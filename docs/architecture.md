@@ -28,9 +28,9 @@ tests/                    Vitest tests.
 - All state the story reads lives in ink variables. Saving the game saves the ink state JSON plus a
   small game-side header (version, language, timestamp, game_mode, scene, the figures of the stop,
   and the pending minigame id; ADR 0002). The figures are names only (entry ids and a look name,
-  #108), written from the held cast of the lines shown and read once at a load. The game saves at every trigger,
-  at every choice stop and right after every pick, and deletes the save when the story ends (ADR
-  0002 section 8). The save logic is src/game/save-flow.ts; it writes only through
+  #108), written from the held cast of the lines shown and read once at a load. The game saves at
+  every trigger, at every choice stop and right after every pick, and deletes the save when the story
+  ends (ADR 0002 section 8). The save logic is src/game/save-flow.ts; it writes only through
   src/game/save-store.ts.
 - The game reacts to the line tag `# tutorial: <id>` too: it opens a hint card (see UI layer).
 - The game reacts to ink tags (`# scene: ...`, `# minigame: ...`); every tag is listed in
