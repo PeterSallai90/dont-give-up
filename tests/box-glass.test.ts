@@ -168,9 +168,11 @@ describe("#150 AC 4, 5: no cast, overrides", () => {
   });
 });
 
+// The walk is slow and the same for every table: build it once.
+let cached: ReturnType<typeof storyScreens> | undefined;
 /** What is wrong with a table of overrides, judged against the screens of the story walk. */
 function rowProblems(rows: Record<string, unknown>): string[] {
-  const screens = storyScreens();
+  const screens = (cached ??= storyScreens());
   const out: string[] = [];
   for (const [scene, row] of Object.entries(rows)) {
     const mine = screens.filter((s) => s.scene === scene);
