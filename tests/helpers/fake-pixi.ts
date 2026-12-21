@@ -100,6 +100,25 @@ export const Assets = {
   },
 };
 export const Texture = { WHITE: {} };
+// #93: what a Pixi loader parser needs; the parser itself never runs in Node.
+export const ExtensionType = { LoadParser: "load-parser" };
+export const LoaderParserPriority = { Low: 0, Normal: 1, High: 2 };
+export const extensions = { add: (...parsers: any[]): void => void parsers.length };
+export class ImageSource {
+  destroyed = false;
+  constructor(public options: any = {}) {}
+  destroy() {
+    this.destroyed = true;
+  }
+}
+export function createTexture(source: any, _loader: any, url: string) {
+  return { url, width: 0, height: 0, source, destroyed: false };
+}
+export const DOMAdapter = {
+  get(): never {
+    throw new Error("DOMAdapter is not available in the Node fake");
+  },
+};
 /**
  * A Graphics that draws nothing: every drawing call returns itself (the snow layer makes one
  * texture with it, #100).

@@ -44,6 +44,11 @@ export const renderCalls: { filters: any[] }[] = [];
 export const unloadLog: string[] = [];
 /** Every url the fake really decoded (a load that was not served from the cache), in order. */
 export const decodeLog: string[] = [];
+/** Every Assets.load call with the parser and the data it asked for (#93). */
+export const loadCalls: { src: string; parser: unknown; data: any }[] = [];
+/** Every parser handed to extensions.add, in order (#93: the two-part loader registers one). */
+export const parsersAdded: any[] = [];
+const PARSERS = parsersAdded;
 /** Urls that contain one of these strings do not land until open() is called. */
 export const control = {
   hold: new Set<string>(),
@@ -60,6 +65,7 @@ export function resetPixi(): void {
   filtersCreated.length = 0;
   renderCalls.length = 0;
   loadLog.length = 0;
+  loadCalls.length = 0;
   unloadLog.length = 0;
   decodeLog.length = 0;
   control.fail.clear();
@@ -149,6 +155,7 @@ export const Assets = {
   async load(a: any) {
     const url: string = a.src;
     loadLog.push(url);
+    loadCalls.push({ src: url, parser: a.parser, data: a.data });
     if ([...control.fail].some((f) => url.includes(f))) {
       await new Promise((r) => setTimeout(r, 0));
       throw new Error("load failed: " + url);
@@ -169,6 +176,38 @@ export const Assets = {
     const t = await p;
     delete cache[url];
     t.destroyed = true;
+  },
+};
+// #93: what a Pixi loader parser needs. The parser itself never runs in Node (no canvas, no image).
+export const ExtensionType = { LoadParser: "load-parser" };
+export const LoaderParserPriority = { Low: 0, Normal: 1, High: 2 };
+export const extensions = {
+  add(...parsers: any[]) {
+    PARSERS.push(...parsers);
+  },
+};
+export class ImageSource {
+  destroyed = false;
+  constructor(public options: any = {}) {}
+  destroy() {
+    this.destroyed = true;
+  }
+}
+export function createTexture(source: any, _loader: any, url: string) {
+  return {
+    url,
+    width: source.options?.resource?.width ?? 0,
+    height: source.options?.resource?.height ?? 0,
+    source,
+    destroyed: false,
+    destroy() {
+      this.destroyed = true;
+    },
+  };
+}
+export const DOMAdapter = {
+  get(): never {
+    throw new Error("DOMAdapter is not available in the Node fake");
   },
 };
 export const Texture = { WHITE: { url: "white", width: 1, height: 1, destroyed: false } };

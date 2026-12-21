@@ -117,6 +117,19 @@ The pictures are separate files loaded one at a time on first show (src/render/s
 `?url`).
 The DOM label is `.story-screen__scene` (`role="img"`, no live region).
 
+A big scene picture loads in two parts (#93, D64): one file and one fetch, but two decodes in two
+browser tasks, so no single task is long. The list is `TWO_PART_FILES` in src/game/svg-parts.ts
+(today only `wood_path.svg`), a fixed row per file (the id the second part starts at and the
+plain groups around it), proved by a test and found with tools/art/svg-cut.ts. `splitSvg` (pure)
+gives two valid SVG texts with the same definitions and `data-part="1/2"` or `"2/2"` on the root.
+src/render/svg-parts-loader.ts is a Pixi loader parser, `svgParts`, that Pixi never picks on its
+own; `SceneLayer.load` asks for it by name for a listed file, every other file keeps `loadSvg`.
+Order: fetch, decode part 1, `setTimeout` 0 (a real task end), decode part 2, then the canvas is
+made and both parts are drawn into it in the second task (drawn in separate tasks the texture
+differs at the overlapping edges). No canvas exists before both parts are decoded, so a half
+picture is never shown; a failed part fails the whole picture into today's fallback (default, then
+the flat colour), without a retry, and the failure is not cached.
+
 The figures (#107, docs/adr/0009-cast-figures.md) stand over their own scene picture. The runner
 reads `warmth`, `hope` and `trust` with every line (`lineVars`, `StoryLine.vars`);
 src/game/cast-look.ts turns them into the look at a tagged line and holds cast and look from step to

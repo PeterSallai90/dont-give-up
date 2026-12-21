@@ -334,6 +334,9 @@ export function isSceneAsset(pathname: string, scenes: readonly string[]): boole
   return m !== null && scenes.includes(m[1] ?? "");
 }
 
+/** Which part of a picture loaded in parts a sample is (read from data-part, #93). */
+export type PartMark = { part: number; of: number };
+
 /** One scene load seen in the game: decode and drawImage in ms, the load window, its task. */
 export type LoadSample = {
   run: number;
@@ -345,7 +348,18 @@ export type LoadSample = {
   end: number;
   /** The whole load task (ms) when it was a long task (50 ms or more), else null. */
   task: number | null;
+  /** Set when the file was loaded in parts (#93); a whole file has none. */
+  part?: PartMark;
+  /** Page ms when the game asked for the file (the fetch), when the hook saw it (#93). */
+  request?: number;
 };
+
+/** The part mark on the root tag of a picture text (its head is enough), or null. */
+export function partOf(head: string): PartMark | null {
+  const root = /<svg\b[^>]*>/u.exec(head)?.[0] ?? "";
+  const m = /\sdata-part="(\d+)\/(\d+)"/u.exec(root);
+  return m ? { part: Number(m[1]), of: Number(m[2]) } : null;
+}
 
 /** The longest long task (ms) that overlaps [t0, end], or null when none did (under 50 ms). */
 export function taskOf(
@@ -360,7 +374,79 @@ export function taskOf(
   return best;
 }
 
-/** Per build and scene: decode, decode plus drawImage and the whole task. */
+/** One load of a file: its parts in order (a whole file is one part). */
+export type Load = {
+  build: string;
+  name: string;
+  run: number;
+  parts: LoadSample[];
+  /** False when a part is missing (the walk ended or the load failed between the parts). */
+  complete: boolean;
+  /** From the start of the first part to the end of the last drawImage. */
+  t0: number;
+  end: number;
+};
+
+function loadOf(s: LoadSample): Load {
+  return {
+    build: s.build,
+    name: s.name,
+    run: s.run,
+    parts: [s],
+    complete: s.part === undefined || s.part.of === 1,
+    t0: s.t0,
+    end: s.end,
+  };
+}
+
+/**
+ * Joins the samples of the parts of one load (#93). Part 1 starts a load, part 2 joins the open
+ * load of the same file in the same walk; another file in between does not matter. The loads are
+ * in the order of their first sample.
+ */
+export function loadsOf(samples: readonly LoadSample[]): Load[] {
+  const out: Load[] = [];
+  const open = new Map<string, Load>();
+  for (const s of samples) {
+    const key = JSON.stringify([s.build, s.run, s.name]);
+    const mine = open.get(key);
+    const joins =
+      s.part !== undefined &&
+      s.part.part > 1 &&
+      mine !== undefined &&
+      mine.parts.every((p) => p.part?.part !== s.part?.part);
+    if (!joins || mine === undefined) {
+      const l = loadOf(s);
+      out.push(l);
+      if (s.part !== undefined) open.set(key, l);
+      continue;
+    }
+    mine.parts.push(s);
+    mine.t0 = Math.min(mine.t0, s.t0);
+    mine.end = Math.max(mine.end, s.end);
+    mine.complete = mine.parts.length === s.part?.of;
+  }
+  return out;
+}
+
+/**
+ * The time of each part of a load that D36 counts: a whole file is its decode plus its drawImage;
+ * of a picture in parts, part 1 is its decode, the last part is its decode plus every drawImage of
+ * the load, because both are drawn in the task of the last part (#93).
+ */
+export function partTotals(load: Load): number[] {
+  const draws = load.parts.reduce((n, p) => n + p.draw, 0);
+  return load.parts.map((p) => {
+    if (p.part === undefined) return p.decode + p.draw;
+    return p.part.part === p.part.of && p.part.of > 1 ? p.decode + draws : p.decode;
+  });
+}
+
+/** The name of a part row in the tables: "wood_path 1/2"; a whole file has its own name. */
+export const partName = (s: LoadSample): string =>
+  s.part === undefined ? s.name : s.name + " " + s.part.part + "/" + s.part.of;
+
+/** Per build and scene (and part): decode, decode plus drawImage and the whole task. */
 export type SceneStats = {
   build: string;
   name: string;
@@ -372,28 +458,32 @@ export type SceneStats = {
 };
 
 /**
- * Groups samples by build and scene and gives the spreads; only the first load of a scene in each
- * run counts (a later load of the same scene hits a cache).
+ * Groups samples by build and scene (a picture in parts: by part) and gives the spreads; only the
+ * first load of a scene in each run counts (a later load of the same scene hits a cache).
  */
 export function sceneStats(samples: readonly LoadSample[]): SceneStats[] {
-  const first = new Map<string, LoadSample>();
-  for (const s of samples) {
-    const k = JSON.stringify([s.build, s.name, s.run]);
-    if (!first.has(k)) first.set(k, s);
+  const first = new Map<string, Load>();
+  for (const l of loadsOf(samples)) {
+    const k = JSON.stringify([l.build, l.name, l.run]);
+    if (!first.has(k)) first.set(k, l);
   }
-  const groups = new Map<string, LoadSample[]>();
-  for (const s of first.values()) {
-    const k = JSON.stringify([s.build, s.name]);
-    groups.set(k, [...(groups.get(k) ?? []), s]);
+  type Row = { s: LoadSample; total: number };
+  const groups = new Map<string, Row[]>();
+  for (const l of first.values()) {
+    const totals = partTotals(l);
+    l.parts.forEach((s, i) => {
+      const k = JSON.stringify([s.build, partName(s)]);
+      groups.set(k, [...(groups.get(k) ?? []), { s, total: totals[i] ?? 0 }]);
+    });
   }
   return [...groups.values()].map((g) => {
-    const tasks = g.map((s) => s.task).filter((t): t is number => t !== null);
+    const tasks = g.map((r) => r.s.task).filter((t): t is number => t !== null);
     return {
-      build: g[0]?.build ?? "",
-      name: g[0]?.name ?? "",
+      build: g[0]?.s.build ?? "",
+      name: g[0] ? partName(g[0].s) : "",
       runs: g.length,
-      decode: spread(g.map((s) => s.decode)),
-      decodeDraw: spread(g.map((s) => s.decode + s.draw)),
+      decode: spread(g.map((r) => r.s.decode)),
+      decodeDraw: spread(g.map((r) => r.total)),
       task: { over50: tasks.length, max: tasks.length ? Math.max(...tasks) : null },
     };
   });
@@ -489,21 +579,21 @@ export function loadCounts(
   samples: readonly LoadSample[],
   runs: Readonly<Record<string, number>>,
 ): LoadCount[] {
-  const groups = new Map<string, LoadSample[]>();
-  for (const s of samples) {
-    const k = JSON.stringify([s.build, s.name]);
-    groups.set(k, [...(groups.get(k) ?? []), s]);
+  const groups = new Map<string, Load[]>();
+  for (const l of loadsOf(samples)) {
+    const k = JSON.stringify([l.build, l.name]);
+    groups.set(k, [...(groups.get(k) ?? []), l]);
   }
   return [...groups.values()].map((g) => {
     const perRun = new Map<number, number>();
-    for (const s of g) perRun.set(s.run, (perRun.get(s.run) ?? 0) + 1);
+    for (const l of g) perRun.set(l.run, (perRun.get(l.run) ?? 0) + 1);
     const build = g[0]?.build ?? "";
     const none = Math.max(0, (runs[build] ?? 0) - perRun.size);
     return {
       build,
       name: g[0]?.name ?? "",
       perRun: spread([...perRun.values(), ...Array.from({ length: none }, () => 0)]),
-      slowest: Math.max(...g.map((s) => s.decode + s.draw)),
+      slowest: Math.max(...g.flatMap((l) => partTotals(l))),
     };
   });
 }
@@ -546,4 +636,287 @@ export function figureTable(samples: readonly LoadSample[]): string {
     "| --- | --- | --- | --- | --- | --- |",
     ...rows,
   ].join("\n");
+}
+
+// ---- the counting rule, the control run and the verdict (#93, #90)
+
+/** One reading of the whole-machine CPU between two moments in page ms; busy in percent. */
+export type CpuSample = { from: number; to: number; busy: number };
+
+/** Samples needed in each one-second window round a load, and the longest gap between them. */
+export const WINDOW_MS = 1000;
+export const MIN_WINDOW_SAMPLES = 4;
+export const MAX_GAP_MS = 300;
+
+function windowReasons(
+  label: string,
+  from: number,
+  to: number,
+  cpu: readonly CpuSample[],
+  limit: number,
+): string[] {
+  const own = cpu.filter((s) => s.from >= from && s.to <= to).sort((x, y) => x.from - y.from);
+  const out: string[] = [];
+  if (own.length < MIN_WINDOW_SAMPLES) {
+    out.push(
+      own.length +
+        " sample" +
+        (own.length === 1 ? "" : "s") +
+        " " +
+        label +
+        " the load, need " +
+        MIN_WINDOW_SAMPLES,
+    );
+  }
+  let at = from;
+  let gap = 0;
+  for (const s of own) {
+    gap = Math.max(gap, s.from - at);
+    at = Math.max(at, s.to);
+  }
+  gap = Math.max(gap, to - at);
+  if (own.length > 0 && gap > MAX_GAP_MS) out.push("gap of " + Math.round(gap) + " ms " + label);
+  const hot = own.filter((s) => s.busy >= limit).map((s) => s.busy);
+  if (hot.length > 0) {
+    out.push("CPU " + Math.max(...hot) + " % " + label + " the load (limit " + limit + " %)");
+  }
+  return out;
+}
+
+/**
+ * The counting rule: a load counts when, in the second before its start and the second after its
+ * end, there are at least 4 samples that lie fully inside, no gap over 300 ms and every sample
+ * under the limit (percent). The tool decides; the reasons say why not.
+ */
+export function loadCounted(
+  window: { t0: number; end: number },
+  cpu: readonly CpuSample[],
+  limit = 30,
+): { counted: boolean; reasons: string[] } {
+  const reasons = [
+    ...windowReasons("before", window.t0 - WINDOW_MS, window.t0, cpu, limit),
+    ...windowReasons("after", window.end, window.end + WINDOW_MS, cpu, limit),
+  ];
+  return { counted: reasons.length === 0, reasons };
+}
+
+/** The control scene's decode plus drawImage median must lie in this band (ms), ends included. */
+export const CONTROL_BAND = { min: 28, max: 35 };
+
+export const inControlBand = (median: number): boolean =>
+  median >= CONTROL_BAND.min && median <= CONTROL_BAND.max;
+
+/** The throttle to try next, in half steps: up when the control is too fast; null when in band. */
+export function nextThrottle(throttle: number, median: number): number | null {
+  if (inControlBand(median)) return null;
+  return median < CONTROL_BAND.min ? throttle + 0.5 : Math.max(0.5, throttle - 0.5);
+}
+
+export type ControlVerdict = {
+  valid: boolean;
+  medians: { before: number | null; after: number | null };
+  reasons: string[];
+  next: number | null;
+};
+
+/** Whether a set is valid: enough counted control loads before and after, both medians in band. */
+export function controlVerdict(c: {
+  before: readonly number[];
+  after: readonly number[];
+  throttle: number;
+  need?: number;
+}): ControlVerdict {
+  const need = c.need ?? 9;
+  const med = (v: readonly number[]): number | null => (v.length ? spread(v).median : null);
+  const medians = { before: med(c.before), after: med(c.after) };
+  const reasons: string[] = [];
+  for (const [label, list] of [
+    ["before", c.before],
+    ["after", c.after],
+  ] as const) {
+    if (list.length < need) {
+      reasons.push("only " + list.length + " counted control loads " + label + ", need " + need);
+    }
+  }
+  if (reasons.length > 0) return { valid: false, medians, reasons, next: null };
+  const centre = (CONTROL_BAND.min + CONTROL_BAND.max) / 2;
+  const off = [medians.before, medians.after].filter(
+    (v): v is number => v !== null && !inControlBand(v),
+  );
+  for (const [label, v] of [
+    ["before", medians.before],
+    ["after", medians.after],
+  ] as const) {
+    if (v !== null && !inControlBand(v)) {
+      reasons.push("control median " + label + " is " + ms1(v) + " ms, the band is 28 to 35");
+    }
+  }
+  const far = [...off].sort((x, y) => Math.abs(y - centre) - Math.abs(x - centre))[0];
+  return {
+    valid: off.length === 0,
+    medians,
+    reasons,
+    next: far === undefined ? null : nextThrottle(c.throttle, far),
+  };
+}
+
+/** The exit code: 0 passed, 1 a criterion failed, 3 an invalid set (wins over a failure). */
+export function exitCodeOf(r: { invalid: boolean; failed: boolean }): 0 | 1 | 3 {
+  if (r.invalid) return 3;
+  return r.failed ? 1 : 0;
+}
+
+// ---- the set of a gate run, pooling and the final verdict (#93 review M1)
+
+/** One load of a gate walk as the tool stores it in the JSON of a set. */
+export type PoolLoad = {
+  build: string;
+  role: "control" | "gate";
+  run: number;
+  counted: boolean;
+  samples: LoadSample[];
+};
+
+/** What a set was measured with; pooling needs all of it to agree. */
+export type SetMeta = {
+  target: string;
+  view: string;
+  lang: string;
+  throttle: number;
+  reference: boolean;
+  limit: number;
+  builds: { base: string; new: string };
+  control: ControlVerdict | null;
+};
+
+export function makeSetMeta(m: SetMeta): SetMeta {
+  return { ...m, builds: { ...m.builds } };
+}
+
+export type PoolSet = { id: string; meta: SetMeta; loads: PoolLoad[] };
+
+/**
+ * The counted gate loads of the earlier sets that fit the current one (same picture, view,
+ * language, throttle, reference setting, count limit and builds, and a valid control unless it is
+ * a reference run); the others are refused with a reason. The same id counts once; runs are made
+ * unique.
+ */
+export function poolSets(
+  current: SetMeta,
+  sets: readonly PoolSet[],
+): { loads: PoolLoad[]; refused: { id: string; reason: string }[] } {
+  const loads: PoolLoad[] = [];
+  const refused: { id: string; reason: string }[] = [];
+  const seen = new Set<string>();
+  for (const s of sets) {
+    if (seen.has(s.id)) continue;
+    seen.add(s.id);
+    const m = s.meta;
+    const why =
+      m.reference !== current.reference
+        ? "another reference setting"
+        : !m.reference && (m.control === null || !m.control.valid)
+          ? "its control run was missing or not valid"
+          : m.target !== current.target
+            ? "another picture (target)"
+            : m.view !== current.view
+              ? "another view"
+              : m.lang !== current.lang
+                ? "another language"
+                : m.throttle !== current.throttle
+                  ? "another throttle"
+                  : m.limit !== current.limit
+                    ? "another count limit"
+                    : m.builds.base !== current.builds.base || m.builds.new !== current.builds.new
+                      ? "another build"
+                      : null;
+    if (why !== null) {
+      refused.push({ id: s.id, reason: s.id + ": " + why });
+      continue;
+    }
+    const k = seen.size;
+    for (const l of s.loads) {
+      if (l.role !== "gate" || !l.counted) continue;
+      const run = 100000 * k + l.run;
+      loads.push({ ...l, run, samples: l.samples.map((x) => ({ ...x, run })) });
+    }
+  }
+  return { loads, refused };
+}
+
+/** The final verdict of a gate set; loads are all counted gate loads (new, base and pooled). */
+export function verdictOf(v: {
+  target: string;
+  need: number;
+  reference: boolean;
+  control: ControlVerdict | null;
+  loads: readonly PoolLoad[];
+  walks: number;
+  maxWalks: number;
+}): {
+  passed: boolean;
+  invalid: boolean;
+  failed: boolean;
+  code: 0 | 1 | 3;
+  newCount: number;
+  reasons: string[];
+} {
+  const mine = v.loads.filter((l) => l.role === "gate" && l.counted && l.build === "new");
+  const reasons: string[] = [];
+  let invalid = false;
+  let failed = false;
+  if (!v.reference) {
+    if (v.control === null) {
+      invalid = true;
+      reasons.push("no control run");
+    } else if (!v.control.valid) {
+      invalid = true;
+      reasons.push(...v.control.reasons.map((r) => "control: " + r));
+    }
+  }
+  if (mine.length < v.need) {
+    invalid = true;
+    reasons.push(
+      "only " +
+        mine.length +
+        " counted loads of the new build, need " +
+        v.need +
+        (v.walks >= v.maxWalks ? " (--max-walks " + v.maxWalks + " used up)" : ""),
+    );
+  }
+  const rows = sceneStats(mine.flatMap((l) => l.samples)).filter((s) =>
+    s.name.startsWith(v.target),
+  );
+  for (const n of [1, 2]) {
+    if (mine.length > 0 && !rows.some((s) => s.name === v.target + " " + n + "/2")) {
+      failed = true;
+      reasons.push("the new build has no part " + n + "/2 rows: it did not load in two parts");
+    }
+  }
+  for (const s of rows) {
+    const ok = meetsBudget(s);
+    if (!ok.decode || !ok.decodeDraw) {
+      failed = true;
+      reasons.push(s.name + " is over the limit");
+    }
+  }
+  const code = exitCodeOf({ invalid, failed });
+  return { passed: code === 0, invalid, failed, code, newCount: mine.length, reasons };
+}
+
+/** May another gate walk start while the walks of the closing control stay reserved. */
+export function canWalkGate(w: {
+  walks: number;
+  maxWalks: number;
+  controlLoads: number;
+  reference: boolean;
+}): boolean {
+  const reserve = w.reference ? 0 : w.controlLoads;
+  return w.walks + 1 + reserve <= w.maxWalks;
+}
+
+/** From the request of the file (else the start of part 1) to the end of the last drawImage. */
+export function requestToDrawn(load: Load): number {
+  const asked = load.parts.map((p) => p.request).filter((r): r is number => r !== undefined);
+  return load.end - (asked.length ? Math.min(...asked) : load.t0);
 }
