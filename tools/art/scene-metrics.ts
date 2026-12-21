@@ -350,6 +350,8 @@ export type LoadSample = {
   task: number | null;
   /** Set when the file was loaded in parts (#93); a whole file has none. */
   part?: PartMark;
+  /** Page ms when the game asked for the file (the fetch), when the hook saw it (#93). */
+  request?: number;
 };
 
 /** The part mark on the root tag of a picture text (its head is enough), or null. */
@@ -762,4 +764,159 @@ export function controlVerdict(c: {
 export function exitCodeOf(r: { invalid: boolean; failed: boolean }): 0 | 1 | 3 {
   if (r.invalid) return 3;
   return r.failed ? 1 : 0;
+}
+
+// ---- the set of a gate run, pooling and the final verdict (#93 review M1)
+
+/** One load of a gate walk as the tool stores it in the JSON of a set. */
+export type PoolLoad = {
+  build: string;
+  role: "control" | "gate";
+  run: number;
+  counted: boolean;
+  samples: LoadSample[];
+};
+
+/** What a set was measured with; pooling needs all of it to agree. */
+export type SetMeta = {
+  target: string;
+  view: string;
+  lang: string;
+  throttle: number;
+  reference: boolean;
+  limit: number;
+  builds: { base: string; new: string };
+  control: ControlVerdict | null;
+};
+
+export function makeSetMeta(m: SetMeta): SetMeta {
+  return { ...m, builds: { ...m.builds } };
+}
+
+export type PoolSet = { id: string; meta: SetMeta; loads: PoolLoad[] };
+
+/**
+ * The counted gate loads of the earlier sets that fit the current one (same picture, view,
+ * language, throttle, reference setting, count limit and builds, and a valid control unless it is
+ * a reference run); the others are refused with a reason. The same id counts once; runs are made
+ * unique.
+ */
+export function poolSets(
+  current: SetMeta,
+  sets: readonly PoolSet[],
+): { loads: PoolLoad[]; refused: { id: string; reason: string }[] } {
+  const loads: PoolLoad[] = [];
+  const refused: { id: string; reason: string }[] = [];
+  const seen = new Set<string>();
+  for (const s of sets) {
+    if (seen.has(s.id)) continue;
+    seen.add(s.id);
+    const m = s.meta;
+    const why =
+      m.reference !== current.reference
+        ? "another reference setting"
+        : !m.reference && (m.control === null || !m.control.valid)
+          ? "its control run was missing or not valid"
+          : m.target !== current.target
+            ? "another picture (target)"
+            : m.view !== current.view
+              ? "another view"
+              : m.lang !== current.lang
+                ? "another language"
+                : m.throttle !== current.throttle
+                  ? "another throttle"
+                  : m.limit !== current.limit
+                    ? "another count limit"
+                    : m.builds.base !== current.builds.base || m.builds.new !== current.builds.new
+                      ? "another build"
+                      : null;
+    if (why !== null) {
+      refused.push({ id: s.id, reason: s.id + ": " + why });
+      continue;
+    }
+    const k = seen.size;
+    for (const l of s.loads) {
+      if (l.role !== "gate" || !l.counted) continue;
+      const run = 100000 * k + l.run;
+      loads.push({ ...l, run, samples: l.samples.map((x) => ({ ...x, run })) });
+    }
+  }
+  return { loads, refused };
+}
+
+/** The final verdict of a gate set; loads are all counted gate loads (new, base and pooled). */
+export function verdictOf(v: {
+  target: string;
+  need: number;
+  reference: boolean;
+  control: ControlVerdict | null;
+  loads: readonly PoolLoad[];
+  walks: number;
+  maxWalks: number;
+}): {
+  passed: boolean;
+  invalid: boolean;
+  failed: boolean;
+  code: 0 | 1 | 3;
+  newCount: number;
+  reasons: string[];
+} {
+  const mine = v.loads.filter((l) => l.role === "gate" && l.counted && l.build === "new");
+  const reasons: string[] = [];
+  let invalid = false;
+  let failed = false;
+  if (!v.reference) {
+    if (v.control === null) {
+      invalid = true;
+      reasons.push("no control run");
+    } else if (!v.control.valid) {
+      invalid = true;
+      reasons.push(...v.control.reasons.map((r) => "control: " + r));
+    }
+  }
+  if (mine.length < v.need) {
+    invalid = true;
+    reasons.push(
+      "only " +
+        mine.length +
+        " counted loads of the new build, need " +
+        v.need +
+        (v.walks >= v.maxWalks ? " (--max-walks " + v.maxWalks + " used up)" : ""),
+    );
+  }
+  const rows = sceneStats(mine.flatMap((l) => l.samples)).filter((s) =>
+    s.name.startsWith(v.target),
+  );
+  for (const n of [1, 2]) {
+    if (mine.length > 0 && !rows.some((s) => s.name === v.target + " " + n + "/2")) {
+      failed = true;
+      reasons.push("the new build has no part " + n + "/2 rows: it did not load in two parts");
+    }
+  }
+  for (const s of rows) {
+    const ok = meetsBudget(s);
+    if (!ok.decode || !ok.decodeDraw) {
+      failed = true;
+      reasons.push(s.name + " is over the limit");
+    }
+  }
+  const code = exitCodeOf({ invalid, failed });
+  return { passed: code === 0, invalid, failed, code, newCount: mine.length, reasons };
+}
+
+/** May another gate walk start while the walks of the closing control stay reserved. */
+export function canWalkGate(w: {
+  walks: number;
+  maxWalks: number;
+  controlLoads: number;
+  reference: boolean;
+}): boolean {
+  const reserve = w.reference ? 0 : w.controlLoads;
+  return w.walks + 1 + reserve <= w.maxWalks;
+}
+
+/** From the request of the file (else the start of part 1) to the end of the last drawImage. */
+export function requestToDrawn(load: Load): number {
+  const asked = load.parts.map((p) => p.request).filter((r): r is number => r !== undefined);
+  return load.end - (asked.length ? Math.min(...asked) : load.t0);
 }
