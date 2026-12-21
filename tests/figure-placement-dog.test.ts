@@ -152,25 +152,25 @@ describe("AC 2: his own box limit (plan section 3)", () => {
       }
     ).CAST_BOX_LIMITS;
 
-  it("CAST_BOX_LIMITS.cabin.family_huddle is 826, 901, 861 and 809, then 612 and 658", () => {
+  it("CAST_BOX_LIMITS.cabin.family_huddle is 826, 901, 861 and 809, then 839 and 791", () => {
     expect(limits()?.cabin?.family_huddle).toEqual({
       "360x640": 826,
       "360x800": 901,
       "1280x720": 861,
       "1600x720": 809,
-      "640x360": 612,
-      "800x360": 658,
+      "640x360": 839,
+      "800x360": 791,
     });
   });
 
-  it("BOX_LIMITS.cabin did not change", () => {
+  it("BOX_LIMITS.cabin: only the two sideways limits are re-measured", () => {
     expect(rules.BOX_LIMITS.cabin).toEqual({
       "360x640": 781,
       "360x800": 865,
       "1280x720": 831,
       "1600x720": 785,
-      "640x360": 612,
-      "800x360": 610,
+      "640x360": 839,
+      "800x360": 791,
     });
   });
 });

@@ -26,7 +26,14 @@ const OLD_UPRIGHT: Record<string, Record<string, number>> = {
 const OLD_HUDDLE_UPRIGHT = { "360x640": 826, "360x800": 901, "1280x720": 861, "1600x720": 809 };
 const SIDEWAYS = ["640x360", "800x360"] as const;
 
+// The tool run on 4d43a23 (low box 68 px, tools/art/story-box.ts): the same limit in every scene.
+const NEW = { "640x360": 839, "800x360": 791 } as const;
+
 describe("#139 AC 11: BOX_LIMITS for the low box", () => {
+  it("every sideways limit is the measured one: 839 at 640 x 360, 791 at 800 x 360", () => {
+    for (const scene of Object.keys(OLD_SIDEWAYS))
+      for (const w of SIDEWAYS) expect(BOX_LIMITS[scene]?.[w], scene + " " + w).toBe(NEW[w]);
+  });
   it("every sideways limit is higher than before (the box is lower)", () => {
     for (const [scene, old] of Object.entries(OLD_SIDEWAYS))
       for (const w of SIDEWAYS)
@@ -55,6 +62,9 @@ describe("#139 AC 11: CAST_BOX_LIMITS (the sleeping Patch in the cabin nights)",
     expect(Object.keys(CAST_BOX_LIMITS)).toEqual(["cabin"]);
     expect(Object.keys(CAST_BOX_LIMITS["cabin"] ?? {})).toEqual(["family_huddle"]);
     for (const w of SIDEWAYS) expect(now[w], w).toBeGreaterThan(OLD_HUDDLE[w]);
+  });
+  it("the sideways limits are the measured ones, 839 and 791", () => {
+    for (const w of SIDEWAYS) expect(now[w], w).toBe(NEW[w]);
   });
   it("upright and large screens did not change", () => {
     for (const [w, v] of Object.entries(OLD_HUDDLE_UPRIGHT))
