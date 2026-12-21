@@ -172,7 +172,8 @@ async function main(argv: readonly string[]): Promise<number> {
   const group = (s: BoxScreen): string => s.scene + " | " + s.cast;
   console.log(
     "| screen | scene | cast | highest box on a line (px) | sole limit (board y) | " +
-      "limit in the rules | highest option menu (px) |\n| --- | --- | --- | --- | --- | --- | --- |",
+      "limit in the rules | highest option menu (px) |\n" +
+      "| --- | --- | --- | --- | --- | --- | --- |",
   );
   const browser = await ArtBrowser.launch();
   try {
