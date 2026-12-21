@@ -68,6 +68,8 @@ import {
 } from "./variants-model";
 
 const lab = data as unknown as VariantsData;
+/** The bundles the page offers: A (today's box) is gone, the low box is the game's own (#139). */
+const SHOWN = BUNDLES.filter((b) => b.id !== "A");
 const root = document.getElementById("ui-root");
 if (!root) throw new Error("#ui-root is missing");
 // No transitions on this page: with reduced motion the game's 0.01 ms transitions still show the
@@ -87,10 +89,7 @@ let quiet = false;
 
 function applyAttributes(): void {
   const d = document.documentElement.dataset;
-  d["box"] = state.variant.box;
-  d["button"] = state.variant.button;
   d["bg"] = String(state.variant.bg);
-  d["choices"] = state.variant.choices;
   d["faces"] = state.variant.faces;
 }
 
@@ -869,7 +868,7 @@ function paintPanel(): void {
   parts.push(
     segment(
       label("bundles"),
-      BUNDLES.map((b) => ({
+      SHOWN.map((b) => ({
         text: label(`bundle.${b.id.toLowerCase()}` as LabelName),
         on: bundleOf(v) === b.id,
         tap: () => set({ variant: b.variant }),
@@ -879,26 +878,6 @@ function paintPanel(): void {
     ),
   );
   parts.push(
-    segment(label("switch.box"), [
-      {
-        text: label("box.today"),
-        on: v.box === "today",
-        tap: () => set({ variant: { box: "today" } }),
-      },
-      { text: label("box.low"), on: v.box === "low", tap: () => set({ variant: { box: "low" } }) },
-    ]),
-    segment(label("switch.button"), [
-      {
-        text: label("button.below"),
-        on: v.button === "below",
-        tap: () => set({ variant: { button: "below" } }),
-      },
-      {
-        text: label("button.beside"),
-        on: v.button === "beside",
-        tap: () => set({ variant: { button: "beside" } }),
-      },
-    ]),
     segment(
       label("switch.bg"),
       BACKGROUNDS.map((b) => ({
@@ -908,18 +887,6 @@ function paintPanel(): void {
         ...(b.hardToRead ? { note: label("hard") } : {}),
       })),
     ),
-    segment(label("switch.choices"), [
-      {
-        text: label("choices.stacked"),
-        on: v.choices === "stacked",
-        tap: () => set({ variant: { choices: "stacked" } }),
-      },
-      {
-        text: label("choices.side"),
-        on: v.choices === "side",
-        tap: () => set({ variant: { choices: "side" } }),
-      },
-    ]),
     faceSwitch(v),
     segment(label("lang"), [
       { text: "English", on: state.lang === "en", tap: () => set({ lang: "en" }) },
@@ -1074,8 +1041,8 @@ function toggleMore(on: boolean): void {
 }
 
 bundleButton.addEventListener("click", () => {
-  const at = BUNDLES.findIndex((b) => bundleOf(state.variant) === b.id);
-  const next = BUNDLES[(at + 1) % BUNDLES.length];
+  const at = SHOWN.findIndex((b) => bundleOf(state.variant) === b.id);
+  const next = SHOWN[(at + 1) % SHOWN.length];
   if (next) set({ variant: next.variant });
 });
 sceneButton.addEventListener("click", () => {

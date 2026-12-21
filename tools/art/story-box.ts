@@ -324,8 +324,9 @@ async function measureWindow(
 const pct = (n: number): string => (n * 100).toFixed(1) + " %";
 
 interface Report {
-  lines: string[];
+  lines: string;
   misses: string[];
+  infos: string[];
 }
 
 /** Aims 1 to 3 and the fit of one window and language (the table row, and what failed). */
@@ -389,39 +390,45 @@ function checkWindow(name: string, lang: Lang, got: Measured[], insets: boolean)
   ).length;
   checks.push(["inside the window", outside === 0, outside + " outside", true]);
   const misses: string[] = [];
+  const infos: string[] = [];
   const cells: string[] = [];
+  const say = (what: string, value: string): string =>
+    name + " " + lang + ": " + what + " " + value;
   for (const [what, pass, value, hardInInsets] of checks) {
-    cells.push(pass ? value : "**" + value + " FAIL**");
-    if (!pass && (side || what === "inside the window")) {
-      const info = insets && !hardInInsets && what !== "inside the window";
-      misses.push(
-        name +
-          " " +
-          lang +
-          ": " +
-          what +
-          " " +
-          value +
-          (info ? " (information in the insets run)" : ""),
-      );
-    }
+    const fit = what === "inside the window";
+    cells.push(pass || !(side || fit) ? value : "**" + value + " FAIL**");
+    if (pass || !(side || fit)) continue;
+    // With simulated insets aims 2 and 3 are information, and a miss goes to product-ba.
+    (insets && !hardInInsets ? infos : misses).push(say(what, value));
+  }
+  if (name === FALLBACK_WINDOW) {
+    // AC 7: at 320 x 180 the menu of 5 scrolls inside its box, its first option is reachable and
+    // the box stays under the gear corner (8 px from the top, 44 px high).
+    const five = menus.filter((g) => g.screen.options?.length === 5);
+    const lost = five.filter(
+      (g) => !g.m.scrolls || g.m.firstOptionTop < g.m.top || g.m.firstOptionTop >= g.m.bottom,
+    ).length;
+    const high = got.filter((g) => g.m.top < 52 - 0.5 && g.m.right > view.w - 52).length;
+    if (lost > 0)
+      misses.push(say("menu of 5 scrolls with the first option reachable", lost + " not"));
+    if (high > 0) misses.push(say("box under the gear corner", high + " cover it"));
   }
   const stacked = menus.filter((g) => g.m.cols === 0).length;
   const hu = lines.length ? s.max / view.h : 0;
   return {
-    lines: [
+    lines:
       "| " +
-        [
-          name + (side ? "" : " (not sideways)"),
-          lang,
-          lines.length + " + " + menus.length,
-          ...cells,
-          stacked + " of " + menus.length,
-          pct(hu) + (hu > AIM.huMaxShare ? " (over 40 %)" : ""),
-        ].join(" | ") +
-        " |",
-    ],
-    misses: insets ? misses.filter((m) => !m.endsWith("(information in the insets run)")) : misses,
+      [
+        name + (side ? "" : " (not sideways)"),
+        lang,
+        lines.length + " + " + menus.length,
+        ...cells,
+        stacked + " of " + menus.length,
+        pct(hu) + (hu > AIM.huMaxShare ? " (over 40 %)" : ""),
+      ].join(" | ") +
+      " |",
+    misses,
+    infos,
   };
 }
 
@@ -467,12 +474,18 @@ async function main(argv: readonly string[]): Promise<number> {
       if (check) {
         console.log(
           "| window | lang | lines + menus | median area | longest area | arrival faces | menu of 2 | " +
-            "menu of 5 | text | target | gap | stacked menus | longest line of the height |\n" +
-            "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+            "menu of 5 | text | target | gap | inside | stacked menus | longest line of the height |\n" +
+            "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
         );
-        for (const r of reports) console.log(r.lines.join("\n"));
+        for (const r of reports) console.log(r.lines);
         const misses = reports.flatMap((r) => r.misses);
         console.log(misses.length ? "\nMISSES:\n" + misses.join("\n") : "\nno miss");
+        const infos = reports.flatMap((r) => r.infos);
+        if (infos.length)
+          console.log(
+            "\nINFORMATION (a miss here goes to product-ba, not into the code):\n" +
+              infos.join("\n"),
+          );
         if (misses.length) code = 1;
       }
       const version = (
