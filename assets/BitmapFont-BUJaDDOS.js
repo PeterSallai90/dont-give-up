@@ -1,1 +1,0 @@
-export{BitmapFont}from"./lib-Cw99fPLj.js";
