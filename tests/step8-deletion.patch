@@ -1,0 +1,142 @@
+diff --git a/tests/box-aims.test.ts b/tests/box-aims.test.ts
+index 95fec83..b0869f8 100644
+--- a/tests/box-aims.test.ts
++++ b/tests/box-aims.test.ts
+@@ -1,18 +1,8 @@
+ import { describe, expect, it } from "vitest";
+-import * as model from "../src/dev/variants-model";
+ import { AIM, arrivalScreen, checkAims, hasTrio, stats, type AimInput } from "../src/game/box-aims";
+ 
+ // #139 AC 1, 2, 3, 15: aims 1 to 3 as pass or fail with the number, in src/game/box-aims.ts (the
+-// tool prints them and exits with 1 on a miss). The blocks of tests/variants-model.test.ts that
+-// exercise this code are repeated here on the new import path, without weaker numbers.
+-
+-describe("#139 AC 15: one source, not a copy", () => {
+-  it("the variants page reads the same aims and statistics", () => {
+-    expect(model.AIM).toBe(AIM);
+-    expect(model.checkAims).toBe(checkAims);
+-    expect(model.stats).toBe(stats);
+-  });
+-});
++// tool prints them and exits with 1 on a miss).
+ 
+ describe("#139 AC 1: median and longest line", () => {
+   it("an odd count has the middle value as median, an even count the mean of the two", () => {
+diff --git a/tests/build-flags.test.ts b/tests/build-flags.test.ts
+index a300619..df01cba 100644
+--- a/tests/build-flags.test.ts
++++ b/tests/build-flags.test.ts
+@@ -1,7 +1,7 @@
+ import { describe, expect, it } from "vitest";
+-import { existsSync } from "node:fs";
+-import { isAbsolute, resolve } from "node:path";
+-import { buildInputs, devStubEnabled } from "../tools/build-flags";
++import { existsSync, readFileSync, readdirSync } from "node:fs";
++import { resolve } from "node:path";
++import { devStubEnabled } from "../tools/build-flags";
+ 
+ describe("#61 AC 12: when the dev stub is compiled in", () => {
+   it("the dev server always has it", () => {
+@@ -22,28 +22,28 @@ describe("#61 AC 12: when the dev stub is compiled in", () => {
+   });
+ });
+ 
+-describe("#132: the build inputs of the preview-only variants page", () => {
++describe("#150 AC 12: the variants page is gone and stays gone", () => {
+   const root = resolve(__dirname, "..");
+-  const names = (): string[] => {
+-    const i = buildInputs(true);
+-    const list = i === undefined ? [] : typeof i === "string" ? [i] : Object.values(i);
+-    return list.map((p) => (isAbsolute(p) ? p : resolve(root, p)).replace(/\\/gu, "/"));
+-  };
+-  it("with the flag off Vite's default is kept: no input is set", () => {
+-    expect(buildInputs(false)).toBeUndefined();
+-  });
+-  it("with the flag on both pages are inputs: index.html and variants.html", () => {
+-    const n = names();
+-    expect(n).toHaveLength(2);
+-    expect(n.some((p) => p.endsWith("/index.html"))).toBe(true);
+-    expect(n.some((p) => p.endsWith("/variants.html"))).toBe(true);
+-    for (const p of n) expect(existsSync(p), p).toBe(true);
+-  });
+-  it("the flag follows the same rule as the dev stub", () => {
+-    expect(buildInputs(devStubEnabled("build", {}))).toBeUndefined();
+-    expect(
+-      buildInputs(devStubEnabled("build", { GITHUB_EVENT_NAME: "pull_request" })),
+-    ).toBeDefined();
+-    expect(buildInputs(devStubEnabled("serve", {}))).toBeDefined();
++  const read = (f: string): string => readFileSync(resolve(root, f), "utf8");
++
++  it("has no page, no page code, no data and no measuring tool of the page", () => {
++    expect(existsSync(resolve(root, "variants.html"))).toBe(false);
++    expect(existsSync(resolve(root, "tools/art/box-variants.ts"))).toBe(false);
++    const dev = readdirSync(resolve(root, "src/dev"));
++    expect(dev.filter((f) => f.startsWith("variants"))).toEqual([]);
++    expect(dev).toContain("devband.ts");
++    expect(existsSync(resolve(root, "tools/art/story-box.ts"))).toBe(true);
++  });
++  it("the build has no input for it", () => {
++    for (const f of ["vite.config.ts", "tools/build-flags.ts"])
++      expect(read(f), f).not.toMatch(/variants|buildInputs/u);
++  });
++  it("has no dev.variants string in either language", () => {
++    for (const f of ["src/i18n/en.json", "src/i18n/hu.json"])
++      expect(read(f), f).not.toContain("dev.variants");
++  });
++  it("the docs no longer point at the page", () => {
++    for (const f of ["tools/art/README.md", "docs/architecture.md", "docs/art-style.md"])
++      expect(read(f), f).not.toMatch(/variants\.html|box-variants|variants-(model|data|panel)/u);
+   });
+ });
+diff --git a/tests/face-cover.test.ts b/tests/face-cover.test.ts
+index 0e53550..f4b426f 100644
+--- a/tests/face-cover.test.ts
++++ b/tests/face-cover.test.ts
+@@ -1,5 +1,4 @@
+ import { describe, expect, it } from "vitest";
+-import * as model from "../src/dev/variants-model";
+ import { coverFit } from "../src/game/scene-fit";
+ import {
+   FACE_BOXES,
+@@ -14,17 +13,10 @@ import { FIGURE_BOXES } from "../src/game/figure-placement";
+ import { readdirSync } from "node:fs";
+ import { resolve } from "node:path";
+ 
+-// #139 AC 15: the face-measuring code has one source for the game, the tools and the variants
+-// page, in src/game/face-cover.ts. The blocks of tests/variants-model.test.ts and
+-// tests/variants-glass.test.ts that exercise it are repeated here on the new import path.
++// #139 AC 15: the face-measuring code has one source for the game, the tools and the tests,
++// src/game/face-cover.ts.
+ 
+-describe("#139 AC 15: one source, not a copy", () => {
+-  it("the variants page reads the same functions and rows", () => {
+-    expect(model.coveredShare).toBe(coveredShare);
+-    expect(model.faceCover).toBe(faceCover);
+-    expect(model.faceBoxes).toBe(faceBoxes);
+-    expect(model.FACE_BOXES).toBe(FACE_BOXES);
+-  });
++describe("#139 AC 15: the face rows", () => {
+   it("the face rows of Mira, Lili and Dani are in the table (sheet px, 1600 x 1200)", () => {
+     expect(FACE_BOXES["mira"]).toEqual({ mira: { x: 750, y: 397, w: 100, h: 92 } });
+     expect(FACE_BOXES["lili"]).toEqual({ lili: { x: 760, y: 448, w: 80, h: 68 } });
+diff --git a/tests/story-box-css.test.ts b/tests/story-box-css.test.ts
+index 446ee3e..b97b028 100644
+--- a/tests/story-box-css.test.ts
++++ b/tests/story-box-css.test.ts
+@@ -274,16 +274,6 @@ describe("#150 AC 9: forced colours and reduced transparency give the solid box,
+   }
+ });
+ 
+-describe("#139: the variants page keeps its own rules (deleted with the page, #150 AC 12)", () => {
+-  it("the rules of the low box left variants.css, the background and face rules stay", () => {
+-    const v = sel(parseCss(read("src/dev/variants.css")));
+-    expect(v).not.toMatch(/data-(box|button|choices)=/u);
+-    expect(v).not.toMatch(/data-layout|choice-cols/u);
+-    expect(v).toMatch(/data-bg=/u);
+-    expect(v).toMatch(/data-faces=/u);
+-  });
+-});
+-
+ describe("#139 AC 7: safe area and the gear corner, also in the stacked fallback", () => {
+   const safe = ui.filter(
+     (r) =>
