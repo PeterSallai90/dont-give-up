@@ -5,3 +5,4 @@ coverage/
 consultants/
 .claude/state/
 *.ink
+tools/art/story-box-baseline.json

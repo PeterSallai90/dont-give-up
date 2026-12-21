@@ -266,6 +266,12 @@ export function screenHash(s: BoxScreen): string {
   return a.toString(16).padStart(8, "0") + b.toString(16).padStart(8, "0");
 }
 
+/** One row per line: the baseline is a record of about 6000 rows, not a file to read by hand. */
+function compactJson(b: Baseline): string {
+  const rows = b.rows.map((r) => "  " + JSON.stringify(r)).join(",\n");
+  return '{\n "head": ' + JSON.stringify(b.head) + ',\n "rows": [\n' + rows + "\n ]\n}\n";
+}
+
 const r4 = (n: number): number => Math.round(n * 1e4) / 1e4;
 
 /** The covered share of each face of the picture of this screen, by person. */
@@ -479,10 +485,7 @@ async function main(argv: readonly string[]): Promise<number> {
       const product = ((await browser.send("Browser.getVersion")) as { product: string }).product;
       const head = { version, commit: git.stdout.trim(), browser: product, probe };
       if (writeFile !== undefined) {
-        writeFileSync(
-          resolve(writeFile),
-          JSON.stringify({ head, rows } satisfies Baseline, null, 1) + "\n",
-        );
+        writeFileSync(resolve(writeFile), compactJson({ head, rows }));
         console.log("baseline written: " + rows.length + " rows, " + product + ", probe " + probe);
       }
       if (baselineFile !== undefined) {
