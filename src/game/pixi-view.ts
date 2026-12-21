@@ -14,6 +14,10 @@ export interface PixiView<T> {
   want(id: string | undefined, lang: Language, figures?: ShownCast): void;
   /** A round is on screen: the figures hide, and come back when it is off. */
   coverFigures(on: boolean): void;
+  /** Picture 5 is up: the figures load but wait; released, they join with the fade (#108). */
+  holdFigures(on: boolean): void;
+  /** A saved cast is coming: the next picture and its figures are cuts, once (#108). */
+  restored(): void;
   /** loadDefault false: the intro asks for its own first backdrop, so default.svg is not loaded. */
   reset(loadDefault?: boolean): void;
   /** The pictures of the intro (#19): the backdrops, the five stills, the white and the move. */
@@ -34,13 +38,15 @@ export interface PixiViewDeps<T> {
   app: { stage: { visible: boolean }; render(): void };
   display: Pick<SceneDisplay<T>, "want" | "preload" | "reset" | "showsOwn" | "keepPrevious">;
   /** The figure layer's display; without it the view draws no figures. */
-  figures?: Pick<FigureDisplay<T>, "want" | "cover" | "reset">;
+  figures?: Pick<FigureDisplay<T>, "want" | "cover" | "reset"> &
+    Partial<Pick<FigureDisplay<T>, "hold">>;
   /** Called once per intro: end() of a stage is final. */
   createIntroStage(): IntroStageLike<T>;
 }
 
 export function createPixiView<T>(deps: PixiViewDeps<T>): PixiView<T> {
   const { app, display, figures } = deps;
+  let cut = false;
   return {
     show(visible) {
       if (!visible) figures?.reset();
@@ -50,11 +56,19 @@ export function createPixiView<T>(deps: PixiViewDeps<T>): PixiView<T> {
     want: (id, lang, shown) => {
       // The story keeps its last picture alive; the intro does not (it brings its own backdrops).
       display.keepPrevious(true);
-      void display.want(id, lang);
-      figures?.want(id, shown, display.showsOwn(id, lang));
+      // A restored game shows its first picture and family at once, no fade (#108).
+      const now = cut;
+      cut = false;
+      void (now ? display.want(id, lang, { fadeMs: 0 }) : display.want(id, lang));
+      figures?.want(id, shown, display.showsOwn(id, lang), now);
     },
     coverFigures: (on) => figures?.cover(on),
+    holdFigures: (on) => figures?.hold?.(on),
+    restored: () => {
+      cut = true;
+    },
     reset: (loadDefault) => {
+      cut = false;
       figures?.reset();
       display.reset(loadDefault);
     },
