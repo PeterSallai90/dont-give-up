@@ -73,10 +73,13 @@ Notes
     every counted new load under 50 ms (part 1 its decode, part 2 its decode plus both
     `drawImage` calls), per-part decode median under 40 ms, no decode over 45 ms. Exit code 0
     passed, 1 a criterion failed, 3 an invalid set (also: too few counted loads before
-    `--max-walks`, 80). `--reference` skips the control (the 4x set); `--pool a.json,b.json`
-    adds the counted gate loads of earlier sets, only when picture, view, language, throttle, count limit, reference setting and both builds agree and the control was valid (others are refused with the reason); the verdict (`verdictOf`) counts new-build loads only and needs both part rows. `--json` is written
-    after every walk. Prints the per-load table (parts, sum, request to drawn, longest task) as
-    information. Never in CI, never on a busy PC.
+    `--max-walks`, 80). `--reference` skips the control (the 4x set); `--pool a.json,b.json` adds
+    the counted gate loads of earlier sets, only when picture, view, language, throttle, count
+    limit, reference setting and both builds agree and the control was valid (others are refused
+    with the reason); the verdict (`verdictOf`) counts new-build loads only and needs both part
+    rows. `--json` is written after every walk. Prints the per-load table (control loads too: the
+    parts, sum, request to drawn, the long task of each part and the CPU samples before and after)
+    as information. Never in CI, never on a busy PC.
   - scene-measure.ts `--pixels <scene> --views 360x640@2,1280x720@1`: one walk per build and view
     without throttle, reads the picture's canvas in the running game and compares base against new
     with `diffMask`. Exit 1 above 0 pixels; any difference goes to the owner. Not together with
