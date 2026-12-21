@@ -82,13 +82,14 @@ export const BOX_LIMITS: Readonly<Record<string, BoxLimits>> = {
 
 /**
  * What the story points at in each picture: no figure box may overlap it, edges may touch. A box
- * holds the thing itself, not its trim (the pages, not the rim of the cover), so a hand can touch
- * it. Only mira_basket in wood_clearing is checked per part and per drawing, because the nuts are
- * in the empty space under her basket, see tests/figure-placement-basket.test.ts.
+ * holds the thing itself, not its trim (the pages, not the rim of the cover; the plate of the tag,
+ * not its string), so a hand can touch it. Only mira_basket in wood_clearing is checked per part
+ * and per drawing, because the nuts are in the empty space under her basket, see
+ * tests/figure-placement-basket.test.ts.
  */
 export const FOCAL_BOXES: Readonly<Record<string, readonly (Box & { what: string })[]>> = {
   cabin: [{ what: "hole and patches", x: 420, y: 245, w: 188, h: 105 }],
-  cart_camp: [{ what: "luggage tag", x: 916, y: 512, w: 49, h: 47 }],
+  cart_camp: [{ what: "luggage tag plate", x: 923, y: 512, w: 43, h: 47 }],
   wood_path: [{ what: "lark", x: 709, y: 250, w: 182, h: 106 }],
   manor_gate: [
     { what: "sign", x: 644, y: 254, w: 309, h: 51 },
