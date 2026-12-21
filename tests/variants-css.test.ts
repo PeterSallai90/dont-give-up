@@ -30,11 +30,11 @@ describe("#132: variants.css", () => {
     for (const r of rules)
       for (const s of r.selectors) expect(s, s).toContain(".story-screen:not([data-intro])");
   });
-  it("each of the four switches has a rule for its non-default value", () => {
+  it("the background switch has a rule for each non-default value", () => {
+    // #139: the rules of the low box, the Continue column and the side-by-side choices moved into
+    // theme.css (tests/story-box-css.test.ts); the background and face rules stay until #150.
     const all = rules.flatMap((r) => r.selectors).join("\n");
-    expect(all).toMatch(/\[data-box=["']?low["']?\]/u);
-    expect(all).toMatch(/\[data-button=["']?beside["']?\]/u);
-    expect(all).toMatch(/\[data-choices=["']?side["']?\]/u);
+    expect(all).not.toMatch(/\[data-(box|button|choices)=/u);
     for (const bg of [90, 80, 75, 70, 50])
       expect(all, "bg " + bg).toMatch(new RegExp("\\[data-bg=[\"']?" + bg + "[\"']?\\]", "u"));
   });

@@ -108,6 +108,7 @@ describe("#61 AC 12: the release bundle has no dev stub", () => {
       const text = readFileSync(f, "utf8");
       expect(text, f).not.toContain("variantsLab");
       expect(text, f).not.toContain("data-box");
+      expect(text, f).not.toContain("data-bg");
       expect(text, f).not.toContain("variants.html");
     }
   });

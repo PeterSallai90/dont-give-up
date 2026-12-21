@@ -92,10 +92,19 @@ Notes
     shows a verdict against `FIGURE_BUDGET`: a cold blank page also pays for the start of the
     browser's canvas code in the same run; `--warm` draws an empty picture first. Put the cold
     numbers of all three looks in the report, because the walk shows only the looks of its own path.
-  - story-box.ts: all story lines over a family cast, EN and HU, in the real box on the six screens
-    of the box rule. Run it when story text or the box style changes; compare with `BOX_LIMITS` in
-    src/game/figure-rules.ts ("behind" is right only where the ground comes first, D57). A cast with
-    a row in `CAST_BOX_LIMITS` is compared with that row instead.
+  - story-box.ts: the real story screen (src/ui/story-screen.ts bundled with the real css, no
+    hand-made markup) in our own headless Edge. Without a flag: all story lines over a family cast,
+    EN and HU, on the six screens of the box rule. Run it when story text or the box style changes;
+    compare with `BOX_LIMITS` in src/game/figure-rules.ts ("behind" is right only where the ground
+    comes first, D57). A cast with a row in `CAST_BOX_LIMITS` is compared with that row instead.
+    `--check [--insets]` (#139): aims 1 to 3 at the five sideways windows (640 x 360 and up;
+    568 x 320 has the stacked layout and is information only) and the 320 x 180 fallback, then the
+    browser checks of the stack decision at 640 x 360; exit code 1 on a miss. `--insets` simulates
+    44 px left and right and 21 px bottom. `--browser-checks [--fault a|b|c]` runs only those
+    checks, `--fault` breaks the code on purpose to show the exit code. `--baseline <file>` and
+    `--write-baseline <file>`: every window against tools/art/story-box-baseline.json (made on
+    develop 0.0.7 before the layout change; valid on one PC only, the probe width of the font
+    tells): not worse on the sideways windows, equal on the upright and large ones.
   - figure-preview.ts: the pictures go to previews/107/figures, with an index.html. The box shows
     the longest line of the cast given with `--cast` (Patch left out), or the longest line of the
     scene if that cast has none. The light-* pictures use a stand-in for the steady light

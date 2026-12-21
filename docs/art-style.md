@@ -200,7 +200,27 @@ src/ui/theme.css; tests/ui-theme.test.ts checks the rules below on the token val
   run at 360 x 640 @2 under 4x CPU throttle (D36; `tools/art/ui-measure.ts`). Any other UI SVG at
   most 8 KB gzip.
 - Story box metrics stay as #103 and tests/scene-fit.test.ts measure them (16 px text, line height
-  1.5, padding 18 / 16, border 4, gap 16, Continue at least 44 px).
+  1.5, padding 18 / 16, border 4, gap 16, Continue at least 44 px) in the upright layout.
+- Story box on a phone held sideways (#139, D61): landscape, at most 480 px high and at least
+  640 px wide (`SIDEWAYS` in src/game/box-layout.ts; one constant, the media query in
+  src/ui/theme.css is bound to it by a test). The box is low (padding 6 / 12, border 3, line height
+  1.35), Continue stands in its own column beside the text, and the choices stand side by side in
+  equal cells 12 px apart (2 in 2 columns, 3 in 3, 4 as 2 x 2, 5 as 3 + 2 with the last row
+  left-aligned and an empty cell). Every button stays at least 44 x 44 px, the text 16 px. The end
+  line uses the full width; a trigger with a text keeps the Continue column, invisible, so the box
+  does not change while a minigame runs. Background and text shadow are those of the upright box
+  (the see-through box is #150).
+- Stacked fallback: a window under 640 px wide (a phone such as 568 x 320, and 200 % zoom or text
+  size, which turns 640 x 360 into 320 x 180) keeps today's stacked box. Where the layout is
+  side by side and one label needs more than 2 lines in its cell, the whole menu stacks; this is
+  decided in code (src/ui/story-screen.ts, `layoutChoices`) in the same call as the change that
+  needs it, never after paint. Text, buttons and frame stay inside the safe area
+  (`env(safe-area-inset-*)`, at least 8 px); the gear corner stays free.
+- Why 640 and not 560: the first run of tools/art/story-box.ts (develop 0.0.7 with the low box,
+  EN and HU) at 568 x 320 gave a menu of 5 at 61.6 % of the height (aim 60 %, D61); the box itself
+  was fine (median 20.8 %, longest 25.1 %, menu of 2 at 116 px). 640 x 360 is the narrowest
+  tested window that meets every hard aim (menu of 5 at 54.8 %), so no width in between gets the
+  layout untested. Phones narrower than 640 px held sideways keep the stacked box.
 
 ## Typography
 

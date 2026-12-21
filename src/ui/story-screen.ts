@@ -1,5 +1,6 @@
 import type { StoryViewModel, StoryViewState } from "../game/story-view";
 import { t } from "../i18n";
+import { layoutChoices } from "./choice-layout";
 import { el } from "./dom";
 import type { IntroState } from "../game/intro-player";
 import type { OpeningState } from "../game/opening-still";
@@ -80,6 +81,23 @@ export function mountStoryScreen(
   let sceneAlt = t("scene.default.alt");
   let castAlt: string | undefined;
 
+  /**
+   * The columns of the menu, decided in the same call as the change that needs it, so no frame
+   * shows the side-by-side layout and then the stacked one (#139 AC 4, 8). The rules are in
+   * theme.css and apply only on a sideways phone; elsewhere the attribute has no effect.
+   */
+  function settleLayout(): void {
+    if (choices.hidden) choices.removeAttribute("data-cols");
+    else if (typeof document.createRange === "function") layoutChoices(choices);
+  }
+
+  // A resize, rotation, zoom, browser bar or font load changes the size of the screen or the line;
+  // the observer runs after layout and before paint of that frame. No timer, no resize listener.
+  const watcher =
+    typeof ResizeObserver === "function" ? new ResizeObserver(() => settleLayout()) : undefined;
+  watcher?.observe(screen);
+  watcher?.observe(line);
+
   function applyAlt(): void {
     const place = castAlt === undefined ? sceneAlt : sceneAlt + " " + castAlt;
     scene.setAttribute("aria-label", opening === "shown" ? t("intro.beat.5.alt") : place);
@@ -102,6 +120,10 @@ export function mountStoryScreen(
     // Stays in the DOM (the live region must exist before the first line); blank only hides it.
     box.toggleAttribute("data-blank", s.kind === "blank");
     box.toggleAttribute("data-choice", s.kind === "choice");
+    // The end line has no Continue, so its text takes the whole width; a trigger with a text keeps
+    // the Continue column (invisible) so the box does not change while a minigame runs (#139).
+    box.toggleAttribute("data-end", s.kind === "end");
+    box.toggleAttribute("data-wait", s.kind === "trigger" && (s.text ?? "") !== "");
 
     const text = s.kind === "end" ? t("story.end") : s.kind === "blank" ? "" : (s.text ?? "");
     if (line.textContent !== text) line.textContent = text;
@@ -126,6 +148,8 @@ export function mountStoryScreen(
       buttons = [];
       choices.replaceChildren();
     }
+
+    settleLayout();
 
     // Enable first: a button that is still disabled from a busy state cannot take focus.
     box.inert = state.card !== undefined;
@@ -171,8 +195,10 @@ export function mountStoryScreen(
       layoutSeq = undefined;
       // The intro's own layout belongs to the intro while it is mounted.
       if (intro) return;
-      if (state === "off") screen.removeAttribute("data-intro");
-      else screen.setAttribute("data-intro", "");
+      if (state === "off") {
+        screen.removeAttribute("data-intro");
+        settleLayout();
+      } else screen.setAttribute("data-intro", "");
     },
     focusBox: () => box.focus({ preventScroll: true }),
     beginIntro(actions) {
@@ -183,6 +209,7 @@ export function mountStoryScreen(
       return { update: (state) => view.update(state), focusControl: () => view.focusControl() };
     },
     destroy: () => {
+      watcher?.disconnect();
       intro?.destroy();
       intro = undefined;
       card.destroy();

@@ -30,14 +30,14 @@ export const SCREENS = [
  * phones (the legs may be behind the box there, D56).
  */
 export const LIMITS: Record<string, { bottom: number; top: number }> = {
-  cabin: { bottom: 781, top: 610 },
+  cabin: { bottom: 781, top: 791 },
   // D57: the feet stand on the ground of the picture, so two outdoor scenes may go lower
   // (addendum 2). On 360 x 800 both keep 901, so there the feet are above the box.
-  cart_camp: { bottom: 898, top: 610 },
-  wood_path: { bottom: 785, top: 610 },
-  wood_clearing: { bottom: 797, top: 610 },
-  cabin_loft: { bottom: 809, top: 658 },
-  manor_gate: { bottom: 809, top: 658 },
+  cart_camp: { bottom: 898, top: 791 },
+  wood_path: { bottom: 785, top: 791 },
+  wood_clearing: { bottom: 797, top: 791 },
+  cabin_loft: { bottom: 809, top: 791 },
+  manor_gate: { bottom: 809, top: 791 },
 };
 
 /**

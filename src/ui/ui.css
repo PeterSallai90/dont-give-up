@@ -127,6 +127,26 @@ canvas {
   touch-action: pan-y;
 }
 
+/* Sideways phones (#139): text, buttons and frame stay inside the safe area, also in the stacked
+   fallback of a narrow window. env() is zero where there is no notch, the floor is today's gap.
+   The box loses the bottom inset in its height, so a tall menu cannot reach the gear corner. */
+@media (orientation: landscape) and (max-height: 480px) {
+  #ui-root > .story-screen:not([data-intro]) {
+    padding-left: max(8px, env(safe-area-inset-left));
+    padding-right: max(8px, env(safe-area-inset-right));
+    padding-bottom: max(8px, env(safe-area-inset-bottom));
+  }
+
+  #ui-root > .story-screen:not([data-intro]) .story-screen__box {
+    max-height: calc(
+      100vh - 56px - env(safe-area-inset-top) - max(8px, env(safe-area-inset-bottom))
+    );
+    max-height: calc(
+      100dvh - 56px - env(safe-area-inset-top) - max(8px, env(safe-area-inset-bottom))
+    );
+  }
+}
+
 .tutorial-card {
   pointer-events: auto;
   position: absolute;

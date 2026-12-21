@@ -54,7 +54,7 @@ describe("#132: the preview build has the variants page", () => {
       .map((f) => readFileSync(f, "utf8"))
       .join("\n");
     expect(text).toContain("variantsLab");
-    expect(text).toContain("data-box");
+    expect(text).toContain("data-bg");
   });
   it("index.html does not point at the page", () => {
     expect(readFileSync(join(out, "index.html"), "utf8")).not.toContain("variants");

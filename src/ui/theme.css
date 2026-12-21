@@ -552,6 +552,63 @@
   opacity: 1;
 }
 
+/* ---------- Story box on a phone held sideways (#139, D61) ----------
+   Landscape, at most 480 px high and at least 640 px wide (SIDEWAYS in src/game/box-layout.ts;
+   a test binds the numbers): a low box with Continue in a column beside the text, and the choices
+   side by side in equal cells. The background and the text shadow stay as above (the see-through
+   box is #150). Every selector excludes the intro; a narrower window keeps the stacked box, and
+   story-screen.ts removes data-cols when a label needs more than two lines in its cell. */
+@media (orientation: landscape) and (max-height: 480px) and (min-width: 640px) {
+  .story-screen:not([data-intro]) .story-screen__box:not([data-blank]) {
+    padding: 6px 12px;
+    border-width: 3px;
+    gap: 8px 12px;
+  }
+
+  .story-screen:not([data-intro]) .story-screen__line {
+    line-height: 1.35;
+  }
+
+  /* Continue stands beside the text, in its own column; the end line and a menu are not a grid. */
+  .story-screen:not([data-intro])
+    .story-screen__box:not([data-blank]):not([data-choice]):not([data-end]) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 16px;
+  }
+
+  .story-screen:not([data-intro]) .story-screen__box .story-screen__continue {
+    align-self: center;
+  }
+
+  /* While a minigame runs the line stays, and Continue keeps its column, only invisible. */
+  .story-screen:not([data-intro]) .story-screen__box[data-wait] .story-screen__continue {
+    display: inline-block;
+    visibility: hidden;
+  }
+
+  .story-screen:not([data-intro]) .story-choice {
+    padding: 8px 12px;
+  }
+
+  /* The focus ring stays inside the low box: a small offset and a dark edge of 5 px. */
+  #ui-root .story-screen:not([data-intro]) .story-screen__box .ui-button:focus-visible {
+    outline-offset: 1px;
+    box-shadow: 0 0 0 calc(2px + var(--ui-line-interactive)) var(--ui-focus-edge);
+  }
+
+  .story-screen:not([data-intro]) .story-screen__choices[data-cols="2"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .story-screen:not([data-intro]) .story-screen__choices[data-cols="3"] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+}
+
 /* ---------- Intro (#19): the story box with Pause, Next, Skip ---------- */
 
 /* A little tighter than the story box, so the family in the snow stays free on a phone. */

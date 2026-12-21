@@ -23,11 +23,13 @@ import { applyLook, PALETTE, svgDataUri } from "./lib";
 import { listOpt, parseCli, parseViewport, type Viewport } from "./scene-metrics";
 import {
   BOX_CSS,
-  BOX_HTML,
+  BOX_ROOT,
   castScreens,
-  FILL_BOX,
   highest,
   measureBoxes,
+  pageScript,
+  scriptTag,
+  showBox,
   type BoxScreen,
 } from "./story-box";
 
@@ -128,12 +130,12 @@ async function shoot(
   await browser.load(
     `<!doctype html><meta charset=utf-8><style>${BOX_CSS}\nhtml,body{margin:0}</style>` +
       `<div style="position:fixed;inset:0;overflow:hidden">${inner}${sheet}</div>` +
-      (o.line ? BOX_HTML : ""),
+      (o.line ? BOX_ROOT + scriptTag(await pageScript()) : ""),
     v.w,
     v.h,
     v.dpr,
   );
-  if (o.line) await browser.evaluate(FILL_BOX + "(" + JSON.stringify(o.line) + ")");
+  if (o.line) await browser.evaluate(showBox(o.line));
   return browser.screenshot();
 }
 

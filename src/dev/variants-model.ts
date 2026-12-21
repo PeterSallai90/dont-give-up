@@ -3,9 +3,18 @@
 import type { CastId } from "../game/cast-tag";
 import { isCastId } from "../game/cast-tag";
 import { figurePlan, type FigureSpec } from "../game/figure-plan";
-import type { Placement } from "../game/figure-placement";
-import { coverFit } from "../game/scene-fit";
+import { hasTrio } from "../game/box-aims";
+import { boardBox, faceCover, type Rect } from "../game/face-cover";
+import { isSideways } from "../game/box-layout";
 import type { Look } from "../game/character-look";
+
+// The code of the layout and of the face measuring moved to src/game (#139 AC 15); the page reads
+// it from there, and #150 deletes this re-export with the page.
+export { AIM, checkAims, stats } from "../game/box-aims";
+export type { AimInput, AimResult, Stats, Verdict } from "../game/box-aims";
+export { choiceGrid, choiceLayout, isSideways } from "../game/box-layout";
+export { FACE_BOXES, coveredShare, faceBoxes, faceCover } from "../game/face-cover";
+export type { Rect } from "../game/face-cover";
 
 export type BoxSize = "today" | "low";
 export type ButtonPlace = "below" | "beside";
@@ -147,38 +156,6 @@ export function formatHash(s: LabState): string {
 
 // ---- the numbers ------------------------------------------------------------------------------
 
-export interface Stats {
-  median: number;
-  p90: number;
-  max: number;
-}
-
-/** Median (mean of the two middle values when even), p90 (nearest rank) and maximum. */
-export function stats(numbers: readonly number[]): Stats {
-  if (numbers.length === 0) throw new Error("stats of nothing");
-  const v = [...numbers].sort((a, b) => a - b);
-  const n = v.length;
-  const mid = n >> 1;
-  const median =
-    n % 2 === 1 ? (v[mid] as number) : ((v[mid - 1] as number) + (v[mid] as number)) / 2;
-  return { median, p90: v[Math.ceil(0.9 * n) - 1] as number, max: v[n - 1] as number };
-}
-
-export interface Rect {
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-}
-
-/** The share (0 to 1) of the face that lies inside the box; opacity plays no part (BA decision). */
-export function coveredShare(face: Rect, box: Rect): number {
-  const w = Math.min(face.x + face.w, box.x + box.w) - Math.max(face.x, box.x);
-  const h = Math.min(face.y + face.h, box.y + box.h) - Math.max(face.y, box.y);
-  if (w <= 0 || h <= 0 || face.w * face.h <= 0) return 0;
-  return (w * h) / (face.w * face.h);
-}
-
 // Palette of the box (src/ui/theme.css): surface deep slate, text frost, frame mist blue.
 const SURFACE: readonly [number, number, number] = [0x2e, 0x36, 0x42];
 const TEXT: readonly [number, number, number] = [0xec, 0xef, 0xf1];
@@ -262,97 +239,6 @@ export function faceVerdict(scene: SceneId, covered: number): boolean | undefine
   return scene === "arrival" ? covered === 0 : undefined;
 }
 
-/** The aims of the issue (BA numbers). */
-export const AIM = {
-  medianAreaShare: 0.25,
-  longestAreaShare: 0.33,
-  menu2MaxPx: 159,
-  menu5MaxShare: 0.6,
-  minTextPx: 16,
-  minTargetPx: 44,
-  huMaxShare: 0.4,
-} as const;
-
-/** One bundle on one screen, as the page measures it. */
-export interface AimInput {
-  screen: { w: number; h: number };
-  boxWidth: number;
-  /** Box heights in px: story lines without a menu (median, longest, longest Hungarian). */
-  medianBox: number;
-  longestBox: number;
-  huLongestBox: number;
-  /** The menus of 2 and of 5 options (no Continue). */
-  menu2Box: number;
-  menu5Box: number;
-  /** Covered share of each face at the arrival, 0 to 1. */
-  faces?: { mira: number; lili: number; dani: number };
-  minTextPx: number;
-  minTargetPx: { w: number; h: number };
-  /** Share of each focal group that stays visible, reported only. */
-  focal: Record<string, number>;
-}
-
-export interface Verdict {
-  pass: boolean;
-  value: number;
-}
-
-export interface AimResult {
-  medianArea: Verdict;
-  longestArea: Verdict;
-  faces?: Verdict;
-  menu2: Verdict;
-  menu5: Verdict;
-  text: Verdict;
-  targets: Verdict;
-  /** The longest Hungarian line is over 40 % of the height: marked, not failed (AC 4). */
-  huMarked: boolean;
-  focal: Record<string, number>;
-}
-
-/** Aims 1 to 4 as pass or fail with the number next to each; aim 5 is only passed on. */
-export function checkAims(i: AimInput): AimResult {
-  const area = i.screen.w * i.screen.h;
-  const share = (h: number): number => (h * i.boxWidth) / area;
-  const median = share(i.medianBox);
-  const longest = share(i.longestBox);
-  const menu5 = i.menu5Box / i.screen.h;
-  const target = Math.min(i.minTargetPx.w, i.minTargetPx.h);
-  const out: AimResult = {
-    medianArea: { pass: median <= AIM.medianAreaShare, value: median },
-    longestArea: { pass: longest <= AIM.longestAreaShare, value: longest },
-    menu2: { pass: i.menu2Box <= AIM.menu2MaxPx, value: i.menu2Box },
-    menu5: { pass: menu5 <= AIM.menu5MaxShare, value: menu5 },
-    text: { pass: i.minTextPx >= AIM.minTextPx, value: i.minTextPx },
-    targets: { pass: target >= AIM.minTargetPx, value: target },
-    huMarked: i.huLongestBox / i.screen.h > AIM.huMaxShare,
-    focal: i.focal,
-  };
-  if (i.faces) {
-    const worst = Math.max(i.faces.mira, i.faces.lili, i.faces.dani);
-    out.faces = { pass: worst === 0, value: worst };
-  }
-  return out;
-}
-
-// ---- choices side by side ---------------------------------------------------------------------
-
-/** The grid of the side-by-side menu: 2 in 2, 3 in 3, 4 as 2 x 2, 5 as 3 + 2 (equal cells). */
-export function choiceGrid(count: number): { columns: number; rows: number } {
-  const columns = count <= 1 ? 1 : count === 2 || count === 4 ? 2 : 3;
-  return { columns, rows: Math.ceil(Math.max(count, 1) / columns) };
-}
-
-/** Side by side when there are 1 to 5 options and every label has at most 2 lines; else stacked. */
-export function choiceLayout(lineCounts: readonly number[]): {
-  mode: "side" | "stacked";
-  columns: number;
-} {
-  const n = lineCounts.length;
-  if (n < 1 || n > 5 || lineCounts.some((l) => l > 2)) return { mode: "stacked", columns: 1 };
-  return { mode: "side", columns: choiceGrid(n).columns };
-}
-
 // ---- the story lines the page shows -----------------------------------------------------------
 
 /** One screen of the story over a family cast (tools/art/story-box.ts castScreens). */
@@ -378,12 +264,6 @@ export interface Sample {
   cast: CastId[];
 }
 
-const hasTrio = (s: DataScreen): boolean => {
-  const c = s.cast.split(" ");
-  return (
-    c.includes("mira") && c.some((x) => x === "lili" || x === "lili_tag") && c.includes("dani")
-  );
-};
 const noMenu = (s: DataScreen): boolean => s.options === undefined;
 const longest = (list: DataScreen[]): DataScreen | undefined =>
   list.reduce<DataScreen | undefined>(
@@ -460,17 +340,6 @@ export function headBoxes(
   );
 }
 
-/** A box of a figure sheet (sheet px) in board px, as the game places the figure. */
-function boardBox(p: Placement, h: Rect): Rect {
-  const s = p.scale;
-  // The sheet point (800, 800) is the middle of the feet; a flip mirrors around x.
-  const x0 = p.x + (h.x - 800) * s;
-  const x1 = p.x + (h.x + h.w - 800) * s;
-  return p.flip
-    ? { x: 2 * p.x - x1, y: p.y + (h.y - 800) * s, w: x1 - x0, h: h.h * s }
-    : { x: x0, y: p.y + (h.y - 800) * s, w: x1 - x0, h: h.h * s };
-}
-
 // ---- see-through where the box covers a face (bundle E) -----------------------------------------
 
 /** The box goes to 50 % when it covers at least this share of one face (the mouth is reached). */
@@ -482,70 +351,9 @@ export function glassFadeMs(reducedMotion: boolean): number {
   return reducedMotion ? 0 : GLASS_FADE_MS;
 }
 
-/**
- * The face of each person and figure file, brow to chin (sheet px, 1600 x 1200), read from the
- * art. Hair, hats and braids are not in it, so they can never switch the box (architect's
- * addendum on #132). A new pose needs a row here: a test fails without one. A pose from behind
- * has an empty row.
- */
-export const FACE_BOXES: Readonly<Record<string, Readonly<Record<string, Rect>>>> = {
-  mira: { mira: { x: 750, y: 397, w: 100, h: 92 } },
-  lili: { lili: { x: 760, y: 448, w: 80, h: 68 } },
-  dani: { dani: { x: 755, y: 580, w: 90, h: 62 } },
-  family_huddle: {
-    mira: { x: 750, y: 505, w: 102, h: 90 },
-    lili: { x: 680, y: 630, w: 63, h: 41 },
-    dani: { x: 845, y: 657, w: 100, h: 41 },
-  },
-  family_walk: {},
-  mira_basket: { mira: { x: 750, y: 397, w: 100, h: 92 } },
-  // The face of standing Lili, moved and turned by 8 degrees as in the drawing.
-  lili_reading: { lili: { x: 776, y: 545, w: 89, h: 79 } },
-  // The same margin around eyes, brows and mouth as standing Lili; the head is turned by 5 degrees.
-  lili_tag: { lili: { x: 762, y: 440, w: 81, h: 75 } },
-  // Patch's face, from the eye patch to the chin. #139 decides whether it counts for the box.
-  dog: { dog: { x: 706, y: 555, w: 106, h: 91 } },
-  dog_sleep: { dog: { x: 666, y: 695, w: 100, h: 100 } },
-};
-
 /** One row per story scene, only where the rule is not right for a picture; empty at the start. */
 export type GlassOverride = { line?: "solid" | "glass"; menu?: "solid" | "glass" };
 export const GLASS_OVERRIDES: Partial<Record<string, GlassOverride>> = {};
-
-/** The faces of a figure plan, in board px (as headBoxes places the heads). */
-export function faceBoxes(figures: readonly FigureSpec[]): { who: string; box: Rect }[] {
-  return figures.flatMap((spec) =>
-    Object.entries(FACE_BOXES[spec.file] ?? {}).map(([who, f]) => ({
-      who,
-      box: boardBox(spec.place, f),
-    })),
-  );
-}
-
-/** The share (0 to 1) of each face that the box covers, in screen px, for a window size */
-export function faceCover(a: {
-  figures: readonly FigureSpec[];
-  view: { w: number; h: number };
-  box: Rect;
-}): { who: string; share: number }[] {
-  const f = coverFit(a.view.w, a.view.h);
-  return faceBoxes(a.figures).map(({ who, box }) => ({
-    who,
-    share: coveredShare(
-      {
-        x: f.x + box.x * f.scale,
-        y: f.y + box.y * f.scale,
-        w: box.w * f.scale,
-        h: box.h * f.scale,
-      },
-      a.box,
-    ),
-  }));
-}
-
-/** A sideways window of the phone range (the game's media query: landscape, up to 480 px high). */
-export const isSideways = (view: { w: number; h: number }): boolean =>
-  view.w >= view.h && view.h <= 480;
 
 /**
  * Whether the box of this story screen is see-through: the sideways window only, a row of

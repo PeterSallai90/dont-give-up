@@ -104,6 +104,17 @@ The story view (lines, Continue, choice options, the end text) is DOM in `#ui-ro
 `next`, `choose` and `accept`; a trigger step goes to its `onTrigger` seam, where the minigame
 host plugs in. The view leaves the Pixi canvas visible around its text box.
 
+On a phone held sideways (#139, D61) the box is low, Continue stands beside the text and the
+options stand side by side. The width and height limits are one constant, `SIDEWAYS` in
+src/game/box-layout.ts, with the grid rule (`choiceGrid`, `choiceLayout`); the CSS is one block
+in src/ui/theme.css inside that query and the safe-area rules are in src/ui/ui.css. Who decides the
+columns: src/ui/choice-layout.ts (`layoutChoices`) sets `data-cols` on the choice group and removes
+it when a label needs more than 2 lines; src/ui/story-screen.ts calls it in `update()` and from one
+`ResizeObserver` (after layout, before paint), and sets `data-end` and `data-wait` on the box.
+The face rows and the cover calculation (src/game/face-cover.ts) and the aims
+(src/game/box-aims.ts) have one source for the tools and tests; tools/art/story-box.ts measures
+the real story screen with them.
+
 The tutorial card is a non-modal DOM dialog of the story view. Its state lives in
 src/game/story-view.ts, the tag-to-text mapping in src/game/tutorial-hint.ts and the view in
 src/ui/tutorial-card.ts.
@@ -230,4 +241,5 @@ requires every key in every language. Story: one ink tree per language with iden
 - `variants.html` (#132, the story box variants page) is a second page entry behind the same flag
   (`buildInputs` in tools/build-flags.ts): the preview serves it at
   `.../pr-preview/pr-<N>/variants.html`, the develop publish and release builds do not contain it.
-  The build issue that follows the owner's pick removes the page.
+  The build issue that follows the owner's pick (#150) removes the page; since #139 the low box
+  is the game's own and the page keeps only the background and face variants.
