@@ -60,3 +60,32 @@ describe("#139 AC 15: the tests that read face rows use the new place", () => {
     }
   });
 });
+
+describe("#139 review: the browser checks can fail and the table does not invent numbers", () => {
+  it("has --browser-checks and --fault a, b and c, each with a way to break the code", () => {
+    expect(tool).toContain("--browser-checks");
+    expect(tool).toContain("--fault");
+    for (const key of ["a", "b", "c"])
+      expect(tool, key).toMatch(new RegExp("\\n\\s+" + key + ": \\["));
+  });
+  it("a --fault that finds nothing to break is an error, not a silent pass", () => {
+    expect(tool).toMatch(/no such fault in the bundle/u);
+  });
+  it("a miss of (a), (b) or (c) is in the misses, and any miss gives exit code 1", () => {
+    expect(tool).toMatch(/misses\.push\(name \+ ": decided/u);
+    expect(tool).toMatch(/misses\.push\("\(b\)/u);
+    expect(tool).toMatch(/misses\.push\("\(c\)/u);
+    expect(tool).toMatch(/return r\.misses\.length \? 1 : 0/u);
+    expect(tool).toMatch(/\.\.\.browserReport\.misses/u);
+    expect(tool).toMatch(/if \(misses\.length\) code = 1/u);
+    expect(tool).toMatch(/if \(code !== 0\) process\.exit\(1\)/u);
+  });
+  it("a sideways window without an arrival screen is a miss, a window that is not is not", () => {
+    expect(tool).toMatch(/\["arrival faces", !side, "no arrival screen"/u);
+  });
+  it("the columns that only mean something sideways print - on other windows", () => {
+    expect(tool).toMatch(/side \? stacked \+ " of " \+ menus\.length : "-"/u);
+    expect(tool).toMatch(/!side \|\| gap === 999 \? "-"/u);
+    expect(tool).toContain('" (not sideways)"');
+  });
+});
