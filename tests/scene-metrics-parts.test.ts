@@ -23,7 +23,8 @@ import { MEASURE_DEFAULTS } from "../tools/art/scene-measure";
 // - LoadSample gets an optional part ({ part, of }), read from data-part by partOf(head).
 // - loadsOf joins the parts of one load; sceneStats and loadCounts work per part and per load.
 // - loadCounted(window, cpu, limit) is the counting rule; times are page ms, busy is in percent.
-// - inControlBand, nextThrottle and controlVerdict are the control run; exitCodeOf is the exit code.
+// - inControlBand, nextThrottle and controlVerdict are the control run; exitCodeOf is the exit
+//   code.
 
 const sample = (o: Partial<LoadSample> = {}): LoadSample => ({
   run: 1,
@@ -248,7 +249,7 @@ describe("the control run and the verdict (#93, #90)", () => {
     expect([one.valid, one.next]).toEqual([false, 5.5]);
     expect(one.reasons.length).toBeGreaterThan(0);
   });
-  it("invalid with fewer than 9 counted control loads before or after, and no throttle advice", () => {
+  it("invalid with fewer than 9 counted control loads, and no throttle advice", () => {
     const few = controlVerdict({ before: nine(30).slice(0, 8), after: nine(30), throttle: 6 });
     expect([few.valid, few.next]).toEqual([false, null]);
     expect(few.reasons.join(" ")).toMatch(/9/u);

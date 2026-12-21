@@ -3,14 +3,16 @@ import { describe, expect, it } from "vitest";
 import { TWO_PART_FILES, splitSvg, type SvgCut } from "../src/game/svg-parts";
 import { countElements, cutPlaces } from "../tools/art/svg-cut";
 
-// #93 AC 10: the pure split of a big picture into two valid SVG texts (plan: src/game/svg-parts.ts).
+// #93 AC 10: the pure split of a big picture into two valid SVG texts (plan:
+// src/game/svg-parts.ts).
 // The counting here is its own small tokenizer, so the test does not trust the code it checks.
 
 const FILE = "src/assets/scenes/wood_path.svg";
 const svg = readFileSync(FILE, "utf8");
 const CUT: SvgCut = { before: "pines_left", inside: ["mid"] };
 // T is the element count of wood_path.svg as committed: every start tag except the root and the
-// <defs> with its content. The limits are ceil(0.60 T) and floor(0.40 T); the guard fails above 303.
+// <defs> with its content. The limits are ceil(0.60 T) and floor(0.40 T); the guard fails above
+// 303.
 const T = 276;
 const MAX_OWN = 166;
 const MIN_OWN = 110;
