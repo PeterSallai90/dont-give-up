@@ -27,17 +27,29 @@ import {
   figureTable,
   isSceneAsset,
   listOpt,
+  controlVerdict,
+  diffMask,
+  exitCodeOf,
+  loadCounted,
   loadCounts,
+  loadsOf,
+  meetsBudget,
+  ms1,
   numberOpt,
   parseCli,
   parsePick,
   parseViewport,
+  partOf,
+  partTotals,
   pickOption,
   sceneStats,
   statsTable,
   taskOf,
   visited,
+  type CpuSample,
+  type Load,
   type LoadSample,
+  type PartMark,
   type Viewport,
 } from "./scene-metrics";
 
@@ -47,6 +59,14 @@ const USAGE = [
   "  [--view 360x640@2] [--lang hu] [--step-ms 700] [--max-steps 200] [--max-load 15]",
   "  [--fail <scene,...>] [--pick first|last] [--choose <text,...>]",
   "  [--visits cabin,wood_path,cabin] [--json <file>]",
+  "npx tsx tools/art/scene-measure.ts --gate <scene> --control cart_camp [--throttle 6]",
+  "  [--need 18]",
+  "  [--control-loads 9] [--count-limit 30] [--max-walks 80] [--reference] [--pool a.json,b.json]",
+  "  [--view 360x640@2] [--lang hu] [--step-ms 700] [--base <ref>] [--new worktree|<ref>]",
+  "  [--json f]",
+  "npx tsx tools/art/scene-measure.ts --pixels <scene> [--views 360x640@2,1280x720@1]",
+  "  [--base <ref>]",
+  "  [--new worktree|<ref>] [--base-dist <dir>] [--new-dist <dir>] [--lang hu]",
   "npx tsx tools/art/scene-measure.ts --file <svg,...> [--look gaunt,worn,mended] [--scale 0.95]",
   "  [--runs 5] [--throttle 4] [--view 360x640@2] [--max-load 15] [--warm] [--json <file>]",
 ].join("\n");
@@ -167,6 +187,8 @@ const HOOK =
     const w = window as unknown as Record<string, unknown>;
     const loads: object[] = [];
     const longtasks: [number, number][] = [];
+    const canvases: { head: string; canvas: HTMLCanvasElement }[] = [];
+    w["__canvases"] = canvases;
     w["__loads"] = loads;
     w["__longtasks"] = longtasks;
     type Tagged = HTMLImageElement & { __head?: string; __t0?: number; __dec?: number };
@@ -213,6 +235,7 @@ const HOOK =
         const from = img.__t0 ?? t0;
         const dec = img.__dec ?? t0 - from;
         loads.push({ head: img.__head, decode: dec, draw: end - t0, t0: from, end });
+        canvases.push({ head: img.__head, canvas: this.canvas });
       }
     };
     new PerformanceObserver((l) => {
@@ -282,9 +305,17 @@ type Walk = {
   shown: string[];
   /** Every long task of the walk (start, length), for the JSON: what a slow load waited for. */
   longtasks: [number, number][];
+  /** performance.timeOrigin of the page: page ms plus this is wall-clock ms (the CPU samples). */
+  origin: number;
+  /** The raw pixels of the picture's canvas, when the walk was asked for them (--pixels). */
+  pixels?: Pixels | null | undefined;
 };
 
+type Pixels = { w: number; h: number; b64: string };
+
 type WalkOptions = {
+  /** Read the canvas of this picture as soon as it was seen (--pixels). */
+  snapshot?: string;
   throttle: number;
   scenes: string[];
   stepMs: number;
@@ -323,7 +354,34 @@ async function pageLoads(b: ArtBrowser, run: number, build: string): Promise<Loa
     t0: l.t0,
     end: l.end,
     task: taskOf(lt, l.t0, l.end),
+    ...(partOf(l.head) ? { part: partOf(l.head) as PartMark } : {}),
   }));
+}
+
+/** The pixels of the newest canvas a picture was drawn into, or null when it is gone or empty. */
+async function readPixels(b: ArtBrowser, name: string): Promise<Pixels | null> {
+  const heads = await b.evaluate<string[]>("window.__canvases.map((c) => c.head)");
+  const at = heads.map((h) => assetNameOf(h)).lastIndexOf(name);
+  if (at < 0) return null;
+  const read =
+    PAGE_SHIM +
+    "(" +
+    ((i: number) => {
+      const w = window as unknown as { __canvases: { canvas: HTMLCanvasElement }[] };
+      const c = w.__canvases[i]?.canvas;
+      if (!c || !c.width || !c.height) return null;
+      const ctx = c.getContext("2d") as CanvasRenderingContext2D;
+      const d = ctx.getImageData(0, 0, c.width, c.height).data;
+      let s = "";
+      for (let k = 0; k < d.length; k += 0x8000) {
+        s += String.fromCharCode.apply(null, d.subarray(k, k + 0x8000) as unknown as number[]);
+      }
+      return { w: c.width, h: c.height, b64: btoa(s) };
+    }).toString() +
+    ")(" +
+    at +
+    ")";
+  return await b.evaluate<Pixels | null>(read);
 }
 
 async function walk(
@@ -350,6 +408,7 @@ async function walk(
     });
     await b.send("Page.addScriptToEvaluateOnNewDocument", { source: HOOK });
     await b.navigate(url);
+    const origin = await b.evaluate<number>("performance.timeOrigin");
     await sleep(1500);
     await b.send("Emulation.setCPUThrottlingRate", { rate: o.throttle });
     // The intro (#19): Skip by default; for the beats Next, which plays the five beats.
@@ -363,6 +422,7 @@ async function walk(
     const seen = new Set<string>();
     const shown: string[] = [];
     const route: string[] = [];
+    let pixels: Pixels | null | undefined;
     for (let step = 0; step < o.maxSteps; step++) {
       route.push(await b.evaluate<string>(script));
       await sleep(o.stepMs);
@@ -374,14 +434,17 @@ async function walk(
       const now = [...o.alts].find(([alt]) => label.startsWith(alt))?.[1];
       if (now !== undefined && now !== shown.at(-1)) shown.push(now);
       const done = o.visits.length ? visited(shown, o.visits) : o.scenes.every((s) => seen.has(s));
-      if (done) break;
+      if (done) {
+        if (o.snapshot !== undefined) pixels = await readPixels(b, o.snapshot);
+        break;
+      }
       if (route.length > 6 && route.slice(-6).every((r) => r === "none")) break;
     }
     await sleep(1500);
     const samples = await pageLoads(b, runNo, build);
     for (const s of samples) seen.add(s.name);
     const longtasks = await b.evaluate<[number, number][]>("window.__longtasks");
-    return { samples, steps: route.length, seen: [...seen], shown, longtasks };
+    return { samples, steps: route.length, seen: [...seen], shown, longtasks, origin, pixels };
   } finally {
     await b.close();
   }
@@ -531,6 +594,339 @@ async function measureFiles(opts: Record<string, string>): Promise<number> {
   return 0;
 }
 
+/** The whole-machine CPU share, sampled in the background; times are wall-clock ms. */
+function startCpuSampler(everyMs = 150): { samples: CpuSample[]; stop: () => void } {
+  const samples: CpuSample[] = [];
+  let prev = cpus();
+  let t = Date.now();
+  const timer = setInterval(() => {
+    const now = cpus();
+    const tn = Date.now();
+    samples.push({ from: t, to: tn, busy: Math.round(cpuBusyShare(prev, now) * 1000) / 10 });
+    prev = now;
+    t = tn;
+  }, everyMs);
+  return { samples, stop: () => clearInterval(timer) };
+}
+
+/** One load seen in a gate walk, with the verdict of the counting rule. */
+type GateLoad = {
+  build: string;
+  role: "control" | "gate";
+  run: number;
+  counted: boolean;
+  reasons: string[];
+  /** The CPU readings (percent) in the second before and after the load. */
+  cpu: { before: number[]; after: number[] };
+  samples: LoadSample[];
+};
+
+/** The first load of a scene in a walk with the counting rule applied (page ms). */
+function gateLoad(
+  w: Walk,
+  build: string,
+  role: GateLoad["role"],
+  name: string,
+  run: number,
+  cpu: readonly CpuSample[],
+  limit: number,
+): GateLoad | null {
+  const load: Load | undefined = loadsOf(w.samples).find((l) => l.name === name);
+  if (!load) return null;
+  const page = cpu.map((s) => ({ ...s, from: s.from - w.origin, to: s.to - w.origin }));
+  const verdict = loadCounted(load, page, limit);
+  const reasons = load.complete ? verdict.reasons : [...verdict.reasons, "a part is missing"];
+  const near = (from: number, to: number): number[] =>
+    page.filter((s) => s.from >= from && s.to <= to).map((s) => s.busy);
+  return {
+    build,
+    role,
+    run,
+    counted: reasons.length === 0,
+    reasons,
+    cpu: { before: near(load.t0 - 1000, load.t0), after: near(load.end, load.end + 1000) },
+    samples: load.parts.map((p) => ({ ...p, build, run })),
+  };
+}
+
+/** The decode plus drawImage of a control load (a whole file). */
+const controlMs = (g: GateLoad): number => g.samples.reduce((n, s) => n + s.decode + s.draw, 0);
+
+/** Per-load lines: each part, the sum, request to drawn, the whole task. */
+function loadLines(loads: readonly GateLoad[]): string {
+  const rows = loads.map((g) => {
+    const l = loadsOf(g.samples)[0];
+    if (!l) return "";
+    const totals = partTotals(l).map(ms1);
+    const task = l.parts.map((p) => p.task).filter((t): t is number => t !== null);
+    return (
+      "| " +
+      [
+        g.build,
+        g.run,
+        totals.join(" + "),
+        ms1(partTotals(l).reduce((a, b) => a + b, 0)),
+        ms1(l.end - l.t0),
+        task.length ? ms1(Math.max(...task)) : "-",
+        g.counted ? "counted" : "not counted: " + g.reasons.join("; "),
+      ].join(" | ") +
+      " |"
+    );
+  });
+  return [
+    "| build | walk | parts (ms) | sum | request to drawn | longest task | counted |",
+    "| --- | --- | --- | --- | --- | --- | --- |",
+    ...rows,
+  ].join("\n");
+}
+
+type Builds = { urls: Map<string, string>; close: () => Promise<void> };
+
+/** Builds (or takes the dist of) base and new and serves both; close stops what it started. */
+async function startBuilds(
+  opts: Record<string, string>,
+  fail: string[],
+  lang: string,
+): Promise<Builds> {
+  const builds: { label: string; dist: string; cleanup: () => Promise<void> }[] = [];
+  const servers: Server[] = [];
+  const urls = new Map<string, string>();
+  const close = async (): Promise<void> => {
+    for (const s of servers) s.close();
+    for (const bd of builds) await bd.cleanup();
+  };
+  try {
+    for (const [label, ref, dist] of [
+      ["base", opts["base"] ?? MEASURE_DEFAULTS.base, opts["base-dist"]],
+      ["new", opts["new"] ?? MEASURE_DEFAULTS.next, opts["new-dist"]],
+    ] as const) {
+      if (dist) builds.push({ label, dist, cleanup: async () => undefined });
+      else builds.push({ label, ...(await buildOf(ref)) });
+    }
+    for (const bd of builds) {
+      const s = await serve(bd.dist, fail);
+      servers.push(s);
+      const port = (s.address() as { port: number }).port;
+      urls.set(bd.label, "http://127.0.0.1:" + port + "/?lang=" + encodeURIComponent(lang));
+    }
+  } catch (e) {
+    await close();
+    throw e;
+  }
+  return { urls, close };
+}
+
+/**
+ * --gate: the timing gate of a picture loaded in parts (#93). Control walks of the control scene
+ * on the base build, then walks of the picture (one base walk for every three new ones), then
+ * control walks again. Every load is judged by the counting rule; only counted loads make the
+ * tables. Exit code: 0 passed, 1 a criterion failed, 3 an invalid set.
+ */
+async function measureGate(opts: Record<string, string>): Promise<number> {
+  const target = opts["gate"] ?? "";
+  const control = opts["control"] ?? "cart_camp";
+  const reference = opts["reference"] !== undefined;
+  const throttle = numberOpt(opts["throttle"], 6, "throttle");
+  const need = numberOpt(opts["need"], MEASURE_DEFAULTS.need, "need");
+  const controlLoads = numberOpt(
+    opts["control-loads"],
+    MEASURE_DEFAULTS.controlLoads,
+    "control-loads",
+  );
+  const limit = numberOpt(opts["count-limit"], MEASURE_DEFAULTS.countLimit, "count-limit");
+  const maxWalks = numberOpt(opts["max-walks"], MEASURE_DEFAULTS.maxWalks, "max-walks");
+  const view = parseViewport(opts["view"] ?? MEASURE_DEFAULTS.view);
+  const lang = opts["lang"] ?? MEASURE_DEFAULTS.lang;
+  const stepMs = numberOpt(opts["step-ms"], MEASURE_DEFAULTS.stepMs, "step-ms");
+  const maxSteps = numberOpt(opts["max-steps"], MEASURE_DEFAULTS.maxSteps, "max-steps");
+  const alts = await sceneAlts(lang);
+  const all: GateLoad[] = [];
+  const pooled: GateLoad[] = [];
+  for (const [i, f] of listOpt(opts["pool"], []).entries()) {
+    const old = JSON.parse(await readFile(f, "utf8")) as {
+      meta: { view: Viewport; throttle: number; target: string };
+      loads: GateLoad[];
+    };
+    if (
+      old.meta.view.tag !== view.tag ||
+      old.meta.throttle !== throttle ||
+      old.meta.target !== target
+    )
+      throw new Error("--pool " + f + " is for another view, throttle or picture");
+    for (const g of old.loads)
+      if (g.role === "gate" && g.counted)
+        pooled.push({
+          ...g,
+          run: 100000 * (i + 1) + g.run,
+          samples: g.samples.map((s) => ({ ...s, run: 100000 * (i + 1) + g.run })),
+        });
+  }
+  const sampler = startCpuSampler();
+  const b = await startBuilds(opts, [], lang);
+  let walks = 0;
+  const save = async (): Promise<void> => {
+    if (!opts["json"]) return;
+    const meta = { target, control, view, lang, throttle, need, controlLoads, limit, reference };
+    await writeFile(
+      opts["json"],
+      JSON.stringify({ meta: { ...meta, view, target }, loads: all }, null, 2),
+    );
+  };
+  const once = async (
+    build: string,
+    role: GateLoad["role"],
+    name: string,
+  ): Promise<GateLoad | null> => {
+    walks++;
+    const w = await walk(b.urls.get(build) ?? "", build, walks, view, {
+      throttle,
+      scenes: [name],
+      stepMs,
+      maxSteps,
+      pick: "first",
+      choose: [],
+      visits: [],
+      alts,
+    });
+    await sleep(200);
+    const g = gateLoad(w, build, role, name, walks, sampler.samples, limit);
+    if (g) all.push(g);
+    console.log(
+      "walk " +
+        walks +
+        " " +
+        build +
+        " " +
+        name +
+        ": " +
+        (g
+          ? g.counted
+            ? "counted"
+            : "not counted (" + g.reasons.join("; ") + ")"
+          : "no load seen"),
+    );
+    await save();
+    return g;
+  };
+  const counted = (role: GateLoad["role"], build: string, from = 0): GateLoad[] =>
+    all.slice(from).filter((g) => g.role === role && g.build === build && g.counted);
+  const controlRound = async (): Promise<GateLoad[]> => {
+    const from = all.length;
+    while (counted("control", "base", from).length < controlLoads && walks < maxWalks)
+      await once("base", "control", control);
+    return counted("control", "base", from);
+  };
+  try {
+    const before = reference ? [] : await controlRound();
+    let n = 0;
+    while (counted("gate", "new").length + pooled.length < need && walks < maxWalks) {
+      await once(n % 4 === 3 ? "base" : "new", "gate", target);
+      n++;
+    }
+    const after = reference ? [] : await controlRound();
+    const aborted = walks >= maxWalks;
+    const verdict = controlVerdict({
+      before: before.map(controlMs),
+      after: after.map(controlMs),
+      throttle,
+      need: controlLoads,
+    });
+    const mine = [...counted("gate", "new"), ...counted("gate", "base"), ...pooled];
+    const newCount = counted("gate", "new").length + pooled.length;
+    const stats = sceneStats(mine.flatMap((g) => g.samples)).filter((s) =>
+      s.name.startsWith(target),
+    );
+    const bad = stats.filter((s) => {
+      if (s.build !== "new") return false;
+      const ok = meetsBudget(s);
+      return !ok.decode || !ok.decodeDraw;
+    });
+    console.log("\n" + view.tag + " | " + lang + " | throttle " + throttle + "x | walks " + walks);
+    console.log(
+      "control " +
+        control +
+        " median before / after (ms): " +
+        (verdict.medians.before === null ? "-" : ms1(verdict.medians.before)) +
+        " / " +
+        (verdict.medians.after === null ? "-" : ms1(verdict.medians.after)) +
+        " (counted " +
+        before.length +
+        " / " +
+        after.length +
+        ")",
+    );
+    console.log(statsTable(stats, [target], SCENE_BUDGET));
+    console.log("\n" + loadLines(all.filter((g) => g.role === "gate")));
+    const invalid = (!reference && !verdict.valid) || newCount < need || aborted;
+    if (!reference && !verdict.valid)
+      console.log(
+        "INVALID: " +
+          verdict.reasons.join("; ") +
+          (verdict.next === null ? "" : "; try --throttle " + verdict.next),
+      );
+    if (newCount < need) console.log("INVALID: only " + newCount + " counted loads, need " + need);
+    if (bad.length) console.log("FAILED: over the limit: " + bad.map((s) => s.name).join(", "));
+    const code = exitCodeOf({ invalid, failed: bad.length > 0 });
+    console.log(code === 0 ? "PASSED" : "exit code " + code);
+    return code;
+  } finally {
+    sampler.stop();
+    await b.close();
+  }
+}
+
+/**
+ * --pixels: the real texture of a picture inside the running game, base build against new build,
+ * at each viewport, with no CPU throttle. Any difference above 0 pixels fails (exit 1).
+ */
+async function measurePixels(opts: Record<string, string>): Promise<number> {
+  const target = opts["pixels"] ?? "";
+  const views = listOpt(opts["views"], ["360x640@2", "1280x720@1"]).map(parseViewport);
+  const lang = opts["lang"] ?? MEASURE_DEFAULTS.lang;
+  const alts = await sceneAlts(lang);
+  const b = await startBuilds(opts, [], lang);
+  let failed = false;
+  try {
+    for (const view of views) {
+      const got = new Map<string, Pixels | null | undefined>();
+      for (const build of ["base", "new"]) {
+        const w = await walk(b.urls.get(build) ?? "", build, 1, view, {
+          snapshot: target,
+          throttle: 1,
+          scenes: [target],
+          stepMs: numberOpt(opts["step-ms"], MEASURE_DEFAULTS.stepMs, "step-ms"),
+          maxSteps: MEASURE_DEFAULTS.maxSteps,
+          pick: "first",
+          choose: [],
+          visits: [],
+          alts,
+        });
+        got.set(build, w.pixels);
+      }
+      const [a, n] = [got.get("base"), got.get("new")];
+      if (!a || !n) {
+        console.log(view.tag + ": no canvas read (base " + !!a + ", new " + !!n + ")");
+        failed = true;
+        continue;
+      }
+      const pix = (p: Pixels): { w: number; h: number; data: Uint8Array } => ({
+        w: p.w,
+        h: p.h,
+        data: Uint8Array.from(Buffer.from(p.b64, "base64")),
+      });
+      const d = diffMask(pix(a), pix(n));
+      console.log(
+        view.tag + ": " + a.w + "x" + a.h + ", " + d.count + " pixels differ (max " + d.max + ")",
+      );
+      if (d.count > 0) failed = true;
+    }
+  } finally {
+    await b.close();
+  }
+  console.log(failed ? "PIXELS DIFFER OR MISSING" : "0 pixels differ");
+  return failed ? 1 : 0;
+}
+
 async function main(argv: readonly string[]): Promise<number> {
   const { opts } = parseCli(argv);
   if (opts["help"]) {
@@ -538,6 +934,8 @@ async function main(argv: readonly string[]): Promise<number> {
     return 0;
   }
   if (opts["file"]) return measureFiles(opts);
+  if (opts["gate"]) return measureGate(opts);
+  if (opts["pixels"]) return measurePixels(opts);
   const pick = parsePick(opts["pick"]);
   const choose = listOpt(opts["choose"], []);
   const visits = listOpt(opts["visits"], []);

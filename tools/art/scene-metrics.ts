@@ -657,7 +657,12 @@ function windowReasons(
   const out: string[] = [];
   if (own.length < MIN_WINDOW_SAMPLES) {
     out.push(
-      own.length + " sample" + (own.length === 1 ? "" : "s") + " " + label + " the load, need " +
+      own.length +
+        " sample" +
+        (own.length === 1 ? "" : "s") +
+        " " +
+        label +
+        " the load, need " +
         MIN_WINDOW_SAMPLES,
     );
   }
