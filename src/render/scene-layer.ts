@@ -11,6 +11,8 @@ import {
 import type { BoardView } from "../game/intro-motion";
 import { coverFit } from "../game/scene-fit";
 import { SCENE_BOARD, sceneLoadData } from "../game/scene-art";
+import { TWO_PART_FILES } from "../game/svg-parts";
+import { registerSvgPartsParser } from "./svg-parts-loader";
 
 /**
  * Moves the first WebGL program link out of the first scene fade: draws one 1x1 opaque sprite
@@ -51,6 +53,7 @@ export interface SceneLayer {
  * the rest of the time the stage is drawn on demand.
  */
 export function createSceneLayer(app: Application, urls: ReadonlyMap<string, string>): SceneLayer {
+  registerSvgPartsParser();
   const container = new Container();
   app.stage.addChildAt(container, 0);
   const urlOf = new Map<Texture, string>();
@@ -152,11 +155,12 @@ export function createSceneLayer(app: Application, urls: ReadonlyMap<string, str
       e.users++;
       try {
         await e.unloading;
-        const tex = await Assets.load<Texture>({
-          src: url,
-          parser: "loadSvg",
-          data: sceneLoadData(resolution),
-        });
+        const cut = TWO_PART_FILES.get(file);
+        const tex = await Assets.load<Texture>(
+          cut === undefined
+            ? { src: url, parser: "loadSvg", data: sceneLoadData(resolution) }
+            : { src: url, parser: "svgParts", data: { ...sceneLoadData(resolution), cut } },
+        );
         urlOf.set(tex, url);
         return tex;
       } catch (err) {
