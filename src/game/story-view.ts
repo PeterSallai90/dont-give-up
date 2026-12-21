@@ -2,12 +2,15 @@ import type { Band } from "../story/bands";
 import type { StringKey } from "../i18n";
 import type { StoryStep } from "../story/runner";
 import type { SaveFlow } from "./save-flow";
-import { heldForLines, NO_CAST, type HeldCast, type ShownCast } from "./cast-look";
+import { heldForLines, NO_CAST, shownCast, type HeldCast, type ShownCast } from "./cast-look";
 import { scenesForShownLines, type ShownLine } from "./scene-tag";
 import { hintKey } from "./tutorial-hint";
 
 /** What the view-model needs from SaveFlow; tests pass a fake. */
-export type StoryFlow = Pick<SaveFlow, "next" | "choose" | "accept" | "scene">;
+export type StoryFlow = Pick<SaveFlow, "next" | "choose" | "accept" | "scene"> & {
+  /** The saved cast of a loaded game (#108); a flow without it starts with nobody. */
+  readonly held?: HeldCast | undefined;
+};
 
 export type StoryScreen =
   | { kind: "blank" }
@@ -50,11 +53,6 @@ export type TriggerHandler = (ctx: TriggerContext) => void;
 /** The default seam handler (D26): no minigame is shown, the band is "fair". */
 export const silentFair = (ctx: Omit<TriggerContext, "submit">): void => ctx.accept("fair");
 
-/** The cast and look to show; null when nobody stands in the picture (undefined means "keep"). */
-function shownCast(held: HeldCast | undefined): ShownCast | null {
-  return held && held.cast.length > 0 ? { cast: held.cast, look: held.look } : null;
-}
-
 function isDead(step: StoryStep): boolean {
   return (
     step.lines.every((l) => l.text === "") &&
@@ -96,7 +94,7 @@ export class StoryViewModel {
   private pickTaken = false;
   private shownAt = 0;
   private fallback: StoryScreen = { kind: "blank" };
-  /** The cast held at the end of the last step (ADR 0009); empty after a reload until #108. */
+  /** The cast held at the end of the last step (ADR 0009); a reload starts from the saved one. */
   private carry: HeldCast = NO_CAST;
   private s: StoryViewState = {
     screen: { kind: "blank" },
@@ -117,6 +115,10 @@ export class StoryViewModel {
   attach(flow: StoryFlow, step?: StoryStep): void {
     this.reset();
     this.flow = flow;
+    // A reload starts from the cast of the save (#108); a new game from nobody.
+    this.carry = flow.held ?? NO_CAST;
+    const saved = shownCast(this.carry);
+    if (saved) this.s = { ...this.s, figures: saved };
     if (!step) {
       this.callNext({ kind: "blank" });
     } else if (step.minigame !== undefined) {

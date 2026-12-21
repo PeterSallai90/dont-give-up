@@ -19,6 +19,11 @@ export interface HeldCast extends ShownCast {
   readonly scene: string | undefined;
 }
 
+/** The cast and look to show; null when nobody stands in the picture (#108: also what is saved). */
+export function shownCast(held: HeldCast | undefined): ShownCast | null {
+  return held && held.cast.length > 0 ? { cast: held.cast, look: held.look } : null;
+}
+
 /** What a game starts with, and what a reload gives until the save carries it (#108). */
 export const NO_CAST: HeldCast = Object.freeze({ cast: [], look: "worn", scene: undefined });
 

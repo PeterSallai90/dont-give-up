@@ -57,6 +57,9 @@ export class SaveStore {
       game_mode: data.game_mode,
     };
     if (data.scene !== undefined) header.scene = data.scene;
+    if (data.figures !== undefined) {
+      header.figures = { cast: [...data.figures.cast], look: data.figures.look };
+    }
     if (data.pending !== undefined) header.pending = data.pending;
     await this.put(encodeSave({ header, ink: data.ink }), opts?.keepOnFail === true);
   }
