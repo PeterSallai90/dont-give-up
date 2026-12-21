@@ -9,9 +9,11 @@ import { introFlow } from "./game/intro-flow";
 import { startIntro, type IntroSession } from "./game/intro-session";
 import { OpeningStill } from "./game/opening-still";
 import { SceneDisplay } from "./game/scene-display";
+import { roundCover } from "./game/round-cover";
 import { createPixiView, storyBackdrop, type PixiView } from "./game/pixi-view";
 import { INTRO_URLS } from "./render/intro-files";
 import { SCENE_FILES, SCENE_URLS } from "./render/scene-files";
+import { FIGURE_FILES } from "./render/figure-files";
 import type { Texture } from "pixi.js";
 import { t, type Language, type StringKey } from "./i18n";
 import { StoryViewModel } from "./game/story-view";
@@ -55,9 +57,14 @@ function loadPixi(): Promise<PixiView<Texture>> {
         import("pixi.js"),
         import("./render/scene-layer"),
         import("./render/intro-stage"),
+        import("./render/figure-layer"),
+        import("./render/figure-raster"),
+        import("./game/figure-display"),
       ]),
     )
-    .then(async ([{ Application }, { createSceneLayer, warmUpRenderer }, { createIntroStage }]) => {
+    .then(async (modules) => {
+      const [{ Application }, { createSceneLayer, warmUpRenderer }, { createIntroStage }] = modules;
+      const [, , , { createFigureLayer }, { createFigureRaster }, { FigureDisplay }] = modules;
       const app = new Application();
       await app.init({
         resizeTo: window,
@@ -87,9 +94,22 @@ function loadPixi(): Promise<PixiView<Texture>> {
         },
         reducedMotion: () => layer.reducedMotion(),
       });
+      // The figures sit right over the scene picture (stage index 1), under the intro.
+      const figureLayer = createFigureLayer(app);
+      const raster = createFigureRaster(app);
+      const figures = new FigureDisplay<Texture>({
+        files: FIGURE_FILES,
+        load: (spec) => raster.load(spec),
+        release: (art) => figureLayer.release(art),
+        draw: (list) => figureLayer.draw(list),
+        clock: createFrameClock(),
+        nextTask: () => new Promise<void>((resolve) => setTimeout(resolve, 0)),
+        reducedMotion: () => layer.reducedMotion(),
+      });
       return createPixiView<Texture>({
         app,
         display,
+        figures,
         createIntroStage: () => createIntroStage(app, layer),
       });
     });
@@ -121,8 +141,20 @@ const handoff = new MinigameHandoff({
     if (!hostView) throw new Error("the minigame host is not mounted");
     return hostView.element;
   },
-  onChange: (state) => hostView?.update(state, storyView.state.busy),
+  onChange: (state) => {
+    hostView?.update(state, storyView.state.busy);
+    updateCover();
+  },
 });
+
+/** Whether a round covers the figures now (#107 AC 7); only a change goes to the figure layer. */
+let figuresCovered = false;
+function updateCover(): void {
+  const next = roundCover(figuresCovered, handoff.state.hostVisible, storyView.state.screen.kind);
+  if (next === figuresCovered) return;
+  figuresCovered = next;
+  void loadPixi().then((p) => p.coverFigures(next));
+}
 
 const storyView: StoryViewModel = new StoryViewModel({
   onChange: (state) => {
@@ -130,6 +162,7 @@ const storyView: StoryViewModel = new StoryViewModel({
     const lang = storyLanguage;
     storyBackdrop(loadPixi(), state, lang);
     hostView?.update(handoff.state, state.busy);
+    updateCover();
   },
   onTrigger: handoff.onTrigger,
 });
@@ -194,7 +227,7 @@ const shell: GameShell = new GameShell({
   },
   onStart: () => {
     startScreen?.destroy();
-    const screen = mountStartScreen(root, (mode) => shell.pick(mode));
+    const screen = mountStartScreen(root, (mode) => shell.pick(mode), __APP_VERSION__);
     startScreen = screen;
     // The picture waits for Pixi and an idle moment, so a tap on a card never queues behind it.
     const joinArt = (): void => {
@@ -275,7 +308,12 @@ const menu = new SettingsMenu({
     reduced: () => !motionAllowed(),
   },
 });
-const settings = mountSettings(root, menu, () => introView?.focusControl() ?? false);
+const settings = mountSettings(
+  root,
+  menu,
+  () => introView?.focusControl() ?? false,
+  __APP_VERSION__,
+);
 
 onHidden(() => intro?.interrupt());
 

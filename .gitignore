@@ -11,6 +11,7 @@ ios/
 # Local AI-team state, previews and consultant notes stay on this PC.
 .claude/state/
 .claude/settings.local.json
+config/local/
 consultants/
 # Art previews (tools/art/preview.ts) are local, never committed.
 previews/

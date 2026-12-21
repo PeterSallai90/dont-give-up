@@ -1,5 +1,5 @@
 import type { Language, StringKey } from "../i18n";
-import { sceneAltKey, sceneCandidates, sceneFadeMs } from "./scene-art";
+import { DEFAULT_SCENE, sceneAltKey, sceneCandidates, sceneFadeMs } from "./scene-art";
 
 export interface SceneDisplayDeps<T> {
   files: ReadonlySet<string>;
@@ -39,6 +39,10 @@ export class SceneDisplay<T> {
   private shown: { key: string; art: T | null } | undefined;
   private opts: WantOptions = {};
   private held: Held<T> | undefined;
+  /** keepPrevious: a second user of the picture on screen, and of the one before it (#107 AC 9). */
+  private keep = false;
+  private extra: Held<T> | undefined;
+  private kept: Held<T> | undefined;
   private waiters: (() => void)[] = [];
   /** True when the current want is shown, failed or replaced. */
   private settled = true;
@@ -70,6 +74,29 @@ export class SceneDisplay<T> {
     const p = this.wait();
     void this.run(list, false);
     return p;
+  }
+
+  /**
+   * Resolves, when this want is shown, failed or replaced, with whether the picture of the scene
+   * itself is the one on screen (#107): the figures of a scene are true only over their own
+   * picture, not over the default or the flat colour. Call it right after want. Never rejects.
+   */
+  showsOwn(id: string | undefined, lang: Language): Promise<boolean> {
+    const first = sceneCandidates(id, lang, this.deps.files)[0];
+    if (id === undefined || id === DEFAULT_SCENE || first?.id !== id) return Promise.resolve(false);
+    return this.wait().then(() => this.shown?.key === first.file);
+  }
+
+  /**
+   * On: the picture on screen and the one before it keep a second user, so a return to the
+   * previous picture decodes nothing again (#107 AC 9). Off, and reset, let them go.
+   */
+  keepPrevious(on: boolean): void {
+    if (on === this.keep) return;
+    this.keep = on;
+    if (on) return;
+    this.drop(this.kept);
+    this.kept = undefined;
   }
 
   /**
@@ -125,6 +152,8 @@ export class SceneDisplay<T> {
     this.releaseHeld();
     this.flush();
     this.opts = {};
+    this.drop(this.kept);
+    this.kept = undefined;
     const list = sceneCandidates(undefined, "en", this.deps.files);
     this.wanted = loadDefault ? (list[0]?.file ?? "flat") : undefined;
     if (loadDefault && this.shown?.art != null && this.shown.key === this.wanted) {
@@ -134,6 +163,9 @@ export class SceneDisplay<T> {
     }
     this.shown = { key: "flat", art: null };
     this.deps.show(null, 0);
+    // After the show: the layer ignores a release of the texture it still shows.
+    this.drop(this.extra);
+    this.extra = undefined;
     this.deps.onShown(sceneAltKey("flat"));
     if (!loadDefault) return;
     // Deferred one microtask so a want() in the same tick cancels the default load (token changes).
@@ -167,7 +199,45 @@ export class SceneDisplay<T> {
       this.held = undefined;
       return h.promise;
     }
+    const k = this.kept;
+    if (k?.file === file) {
+      this.kept = undefined;
+      return k.promise;
+    }
     return this.deps.load(file);
+  }
+
+  /** A second user of a file that is on screen: the file is cached, so nothing is decoded. */
+  private hold(file: string): Held<T> {
+    const held: Held<T> = { file, dropped: false, art: undefined, promise: this.deps.load(file) };
+    held.promise.then(
+      (art) => {
+        if (held.dropped) this.deps.release(art);
+        else held.art = art;
+      },
+      (e: unknown) => console.warn("scene picture failed to load again", file, e),
+    );
+    return held;
+  }
+
+  private drop(h: Held<T> | undefined): void {
+    if (!h) return;
+    h.dropped = true;
+    if (h.art !== undefined) this.deps.release(h.art);
+  }
+
+  /** A new picture is on screen: the old one's second user becomes the kept one. */
+  private rotate(file: string): void {
+    const before = this.extra;
+    this.extra = undefined;
+    if (!this.keep) {
+      this.drop(before);
+      return;
+    }
+    this.drop(this.kept);
+    this.kept = before !== undefined && before.file !== file ? before : undefined;
+    if (before !== undefined && before.file === file) this.drop(before);
+    this.extra = this.hold(file);
   }
 
   private fade(instant: boolean): number {
@@ -194,6 +264,7 @@ export class SceneDisplay<T> {
       if (!onScreen) {
         this.deps.show(art, this.fade(instant));
         this.shown = { key: c.file, art };
+        this.rotate(c.file);
       }
       this.deps.onShown(sceneAltKey(c.id));
       this.flush();

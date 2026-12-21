@@ -16,13 +16,20 @@ export interface StoryStep {
   checkpoint?: string;
 }
 
+export interface RunnerOptions {
+  /** Ink variables whose values every line reports (StoryLine.vars), as they were at that line. */
+  lineVars?: readonly string[];
+}
+
 /** Thin wrapper over an inkjs Story so the game never talks to ink directly. */
 export class StoryRunner {
   private readonly story: Story;
+  private readonly lineVars: readonly string[];
   private pending: string | null = null;
   private failure: Error | null = null;
 
-  constructor(compiledJson: string | object) {
+  constructor(compiledJson: string | object, options: RunnerOptions = {}) {
+    this.lineVars = [...(options.lineVars ?? [])];
     this.story = new Story(
       typeof compiledJson === "string" ? compiledJson : JSON.stringify(compiledJson),
     );
@@ -42,7 +49,7 @@ export class StoryRunner {
     if (this.pending !== null) throw new Error(`minigame pending: ${this.pending}`);
     let result;
     try {
-      result = advance(this.story);
+      result = advance(this.story, Infinity, this.lineVars);
     } catch (e) {
       if (e instanceof MinigameTagError) this.fail(e.message);
       throw e;
