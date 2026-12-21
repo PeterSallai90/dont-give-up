@@ -56,6 +56,43 @@ describe("OpeningStill onGone", () => {
     expect(onGone).toHaveBeenCalledTimes(1);
   });
 
+  it("destroy in the middle of the leaving fade fires once and lets go once", async () => {
+    const onGone = vi.fn();
+    const released = vi.fn();
+    let tickFn: ((dt: number) => void) | undefined;
+    const art = {};
+    const pictures = Promise.resolve({
+      backdrop: () => Promise.resolve(),
+      loadStill: () => Promise.resolve(art),
+      releaseStill: released,
+      draw: () => undefined,
+      end: () => undefined,
+    });
+    const still = new OpeningStill<unknown>({
+      pictures: () => pictures as never,
+      clock: { start: (f) => (tickFn = f), stop: () => (tickFn = undefined) },
+      motion: () => true,
+      onChange: () => undefined,
+      onGone,
+    });
+    still.restore();
+    for (let i = 0; i < 20; i++) {
+      await tick();
+      tickFn?.(100);
+    }
+    still.leave();
+    tickFn?.(100);
+    expect(onGone).not.toHaveBeenCalled();
+    still.destroy();
+    await tick();
+    tickFn?.(100);
+    still.destroy();
+    await tick();
+    expect(onGone).toHaveBeenCalledTimes(1);
+    expect(released).toHaveBeenCalledTimes(1);
+    expect(tickFn).toBeUndefined();
+  });
+
   it("a throwing onGone is caught", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => undefined);
     const still = new OpeningStill<unknown>({

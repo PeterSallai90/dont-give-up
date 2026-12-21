@@ -75,6 +75,13 @@ describe("the family sentences and the Patch sentences", () => {
     expect(HU["scene.cast.walk"]).not.toMatch(/ösvény|\bút\b|kapu|oszlop/iu);
   });
 
+  it("the walk sentences do not say that all three hold hands (only Mira and Dani do)", () => {
+    for (const key of ["scene.cast.walk", "scene.cast.walk_patch"]) {
+      expect(EN[key], key).not.toMatch(/hand in hand|holding hands|hands/iu);
+      expect(HU[key], key).not.toMatch(/kézen fogva|kézen|kéz/iu);
+    }
+  });
+
   it("the walk_patch sentence says Patch is at the gate, the trio_patch one that he sits", () => {
     expect(EN["scene.cast.walk_patch"]).toMatch(/gate/iu);
     expect(HU["scene.cast.walk_patch"]).toMatch(/kapu/iu);
