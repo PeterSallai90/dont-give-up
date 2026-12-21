@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { applyLook, groupBox } from "../tools/art/lib";
-import { FACE_BOXES } from "../src/dev/variants-model";
+import { FACE_BOXES } from "../src/game/face-cover";
 import { FIGURE_FILES } from "../src/render/figure-files";
 import * as rules from "../src/game/figure-rules";
 import { figureRig } from "./helpers/figure-rig";
