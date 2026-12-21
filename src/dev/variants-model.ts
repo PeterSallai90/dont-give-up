@@ -504,6 +504,7 @@ export const FACE_BOXES: Readonly<Record<string, Readonly<Record<string, Rect>>>
   // The same margin around eyes, brows and mouth as standing Lili; the head is turned by 5 degrees.
   lili_tag: { lili: { x: 762, y: 440, w: 81, h: 75 } },
   // Patch's face, from the eye patch to the chin. #139 decides whether it counts for the box.
+  dog: { dog: { x: 706, y: 555, w: 106, h: 91 } },
   dog_sleep: { dog: { x: 666, y: 695, w: 100, h: 100 } },
 };
 
