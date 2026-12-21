@@ -197,7 +197,7 @@ describe("the player leaves between the parts (#93 AC 8)", () => {
     expect(warn).not.toHaveBeenCalled();
   });
 
-  it("a reset (new game, menu, save load): the late picture is dropped, released once", async () => {
+  it("a reset (new game, menu, load): the late picture is dropped, released once", async () => {
     const r = rig();
     control.hold.add("wood_path");
     r.d.want("wood_path", "en");
