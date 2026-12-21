@@ -1,15 +1,21 @@
 // The story box against the figures (#107 AC 8, D56): how high the box gets in each scene with a
 // cast, on the six screens of the box rule, for every line of the story in EN and HU. It uses the
 // real theme.css and ui.css and the nodes of mountStoryScreen (src/ui/story-screen.ts). Run it
-// again when the story text or the box style changes; a lower number than in BOX_LIMITS
-// (src/game/figure-rules.ts) means the placements need a new look.
+// again when the story text or the box style changes; a lower number than in CAST_BOX_LIMITS (the
+// row of that cast) or else BOX_LIMITS (both in src/game/figure-rules.ts) means the placements
+// need a new look.
 // Usage: npx tsx tools/art/story-box.ts [--json <file>]
 // Manual tool, not part of npm run check. The story walk is the one the tests use.
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { castsForLines, type Cast } from "../../src/game/cast-tag";
-import { BOX_LIMITS, RULE_SCREENS, type RuleScreenId } from "../../src/game/figure-rules";
+import {
+  BOX_LIMITS,
+  CAST_BOX_LIMITS,
+  RULE_SCREENS,
+  type RuleScreenId,
+} from "../../src/game/figure-rules";
 import { coverFit } from "../../src/game/scene-fit";
 import { sceneOf } from "../../src/game/scene-tag";
 import type { StoryStep } from "../../src/story/runner";
@@ -165,8 +171,8 @@ async function main(argv: readonly string[]): Promise<number> {
   const behind: string[] = [];
   const group = (s: BoxScreen): string => s.scene + " | " + s.cast;
   console.log(
-    "| screen | scene | cast | highest box on a line (px) | sole limit (board y) | BOX_LIMITS | " +
-      "highest option menu (px) |\n| --- | --- | --- | --- | --- | --- | --- |",
+    "| screen | scene | cast | highest box on a line (px) | sole limit (board y) | " +
+      "limit in the rules | highest option menu (px) |\n| --- | --- | --- | --- | --- | --- | --- |",
   );
   const browser = await ArtBrowser.launch();
   try {
@@ -177,7 +183,7 @@ async function main(argv: readonly string[]): Promise<number> {
       for (const [key, { box, screen }] of highest(screens, boxes, false, group)) {
         const scene = screen.scene;
         const limit = boardLimit(box.top, view);
-        const rule = BOX_LIMITS[scene]?.[id];
+        const rule = (CAST_BOX_LIMITS[scene]?.[screen.cast] ?? BOX_LIMITS[scene])?.[id];
         // Wider than the box on purpose: the ground comes before the box there (D57).
         const note =
           rule === undefined

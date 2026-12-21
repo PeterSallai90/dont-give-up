@@ -71,10 +71,12 @@ Notes
     numbers of all three looks in the report, because the walk shows only the looks of its own path.
   - story-box.ts: all story lines over a family cast, EN and HU, in the real box on the six screens
     of the box rule. Run it when story text or the box style changes; compare with `BOX_LIMITS` in
-    src/game/figure-rules.ts ("behind" is right only where the ground comes first, D57).
+    src/game/figure-rules.ts ("behind" is right only where the ground comes first, D57). A cast with
+    a row in `CAST_BOX_LIMITS` is compared with that row instead.
   - figure-preview.ts: the pictures go to previews/107/figures, with an index.html. The box shows
-    the longest line of the scene, the worst case. The light-* pictures use a stand-in for the
-    steady light (`LIGHT_STAND_IN_STEADY`): it is not the light of #76 and not in the game.
+    the longest line of the cast given with `--cast` (Patch left out), or the longest line of the
+    scene if that cast has none. The light-* pictures use a stand-in for the steady light
+    (`LIGHT_STAND_IN_STEADY`): it is not the light of #76 and not in the game.
 - Geometry helpers in lib.ts (#66, pure, no canvas): `parseTransform`, `flattenPath`, `groupBox`
   (all transforms from the root, plus half the stroke width), `overlapShare`, `strokeCoverage` (the
   share of a box's grid cells on a group's drawn strokes), `drawnOverlapShare` (the share of one

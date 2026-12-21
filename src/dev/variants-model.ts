@@ -503,6 +503,8 @@ export const FACE_BOXES: Readonly<Record<string, Readonly<Record<string, Rect>>>
   lili_reading: { lili: { x: 776, y: 545, w: 89, h: 79 } },
   // The same margin around eyes, brows and mouth as standing Lili; the head is turned by 5 degrees.
   lili_tag: { lili: { x: 762, y: 440, w: 81, h: 75 } },
+  // Patch's face, from the eye patch to the chin. #139 decides whether it counts for the box.
+  dog_sleep: { dog: { x: 666, y: 695, w: 100, h: 100 } },
 };
 
 /** One row per story scene, only where the rule is not right for a picture; empty at the start. */

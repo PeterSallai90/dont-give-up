@@ -13,7 +13,10 @@ export interface FigureSpec {
   place: Placement;
 }
 
-/** The standing figures of the characters of a pose; Patch has none (no figure of him yet). */
+/**
+ * The standing figures of the characters of a pose. Patch has none: without a file or a placement
+ * he is skipped.
+ */
 export function standIns(entry: CastId): readonly CastId[] {
   return CAST_FIGURES[entry].filter((f): f is Exclude<typeof f, "dog"> => f !== "dog");
 }
