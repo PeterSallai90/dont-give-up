@@ -67,14 +67,14 @@ function measuredBox(): Box {
 }
 
 describe("AC 2: the figure box of family_huddle", () => {
-  it("has a row in FIGURE_BOXES that is the measured box of the file (all three looks)", async () => {
+  it("has a row in FIGURE_BOXES that is the measured box of the file (three looks)", async () => {
     const { FIGURE_BOXES } = await placementApi();
     const row = FIGURE_BOXES.family_huddle;
     expect(row, "FIGURE_BOXES.family_huddle").toBeDefined();
     expect(row).toEqual(measuredBox());
   });
 
-  it("the box is inside the size limit of the plan (460 x 360) and on the ground line", async () => {
+  it("the box is inside the plan size limit (460 x 360) and on the ground line", async () => {
     const { FIGURE_BOXES } = await placementApi();
     const b = FIGURE_BOXES.family_huddle!;
     expect(b.w).toBeLessThanOrEqual(460);
@@ -198,7 +198,7 @@ describe("AC 2: the rules can hold together (the calculation)", () => {
     }
   });
 
-  it("cart_camp: not at 0.95, the scale of the standing family there (the tag is in the way)", () => {
+  it("cart_camp: not at 0.95, the scale of the standing family (the tag is in the way)", () => {
     expect(feasible("cart_camp", 0.95)).toEqual([]);
   });
 
