@@ -11,6 +11,7 @@
 //
 // OpeningStill is loaded by path: before it exists the rig runs the old wiring (no opening), so the
 // older tests keep their meaning and the new ones fail on the missing behaviour.
+import type { HopeBand } from "../../src/game/hope-band";
 import { introFlow } from "../../src/game/intro-flow";
 import { startIntro, type IntroSession } from "../../src/game/intro-session";
 import { createPixiView, storyBackdrop } from "../../src/game/pixi-view";
@@ -220,8 +221,8 @@ export function makeWiring(opts: WiringOptions = {}) {
   const view: typeof real = opts.hostile
     ? {
         ...real,
-        intro: (lang) => {
-          const pictures: any = { ...real.intro(lang) };
+        intro: (lang, band) => {
+          const pictures: any = { ...real.intro(lang, band) };
           const { method, mode } = opts.hostile as NonNullable<WiringOptions["hostile"]>;
           pictures[method] = () => {
             if (mode === "throw") throw new Error(method + " failed");
@@ -262,7 +263,7 @@ export function makeWiring(opts: WiringOptions = {}) {
     now: () => time.now,
   } as any);
 
-  function playIntro(game: Game, lines: readonly string[]): Promise<void> {
+  function playIntro(game: Game, lines: readonly string[], band: () => HopeBand): Promise<void> {
     // A late next() of a dropped game must not start an intro (main.ts: its still is not current).
     if (current !== game) return Promise.resolve();
     const screen = storyScreen;
@@ -275,7 +276,7 @@ export function makeWiring(opts: WiringOptions = {}) {
       motion,
       startPaused: false,
       now: () => time.now,
-      pictures: pixi.then((p) => p.intro(lang)),
+      pictures: pixi.then((p) => p.intro(lang, band())),
       clock: {
         start: (f: (dt: number) => void) => {
           clock.tick = f;
@@ -299,6 +300,10 @@ export function makeWiring(opts: WiringOptions = {}) {
   function makeFlow(ctl: FlowControl, restored: boolean) {
     let nexts = restored ? 1 : 0;
     return {
+      /** A new game starts at hope 2, which is the low band (#76). */
+      get band(): HopeBand {
+        return "low";
+      },
       get scene() {
         return nexts > 0 ? "cart_camp" : undefined;
       },
@@ -343,13 +348,14 @@ export function makeWiring(opts: WiringOptions = {}) {
     const openingClock = newClock("still");
     const game: Game = { opening: undefined, intro: undefined, ctl, openingClock };
     current = game;
+    const flow = makeFlow(ctl, restored);
     storyScreen = {
       beginIntro: () => ({ update: () => undefined }),
       setOpening: (s: string) => openingStates.push(s),
     };
     if (OpeningStill) {
       const still: any = new OpeningStill({
-        pictures: () => pixi.then((p) => p.intro(lang)),
+        pictures: () => pixi.then((p) => p.intro(lang, flow.band)),
         clock: {
           start: (f: (dt: number) => void) => {
             openingClock.tick = f;
@@ -373,13 +379,12 @@ export function makeWiring(opts: WiringOptions = {}) {
       game.opening = still;
       openingRef = still;
     }
-    const flow = makeFlow(ctl, restored);
     const resumed = restored ? restoredStep() : undefined;
     if (!restored) void pixi.then((p) => p.reset(false));
     const wrapped = (introFlow as any)(
       flow,
       resumed,
-      (l: readonly string[]) => playIntro(game, l),
+      (l: readonly string[]) => playIntro(game, l, () => flow.band),
       game.opening,
     );
     storyView.attach(wrapped, resumed);

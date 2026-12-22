@@ -57,11 +57,12 @@ describe("AC 10: the view reads the band once per step", () => {
 
   it("closing a tutorial card keeps the band", async () => {
     const flow = new BandFlow();
-    flow.script.push(step([{ text: "One.", tags: ["tutorial: scenes"] }, "Two."]));
+    flow.script.push(step([{ text: "One.", tags: ["tutorial: slot_costs"] }, "Two."]));
     const r = viewRig({ flow });
     r.vm.attach(flow);
     await flush();
     expect(r.vm.state.card).toBeTruthy();
+    flow.value = "bright";
     r.pastGuard();
     r.vm.closeCard();
     expect(r.vm.state.card).toBeUndefined();
@@ -273,6 +274,13 @@ describe("AC 10, 24 and 25: the band goes with every picture that is asked for",
       band: "low",
     });
     expect(display.preload).toHaveBeenCalledWith("cart_camp", "en", "low");
+  });
+
+  it("main.ts passes the band to both intro() calls, the intro's and the still's", () => {
+    const src = readFileSync("src/main.ts", "utf8");
+    const calls = [...src.matchAll(/\.intro\(\s*lang\s*(?:,\s*([\w.]+(?:\(\))?)\s*)?\)/gu)];
+    expect(calls.map((c) => c[1])).toEqual(["band()", "flow.band"]);
+    expect(src).toMatch(/playIntro\(\s*still,\s*lines,\s*\(\)\s*=>\s*flow\.band\s*\)/u);
   });
 
   it("main.ts passes the variant to the layer's load and the band to its show", () => {
