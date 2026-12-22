@@ -86,7 +86,7 @@ function expectGone(w: Wiring, loads = 1): void {
   expect(w.openingStates.at(-1)).toBe("off");
   expect(w.openingStates.indexOf("off")).toBe(w.openingStates.length - 1);
   expect(w.runningClocks()).toBe(0);
-  expect(w.app.stage.children).toHaveLength(1);
+  expect(w.app.stage.children).toHaveLength(2); // the scene and its light (#76)
   expect(w.resizeListeners()).toBe(1);
   expect(w.sprites().filter((s) => s.destroyed)).toEqual([]);
 }
@@ -338,7 +338,7 @@ describe("AC 8: a picture 5 that is late, failed, or arrives after the answer", 
     expect(w.text()).toBe("The answer line.");
     await w.run(1000);
     expect(w.app.renderErrors).toEqual([]);
-    expect(w.app.stage.children).toHaveLength(1);
+    expect(w.app.stage.children).toHaveLength(2); // the scene and its light (#76)
     expect(w.resizeListeners()).toBe(1);
     expect(w.runningClocks()).toBe(0);
     expect(w.openingStates.at(-1)).toBe("off");
@@ -354,7 +354,7 @@ describe("AC 8: a picture 5 that is late, failed, or arrives after the answer", 
     expect(live5(w)).toEqual([]);
     await w.answer(0);
     await w.run(800);
-    expect(w.app.stage.children).toHaveLength(1);
+    expect(w.app.stage.children).toHaveLength(2); // the scene and its light (#76)
     expect(w.resizeListeners()).toBe(1);
     vi.restoreAllMocks();
   });
@@ -398,7 +398,7 @@ describe("AC 8: a picture 5 that is late, failed, or arrives after the answer", 
     expect(live5(w)).toEqual([]);
     expect(w.openingStates).not.toContain("shown");
     expect(cached5()).toBe(false);
-    expect(w.app.stage.children).toHaveLength(1);
+    expect(w.app.stage.children).toHaveLength(2); // the scene and its light (#76)
     expect(w.resizeListeners()).toBe(1);
     expect(w.runningClocks()).toBe(0);
   });
@@ -461,7 +461,7 @@ describe("Start a new game while picture 5 stays", () => {
         // at once: only promise hops, no timer and no frame
         for (let i = 0; i < 40; i++) await Promise.resolve();
         expect(live5(w)).toEqual([]);
-        expect(w.app.stage.children).toHaveLength(1);
+        expect(w.app.stage.children).toHaveLength(2); // the scene and its light (#76)
         expect(w.resizeListeners()).toBe(1);
         await settle();
         // the file that was still held lands after the drop: released unseen
@@ -478,7 +478,7 @@ describe("Start a new game while picture 5 stays", () => {
       expect(w.loadedSince(mark).filter(is5)).toHaveLength(1);
       await w.answer(0);
       await w.run(1000);
-      expect(w.app.stage.children).toHaveLength(1);
+      expect(w.app.stage.children).toHaveLength(2); // the scene and its light (#76)
       expect(w.resizeListeners()).toBe(1);
       expect(w.app.renderErrors).toEqual([]);
     });
