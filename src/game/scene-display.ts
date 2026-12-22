@@ -331,7 +331,9 @@ export class SceneDisplay<T> {
       }
       const onScreen = this.shown?.art === art;
       if (mine !== this.token) {
-        if (!onScreen) this.deps.release(art);
+        // Also when this picture is on screen: the load added a user of its own, and the layer
+        // keeps the last user of what it shows.
+        this.deps.release(art);
         return;
       }
       if (!onScreen) {
