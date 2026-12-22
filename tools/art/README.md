@@ -156,8 +156,7 @@ Notes
     as an old miss when develop had it in 2 walks or more; tasks during a family load are listed
     under D58, beside develop's; more texture bytes than develop ends the run with a failure to be
     judged. The JSON is written after every set (default .claude/state/hope-sets.json). Long,
-    and the orchestrator says when it may
-    start.
+    and the orchestrator says when it may start.
 - Geometry helpers in lib.ts (#66, pure, no canvas): `parseTransform`, `flattenPath`, `groupBox`
   (all transforms from the root, plus half the stroke width), `overlapShare`, `strokeCoverage` (the
   share of a box's grid cells on a group's drawn strokes), `drawnOverlapShare` (the share of one
