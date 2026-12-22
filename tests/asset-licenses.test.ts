@@ -61,6 +61,23 @@ describe("#65 AC 10: ten rows for the M1 places", () => {
   });
 });
 
+describe("#75: the seven rows of the edited pictures name the detail groups", () => {
+  const names = [
+    "cabin",
+    "cart_camp",
+    "wood_path",
+    "wood_clearing",
+    "cabin_loft",
+    "manor_gate",
+    "manor_gate.hu",
+  ];
+  it.each(names)("%s.svg has #75 (detail groups) in its notes", (name) => {
+    const row = rows.find((r) => r[0] === `src/assets/scenes/${name}.svg`);
+    expect(row, name).toBeTruthy();
+    expect(row?.[4]).toContain("#75 (detail groups)");
+  });
+});
+
 describe("#66 AC 5: five rows for the intro stills", () => {
   const paths = [1, 2, 3, 4, 5].map((n) => `src/assets/intro/beat_${n}.svg`);
   it.each(paths)("%s is logged as in-house, project-owned, #66, original drawing", (p) => {

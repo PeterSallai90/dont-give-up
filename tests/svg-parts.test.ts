@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { TWO_PART_FILES, splitSvg, type SvgCut } from "../src/game/svg-parts";
 import { countElements, cutPlaces } from "../tools/art/svg-cut";
+import { withoutHope } from "./helpers/hope-details";
 
 // #93 AC 10: the pure split of a big picture into two valid SVG texts (plan:
 // src/game/svg-parts.ts).
@@ -10,9 +11,9 @@ import { countElements, cutPlaces } from "../tools/art/svg-cut";
 const FILE = "src/assets/scenes/wood_path.svg";
 const svg = readFileSync(FILE, "utf8");
 const CUT: SvgCut = { before: "pines_left", inside: ["mid"] };
-// T is the element count of wood_path.svg as committed: every start tag except the root and the
-// <defs> with its content. The limits are ceil(0.60 T) and floor(0.40 T); the guard fails above
-// 303.
+// T is the element count of wood_path.svg without the hope details of #75: every start tag except
+// the root and the <defs> with its content. The limits are ceil(0.60 T) and floor(0.40 T); the
+// guard fails above 303, hope details included.
 const T = 276;
 const MAX_OWN = 166;
 const MIN_OWN = 110;
@@ -83,9 +84,9 @@ describe("splitSvg on wood_path.svg (#93 AC 10)", () => {
     expect(parts).toHaveLength(2);
   });
 
-  it("T is 276 by the counting function and by the test's own tokenizer", () => {
-    expect(countElements(svg)).toBe(T);
-    expect(elements(svg)).toHaveLength(T);
+  it("T is 276 without the hope details, by countElements and by the test's tokenizer", () => {
+    expect(countElements(withoutHope(svg))).toBe(T);
+    expect(elements(withoutHope(svg))).toHaveLength(T);
     expect(Math.ceil(0.6 * T)).toBe(MAX_OWN);
     expect(Math.floor(0.4 * T)).toBe(MIN_OWN);
   });
@@ -94,17 +95,27 @@ describe("splitSvg on wood_path.svg (#93 AC 10)", () => {
     expect(countElements(svg)).toBeLessThanOrEqual(GROWTH_GUARD);
   });
 
-  it("part 1 has 153 and part 2 has 123 elements; the reopened mid is not counted twice", () => {
+  it("part 1 has 153 and part 2 has 123 elements besides the hope details", () => {
+    // The reopened mid is not counted twice. Part 1 holds no hope detail: it is counted whole.
     expect(countElements(one)).toBe(153);
-    expect(countElements(two) - CUT.inside.length).toBe(123);
+    expect(countElements(withoutHope(two)) - CUT.inside.length).toBe(123);
     expect(elements(one)).toHaveLength(153);
-    expect(elements(two)).toHaveLength(123 + CUT.inside.length);
+    expect(elements(withoutHope(two))).toHaveLength(123 + CUT.inside.length);
   });
 
-  it("each part has at most 166 and at least 110 elements", () => {
-    for (const own of [elements(one).length, elements(two).length - CUT.inside.length]) {
+  it("each part has at most 166 and at least 110 elements besides the hope details", () => {
+    const bare = elements(withoutHope(two)).length - CUT.inside.length;
+    for (const own of [elements(one).length, bare]) {
       expect(own).toBeLessThanOrEqual(MAX_OWN);
       expect(own).toBeGreaterThanOrEqual(MIN_OWN);
+    }
+  });
+
+  it("each part holds 40 to 60 percent of all elements, hope details included", () => {
+    const total = elements(svg).length;
+    for (const own of [elements(one).length, elements(two).length - CUT.inside.length]) {
+      expect(own).toBeLessThanOrEqual(Math.ceil(0.6 * total));
+      expect(own).toBeGreaterThanOrEqual(Math.floor(0.4 * total));
     }
   });
 
@@ -230,9 +241,9 @@ describe("tools/art/svg-cut.ts (#93, used by the tests and by #120)", () => {
 
   it("cutPlaces lists the chosen cut with its share, and only places that are safe", () => {
     const places = cutPlaces(svg);
-    const mine = places.find((p) => p.before === "pines_left");
+    const mine = cutPlaces(withoutHope(svg)).find((p) => p.before === "pines_left");
     expect(mine?.inside).toEqual(["mid"]);
-    // The share is 153 of 276, as a fraction or as a percent.
+    // The share is 153 of 276 without the hope details, as a fraction or as a percent.
     const s = mine?.share ?? 0;
     expect(Math.abs(s - 0.5543) < 0.001 || Math.abs(s - 55.43) < 0.1).toBe(true);
     for (const p of places) {
