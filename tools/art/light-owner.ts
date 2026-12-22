@@ -13,7 +13,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { HOPE_BANDS, type HopeBand } from "../../src/game/hope-band";
-import { worldLight } from "../../src/game/world-light";
+import { lightForm, worldLight, type LightForm } from "../../src/game/world-light";
 import type { ArtBrowser } from "./browser";
 import type { GlassScreen } from "./game-picture";
 import { brightShare, darkShare, relativeLuminance } from "./lib";
@@ -54,12 +54,17 @@ const showCall = (screen: GlassScreen, band: HopeBand): string =>
 const hopeOf = (band: HopeBand): string =>
   band + ", hope " + HOPE_BANDS[band].min + " to " + HOPE_BANDS[band].max;
 
-const valuesOf = (band: HopeBand): string =>
+const valuesOf = (band: HopeBand, form: LightForm = "outside"): string =>
   band +
+  " " +
+  form +
   ": " +
-  Object.entries(worldLight(band))
+  Object.entries(worldLight(band, form))
     .map(([name, value]) => name + " " + value)
     .join(", ");
+
+/** The outside values of the three bands, and the one that differs inside. */
+const allValues = (): string[] => [...BANDS.map((b) => valuesOf(b)), valuesOf("low", "inside")];
 
 /** The stills in a grid, each w x h css px with its label above, and the values as the title. */
 async function grid(
@@ -101,7 +106,7 @@ async function grid(
 
 async function sheets(stills: Stills, out: string, lang: "en" | "hu"): Promise<void> {
   const all = storyScreens();
-  const title = BANDS.map(valuesOf).join(" | ");
+  const title = allValues().join(" | ");
   const browser = await openBrowser();
   const cell = async (
     from: ArtBrowser,
@@ -110,7 +115,7 @@ async function sheets(stills: Stills, out: string, lang: "en" | "hu"): Promise<v
     view = WIDE,
     name = scene,
   ): Promise<Cell> => ({
-    label: name + ": " + hopeOf(band),
+    label: name + ": " + hopeOf(band) + ", " + lightForm(scene),
     png: await still(from, stills.url, view, showCall(screenOf(scene, lang, all), band)),
   });
   const rows = async (scenes: readonly string[]): Promise<Cell[]> => {
@@ -192,7 +197,9 @@ async function numbers(stills: Stills, out: string, lang: "en" | "hu"): Promise<
   const all = storyScreens();
   const pct = (v: number): string => (v * 100).toFixed(1) + " %";
   const lines = [
-    BANDS.map((b) => "- " + valuesOf(b)).join("\n"),
+    allValues()
+      .map((v) => "- " + v)
+      .join("\n"),
     "",
     "| Place | Band | Core above 0.35 | Dark share (under 0.10) | Mean luminance |",
     "| --- | --- | --- | --- | --- |",

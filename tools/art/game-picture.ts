@@ -94,7 +94,7 @@ async function createPicture(): Promise<Picture> {
   const display = new SceneDisplay({
     files: SCENE_FILES,
     load: (file, variant) => layer.load(file, variant),
-    show: (art, fadeMs, band) => layer.show(art, fadeMs, band),
+    show: (...args) => layer.show(...args),
     release: (art) => layer.release(art),
     onShown: () => undefined,
     reducedMotion: () => layer.reducedMotion(),

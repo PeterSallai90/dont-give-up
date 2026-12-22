@@ -18,7 +18,7 @@ import { LOOKS, type Look } from "../../src/game/character-look";
 import { PLACEMENTS } from "../../src/game/figure-placement";
 import { HOPE_BANDS, type HopeBand } from "../../src/game/hope-band";
 import { sceneVariant } from "../../src/game/scene-variant";
-import { worldLight } from "../../src/game/world-light";
+import { lightForm, worldLight } from "../../src/game/world-light";
 import { ArtBrowser } from "./browser";
 import { buildPage } from "./glass-contrast";
 import type { GlassScreen } from "./game-picture";
@@ -80,13 +80,13 @@ function detailsAt(scene: string, lang: string, band: HopeBand): string[] {
     .map((m) => m[1] as string);
 }
 
-const labelOf = (band: HopeBand): string =>
-  band +
-  " (" +
-  Object.entries(worldLight(band))
+const labelOf = (band: HopeBand, scene: string): string => {
+  const form = lightForm(scene);
+  const values = Object.entries(worldLight(band, form))
     .map(([name, value]) => name + " " + value)
-    .join(", ") +
-  ")";
+    .join(", ");
+  return band + " " + form + " (" + values + ")";
+};
 
 /** One still: a fresh page at this size, then the call of the page. */
 export async function still(
@@ -219,7 +219,7 @@ async function main(argv: readonly string[]): Promise<number> {
         for (const band of bands) {
           const call = ["show(", JSON.stringify(screen), ",", HOPE_BANDS[band].min, ","];
           const png = await still(browser, url, view, call.join("") + JSON.stringify(look) + ")");
-          cells.push({ label: labelOf(band), png });
+          cells.push({ label: labelOf(band, screen.scene), png });
         }
         const file = name + "-" + view.w + "x" + view.h + ".png";
         await sheet(browser, join(out, file), cells, view);
