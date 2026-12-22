@@ -206,25 +206,32 @@ describe("#150 AC 1: the box is 90 %, and 50 % with data-glass", () => {
 describe("#150 AC 1: the letter edge", () => {
   const shadow = norm(entry(block, LINE, "text-shadow"));
   const layers = shadow.split(",").map((s) => s.trim());
-  it("is a 2 px disc of 20 hard offsets on whole pixels", () => {
-    const hard = layers.filter((l) => /^-?\d(px)? -?\d(px)? var\(--ui-ink\)$/u.test(l));
-    const got = hard.map((l) =>
-      l
-        .split(" ")
-        .slice(0, 2)
-        .map((n) => Number.parseInt(n, 10))
-        .join(","),
-    );
-    const disc: string[] = [];
-    for (let x = -2; x <= 2; x++)
-      for (let y = -2; y <= 2; y++)
-        if ((x !== 0 || y !== 0) && !(Math.abs(x) === 2 && Math.abs(y) === 2))
-          disc.push(x + "," + y);
-    expect(got.sort()).toEqual(disc.sort());
-  });
-  it("plus two soft 4 px layers, all in night slate", () => {
-    expect(layers.filter((l) => /^0(px)? 0(px)? 4px var\(--ui-ink\)$/u.test(l))).toHaveLength(2);
-    expect(layers).toHaveLength(22);
+  // The offset "x,y" of a hard layer (no blur) in night slate; anything else stays as written.
+  const offset = (l: string): string => {
+    const m = /^(-?\d*\.?\d+)(?:px)? (-?\d*\.?\d+)(?:px)? var\(--ui-ink\)$/u.exec(l);
+    return m ? Number(m[1]) + "," + Number(m[2]) : l;
+  };
+  const signs = (x: number, y: number): string[] =>
+    [-1, 1].flatMap((i) => [-1, 1].map((j) => i * x + "," + j * y));
+  const disc: string[] = [];
+  for (let x = -2; x <= 2; x++)
+    for (let y = -2; y <= 2; y++)
+      if ((x !== 0 || y !== 0) && !(Math.abs(x) === 2 && Math.abs(y) === 2)) disc.push(x + "," + y);
+  // The order of AC 1 is the order of these groups; inside a group the order is free.
+  const groups: [string, number, string[]][] = [
+    ["the 20 whole-pixel offsets of the 2 px disc", 0, disc],
+    ["(+-1.5px, +-1.5px)", 20, signs(1.5, 1.5)],
+    ["(+-2px, +-0.5px)", 24, signs(2, 0.5)],
+    ["(+-0.5px, +-2px)", 28, signs(0.5, 2)],
+  ];
+  for (const [name, at, want] of groups)
+    it("layers " + (at + 1) + " to " + (at + want.length) + " are " + name, () => {
+      const got = layers.slice(at, at + want.length).map(offset);
+      expect(got.sort()).toEqual([...want].sort());
+    });
+  it("then two soft 4 px layers in night slate: 34 layers in all", () => {
+    for (const l of layers.slice(32)) expect(l).toMatch(/^0(px)? 0(px)? 4px var\(--ui-ink\)$/u);
+    expect(layers).toHaveLength(34);
   });
   it("is on at 90 % too: the rule does not ask for data-glass", () => {
     const rules = block.filter((r) => r.entries.some(([p]) => p === "text-shadow"));

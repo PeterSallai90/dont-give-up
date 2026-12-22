@@ -7,17 +7,22 @@ import { GLASS_OVERRIDES, wantsGlass } from "../src/game/box-glass";
 import { storyScreens, type BoxScreen } from "../tools/art/story-box";
 
 // #150 AC 3 and AC 6: tools/art/glass-snapshot.json, the one committed file. Format:
-//   { head: { version, commit, browser, probe },
+//   { head: { version, commit, browser, probe, windows, ratios, kept },
 //     rows: [{ scene, cast, kind: "line"|"menu", options (0 for a line), lang, window: "WxH",
 //              dog: "none"|"ours", box: [x, y, w, h], screens, cover, bg: 50|90 }],
 //     contrast: [{ scene, kind, window, lang, dog, look, ratio, lowest, single }] }
 // dog "none": every screen of the story walk with Patch taken out of the cast. dog "ours": the
 // screens whose cast has Patch, with him. screens = how many walk screens the row stands for.
+// The head proves a full run (AC 6): windows and ratios = what the run that wrote the file
+// measured, commit = where it measured, kept = rows and contrast values taken over from an
+// earlier file (0 in the committed file; a --windows or --boxes-only run leaves it above 0).
 
 const root = resolve(__dirname, "..");
 const PATH = resolve(root, "tools/art/glass-snapshot.json");
 const WINDOWS = ["640x360", "667x375", "800x300", "800x360", "844x390", "844x340"];
 const LANGS = ["en", "hu"] as const;
+const RATIOS = [2, 2.25, 2.5, 2.625, 2.75, 3, 3.5];
+const LOOKS = ["gaunt", "worn", "mended"];
 
 interface Row {
   scene: string;
@@ -36,11 +41,21 @@ interface Contrast {
   kind: "line" | "menu";
   window: string;
   lang: "en" | "hu";
+  dog: "none" | "ours";
+  look: string;
   ratio: number;
   lowest: number;
 }
 interface Snapshot {
-  head: { version: string; commit: string; browser: string; probe: number };
+  head: {
+    version: string;
+    commit: string;
+    browser: string;
+    probe: number;
+    windows: string[];
+    ratios: number[];
+    kept: number;
+  };
   rows: Row[];
   contrast: Contrast[];
 }
@@ -205,28 +220,37 @@ describe("#150 AC 3: the Patch column differs on the sleeping Patch night lines 
   });
 });
 
-describe("#150 AC 6: the first-run contrast numbers are in the same file", () => {
-  it("every see-through scene, window and language is measured at ratios 2, 2.625 and 3", () => {
-    const missing: string[] = [];
-    for (const r of snap.rows.filter((x) => x.bg === 50))
-      for (const ratio of [2, 2.625, 3])
-        if (
-          !snap.contrast.some(
-            (c) =>
-              c.scene === r.scene &&
-              c.kind === r.kind &&
-              c.window === r.window &&
-              c.lang === r.lang &&
-              c.ratio === ratio,
-          )
-        )
-          missing.push(where(r) + " @" + ratio);
-    expect(missing).toEqual([]);
+describe("#150 AC 6: the committed numbers are one full run", () => {
+  it("the head names the six windows measured by the run", () => {
+    expect([...(snap.head.windows ?? [])].sort()).toEqual([...WINDOWS].sort());
   });
-  it("a gated value under 5.5 (unrounded) has a solid row for its scene and kind", () => {
-    const gated = snap.contrast.filter((c) => c.ratio > 1);
-    expect(gated.length).toBeGreaterThan(0);
-    const low = gated.filter((c) => !(c.lowest >= 5.5));
+  it("the head names the seven gated ratios, and ratio 1 is not among them", () => {
+    expect(snap.head.ratios).toEqual(RATIOS);
+  });
+  it("no row and no value is kept from an earlier run", () => {
+    expect(snap.head.kept).toBe(0);
+  });
+  it("every value is at one of the seven ratios, and every window has values or no 50 %", () => {
+    expect(snap.contrast.filter((c) => !RATIOS.includes(c.ratio))).toEqual([]);
+    for (const window of WINDOWS)
+      expect(
+        snap.contrast.some((c) => c.window === window),
+        window,
+      ).toBe(snap.rows.some((r) => r.window === window && r.bg === 50));
+  });
+  it("every see-through row is measured at all seven ratios in all three looks", () => {
+    const key = (x: Row | Contrast, ratio: number, look: string): string =>
+      [x.scene, x.kind, x.window, x.lang, x.dog, look, ratio].join(" ");
+    const have = new Set(snap.contrast.map((c) => key(c, c.ratio, c.look)));
+    const missing = snap.rows
+      .filter((r) => r.bg === 50)
+      .flatMap((r) => RATIOS.flatMap((ratio) => LOOKS.map((look) => key(r, ratio, look))))
+      .filter((k) => !have.has(k));
+    expect([...new Set(missing)]).toEqual([]);
+  });
+  it("a value under 5.5 (unrounded) has a solid row for its scene and kind", () => {
+    expect(snap.contrast.length).toBeGreaterThan(0);
+    const low = snap.contrast.filter((c) => !(c.lowest >= 5.5));
     expect(low.filter((c) => GLASS_OVERRIDES[c.scene]?.[c.kind] !== "solid")).toEqual([]);
   });
 });
