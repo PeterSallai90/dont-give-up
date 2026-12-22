@@ -249,13 +249,25 @@ describe("#54 AC 6: motion", () => {
     for (const s of shifts) expect(s).toBeLessThanOrEqual(2);
     expect(px(token("--ui-lip-size"))).toBeLessThanOrEqual(2);
   });
-  it("every transition lasts at most 160 ms (only the gear may differ), nothing loops", () => {
+  // #150 AC 8: the one 200 ms fade, the background of the story box on a sideways phone.
+  const BOX_FADE = {
+    media: "(orientation: landscape) and (max-height: 480px) and (min-width: 640px)",
+    selector: ".story-screen:not([data-intro]) .story-screen__box:not([data-blank])",
+    value: "background-color 200ms",
+  };
+  it("every transition lasts at most 160 ms (only the gear and the story box fade may differ), nothing loops", () => {
     const bad: string[] = [];
     for (const r of theme) {
       const gear = r.selectors.some((s) => s.includes("settings-button"));
       for (const [k, v] of r.entries) {
         if (k === "transition" || k === "transition-duration") {
           if (gear) continue;
+          const boxFade =
+            k === "transition" &&
+            v === BOX_FADE.value &&
+            r.media === BOX_FADE.media &&
+            r.selectors.join() === BOX_FADE.selector;
+          if (boxFade) continue;
           for (const m of resolved2(v).matchAll(/(\d*\.?\d+)(ms|s)\b/gu)) {
             const ms = Number(m[1]) * (m[2] === "s" ? 1000 : 1);
             if (ms > 160) bad.push(r.selectors[0] + " " + v);

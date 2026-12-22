@@ -58,7 +58,8 @@ describe("#132: variants.css", () => {
   it("the game's own css does not know the variant attributes", () => {
     for (const f of ["src/ui/theme.css", "src/ui/ui.css"]) {
       const text = readFileSync(resolve(root, f), "utf8");
-      expect(text, f).not.toMatch(/data-(box|button|bg|choices|faces|glass)\b/u);
+      // #150: a bare [data-glass] is the game's own mark; the page's form has a value.
+      expect(text, f).not.toMatch(/data-(box|button|bg|choices|faces)\b|data-glass\s*[~|^$*]?=/u);
     }
   });
 });
