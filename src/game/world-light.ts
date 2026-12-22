@@ -3,7 +3,13 @@
 // the GPU. Pure: no Pixi.
 
 import type { HopeBand } from "./hope-band";
-import { LIGHT_COLOURS, WORLD_LIGHTS, type WorldLight } from "./world-light-values";
+import {
+  INSIDE_LIGHTS,
+  INSIDE_SCENES,
+  LIGHT_COLOURS,
+  WORLD_LIGHTS,
+  type WorldLight,
+} from "./world-light-values";
 
 export type { WorldLight };
 
@@ -15,7 +21,14 @@ export interface Sheet {
 
 export const NO_SHEET: Sheet = { colour: 0, alpha: 0 };
 
-export const worldLight = (band: HopeBand): WorldLight => WORLD_LIGHTS[band];
+/** Which light a picture gets: the outside one, or the one of a room. */
+export type LightForm = "outside" | "inside";
+
+export const lightForm = (sceneId: string): LightForm =>
+  INSIDE_SCENES.has(sceneId) ? "inside" : "outside";
+
+export const worldLight = (band: HopeBand, form: LightForm = "outside"): WorldLight =>
+  (form === "inside" ? INSIDE_LIGHTS : WORLD_LIGHTS)[band];
 
 const SHIFTS = [16, 8, 0] as const;
 const channel = (colour: number, shift: number): number => (colour >> shift) & 255;
@@ -36,6 +49,7 @@ export function lightSheet(light: WorldLight): Sheet {
     [LIGHT_COLOURS.shade, light.darkness],
     [LIGHT_COLOURS.fog, light.fog],
     [LIGHT_COLOURS.warm, light.warmth],
+    [LIGHT_COLOURS.dim, light.dim ?? 0],
   ] as const;
   let keep = 1;
   let add: number[] = [0, 0, 0];

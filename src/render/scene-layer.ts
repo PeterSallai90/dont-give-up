@@ -14,7 +14,14 @@ import { coverFit } from "../game/scene-fit";
 import { SCENE_BOARD, sceneLoadData } from "../game/scene-art";
 import { TWO_PART_FILES } from "../game/svg-parts";
 import type { SceneVariant } from "../game/scene-variant";
-import { lightSheet, mixSheets, NO_SHEET, worldLight, type Sheet } from "../game/world-light";
+import {
+  lightSheet,
+  mixSheets,
+  NO_SHEET,
+  worldLight,
+  type LightForm,
+  type Sheet,
+} from "../game/world-light";
 import { createLightLayer, type LightLayer } from "./light-layer";
 import { registerSvgPartsParser } from "./svg-parts-loader";
 
@@ -42,7 +49,7 @@ export interface SceneLayer {
    * The picture and the world light of the band over it, in one fade (#76). The same picture with
    * another band fades only the light. Without a band, and on the flat colour, there is no light.
    */
-  show(art: Texture | null, fadeMs: number, band?: HopeBand): void;
+  show(art: Texture | null, fadeMs: number, band?: HopeBand, form?: LightForm): void;
   release(art: Texture): void;
   reducedMotion(): boolean;
   /** A running fade jumps to its end (#19). */
@@ -114,8 +121,9 @@ export function createSceneLayer(app: Application, urls: ReadonlyMap<string, str
         to: Sheet;
       }
     | undefined;
-  /** The band of the light on show, or the one it fades to. */
+  /** The band of the light on show, or the one it fades to, and its form. */
   let band: HopeBand | undefined;
+  let form: LightForm = "outside";
   /** The old light under the guest of the intro, right below it (#76 AC 25). */
   let oldLight: LightLayer | undefined;
   let view: BoardView | undefined;
@@ -137,8 +145,8 @@ export function createSceneLayer(app: Application, urls: ReadonlyMap<string, str
     release(e.tex);
   }
 
-  const sheetFor = (b: HopeBand | undefined): Sheet =>
-    b === undefined ? NO_SHEET : lightSheet(worldLight(b));
+  const sheetFor = (b: HopeBand | undefined, f: LightForm): Sheet =>
+    b === undefined ? NO_SHEET : lightSheet(worldLight(b, f));
 
   const usersOf = (tex: Texture): number => {
     const url = urlOf.get(tex);
@@ -267,16 +275,17 @@ export function createSceneLayer(app: Application, urls: ReadonlyMap<string, str
         throw err;
       }
     },
-    show(art, fadeMs, next) {
+    show(art, fadeMs, next, nextForm = "outside") {
       if (art !== null && current?.tex === art) {
-        if (next === band) return;
+        if (next === band && nextForm === form) return;
         // Only the light changes.
         finishFade();
         band = next;
+        form = nextForm;
         if (fadeMs <= 0) {
-          light.draw(sheetFor(next));
+          light.draw(sheetFor(next, form));
           app.render();
-        } else startFade(fadeMs, false, light.sheet, sheetFor(next));
+        } else startFade(fadeMs, false, light.sheet, sheetFor(next, form));
         return;
       }
       if (art !== null && outgoing?.tex === art && current && next === band) {
@@ -288,7 +297,8 @@ export function createSceneLayer(app: Application, urls: ReadonlyMap<string, str
         outgoing = undefined;
         current.sprite.alpha = 1;
         if (usersOf(art) > 1) release(art);
-        light.draw(sheetFor(band));
+        form = nextForm;
+        light.draw(sheetFor(band, form));
         app.render();
         return;
       }
@@ -297,6 +307,7 @@ export function createSceneLayer(app: Application, urls: ReadonlyMap<string, str
       outgoing = current;
       current = undefined;
       band = next;
+      form = nextForm;
       if (art === null) {
         drop(outgoing);
         outgoing = undefined;
@@ -312,12 +323,12 @@ export function createSceneLayer(app: Application, urls: ReadonlyMap<string, str
       if (fadeMs <= 0) {
         drop(outgoing);
         outgoing = undefined;
-        light.draw(sheetFor(band));
+        light.draw(sheetFor(band, form));
         app.render();
         return;
       }
       sprite.alpha = 0;
-      startFade(fadeMs, true, light.sheet, sheetFor(band));
+      startFade(fadeMs, true, light.sheet, sheetFor(band, form));
     },
     release(tex) {
       // Only the layer's own last user is protected: the second user of a picture on screen must

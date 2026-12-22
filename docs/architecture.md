@@ -171,10 +171,13 @@ runner; the story view reads it once per step (and on attach) into `StoryViewSta
 goes with every picture request (`PixiView.want`, `intro`). Nothing about it is saved.
 
 - Light: the values are in src/game/world-light-values.ts; `lightSheet` (world-light.ts) folds the
-  four flat layers into one colour and alpha, so src/render/light-layer.ts draws one white sprite,
-  with nothing of its own on the GPU. The scene layer owns it as the stage child after the scene
-  container (order: scene, figures, light, intro) and fades it with the picture; in the intro's
-  4 to 5 fade a second sheet with the old light lies under still 4.
+  flat layers into one colour and alpha, so src/render/light-layer.ts draws one white sprite, with
+  nothing of its own on the GPU. There are two forms: `WORLD_LIGHTS` outside and `INSIDE_LIGHTS`
+  for the scene ids in `INSIDE_SCENES` (cabin, cabin_loft), where low is steady with less light (a
+  black fifth layer). The picture really shown decides the form (`lightForm`; `SceneDisplay` passes
+  it to the layer). The scene layer owns the light as the stage child after the scene container
+  (order: scene, figures, light, intro) and fades it with the picture; in the intro's 4 to 5 fade a
+  second sheet with the old light lies under still 4.
 - Details: `sceneVariant` (scene-variant.ts) shows the hidden groups of the band in the file text;
   `HOPE_DETAIL_FILES` names the pictures that have them. A variant is cached as `url#steady` or
   `url#bright`, loads through `svgParts` (which cuts the fragment off before the fetch) and has

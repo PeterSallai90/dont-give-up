@@ -1,5 +1,6 @@
 import type { Language, StringKey } from "../i18n";
 import type { HopeBand } from "./hope-band";
+import { lightForm, type LightForm } from "./world-light";
 import { DEFAULT_SCENE, sceneAltKey, sceneCandidates, sceneFadeMs } from "./scene-art";
 import { variantOf, type SceneVariant } from "./scene-variant";
 
@@ -7,8 +8,11 @@ export interface SceneDisplayDeps<T> {
   files: ReadonlySet<string>;
   /** Without a variant: the file as authored. */
   load(file: string, variant?: SceneVariant): Promise<T>;
-  /** null shows the flat colour; the band is that of the world light over the picture (#76). */
-  show(art: T | null, fadeMs: number, band?: HopeBand): void;
+  /**
+   * null shows the flat colour; the band is that of the world light over the picture (#76). The
+   * form is passed only for an inside picture.
+   */
+  show(art: T | null, fadeMs: number, band?: HopeBand, form?: LightForm): void;
   release(art: T): void;
   onShown(altKey: StringKey): void;
   reducedMotion(): boolean;
@@ -48,7 +52,8 @@ export class SceneDisplay<T> {
   private band: HopeBand | undefined;
   private wantedFile: string | undefined;
   /** The picture on screen; a want for it never reloads or releases it. */
-  private shown: { key: string; file: string; art: T | null; band?: HopeBand } | undefined;
+  private shown:
+    { key: string; file: string; id: string; art: T | null; band?: HopeBand } | undefined;
   private opts: WantOptions = {};
   private held: Held<T> | undefined;
   /** keepPrevious: a second user of the picture on screen, and of the one before it (#107 AC 9). */
@@ -196,7 +201,7 @@ export class SceneDisplay<T> {
       this.deps.onShown(sceneAltKey(list[0]?.id ?? "flat"));
       return;
     }
-    this.shown = { key: "flat", file: "flat", art: null };
+    this.shown = { key: "flat", file: "flat", id: "flat", art: null };
     this.deps.show(null, 0);
     // After the show: the layer ignores a release of the texture it still shows.
     this.drop(this.extra);
@@ -211,7 +216,7 @@ export class SceneDisplay<T> {
   }
 
   private showFlat(): void {
-    this.shown = { key: "flat", file: "flat", art: null };
+    this.shown = { key: "flat", file: "flat", id: "flat", art: null };
     this.deps.show(null, 0);
   }
 
@@ -219,8 +224,10 @@ export class SceneDisplay<T> {
     return variant === undefined ? this.deps.load(file) : this.deps.load(file, variant);
   }
 
-  private show(art: T | null, fadeMs: number): void {
+  /** The id is that of the picture really shown: it decides the form of the light. */
+  private show(art: T | null, fadeMs: number, id: string): void {
     if (this.band === undefined) this.deps.show(art, fadeMs);
+    else if (lightForm(id) === "inside") this.deps.show(art, fadeMs, this.band, "inside");
     else this.deps.show(art, fadeMs, this.band);
   }
 
@@ -228,12 +235,13 @@ export class SceneDisplay<T> {
   private relight(fadeMs: number): void {
     const s = this.shown;
     if (!s?.art || s.band === this.band) return;
-    this.show(s.art, fadeMs);
-    this.note(s.key, s.file, s.art);
+    this.show(s.art, fadeMs, s.id);
+    this.note(s.key, s.file, s.id, s.art);
   }
 
-  private note(key: string, file: string, art: T | null): void {
-    this.shown = { key, file, art, ...(this.band === undefined ? {} : { band: this.band }) };
+  private note(key: string, file: string, id: string, art: T | null): void {
+    const band = this.band === undefined ? {} : { band: this.band };
+    this.shown = { key, file, id, art, ...band };
   }
 
   private wait(): Promise<void> {
@@ -327,8 +335,8 @@ export class SceneDisplay<T> {
         return;
       }
       if (!onScreen) {
-        this.show(art, this.fade(instant));
-        this.note(keyOf(c.file, variant), c.file, art);
+        this.show(art, this.fade(instant), c.id);
+        this.note(keyOf(c.file, variant), c.file, c.id, art);
         this.rotate(c.file, variant);
       } else {
         // The fallback that is on screen already: give back the user this load added.
@@ -340,8 +348,8 @@ export class SceneDisplay<T> {
       return;
     }
     if (mine !== this.token) return;
-    this.show(null, this.fade(instant));
-    this.note("flat", "flat", null);
+    this.show(null, this.fade(instant), "flat");
+    this.note("flat", "flat", "flat", null);
     this.deps.onShown(sceneAltKey("flat"));
     this.flush();
   }
