@@ -1,0 +1,668 @@
+// The gate of the see-through story box (#150 AC 3 and 6): the real story screen over the real
+// picture (glass-page.ts, built with Vite into a temp folder) in our own headless Edge, for every
+// screen of the story walk, EN and HU, in the sideways windows. Manual tool, not part of npm run
+// check: the tester runs it by hand on the pull request HEAD.
+//   npx tsx tools/art/glass-contrast.ts
+//     check: measures every box again and compares it with tools/art/glass-snapshot.json, checks
+//     that data-glass on the real screen equals the rule (src/game/box-glass.ts), measures the
+//     letter contrast of every see-through screen (letter-contrast.ts), checks the 2 frames after
+//     a resize and that no patch detail group lies behind the box. Exit code 1 on a miss.
+//   --write        writes the snapshot (boxes and the contrast numbers of this run)
+//   --boxes-only   no contrast (fast)
+//   --windows a,b  only these windows (a full run takes long; --write keeps the other rows)
+//   --shots <dir>  the AC 15 pictures (Patch night lines with and without him)
+//   --fault edge   removes the letter edge; the run must then exit with 1
+import { spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { basename, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { build } from "vite";
+import { GLASS_OVERRIDES, wantsGlass } from "../../src/game/box-glass";
+import { isSideways } from "../../src/game/box-layout";
+import { isCastId, type CastId } from "../../src/game/cast-tag";
+import { faceCover } from "../../src/game/face-cover";
+import { figurePlan } from "../../src/game/figure-plan";
+import { coverFit } from "../../src/game/scene-fit";
+import { WALK_LANGS, type Lang } from "../../tests/helpers/story-walk";
+import { ArtBrowser } from "./browser";
+import type { GlassScreen, GlassShown } from "./glass-page";
+import {
+  compareRows,
+  heldGlass,
+  isDog,
+  rowKey,
+  sameBox,
+  snapshotJson,
+  withoutDog,
+  type Contrast,
+  type Dog,
+  type Kind,
+  type Row,
+  type Snapshot,
+} from "./glass-rows";
+import {
+  buttonTextContrast,
+  GLASS_GATE,
+  passesGate,
+  ringEdgeContrast,
+  type LetterResult,
+} from "./letter-contrast";
+import { parseCli } from "./scene-metrics";
+import { serve } from "./scene-measure";
+import { walkScreens, type BoxScreen } from "./story-box";
+
+const ROOT = fileURLToPath(new URL("../../", import.meta.url));
+const SNAPSHOT = ROOT + "tools/art/glass-snapshot.json";
+
+/** The sideways windows of AC 3; 568 x 320 is on the stacked layout. */
+const WINDOWS = ["640x360", "667x375", "800x300", "800x360", "844x390", "844x340"];
+/** The world lights behind the box: today's one; #76 adds its lights here. */
+const LIGHTS = ["today"];
+const LOOKS = ["gaunt", "worn", "mended"] as const;
+/** The ratios of the gate; ratio 1 is information. */
+const GATE_DPRS = [2, 2.625, 3];
+const DPRS = [1, ...GATE_DPRS];
+/** Windows measured at the same time, each in its own browser. */
+const PARALLEL = 3;
+const DETAILS = ["detail_patch_poor", "detail_patch_fair", "detail_patch_good"];
+
+const FILES: ReadonlySet<CastId> = new Set(
+  readdirSync(ROOT + "src/assets/characters")
+    .map((f) => basename(f, ".svg"))
+    .filter(isCastId),
+);
+
+const viewOf = (name: string): { w: number; h: number } => {
+  const [w, h] = name.split("x").map(Number);
+  return { w: w as number, h: h as number };
+};
+
+const planOf = (scene: string, cast: string): ReturnType<typeof figurePlan> =>
+  figurePlan(scene, { cast: cast.split(" ").filter(isCastId), look: "worn" }, FILES);
+
+// ---- the screens ----
+
+/** One walk screen with one of its casts (dog none or ours). */
+interface Item {
+  /** The index of the screen in the walk. */
+  at: number;
+  screen: BoxScreen;
+  cast: string;
+  dog: Dog;
+}
+
+function items(screens: readonly BoxScreen[]): Item[] {
+  return screens.flatMap((screen, at) => {
+    if (screen.scene === "") return [];
+    const none = withoutDog(screen.cast);
+    const out: Item[] = none === "" ? [] : [{ at, screen, cast: none, dog: "none" }];
+    if (screen.cast.split(" ").some(isDog))
+      out.push({ at, screen, cast: screen.cast, dog: "ours" });
+    return out;
+  });
+}
+
+const kindOf = (s: BoxScreen): Kind => (s.options ? "menu" : "line");
+
+const pageScreen = (s: BoxScreen, cast: string): GlassScreen => ({
+  lang: s.lang as Lang,
+  scene: s.scene,
+  cast,
+  text: s.text,
+  ...(s.options ? { options: s.options } : {}),
+});
+
+/** A call of the page, with its arguments as JSON. */
+const call = (name: string, ...args: unknown[]): string =>
+  "window.glassPage." + name + "(" + args.map((a) => JSON.stringify(a)).join(",") + ")";
+
+// ---- the page ----
+
+/** The gate page, built into a temp folder; never part of the game build. */
+async function buildPage(): Promise<string> {
+  if (!existsSync(ROOT + "src/generated")) {
+    const script = ROOT + "tools/compile-story.ts";
+    const tsx = ROOT + "node_modules/tsx/dist/cli.mjs";
+    const s = spawnSync(process.execPath, [tsx, script], { cwd: ROOT, stdio: "inherit" });
+    if (s.status !== 0) throw new Error("story compile failed");
+  }
+  const out = mkdtempSync(join(tmpdir(), "dgu-glass-"));
+  await build({
+    root: ROOT,
+    configFile: false,
+    base: "./",
+    logLevel: "silent",
+    build: {
+      outDir: out,
+      emptyOutDir: true,
+      target: "es2022",
+      rolldownOptions: { input: ROOT + "tools/art/glass-page.html" },
+    },
+  });
+  return out;
+}
+
+interface Session {
+  browser: ArtBrowser;
+  view: { w: number; h: number };
+  resize(view: { w: number; h: number }, dpr: number): Promise<void>;
+  open(dpr: number): Promise<void>;
+}
+
+async function session(url: string, view: { w: number; h: number }): Promise<Session> {
+  const browser = await ArtBrowser.launch();
+  await browser.send("Emulation.setEmulatedMedia", {
+    features: [{ name: "prefers-reduced-motion", value: "reduce" }],
+  });
+  const resize = async (v: { w: number; h: number }, dpr: number): Promise<void> => {
+    await browser.send("Emulation.setDeviceMetricsOverride", {
+      width: v.w,
+      height: v.h,
+      deviceScaleFactor: dpr,
+      mobile: false,
+    });
+  };
+  return {
+    browser,
+    view,
+    resize,
+    async open(dpr) {
+      await resize(view, dpr);
+      await browser.navigate(url);
+      for (let i = 0; !(await browser.evaluate<boolean>("'glassPage' in window")); i++) {
+        if (i > 200) throw new Error("the gate page did not start");
+        await new Promise((r) => setTimeout(r, 50));
+      }
+    },
+  };
+}
+
+// ---- boxes ----
+
+interface WindowBoxes {
+  window: string;
+  rows: Row[];
+  /** For each item (same order): its box, and the mark of the real screen. */
+  shown: GlassShown[];
+  misses: string[];
+}
+
+const r4 = (n: number): number => Math.round(n * 1e4) / 1e4;
+
+/** The box of every item in one window, the rows of the snapshot and the data-glass check. */
+async function measureBoxes(s: Session, name: string, all: Item[]): Promise<WindowBoxes> {
+  await s.open(2);
+  const shown = await s.browser.evaluate<GlassShown[]>(
+    call(
+      "boxes",
+      all.map((i) => pageScreen(i.screen, i.cast)),
+    ),
+  );
+  const rows = new Map<string, Row>();
+  const misses: string[] = [];
+  all.forEach((item, i) => {
+    const got = shown[i] as GlassShown;
+    const [x, y, w, h] = got.box;
+    const { scene, lang, options } = item.screen;
+    const figures = planOf(scene, item.cast);
+    const box = { x, y, w, h };
+    const kind = kindOf(item.screen);
+    const glass = wantsGlass({ scene, figures, kind, view: s.view, box });
+    if (glass !== got.glass)
+      misses.push(
+        [name, lang, scene, item.cast, kind].join(" ") +
+          ": data-glass on the screen is " +
+          got.glass +
+          ", the rule says " +
+          glass,
+      );
+    const cover: Record<string, number> = {};
+    for (const c of faceCover({ figures, view: s.view, box }))
+      cover[c.who] = Math.max(cover[c.who] ?? 0, r4(c.share));
+    const row: Row = {
+      scene,
+      cast: item.cast,
+      kind,
+      options: options?.length ?? 0,
+      lang: lang as Lang,
+      window: name,
+      dog: item.dog,
+      box: got.box,
+      screens: 1,
+      cover,
+      bg: glass ? 50 : 90,
+    };
+    const key = rowKey(row) + "|" + got.box.join(",");
+    const old = rows.get(key);
+    if (old) old.screens++;
+    else rows.set(key, row);
+  });
+  return { window: name, rows: [...rows.values()], shown, misses };
+}
+
+/** The real screen after a resize: two frames, both ways between a solid and a see-through box. */
+async function resizeCheck(s: Session, glassy: Item): Promise<string[]> {
+  const solidView = viewOf("844x390");
+  const misses: string[] = [];
+  await s.open(2);
+  await s.resize(solidView, 2);
+  await s.browser.evaluate(call("boxes", [pageScreen(glassy.screen, glassy.cast)]));
+  for (const [view, want] of [
+    [s.view, true],
+    [solidView, false],
+  ] as const) {
+    await s.browser.evaluate(call("watchResize"));
+    await s.resize(view, 2);
+    const got = await s.browser.evaluate<GlassShown>(call("resizedState"));
+    if (got.glass !== want)
+      misses.push("2 frames after a resize to " + view.w + "x" + view.h + ": data-glass " + !want);
+  }
+  return misses;
+}
+
+/** The boxes of the patch detail groups of the cabin, in board px (they are not shown yet). */
+async function detailBoxes(
+  browser: ArtBrowser,
+): Promise<{ id: string; x: number; y: number; w: number; h: number }[]> {
+  const svg = readFileSync(ROOT + "src/assets/scenes/cabin.svg", "utf8").replace(
+    "<svg ",
+    '<svg width="1600" height="1200" ',
+  );
+  await browser.load("<!doctype html><body style=margin:0>" + svg + "</body>", 1600, 1200, 1);
+  return browser.evaluate(
+    "(" +
+      JSON.stringify(DETAILS) +
+      ").map((id) => { const g = document.getElementById(id);" +
+      " if (!g) throw new Error('no ' + id); g.removeAttribute('display');" +
+      " g.style.display = 'inline'; const r = g.getBoundingClientRect();" +
+      " return { id, x: r.x, y: r.y, w: r.width, h: r.height }; })",
+  );
+}
+
+function detailsBehind(
+  details: Awaited<ReturnType<typeof detailBoxes>>,
+  rows: readonly Row[],
+): string[] {
+  const out = new Set<string>();
+  for (const r of rows.filter((x) => x.scene === "cabin")) {
+    const view = viewOf(r.window);
+    if (!isSideways(view)) continue;
+    const f = coverFit(view.w, view.h);
+    const [x, y, w, h] = r.box;
+    for (const d of details) {
+      const dx = f.x + d.x * f.scale;
+      const dy = f.y + d.y * f.scale;
+      if (dx < x + w && dx + d.w * f.scale > x && dy < y + h && dy + d.h * f.scale > y)
+        out.add(d.id + " lies behind the box at " + r.window);
+    }
+  }
+  return [...out];
+}
+
+// ---- contrast ----
+
+const BOX = ".story-screen .story-screen__box.story-screen__box.story-screen__box";
+const LINE = ".story-screen .story-screen__box .story-screen__line";
+/** Only the letters, white on black. */
+const MASK =
+  BOX +
+  " { background: transparent !important; border-color: transparent !important;" +
+  " box-shadow: none !important; }" +
+  LINE +
+  " { text-shadow: none !important; color: #fff !important; will-change: transform; }" +
+  "html, body { background: #000 !important; }" +
+  "canvas, " +
+  BOX +
+  " button { visibility: hidden !important; }";
+const CLEAR_LETTERS = LINE + " { color: transparent !important; }";
+const NO_EDGE = LINE + " { text-shadow: none !important; }";
+
+/** One see-through screen in one look at the ratio of the open page. */
+async function measureLetters(
+  s: Session,
+  item: Item,
+  look: string,
+  fault: boolean,
+): Promise<LetterResult> {
+  const b = s.browser;
+  await b.evaluate(call("probeStyle", ""));
+  await b.evaluate(call("show", pageScreen(item.screen, item.cast), look));
+  const rects = await b.evaluate<unknown[]>(call("lineRects"));
+  await b.evaluate(call("probeStyle", MASK));
+  const mask = (await b.screenshot()).toString("base64");
+  await b.evaluate(call("probeStyle", CLEAR_LETTERS + (fault ? NO_EDGE : "")));
+  const shot = (await b.screenshot()).toString("base64");
+  // The letter colour is read with the probe style off.
+  await b.evaluate(call("probeStyle", ""));
+  const got = await b.evaluate<LetterResult>(call("contrast", mask, shot, rects));
+  if (got.pixels === 0) throw new Error("no letter measured: " + item.screen.scene);
+  return got;
+}
+
+/** Floored to 4 places: 5.49996 must not turn into 5.5. */
+const down = (n: number): number => Math.floor(n * 1e4) / 1e4;
+
+/** The worst values of the see-through items of one window. */
+async function measureContrast(
+  s: Session,
+  got: WindowBoxes,
+  all: Item[],
+  fault: boolean,
+): Promise<Contrast[]> {
+  // The same text over the same picture is measured once.
+  const todo = new Map<string, Item>();
+  all.forEach((item, i) => {
+    if (!got.shown[i]?.glass) return;
+    const { scene, lang, text, options } = item.screen;
+    todo.set(JSON.stringify([scene, item.cast, lang, text, options ?? null, item.dog]), item);
+  });
+  const worst = new Map<string, Contrast>();
+  for (const ratio of DPRS) {
+    if (todo.size === 0) break;
+    await s.open(ratio);
+    for (const item of todo.values())
+      for (const look of LOOKS) {
+        const value = await measureLetters(s, item, look, fault);
+        const head = {
+          scene: item.screen.scene,
+          kind: kindOf(item.screen),
+          window: got.window,
+          lang: item.screen.lang as Lang,
+          dog: item.dog,
+          look,
+          ratio,
+        };
+        const key = Object.values(head).join("|");
+        const old = worst.get(key);
+        worst.set(key, {
+          ...head,
+          lowest: Math.min(old?.lowest ?? Infinity, down(value.lowest)),
+          single: Math.min(old?.single ?? Infinity, down(value.single)),
+        });
+      }
+    console.log(got.window + " ratio " + ratio + ": " + todo.size + " screens measured");
+  }
+  return [...worst.values()];
+}
+
+// ---- the pictures of AC 15 ----
+
+async function takeShots(
+  url: string,
+  dir: string,
+  all: Item[],
+  boxes: readonly WindowBoxes[],
+): Promise<void> {
+  mkdirSync(dir, { recursive: true });
+  for (const name of ["800x300", "844x340", "640x360"]) {
+    const got = boxes.find((b) => b.window === name);
+    if (!got) continue;
+    // 640 x 360 is the pair that shows no change; the others show a difference.
+    const change = name !== "640x360";
+    const pairs = new Map<string, [Item, Item]>();
+    all.forEach((ours, i) => {
+      if (ours.dog !== "ours" || ours.screen.lang !== "en" || ours.screen.options) return;
+      const j = all.findIndex((n) => n.at === ours.at && n.dog === "none");
+      const a = got.shown[i];
+      const b = got.shown[j];
+      if (!a || !b || (a.glass && !b.glass) !== change) return;
+      if (!change && !ours.cast.includes("dog_sleep")) return;
+      const key = change ? ours.screen.scene + "-" + Math.round(a.box[3]) : "same";
+      if (!pairs.has(key)) pairs.set(key, [ours, all[j] as Item]);
+    });
+    const s = await session(url, viewOf(name));
+    try {
+      await s.open(2);
+      for (const [key, pair] of pairs)
+        for (const item of pair) {
+          await s.browser.evaluate(call("show", pageScreen(item.screen, item.cast), "worn"));
+          const file = join(dir, name + "-" + key + "-patch-" + item.dog + ".png");
+          writeFileSync(file, await s.browser.screenshot());
+          console.log("picture: " + file);
+        }
+    } finally {
+      await s.browser.close();
+    }
+  }
+}
+
+// ---- the report ----
+
+function report(
+  screens: readonly BoxScreen[],
+  transitions: readonly [number, number][],
+  all: Item[],
+  boxes: readonly WindowBoxes[],
+): void {
+  const count = (lang: Lang): number => screens.filter((s) => s.lang === lang).length;
+  console.log(
+    "screens of the story walk: " +
+      screens.length +
+      " (EN " +
+      count("en") +
+      ", HU " +
+      count("hu") +
+      ")",
+  );
+  const rows = boxes.flatMap((b) => b.rows);
+  console.log("\n50 % screens per window, language and dog (scene cast kind options box height):");
+  for (const r of rows.filter((x) => x.bg === 50))
+    console.log(
+      "  " +
+        [r.window, r.lang, r.dog, r.scene, r.cast, r.kind, r.options, r.box[3]].join(" ") +
+        " x" +
+        r.screens,
+    );
+  const differ: string[] = [];
+  for (const r of rows.filter((x) => x.dog === "none")) {
+    const held = heldGlass(r);
+    if (held !== undefined && held !== (r.bg === 50))
+      differ.push([r.window, r.lang, r.scene, r.cast, r.options, r.box[3], r.bg].join(" "));
+  }
+  console.log("\ndifferences to AC 3 (a): " + (differ.length ? "" : "none"));
+  for (const d of differ) console.log("  " + d);
+  console.log("\n50 % only because of Patch (dog ours against dog none), screens:");
+  for (const b of boxes) {
+    for (const lang of WALK_LANGS) {
+      let n = 0;
+      let changed = 0;
+      const state = new Map<number, boolean>();
+      const shares: number[] = [];
+      all.forEach((item, i) => {
+        if (item.screen.lang !== lang) return;
+        const got = b.shown[i] as GlassShown;
+        // The walk itself has Patch where he is: the "ours" item wins.
+        if (item.dog === "ours" || !state.has(item.at)) state.set(item.at, got.glass);
+        if (item.dog !== "ours") return;
+        const [x, y, w, h] = got.box;
+        const figures = planOf(item.screen.scene, item.cast);
+        const cover = faceCover({ figures, view: viewOf(b.window), box: { x, y, w, h } });
+        shares.push(Math.max(0, ...cover.filter((c) => c.who === "dog").map((c) => c.share)));
+        const j = all.findIndex((other) => other.at === item.at && other.dog === "none");
+        if (got.glass && !b.shown[j]?.glass) n++;
+      });
+      const pairs = transitions.filter(([a]) => screens[a]?.lang === lang);
+      for (const [a, c] of pairs)
+        if ((state.get(a) ?? false) !== (state.get(c) ?? false)) changed++;
+      const pct = (v: number): string => Math.round(v * 100) + " %";
+      console.log(
+        "  " +
+          b.window +
+          " " +
+          lang +
+          ": " +
+          n +
+          " | Patch covered: " +
+          pct(Math.min(...shares)) +
+          " to " +
+          pct(Math.max(...shares)) +
+          ", at least 20 % on " +
+          shares.filter((v) => v >= 0.2).length +
+          " of " +
+          shares.length +
+          " | 90/50 changes on the walk: " +
+          changed +
+          " of " +
+          pairs.length +
+          " steps",
+      );
+    }
+  }
+}
+
+/** The lowest rows, and every value under the gate. */
+function contrastReport(values: readonly Contrast[]): string[] {
+  const line = (c: Contrast): string =>
+    [c.scene, c.kind, c.window, c.lang, "dog " + c.dog, c.look, "ratio " + c.ratio].join(" ") +
+    ": " +
+    c.lowest +
+    " (single pixel " +
+    c.single +
+    ")";
+  const gated = values.filter((c) => GATE_DPRS.includes(c.ratio));
+  const sorted = [...gated].sort((a, b) => a.lowest - b.lowest);
+  console.log("\nlowest gated values (light: " + LIGHTS.join(", ") + "):");
+  for (const c of sorted.slice(0, 10)) console.log("  " + line(c));
+  const one = values.filter((c) => c.ratio === 1).sort((a, b) => a.lowest - b.lowest)[0];
+  if (one) console.log("ratio 1, information: " + line(one));
+  return sorted
+    .filter((c) => !passesGate(c.lowest))
+    .map((c) => (c.lowest < GLASS_GATE.limit ? "UNDER THE LIMIT: " : "under the gate: ") + line(c));
+}
+
+// ---- main ----
+
+async function inPool<T, R>(list: readonly T[], work: (item: T) => Promise<R>): Promise<R[]> {
+  const out: R[] = [];
+  let next = 0;
+  const worker = async (): Promise<void> => {
+    while (next < list.length) {
+      const i = next++;
+      out[i] = await work(list[i] as T);
+    }
+  };
+  await Promise.all(Array.from({ length: PARALLEL }, worker));
+  return out;
+}
+
+async function main(argv: readonly string[]): Promise<number> {
+  const { opts } = parseCli(argv);
+  const write = opts["write"] !== undefined;
+  const boxesOnly = opts["boxes-only"] !== undefined;
+  const fault = opts["fault"] === "edge";
+  if (opts["fault"] !== undefined && !fault) throw new Error("no such fault: " + opts["fault"]);
+  const windows = opts["windows"]?.split(",") ?? WINDOWS;
+  for (const w of windows) if (!WINDOWS.includes(w)) throw new Error("unknown window " + w);
+  const file = existsSync(SNAPSHOT)
+    ? (JSON.parse(readFileSync(SNAPSHOT, "utf8")) as Snapshot)
+    : undefined;
+  if (!file && !write) throw new Error("no glass-snapshot.json: run with --write");
+
+  const { screens, transitions } = walkScreens();
+  const all = items(screens);
+  const misses: string[] = [];
+  if (ringEdgeContrast() < 3 || buttonTextContrast() < 3)
+    misses.push("a button ring or text is under 3 : 1");
+  const dist = await buildPage();
+  const server = await serve(dist);
+  const address = server.address();
+  if (!address || typeof address === "string") throw new Error("no server port");
+  const url = "http://127.0.0.1:" + address.port + "/tools/art/glass-page.html";
+  let browserName = "";
+  let probe = 0;
+  let boxes: WindowBoxes[];
+  let contrast: Contrast[];
+  try {
+    const results = await inPool(windows, async (name) => {
+      const s = await session(url, viewOf(name));
+      try {
+        const got = await measureBoxes(s, name, all);
+        probe = await s.browser.evaluate<number>(call("probe"));
+        browserName = ((await s.browser.send("Browser.getVersion")) as { product: string }).product;
+        const values = boxesOnly ? [] : await measureContrast(s, got, all, fault);
+        return { got, values };
+      } finally {
+        await s.browser.close();
+      }
+    });
+    boxes = results.map((r) => r.got);
+    contrast = results.flatMap((r) => r.values);
+    for (const b of boxes) misses.push(...b.misses);
+
+    const s = await session(url, viewOf("800x300"));
+    try {
+      const glassy = all.find((i) => {
+        if (i.screen.scene !== "cabin" || i.screen.options?.length !== 4) return false;
+        return i.screen.lang === "hu" && GLASS_OVERRIDES["cabin"]?.menu !== "solid";
+      });
+      if (glassy) misses.push(...(await resizeCheck(s, glassy)));
+      const rows = boxes.flatMap((b) => b.rows);
+      misses.push(...detailsBehind(await detailBoxes(s.browser), rows));
+    } finally {
+      await s.browser.close();
+    }
+    if (opts["shots"] !== undefined) await takeShots(url, resolve(opts["shots"]), all, boxes);
+  } finally {
+    server.close();
+    rmSync(dist, { recursive: true, force: true });
+  }
+
+  report(screens, transitions, all, boxes);
+  const rows = boxes.flatMap((b) => b.rows);
+  if (!boxesOnly) misses.push(...contrastReport(contrast));
+
+  if (!write && file) {
+    if (Math.abs(file.head.probe - probe) > 0.01)
+      misses.push("another font: probe " + probe + ", the file says " + file.head.probe);
+    const mine = file.rows.filter((r) => windows.includes(r.window));
+    misses.push(...compareRows(rows, mine));
+    for (const r of rows.filter((x) => x.bg === 50)) {
+      const known = file.rows.some(
+        (f) => rowKey(f) === rowKey(r) && sameBox(f.box, r.box) && f.bg === 50,
+      );
+      const measured = contrast.some(
+        (c) =>
+          c.scene === r.scene && c.kind === r.kind && c.window === r.window && c.lang === r.lang,
+      );
+      if (!known) continue;
+      if (!boxesOnly && !measured) misses.push("see-through and not measured: " + rowKey(r));
+    }
+  }
+
+  if (write) {
+    const version = (JSON.parse(readFileSync(ROOT + "package.json", "utf8")) as { version: string })
+      .version;
+    const git = spawnSync("git", ["rev-parse", "--short", "HEAD"], {
+      cwd: ROOT,
+      encoding: "utf8",
+    });
+    const keep = <T extends { window: string }>(list: readonly T[] | undefined): T[] =>
+      (list ?? []).filter((x) => !windows.includes(x.window));
+    const inOrder = <T extends { window: string }>(list: T[]): T[] =>
+      list.sort((a, b) => WINDOWS.indexOf(a.window) - WINDOWS.indexOf(b.window));
+    const snapshot: Snapshot = {
+      head: { version, commit: git.stdout.trim(), browser: browserName, probe },
+      rows: inOrder([...keep(file?.rows), ...rows]),
+      contrast: inOrder([...keep(file?.contrast), ...(boxesOnly ? [] : contrast)]),
+    };
+    if (boxesOnly) snapshot.contrast = file?.contrast ?? [];
+    writeFileSync(SNAPSHOT, snapshotJson(snapshot));
+    console.log("\nwritten: " + snapshot.rows.length + " rows, " + browserName);
+  }
+
+  console.log(misses.length ? "\nMISSES:\n" + misses.join("\n") : "\nno miss");
+  return misses.length ? 1 : 0;
+}
+
+const entry = process.argv[1];
+if (entry && resolve(entry).toLowerCase() === fileURLToPath(import.meta.url).toLowerCase()) {
+  main(process.argv.slice(2)).then(
+    (code) => process.exit(code),
+    (e: unknown) => {
+      console.error(e);
+      process.exit(2);
+    },
+  );
+}
