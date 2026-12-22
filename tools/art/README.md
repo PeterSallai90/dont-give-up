@@ -114,9 +114,9 @@ Notes
     Exit code 1 on a miss. The gated ratios are 2, 2.25, 2.5, 2.625, 2.75, 3 and 3.5. A full run
     takes long (about 30 minutes: three looks, seven ratios). The gate and the committed numbers are
     one full run; `--windows` is a diagnostic, `--write` then keeps the rows of the other windows
-    and counts them in head.kept. `--boxes-only` skips the contrast. `--fault edge` removes the
-    letter edge to show that the gate can fail. `--shots` writes the Patch night pictures. The
-    numbers are valid on one PC only (the font). Run it again when story text, the box style, a
+    and counts them in head.kept. `--boxes-only` skips the contrast. `--fault edge`
+    (refused with `--write`) removes the letter edge to show that the gate can fail. `--shots`
+    writes the Patch night pictures. The numbers are valid on one PC only (the font). Run it again when story text, the box style, a
     figure or a picture behind the box changes.
   - glass-paint.ts: `npx tsx tools/art/glass-paint.ts`, the paint time of the letter edge
     (#150 AC 16), old edge against new at 800 x 300, Hungarian, ratios 2.625 and 3.5, CPU

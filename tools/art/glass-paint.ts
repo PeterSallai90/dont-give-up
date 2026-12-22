@@ -43,6 +43,16 @@ function oldEdgeCss(): string {
 
 type Edge = "old" | "new";
 const EDGE_CSS: Record<Edge, string> = { old: oldEdgeCss(), new: "" };
+/** The shadows each edge must have on the screen, or the comparison measures something else. */
+const EDGE_LAYERS: Record<Edge, number> = { old: 22, new: 34 };
+
+/** Puts the edge in place and checks that the screen has it. */
+async function useEdge(b: ArtBrowser, edge: Edge): Promise<void> {
+  await b.evaluate(call("probeStyle", EDGE_CSS[edge]));
+  const got = await b.evaluate<number>(call("edgeLayers"));
+  if (got !== EDGE_LAYERS[edge])
+    throw new Error(edge + " edge: " + got + " shadows, expected " + EDGE_LAYERS[edge]);
+}
 
 interface TraceEvent {
   name: string;
@@ -139,13 +149,15 @@ async function measureSet(url: string, ratio: number): Promise<PaintVerdict> {
     const runs: Record<Edge, PaintRun[]> = { old: [], new: [] };
     for (let i = 0; i < PAINT_SETUP.runs; i++)
       for (const edge of ["old", "new"] as const) {
-        await b.evaluate(call("probeStyle", EDGE_CSS[edge]));
+        await b.evaluate(call("show", screens[1], "worn"));
+        await useEdge(b, edge);
         const got = await record(b, screens);
         runs[edge].push(got);
         console.log(show(edge, i, got));
       }
     for (const edge of ["old", "new"] as const) {
-      await b.evaluate(call("probeStyle", EDGE_CSS[edge]));
+      await b.evaluate(call("show", screens[1], "worn"));
+      await useEdge(b, edge);
       console.log("  " + edge + " edge: " + (await traced(b, () => record(b, screens))));
     }
     return judgePaint(runs);

@@ -39,6 +39,16 @@ export interface GlassShown {
   glass: boolean;
 }
 
+type Rgb = [number, number, number];
+
+/** The computed colours of one focused button: its ring, the ring's dark edge, text and fill. */
+export interface ButtonColours {
+  ring: Rgb;
+  edge: Rgb;
+  text: Rgb;
+  fill: Rgb;
+}
+
 type Rects = { x: number; y: number; w: number; h: number }[];
 
 const root = document.getElementById("ui-root") as HTMLElement;
@@ -145,9 +155,54 @@ async function createPicture(): Promise<{
 const planKey = (list: readonly { file: string; look: string; place: object }[]): string =>
   list.map((s) => s.file + s.look + JSON.stringify(s.place)).join(";");
 
+/** The world lights the page can show: today's one; #76 adds its lights here. */
+const SHOWN_LIGHTS = ["today"];
+
+/** An opaque computed colour; anything else cannot be judged. */
+function rgb(css: string): Rgb {
+  const [r, g, b, alpha] = css.match(/[\d.]+/gu)?.map(Number) ?? [];
+  if (!css.startsWith("rgb") || b === undefined || (alpha ?? 1) !== 1)
+    throw new Error("not an opaque colour: " + css);
+  return [r as number, g as number, b];
+}
+
+/** The colours of every button of the screens, as drawn with the keyboard focus on it. */
+async function buttonColours(screens: GlassScreen[]): Promise<ButtonColours[]> {
+  await probeStyle("*, *::before, *::after { transition: none !important; }");
+  const out: ButtonColours[] = [];
+  for (const s of screens) {
+    show(s);
+    await frame();
+    const buttons = root.querySelectorAll<HTMLButtonElement>(".story-screen__box button");
+    if (buttons.length === 0) throw new Error("no button on the screen: " + s.scene);
+    for (const button of buttons) {
+      button.focus();
+      const style = getComputedStyle(button);
+      if (!button.matches(":focus-visible") || style.outlineStyle === "none")
+        throw new Error("no focus ring on the button: " + s.scene);
+      out.push({
+        ring: rgb(style.outlineColor),
+        edge: rgb(/rgba?\([^)]*\)/u.exec(style.boxShadow)?.[0] ?? style.boxShadow),
+        text: rgb(style.color),
+        fill: rgb(style.backgroundColor),
+      });
+      button.blur();
+    }
+  }
+  await probeStyle("");
+  return out;
+}
+
+/** The number of shadows of the letter edge on the screen now. */
+function edgeLayers(): number {
+  const shadow = getComputedStyle(q(".story-screen__line")).textShadow;
+  return shadow.match(/rgba?\(/gu)?.length ?? 0;
+}
+
 /** Shows the screen and waits until its picture and every planned figure are drawn. */
-async function showWithPicture(s: GlassScreen, look: Look): Promise<GlassShown> {
-  const shown = show(s, look);
+async function showWithPicture(s: GlassScreen, look: Look, light = "today"): Promise<GlassShown> {
+  if (!SHOWN_LIGHTS.includes(light)) throw new Error("the page cannot show the light " + light);
+  show(s, look);
   const p = await (picture ??= createPicture());
   p.view.want(s.scene, s.lang, { cast: cast(s), look });
   if (!(await p.display.showsOwn(s.scene, s.lang))) throw new Error("no picture for " + s.scene);
@@ -161,7 +216,7 @@ async function showWithPicture(s: GlassScreen, look: Look): Promise<GlassShown> 
   }
   await frame();
   await frame();
-  return shown;
+  return read();
 }
 
 // ---- the letters ----
@@ -298,6 +353,8 @@ const glassPage = {
   probeStyle,
   contrast,
   probe,
+  buttonColours,
+  edgeLayers,
   paint,
   /** Call before the window is resized; then resizedState() says what two frames after showed. */
   watchResize(): void {

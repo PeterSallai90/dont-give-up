@@ -12,7 +12,8 @@
 //   --windows a,b  only these windows: a diagnostic, not the gate (--write keeps the other rows
 //                  and counts them in head.kept)
 //   --shots <dir>  the AC 15 pictures (Patch night lines with and without him)
-//   --fault edge   removes the letter edge; the run must then exit with 1
+//   --fault edge   removes the letter edge; the run must then exit with 1 (refused with --write)
+// The run prints whether it is the full gate or a diagnostic, with the commit.
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { writeFileSync } from "node:fs";
@@ -28,15 +29,18 @@ import { figurePlan } from "../../src/game/figure-plan";
 import { coverFit } from "../../src/game/scene-fit";
 import { WALK_LANGS, type Lang } from "../../tests/helpers/story-walk";
 import { ArtBrowser } from "./browser";
-import type { GlassScreen, GlassShown } from "./glass-page";
+import type { ButtonColours, GlassScreen, GlassShown } from "./glass-page";
 import {
   compareRows,
+  flagConflict,
   GATE_RATIOS,
   GATE_WINDOWS,
   heldGlass,
   isDog,
+  notMeasured,
+  resizeScreenMiss,
   rowKey,
-  sameBox,
+  runLabel,
   snapshotJson,
   withoutDog,
   type Contrast,
@@ -322,11 +326,18 @@ async function measureLetters(
   s: Session,
   item: Item,
   look: string,
+  light: string,
   fault: boolean,
 ): Promise<LetterResult> {
   const b = s.browser;
   await b.evaluate(call("probeStyle", ""));
-  await b.evaluate(call("show", pageScreen(item.screen, item.cast), look));
+  const shown = await b.evaluate<GlassShown>(
+    call("show", pageScreen(item.screen, item.cast), look, light),
+  );
+  if (!shown.glass)
+    throw new Error(
+      "not see-through, though it is measured: " + item.screen.scene + " " + item.cast,
+    );
   const rects = await b.evaluate<unknown[]>(call("lineRects"));
   await b.evaluate(call("probeStyle", MASK));
   const mask = (await b.screenshot()).toString("base64");
@@ -361,31 +372,32 @@ async function measureContrast(
     if (todo.size === 0) break;
     await s.open(ratio);
     for (const item of todo.values())
-      for (const look of LOOKS) {
-        const value = await measureLetters(s, item, look, fault);
-        if (!passesGate(value.lowest)) {
-          // The line that fails, on the console only: the file holds no story text.
-          const at = [got.window, item.screen.lang, look, "ratio " + ratio].join(" ");
-          console.log("under the gate: " + at + " " + value.lowest.toFixed(4));
-          console.log("  " + item.cast + ": " + item.screen.text);
+      for (const look of LOOKS)
+        for (const light of LIGHTS) {
+          const value = await measureLetters(s, item, look, light, fault);
+          if (!passesGate(value.lowest)) {
+            // The line that fails, on the console only: the file holds no story text.
+            const at = [got.window, item.screen.lang, look, light, "ratio " + ratio].join(" ");
+            console.log("under the gate: " + at + " " + value.lowest.toFixed(4));
+            console.log("  " + item.cast + ": " + item.screen.text);
+          }
+          const head = {
+            scene: item.screen.scene,
+            kind: kindOf(item.screen),
+            window: got.window,
+            lang: item.screen.lang as Lang,
+            dog: item.dog,
+            look,
+            ratio,
+          };
+          const key = Object.values(head).join("|");
+          const old = worst.get(key);
+          worst.set(key, {
+            ...head,
+            lowest: Math.min(old?.lowest ?? Infinity, down(value.lowest)),
+            single: Math.min(old?.single ?? Infinity, down(value.single)),
+          });
         }
-        const head = {
-          scene: item.screen.scene,
-          kind: kindOf(item.screen),
-          window: got.window,
-          lang: item.screen.lang as Lang,
-          dog: item.dog,
-          look,
-          ratio,
-        };
-        const key = Object.values(head).join("|");
-        const old = worst.get(key);
-        worst.set(key, {
-          ...head,
-          lowest: Math.min(old?.lowest ?? Infinity, down(value.lowest)),
-          single: Math.min(old?.single ?? Infinity, down(value.single)),
-        });
-      }
     console.log(got.window + " ratio " + ratio + ": " + todo.size + " screens measured");
   }
   return [...worst.values()];
@@ -542,7 +554,30 @@ function contrastReport(values: readonly Contrast[]): string[] {
     .map((c) => (c.lowest < GLASS_GATE.limit ? "UNDER THE LIMIT: " : "under the gate: ") + line(c));
 }
 
+// ---- the buttons ----
+
+/** The focus ring and the text of every button of a line and of a menu: 3 : 1 or better. */
+async function buttonCheck(s: Session, all: readonly Item[]): Promise<string[]> {
+  const screens = [false, true].map((menu) => {
+    const item = all.find((i) => (i.screen.options !== undefined) === menu);
+    if (!item) throw new Error("no screen with buttons to check");
+    return pageScreen(item.screen, item.cast);
+  });
+  await s.open(2);
+  const colours = await s.browser.evaluate<ButtonColours[]>(call("buttonColours", screens));
+  const low = colours.some(
+    (c) => ringEdgeContrast(c.ring, c.edge) < 3 || buttonTextContrast(c.text, c.fill) < 3,
+  );
+  return low ? ["a button ring or text is under 3 : 1"] : [];
+}
+
 // ---- main ----
+
+const git = (...args: string[]): string => {
+  const got = spawnSync("git", args, { cwd: ROOT, encoding: "utf8" });
+  if (got.status !== 0) throw new Error("git " + args.join(" ") + " failed");
+  return got.stdout.trim();
+};
 
 async function inPool<T, R>(list: readonly T[], work: (item: T) => Promise<R>): Promise<R[]> {
   const out: R[] = [];
@@ -563,6 +598,16 @@ async function main(argv: readonly string[]): Promise<number> {
   const boxesOnly = opts["boxes-only"] !== undefined;
   const fault = opts["fault"] === "edge";
   if (opts["fault"] !== undefined && !fault) throw new Error("no such fault: " + opts["fault"]);
+  const conflict = flagConflict({ write, fault });
+  if (conflict) throw new Error(conflict);
+  const head = git("rev-parse", "--short", "HEAD");
+  const dirty = git("status", "--porcelain") !== "";
+  const label = runLabel({
+    windows: opts["windows"]?.split(","),
+    boxesOnly,
+    commit: head + (dirty ? " (with uncommitted changes)" : ""),
+  });
+  console.log(label);
   const windows = opts["windows"]?.split(",") ?? [...GATE_WINDOWS];
   for (const w of windows) if (!GATE_WINDOWS.includes(w)) throw new Error("unknown window " + w);
   const file = existsSync(SNAPSHOT)
@@ -573,8 +618,6 @@ async function main(argv: readonly string[]): Promise<number> {
   const { screens, transitions } = walkScreens();
   const all = items(screens);
   const misses: string[] = [];
-  if (ringEdgeContrast() < 3 || buttonTextContrast() < 3)
-    misses.push("a button ring or text is under 3 : 1");
   const dist = await buildPage();
   const server = await serve(dist);
   const address = server.address();
@@ -607,7 +650,10 @@ async function main(argv: readonly string[]): Promise<number> {
         if (i.screen.scene !== "cabin" || i.screen.options?.length !== 4) return false;
         return i.screen.lang === "hu" && GLASS_OVERRIDES["cabin"]?.menu !== "solid";
       });
+      const noScreen = resizeScreenMiss(glassy !== undefined, GLASS_OVERRIDES["cabin"]?.menu);
+      if (noScreen) misses.push(noScreen);
       if (glassy) misses.push(...(await resizeCheck(s, glassy)));
+      misses.push(...(await buttonCheck(s, all)));
       const rows = boxes.flatMap((b) => b.rows);
       misses.push(...detailsBehind(await detailBoxes(s.browser), rows));
     } finally {
@@ -628,26 +674,13 @@ async function main(argv: readonly string[]): Promise<number> {
       misses.push("another font: probe " + probe + ", the file says " + file.head.probe);
     const mine = file.rows.filter((r) => windows.includes(r.window));
     misses.push(...compareRows(rows, mine));
-    for (const r of rows.filter((x) => x.bg === 50)) {
-      const known = file.rows.some(
-        (f) => rowKey(f) === rowKey(r) && sameBox(f.box, r.box) && f.bg === 50,
-      );
-      const measured = contrast.some(
-        (c) =>
-          c.scene === r.scene && c.kind === r.kind && c.window === r.window && c.lang === r.lang,
-      );
-      if (!known) continue;
-      if (!boxesOnly && !measured) misses.push("see-through and not measured: " + rowKey(r));
-    }
   }
+
+  if (!boxesOnly) misses.push(...notMeasured(rows, contrast, GATE_RATIOS, LOOKS));
 
   if (write) {
     const version = (JSON.parse(readFileSync(ROOT + "package.json", "utf8")) as { version: string })
       .version;
-    const git = spawnSync("git", ["rev-parse", "--short", "HEAD"], {
-      cwd: ROOT,
-      encoding: "utf8",
-    });
     const keep = <T extends { window: string }>(list: readonly T[] | undefined): T[] =>
       (list ?? []).filter((x) => !windows.includes(x.window));
     const inOrder = <T extends { window: string }>(list: T[]): T[] =>
@@ -658,7 +691,7 @@ async function main(argv: readonly string[]): Promise<number> {
     const snapshot: Snapshot = {
       head: {
         version,
-        commit: git.stdout.trim(),
+        commit: head,
         browser: browserName,
         probe,
         windows,
@@ -672,6 +705,7 @@ async function main(argv: readonly string[]): Promise<number> {
     console.log("\nwritten: " + snapshot.rows.length + " rows, " + browserName);
   }
 
+  console.log("\n" + label);
   console.log(misses.length ? "\nMISSES:\n" + misses.join("\n") : "\nno miss");
   return misses.length ? 1 : 0;
 }

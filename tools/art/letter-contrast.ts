@@ -116,10 +116,12 @@ const ratio = (a: Rgb, b: Rgb): number => {
 };
 
 // The buttons keep their opaque fill: the focus ring (blue, with its own dark edge) and the button
-// text (night slate on an ash fill), colours of docs/art-style.md.
+// text (night slate on an ash fill). The gate run passes the computed colours of the page; the
+// defaults are those of docs/art-style.md, for the tests.
 const RING = [0x4d, 0x9d, 0xe0] as const;
 const INK = [0x1d, 0x22, 0x2b] as const;
 const BUTTON_FILL = [0xd6, 0xdb, 0xdf] as const;
 
-export const ringEdgeContrast = (): number => ratio(RING, INK);
-export const buttonTextContrast = (): number => ratio(INK, BUTTON_FILL);
+export const ringEdgeContrast = (ring: Rgb = RING, edge: Rgb = INK): number => ratio(ring, edge);
+export const buttonTextContrast = (text: Rgb = INK, fill: Rgb = BUTTON_FILL): number =>
+  ratio(text, fill);

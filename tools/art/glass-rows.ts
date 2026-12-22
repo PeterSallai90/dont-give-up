@@ -123,6 +123,51 @@ export function heldGlass(r: Row): boolean | undefined {
   }
 }
 
+/**
+ * One message per see-through row, ratio and look that no contrast value of this run covers: the
+ * same scene, kind, window, language, dog, look and ratio.
+ */
+export function notMeasured(
+  rows: readonly Row[],
+  contrast: readonly Contrast[],
+  ratios: readonly number[],
+  looks: readonly string[],
+): string[] {
+  const name = (c: Omit<Contrast, "lowest" | "single">): string =>
+    [c.scene, c.kind, c.window, c.lang, "dog " + c.dog, c.look, "ratio " + c.ratio].join(" ");
+  const measured = new Set(contrast.map(name));
+  const out = new Set<string>();
+  for (const r of rows.filter((x) => x.bg === 50))
+    for (const ratio of ratios)
+      for (const look of looks) {
+        const key = name({ ...r, look, ratio });
+        if (!measured.has(key)) out.add("see-through and not measured: " + key);
+      }
+  return [...out];
+}
+
+/** What the run is: only a run without --windows and --boxes-only is the gate. */
+export function runLabel(run: {
+  windows?: readonly string[] | undefined;
+  boxesOnly: boolean;
+  commit: string;
+}): string {
+  const kind =
+    run.windows === undefined && !run.boxesOnly ? "full gate" : "diagnostic, not the gate";
+  return kind + ", commit " + run.commit;
+}
+
+/** A run with a planted fault must never become the snapshot. */
+export const flagConflict = (flags: { write: boolean; fault: boolean }): string | undefined =>
+  flags.write && flags.fault ? "--fault cannot be used together with --write" : undefined;
+
+/** The 2-frame check needs a see-through screen; only a "solid" override explains having none. */
+export const resizeScreenMiss = (
+  found: boolean,
+  override: "solid" | "glass" | undefined,
+): string | undefined =>
+  found || override === "solid" ? undefined : "no screen for the 2-frame resize check";
+
 /** One line per row: the file is a record, not a text to read by hand. */
 export function snapshotJson(s: Snapshot): string {
   const lines = (list: readonly object[]): string =>
