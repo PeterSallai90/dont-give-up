@@ -190,7 +190,8 @@ src/ui/theme.css; tests/ui-theme.test.ts checks the rules below on the token val
 - Motion: a press moves a control down at most 2 px (onto its lip); transitions at most 160 ms
   (`--ui-quick`), no bounce curve on controls, nothing loops. The one exception is the gear's
   eighth turn on hover or focus (320 ms; eight teeth, so it lands on the same shape; owner
-  2026-12-14, Q2 a). Reduced motion removes every transition, press shift and turn.
+  2026-12-14, Q2 a), and the story box's fade between 90 % and 50 % on a sideways phone (200 ms,
+  #150 AC 8). Reduced motion removes every transition, press shift and turn.
 - Art files (tools/art/ui-art.ts writes both): src/assets/ui/settings.svg is one path in
   `currentColor`, at most 2 KB gzip; src/assets/ui/start-backdrop.svg is a CSS background only (no
   `<img>`) on the `.start-screen--art::before` layer, requested only after Pixi has loaded and
