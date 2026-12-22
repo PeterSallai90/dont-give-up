@@ -365,6 +365,12 @@ async function measureContrast(
     for (const item of todo.values())
       for (const look of LOOKS) {
         const value = await measureLetters(s, item, look, fault);
+        if (GATE_DPRS.includes(ratio) && !passesGate(value.lowest)) {
+          // The line that fails, on the console only: the file holds no story text.
+          const at = [got.window, item.screen.lang, look, "ratio " + ratio].join(" ");
+          console.log("under the gate: " + at + " " + value.lowest.toFixed(4));
+          console.log("  " + item.cast + ": " + item.screen.text);
+        }
         const head = {
           scene: item.screen.scene,
           kind: kindOf(item.screen),
