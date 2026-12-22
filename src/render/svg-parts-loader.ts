@@ -7,6 +7,7 @@ import {
   extensions,
   type Texture,
 } from "pixi.js";
+import { sceneVariant, type SceneVariant } from "../game/scene-variant";
 import { splitSvg, type SvgCut } from "../game/svg-parts";
 
 // A Pixi loader parser that loads a big scene picture in two parts (#93, D36 per part): the same
@@ -15,12 +16,17 @@ import { splitSvg, type SvgCut } from "../game/svg-parts";
 // with a real task end between them; the canvas is made and both parts are drawn into it only when
 // both are decoded, in the task of part 2 (drawn in separate tasks the picture would differ at the
 // overlapping edges), so a half picture can never exist.
+//
+// The same parser loads the picture of a hope band (#76): the variant is made from the whole file
+// text before the split, in one part for a picture that has no cut.
 
 export interface PartsData {
   resolution: number;
   width: number;
   height: number;
-  cut: SvgCut;
+  /** Without it the picture loads in one part. */
+  cut?: SvgCut;
+  variant?: SceneVariant;
 }
 
 export interface PartsDeps<C, I> {
@@ -46,7 +52,10 @@ export async function drawInParts<C, I>(
   data: PartsData,
   deps: PartsDeps<C, I>,
 ): Promise<C> {
-  const parts = splitSvg(await deps.text(url), data.cut);
+  // The cache key of a variant ends in #steady or #bright; the file is the same.
+  const text = await deps.text(url.split("#")[0] as string);
+  const svg = data.variant === undefined ? text : sceneVariant(text, data.variant);
+  const parts = data.cut === undefined ? [svg] : splitSvg(svg, data.cut);
   const images: I[] = [];
   for (const [i, part] of parts.entries()) {
     if (i > 0) await (deps.nextTask?.() ?? nextBrowserTask());
@@ -112,13 +121,11 @@ const svgParts = {
   /** Never picked by Pixi on its own: only a load that asks for it by name comes here. */
   test: (): boolean => false,
   async load(url: string, asset: { data: PartsData }, loader: unknown): Promise<Texture> {
-    const { cut, ...rest } = asset.data;
-    const deps = browserDeps();
-    const canvas = await drawInParts(url, { ...rest, cut }, deps);
+    const canvas = await drawInParts(url, asset.data, browserDeps());
     const base = new ImageSource({
       resource: canvas,
       alphaMode: "premultiply-alpha-on-upload",
-      resolution: rest.resolution,
+      resolution: asset.data.resolution,
     });
     // Pixi's own helper wires the texture to the Assets cache, as loadSvg does.
     return createTexture(base, loader as never, url);

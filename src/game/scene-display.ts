@@ -1,11 +1,14 @@
 import type { Language, StringKey } from "../i18n";
+import type { HopeBand } from "./hope-band";
 import { DEFAULT_SCENE, sceneAltKey, sceneCandidates, sceneFadeMs } from "./scene-art";
+import { variantOf, type SceneVariant } from "./scene-variant";
 
 export interface SceneDisplayDeps<T> {
   files: ReadonlySet<string>;
-  load(file: string): Promise<T>;
-  /** null shows the flat colour. */
-  show(art: T | null, fadeMs: number): void;
+  /** Without a variant: the file as authored. */
+  load(file: string, variant?: SceneVariant): Promise<T>;
+  /** null shows the flat colour; the band is that of the world light over the picture (#76). */
+  show(art: T | null, fadeMs: number, band?: HopeBand): void;
   release(art: T): void;
   onShown(altKey: StringKey): void;
   reducedMotion(): boolean;
@@ -16,11 +19,17 @@ export interface WantOptions {
   readonly fadeMs?: number;
   /** A picture that is not ready is replaced by the flat colour at once; it fades in later. */
   readonly flatIfLate?: boolean;
+  /** The hope band of the story (#76); missing: the file as authored and no light. */
+  readonly band?: HopeBand | undefined;
 }
+
+/** A picture's name in here: the file, and its variant when it has one (#76). */
+const keyOf = (file: string, variant: SceneVariant | undefined): string =>
+  variant === undefined ? file : file + "#" + variant;
 
 /** One picture that is loaded ahead and kept until it is wanted, released or reset. */
 interface Held<T> {
-  readonly file: string;
+  readonly key: string;
   readonly promise: Promise<T>;
   art: T | undefined;
   /** Dropped while it loaded: it is released when it lands. */
@@ -35,8 +44,11 @@ interface Held<T> {
 export class SceneDisplay<T> {
   private token = 0;
   private wanted: string | undefined;
-  /** The file and picture on screen; a want for it never reloads or releases it. */
-  private shown: { key: string; art: T | null } | undefined;
+  /** The band of the newest want. */
+  private band: HopeBand | undefined;
+  private wantedFile: string | undefined;
+  /** The picture on screen; a want for it never reloads or releases it. */
+  private shown: { key: string; file: string; art: T | null; band?: HopeBand } | undefined;
   private opts: WantOptions = {};
   private held: Held<T> | undefined;
   /** keepPrevious: a second user of the picture on screen, and of the one before it (#107 AC 9). */
@@ -52,24 +64,42 @@ export class SceneDisplay<T> {
   /**
    * Resolves when this want is shown, failed or replaced; never rejects. A want for the picture
    * already wanted keeps its load and takes the newer options, if it has any.
+   *
+   * A band change (#76 AC 30) first lets go of the previous picture, whatever its file, and the
+   * next return to it makes it again.
    */
   want(id: string | undefined, lang: Language, opts?: WantOptions): Promise<void> {
     const list = sceneCandidates(id, lang, this.deps.files);
-    const key = list[0]?.file ?? "flat";
-    if (key === this.wanted) {
+    const first = list[0];
+    const band = opts ? opts.band : this.band;
+    const key = first ? keyOf(first.file, variantOf(first.file, band)) : "flat";
+    if (key === this.wanted && band === this.band) {
       if (opts) this.opts = opts;
       return this.wait();
     }
+    const changed = this.band !== undefined && band !== this.band;
     this.flush();
     this.wanted = key;
+    this.wantedFile = first?.file;
+    this.band = band;
     this.opts = opts ?? {};
+    if (changed) {
+      this.drop(this.kept);
+      this.kept = undefined;
+      // The second user of the picture on screen goes too, if that picture is going out.
+      if (key !== this.shown?.key) {
+        this.drop(this.extra);
+        this.extra = undefined;
+      }
+    }
     if (key === this.shown?.key) {
       // Back to what is on screen: drop the pending load, keep the picture.
       this.token++;
+      this.relight(this.fade(false));
       return Promise.resolve();
     }
     this.settled = false;
-    const ready = this.held?.file === list[0]?.file && this.held?.art !== undefined;
+    const ready = this.held?.key === key && this.held.art !== undefined;
     if (this.opts.flatIfLate && !ready) this.showFlat();
     const p = this.wait();
     void this.run(list, false);
@@ -84,7 +114,12 @@ export class SceneDisplay<T> {
   showsOwn(id: string | undefined, lang: Language): Promise<boolean> {
     const first = sceneCandidates(id, lang, this.deps.files)[0];
     if (id === undefined || id === DEFAULT_SCENE || first?.id !== id) return Promise.resolve(false);
-    return this.wait().then(() => this.shown?.key === first.file);
+    // A newer want for the same file (another band) is still this scene: wait for it too.
+    const own = (): Promise<boolean> =>
+      this.wait().then(() =>
+        !this.settled && this.wantedFile === first.file ? own() : this.shown?.file === first.file,
+      );
+    return own();
   }
 
   /**
@@ -103,22 +138,20 @@ export class SceneDisplay<T> {
    * Loads a picture ahead and holds it (one at a time) until it is wanted, released or reset. A
    * want for it takes it over without a second load. Never rejects.
    */
-  preload(id: string | undefined, lang: Language): Promise<void> {
+  preload(id: string | undefined, lang: Language, band?: HopeBand): Promise<void> {
     const file = sceneCandidates(id, lang, this.deps.files)[0]?.file;
+    if (file === undefined) return Promise.resolve();
+    const variant = variantOf(file, band);
+    const key = keyOf(file, variant);
     // Not when it is on screen, already held or already wanted (its load is running).
-    if (
-      file === undefined ||
-      file === this.shown?.key ||
-      file === this.wanted ||
-      this.held?.file === file
-    )
+    if (key === this.shown?.key || key === this.wanted || this.held?.key === key)
       return Promise.resolve();
     this.releaseHeld();
     const held: Held<T> = {
-      file,
+      key,
       dropped: false,
       art: undefined,
-      promise: this.deps.load(file),
+      promise: this.load(file, variant),
     };
     this.held = held;
     return held.promise.then(
@@ -152,16 +185,18 @@ export class SceneDisplay<T> {
     this.releaseHeld();
     this.flush();
     this.opts = {};
+    this.band = undefined;
     this.drop(this.kept);
     this.kept = undefined;
     const list = sceneCandidates(undefined, "en", this.deps.files);
     this.wanted = loadDefault ? (list[0]?.file ?? "flat") : undefined;
+    this.wantedFile = loadDefault ? list[0]?.file : undefined;
     if (loadDefault && this.shown?.art != null && this.shown.key === this.wanted) {
       // The default is already on screen: keep it (clearing would unload the file we reload).
       this.deps.onShown(sceneAltKey(list[0]?.id ?? "flat"));
       return;
     }
-    this.shown = { key: "flat", art: null };
+    this.shown = { key: "flat", file: "flat", art: null };
     this.deps.show(null, 0);
     // After the show: the layer ignores a release of the texture it still shows.
     this.drop(this.extra);
@@ -176,8 +211,29 @@ export class SceneDisplay<T> {
   }
 
   private showFlat(): void {
-    this.shown = { key: "flat", art: null };
+    this.shown = { key: "flat", file: "flat", art: null };
     this.deps.show(null, 0);
+  }
+
+  private load(file: string, variant: SceneVariant | undefined): Promise<T> {
+    return variant === undefined ? this.deps.load(file) : this.deps.load(file, variant);
+  }
+
+  private show(art: T | null, fadeMs: number): void {
+    if (this.band === undefined) this.deps.show(art, fadeMs);
+    else this.deps.show(art, fadeMs, this.band);
+  }
+
+  /** The same picture with another band: only the light moves. */
+  private relight(fadeMs: number): void {
+    const s = this.shown;
+    if (!s?.art || s.band === this.band) return;
+    this.show(s.art, fadeMs);
+    this.note(s.key, s.file, s.art);
+  }
+
+  private note(key: string, file: string, art: T | null): void {
+    this.shown = { key, file, art, ...(this.band === undefined ? {} : { band: this.band }) };
   }
 
   private wait(): Promise<void> {
@@ -192,30 +248,37 @@ export class SceneDisplay<T> {
     for (const resolve of w) resolve();
   }
 
-  /** The file: the picture held for it, taken over, or a new load. */
-  private fetch(file: string): Promise<T> {
+  /** The picture: the one held for it, taken over, or a new load. */
+  private fetch(file: string, variant: SceneVariant | undefined): Promise<T> {
+    const key = keyOf(file, variant);
     const h = this.held;
-    if (h?.file === file) {
+    if (h?.key === key) {
       this.held = undefined;
       return h.promise;
     }
     const k = this.kept;
-    if (k?.file === file) {
+    if (k?.key === key) {
       this.kept = undefined;
       return k.promise;
     }
-    return this.deps.load(file);
+    return this.load(file, variant);
   }
 
-  /** A second user of a file that is on screen: the file is cached, so nothing is decoded. */
-  private hold(file: string): Held<T> {
-    const held: Held<T> = { file, dropped: false, art: undefined, promise: this.deps.load(file) };
+  /** A second user of a picture that is on screen: it is cached, so nothing is decoded. */
+  private hold(file: string, variant: SceneVariant | undefined): Held<T> {
+    const key = keyOf(file, variant);
+    const held: Held<T> = {
+      key,
+      dropped: false,
+      art: undefined,
+      promise: this.load(file, variant),
+    };
     held.promise.then(
       (art) => {
         if (held.dropped) this.deps.release(art);
         else held.art = art;
       },
-      (e: unknown) => console.warn("scene picture failed to load again", file, e),
+      (e: unknown) => console.warn("scene picture failed to load again", key, e),
     );
     return held;
   }
@@ -227,7 +290,8 @@ export class SceneDisplay<T> {
   }
 
   /** A new picture is on screen: the old one's second user becomes the kept one. */
-  private rotate(file: string): void {
+  private rotate(file: string, variant: SceneVariant | undefined): void {
+    const key = keyOf(file, variant);
     const before = this.extra;
     this.extra = undefined;
     if (!this.keep) {
@@ -235,9 +299,9 @@ export class SceneDisplay<T> {
       return;
     }
     this.drop(this.kept);
-    this.kept = before !== undefined && before.file !== file ? before : undefined;
-    if (before !== undefined && before.file === file) this.drop(before);
-    this.extra = this.hold(file);
+    this.kept = before !== undefined && before.key !== key ? before : undefined;
+    if (before !== undefined && before.key === key) this.drop(before);
+    this.extra = this.hold(file, variant);
   }
 
   private fade(instant: boolean): number {
@@ -248,9 +312,10 @@ export class SceneDisplay<T> {
   private async run(list: { id: string; file: string }[], instant: boolean): Promise<void> {
     const mine = ++this.token;
     for (const c of list) {
+      const variant = variantOf(c.file, this.band);
       let art: T;
       try {
-        art = await this.fetch(c.file);
+        art = await this.fetch(c.file, variant);
       } catch (e) {
         if (mine !== this.token) return;
         console.warn("scene picture failed to load", c.file, e);
@@ -262,17 +327,17 @@ export class SceneDisplay<T> {
         return;
       }
       if (!onScreen) {
-        this.deps.show(art, this.fade(instant));
-        this.shown = { key: c.file, art };
-        this.rotate(c.file);
-      }
+        this.show(art, this.fade(instant));
+        this.note(keyOf(c.file, variant), c.file, art);
+        this.rotate(c.file, variant);
+      } else this.relight(this.fade(instant));
       this.deps.onShown(sceneAltKey(c.id));
       this.flush();
       return;
     }
     if (mine !== this.token) return;
-    this.deps.show(null, this.fade(instant));
-    this.shown = { key: "flat", art: null };
+    this.show(null, this.fade(instant));
+    this.note("flat", "flat", null);
     this.deps.onShown(sceneAltKey("flat"));
     this.flush();
   }
