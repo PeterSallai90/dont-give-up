@@ -24,6 +24,12 @@ import {
   SCENE_BUDGET,
   assetNameOf,
   countsTable,
+  bandsOf,
+  decodedBand,
+  forceHope,
+  longestTask,
+  optionLabel,
+  spread,
   cpuBusyShare,
   figureTable,
   isSceneAsset,
@@ -77,6 +83,8 @@ const USAGE = [
   "  [--new worktree|<ref>] [--base-dist <dir>] [--new-dist <dir>] [--lang hu]",
   "npx tsx tools/art/scene-measure.ts --file <svg,...> [--look gaunt,worn,mended] [--scale 0.95]",
   "  [--runs 5] [--throttle 4] [--view 360x640@2] [--max-load 15] [--warm] [--json <file>]",
+  "npx tsx tools/art/scene-measure.ts --hope-sets [--runs 5] [--throttle 4] [--view 360x640@2]",
+  "  [--base <ref>] [--new worktree|<ref>] [--base-dist <dir>] [--new-dist <dir>] [--json <file>]",
 ].join("\n");
 
 export const MEASURE_DEFAULTS = {
@@ -148,7 +156,11 @@ const MIME: Record<string, string> = {
  * A static server for one dist dir (unknown paths get index.html), on a free local port. Files of
  * the scenes in fail get 404 with an empty body, so the game takes its real fallback (#90).
  */
-export async function serve(dist: string, fail: readonly string[] = []): Promise<Server> {
+export async function serve(
+  dist: string,
+  fail: readonly string[] = [],
+  rewrite?: (file: string, data: Buffer) => Buffer,
+): Promise<Server> {
   const root = resolve(dist);
   const s = createServer((req, res) => {
     const u = new URL(req.url ?? "/", "http://x");
@@ -165,7 +177,7 @@ export async function serve(dist: string, fail: readonly string[] = []): Promise
       .then(
         (data) => {
           res.writeHead(200, { "content-type": MIME[extname(p)] ?? "application/octet-stream" });
-          res.end(data);
+          res.end(rewrite ? rewrite(p, data) : data);
         },
         () => {
           res.writeHead(404);
@@ -197,6 +209,9 @@ const HOOK =
     const longtasks: [number, number][] = [];
     const canvases: { head: string; canvas: HTMLCanvasElement }[] = [];
     w["__canvases"] = canvases;
+    // The text of every picture drawn, for the band that was really decoded (--hope-sets).
+    const sources: [string, string][] = [];
+    w["__sources"] = sources;
     // The moment the game asks for a scene file: where "request to drawn" starts (#93).
     const requests: [string, number][] = [];
     w["__requests"] = requests;
@@ -257,6 +272,7 @@ const HOOK =
         const dec = img.__dec ?? t0 - from;
         loads.push({ head: img.__head, decode: dec, draw: end - t0, t0: from, end });
         canvases.push({ head: img.__head, canvas: this.canvas });
+        sources.push([img.__head, img.src]);
       }
     };
     new PerformanceObserver((l) => {
@@ -330,7 +346,17 @@ type Walk = {
   origin: number;
   /** The raw pixels of the picture's canvas, when the walk was asked for them (--pixels). */
   pixels?: Pixels | null | undefined;
+  /** --hope-sets: the band of each picture as decoded, in load order. */
+  bands?: [string, "low" | "steady" | "bright"][];
+  /** --hope-sets: the live WebGL textures and buffers at the end of the walk and at most. */
+  gpu?: GpuCounts;
+  /** --hope-sets, motion on: the frame intervals (ms) after the click of until. */
+  frames?: number[];
 };
+
+/** Number and bytes of textures and buffers. */
+type GpuUse = { textures: number; textureBytes: number; buffers: number; bufferBytes: number };
+type GpuCounts = { rest: GpuUse; max: GpuUse };
 
 type Pixels = { w: number; h: number; b64: string };
 
@@ -346,7 +372,104 @@ type WalkOptions = {
   visits: string[];
   /** The picture label of each scene in the language of the walk. */
   alts: ReadonlyMap<string, string>;
+  /** With the motion of the game; the default is reduced motion. */
+  motion?: boolean;
+  /** --hope-sets: record the decoded bands and the WebGL objects. */
+  record?: boolean;
+  /** Ends the walk some steps after the story option with this label was picked. */
+  until?: string;
 };
+
+/** Page hooks of --hope-sets: every live WebGL texture and buffer with its size. */
+const GPU_HOOK =
+  PAGE_SHIM +
+  "(" +
+  (() => {
+    const zero = (): GpuUse => ({ textures: 0, textureBytes: 0, buffers: 0, bufferBytes: 0 });
+    const gpu: GpuCounts = { rest: zero(), max: zero() };
+    (window as unknown as Record<string, unknown>)["__gpu"] = gpu;
+    const sizes = new Map<object, { kind: "texture" | "buffer"; bytes: number }>();
+    const bound = new Map<string, object>();
+    const elements = new Map<object | null, object>();
+    let unit = 0;
+    let vao: object | null = null;
+    const count = (): void => {
+      const now = zero();
+      for (const s of sizes.values()) {
+        now[s.kind === "texture" ? "textures" : "buffers"]++;
+        now[s.kind === "texture" ? "textureBytes" : "bufferBytes"] += s.bytes;
+      }
+      gpu.rest = now;
+      for (const k of Object.keys(now) as (keyof GpuUse)[])
+        gpu.max[k] = Math.max(gpu.max[k], now[k]);
+    };
+    const proto = WebGL2RenderingContext.prototype as unknown as Record<
+      string,
+      (...a: unknown[]) => unknown
+    >;
+    const wrap = (name: string, after: (a: unknown[], result: unknown) => void): void => {
+      const real = proto[name] as (...a: unknown[]) => unknown;
+      proto[name] = function (this: unknown, ...a: unknown[]): unknown {
+        const result = real.apply(this, a);
+        after(a, result);
+        return result;
+      };
+    };
+    const set = (key: object | undefined, bytes: number): void => {
+      const s = key && sizes.get(key);
+      if (!s) return;
+      s.bytes = bytes;
+      count();
+    };
+    const gone = (a: unknown[]): void => {
+      sizes.delete(a[0] as object);
+      count();
+    };
+    wrap(
+      "createTexture",
+      (_a, r) => (sizes.set(r as object, { kind: "texture", bytes: 0 }), count()),
+    );
+    wrap(
+      "createBuffer",
+      (_a, r) => (sizes.set(r as object, { kind: "buffer", bytes: 0 }), count()),
+    );
+    wrap("deleteTexture", gone);
+    wrap("deleteBuffer", gone);
+    wrap("activeTexture", (a) => (unit = a[0] as number));
+    wrap("bindTexture", (a) => bound.set(unit + ":" + String(a[0]), a[1] as object));
+    wrap("bindVertexArray", (a) => (vao = a[0] as object | null));
+    wrap("bindBuffer", (a) => {
+      if (a[0] === 0x8893) elements.set(vao, a[1] as object);
+      else bound.set("buffer:" + String(a[0]), a[1] as object);
+    });
+    wrap("bufferData", (a) => {
+      const size = typeof a[1] === "number" ? a[1] : (a[1] as ArrayBufferView).byteLength;
+      set(a[0] === 0x8893 ? elements.get(vao) : bound.get("buffer:" + String(a[0])), size);
+    });
+    // Level 0 only, 4 bytes a pixel.
+    const image = (a: unknown[]): void => {
+      if (a[1] !== 0) return;
+      const source = a[5] as { width: number; height: number };
+      const [w, h] =
+        a.length >= 9 ? [a[3] as number, a[4] as number] : [source.width, source.height];
+      set(bound.get(unit + ":" + String(a[0])), w * h * 4);
+    };
+    wrap("texImage2D", image);
+    wrap("texStorage2D", (a) =>
+      set(bound.get(unit + ":" + String(a[0])), (a[3] as number) * (a[4] as number) * 4),
+    );
+  }).toString() +
+  ")()";
+
+/** The frame intervals of the next span ms. */
+const FRAMES = (span: number): string =>
+  "new Promise((done) => { const out = []; let last; const end = performance.now() + " +
+  span +
+  "; const tick = (t) => { if (last !== undefined) out.push(t - last); last = t;" +
+  " if (t < end) requestAnimationFrame(tick); else done(out); }; requestAnimationFrame(tick); })";
+
+/** The steps a walk goes on after the click of until, so the change has landed. */
+const AFTER_UNTIL = 4;
 
 /** Scene id by its picture label (scene.<id>.alt); a later sentence about the cast may follow. */
 async function sceneAlts(lang: string): Promise<Map<string, string>> {
@@ -443,9 +566,10 @@ async function walk(
       mobile: true,
     });
     await b.send("Emulation.setEmulatedMedia", {
-      features: [{ name: "prefers-reduced-motion", value: "reduce" }],
+      features: [{ name: "prefers-reduced-motion", value: o.motion ? "no-preference" : "reduce" }],
     });
     await b.send("Page.addScriptToEvaluateOnNewDocument", { source: HOOK });
+    if (o.record) await b.send("Page.addScriptToEvaluateOnNewDocument", { source: GPU_HOOK });
     await b.navigate(url);
     const origin = await b.evaluate<number>("performance.timeOrigin");
     await sleep(1500);
@@ -462,8 +586,17 @@ async function walk(
     const shown: string[] = [];
     const route: string[] = [];
     let pixels: Pixels | null | undefined;
+    let frames: number[] | undefined;
+    let left: number | undefined;
     for (let step = 0; step < o.maxSteps; step++) {
       route.push(await b.evaluate<string>(script));
+      const picked =
+        o.until !== undefined &&
+        left === undefined &&
+        route.at(-1)?.includes(o.until.slice(0, 30)) === true;
+      if (picked) left = AFTER_UNTIL;
+      else if (left !== undefined) left--;
+      if (picked && o.motion) frames = await b.evaluate<number[]>(FRAMES(1500));
       await sleep(o.stepMs);
       const heads = await b.evaluate<string[]>("window.__loads.map((l) => l.head)");
       for (const h of heads) seen.add(assetNameOf(h) ?? "?");
@@ -472,7 +605,12 @@ async function walk(
       );
       const now = [...o.alts].find(([alt]) => label.startsWith(alt))?.[1];
       if (now !== undefined && now !== shown.at(-1)) shown.push(now);
-      const done = o.visits.length ? visited(shown, o.visits) : o.scenes.every((s) => seen.has(s));
+      const done =
+        o.until !== undefined
+          ? left !== undefined && left <= 0
+          : o.visits.length
+            ? visited(shown, o.visits)
+            : o.scenes.every((s) => seen.has(s));
       if (done) {
         if (o.snapshot !== undefined) pixels = await readPixels(b, o.snapshot);
         break;
@@ -483,7 +621,23 @@ async function walk(
     const samples = await pageLoads(b, runNo, build);
     for (const s of samples) seen.add(s.name);
     const longtasks = await b.evaluate<[number, number][]>("window.__longtasks");
-    return { samples, steps: route.length, seen: [...seen], shown, longtasks, origin, pixels };
+    const recorded = o.record
+      ? {
+          bands: bandsOf(
+            await b.evaluate<[string, "low" | "steady" | "bright" | null][]>(
+              PAGE_SHIM +
+                "var band = " +
+                decodedBand.toString() +
+                "; window.__sources.map(([head, src]) => [head, band(decodeURIComponent(" +
+                "src.slice(src.indexOf(',') + 1)))])",
+            ),
+          ).map(([head, band]): [string, typeof band] => [assetNameOf(head) ?? "?", band]),
+          gpu: await b.evaluate<GpuCounts>("window.__gpu"),
+          ...(frames ? { frames } : {}),
+        }
+      : {};
+    const got = { samples, steps: route.length, seen: [...seen], shown, longtasks, origin, pixels };
+    return { ...got, ...recorded };
   } finally {
     await b.close();
   }
@@ -973,12 +1127,241 @@ async function measurePixels(opts: Record<string, string>): Promise<number> {
   return failed ? 1 : 0;
 }
 
+// ---- the walks of the hope bands (#76 AC 30) -------------------------------------------------
+
+/** One walk of --hope-sets; choose and until name story knots, their labels come from the ink. */
+export interface HopeSet {
+  name: string;
+  lang: "hu" | "en";
+  scenes: string[];
+  choose: string[];
+  until?: string;
+  motion: boolean;
+  /** The story starts at a high hope, so every picture with details is the bright one. */
+  bright: boolean;
+}
+
+/** The four sets of the technical plan, in the order they run; cart_camp is the known risk. */
+export const HOPE_SETS: readonly HopeSet[] = [
+  {
+    name: "1 cart_camp bright",
+    lang: "hu",
+    scenes: ["cart_camp"],
+    choose: [],
+    motion: false,
+    bright: true,
+  },
+  {
+    name: "2 bright, Hungarian",
+    lang: "hu",
+    scenes: ["cart_camp", "wood_path", "wood_clearing", "cabin", "cabin_loft", "manor_gate"],
+    choose: ["forage", "loft"],
+    motion: false,
+    bright: true,
+  },
+  {
+    name: "3 bright, English",
+    lang: "en",
+    scenes: ["manor_gate"],
+    choose: [],
+    motion: false,
+    bright: true,
+  },
+  {
+    name: "4 cabin low to steady",
+    lang: "hu",
+    scenes: ["cabin"],
+    choose: ["stay", "rest_play"],
+    until: "rest_play",
+    motion: true,
+    bright: false,
+  },
+];
+
+/** The start value of a forced walk: by the end of any path it is still in the bright band. */
+const FORCED_HOPE = 10;
+
+/**
+ * A server of a dist dir whose story starts at FORCED_HOPE. Every script that declares hope must
+ * do so exactly once, and there must be one story per language.
+ */
+async function brightServer(dist: string): Promise<Server> {
+  let stories = 0;
+  for (const f of await readdir(join(dist, "assets"))) {
+    if (!f.endsWith(".js")) continue;
+    const { count } = forceHope(await readFile(join(dist, "assets", f), "utf8"), FORCED_HOPE);
+    if (count > 1) throw new Error("hope is declared " + count + " times in " + f);
+    stories += count;
+  }
+  if (stories !== 2) throw new Error("expected one start value of hope per language: " + stories);
+  return serve(dist, [], (file, data) =>
+    file.endsWith(".js")
+      ? Buffer.from(forceHope(data.toString("utf8"), FORCED_HOPE).text, "utf8")
+      : data,
+  );
+}
+
+type HopeRun = { build: string; run: number; load: number } & Walk;
+
+/** The misses of one set on the new build; a picture at the wrong band throws. */
+function hopeMisses(set: HopeSet, runs: readonly HopeRun[]): string[] {
+  const out: string[] = [];
+  const wanted = set.bright ? ["bright"] : ["low", "steady"];
+  for (const w of runs.filter((r) => r.build === "new")) {
+    const at = set.name + ", walk " + w.run + ": ";
+    for (const [name, band] of w.bands ?? [])
+      if (!wanted.includes(band)) throw new Error(at + name + " was decoded at " + band);
+    if (!set.bright && !w.bands?.some(([n, b]) => n === "cabin" && b === "steady"))
+      throw new Error(at + "the cabin never went to steady");
+    const missing = set.scenes.filter((s) => !w.seen.includes(s));
+    if (missing.length) throw new Error(at + "not seen: " + missing.join(", "));
+    for (const l of loadsOf(w.samples)) {
+      if (!set.scenes.includes(l.name)) continue;
+      for (const p of l.parts)
+        if (p.decode + p.draw >= SCENE_BUDGET.decodeDrawMax)
+          out.push(at + l.name + " load " + ms1(p.decode + p.draw) + " ms");
+      const task = switchTask(w, l);
+      if (task > SCENE_BUDGET.decodeDrawMax)
+        out.push(at + l.name + " task from request to switch " + ms1(task) + " ms");
+    }
+  }
+  return out;
+}
+
+/** The longest task from the request of a picture to the end of the switch to it. */
+const switchTask = (w: Walk, l: Load): number =>
+  longestTask(w.longtasks, requestOfLoad(l), Math.max(...l.parts.map((p) => p.end)) + 200);
+
+const requestOfLoad = (l: Load): number => Math.min(...l.parts.map((p) => p.request ?? p.t0));
+
+const median = (v: readonly number[]): number => spread(v).median;
+
+/** The tables of one set: loads, long tasks, WebGL objects and, with motion, the frames. */
+function hopeReport(set: HopeSet, runs: readonly HopeRun[]): string {
+  const samples = runs.flatMap((r) => r.samples);
+  const out = [
+    "\n## set " + set.name + "\n",
+    statsTable(sceneStats(samples), set.scenes, SCENE_BUDGET),
+  ];
+  out.push("\n| build | picture | longest task, request to switch (ms) |\n| --- | --- | --- |");
+  for (const build of ["base", "new"]) {
+    const own = runs.filter((r) => r.build === build);
+    for (const scene of set.scenes) {
+      const tasks = own.flatMap((w) =>
+        loadsOf(w.samples)
+          .filter((l) => l.name === scene)
+          .map((l) => switchTask(w, l)),
+      );
+      if (tasks.length) out.push(`| ${build} | ${scene} | ${ms1(Math.max(...tasks))} |`);
+    }
+    // The first switch of a walk also draws the light for the first time.
+    const first = own.flatMap((w) =>
+      loadsOf(w.samples)
+        .slice(0, 1)
+        .map((l) => switchTask(w, l)),
+    );
+    if (first.length) out.push(`| ${build} | first switch | ${ms1(Math.max(...first))} |`);
+  }
+  out.push(
+    "\n| build | when | textures | texture bytes | buffers | buffer bytes |\n" +
+      "| --- | --- | --- | --- | --- | --- |",
+  );
+  for (const build of ["base", "new"])
+    for (const when of ["rest", "max"] as const) {
+      const all = runs.filter((r) => r.build === build).flatMap((r) => r.gpu?.[when] ?? []);
+      if (!all.length) continue;
+      const most = (k: keyof GpuUse): number => Math.max(...all.map((g) => g[k]));
+      const row = [most("textures"), most("textureBytes"), most("buffers"), most("bufferBytes")];
+      out.push(`| ${build} | ${when === "rest" ? "at the end" : "at most"} | ${row.join(" | ")} |`);
+    }
+  if (set.motion)
+    for (const build of ["base", "new"]) {
+      const f = runs.filter((r) => r.build === build).flatMap((r) => r.frames ?? []);
+      if (f.length)
+        out.push(
+          `frames after the pick, ${build}: median ${ms1(median(f))} ms, longest ` +
+            `${ms1(Math.max(...f))} ms (information)`,
+        );
+    }
+  return out.join("\n");
+}
+
+/**
+ * --hope-sets: develop and the branch are built once, then the four sets run in one session, both
+ * builds in turn. Stops after set 1 when cart_camp misses. Exit code 1 on a miss.
+ */
+async function measureHopeSets(opts: Record<string, string>): Promise<number> {
+  const runs = numberOpt(opts["runs"], MEASURE_DEFAULTS.runs, "runs");
+  const throttle = numberOpt(opts["throttle"], MEASURE_DEFAULTS.throttle, "throttle");
+  const view = parseViewport(opts["view"] ?? MEASURE_DEFAULTS.view);
+  const stepMs = numberOpt(opts["step-ms"], MEASURE_DEFAULTS.stepMs, "step-ms");
+  const maxSteps = numberOpt(opts["max-steps"], MEASURE_DEFAULTS.maxSteps, "max-steps");
+  const maxLoad = numberOpt(opts["max-load"], MEASURE_DEFAULTS.maxLoad, "max-load");
+  const b = await startBuilds(opts, [], "hu");
+  const servers: Server[] = [];
+  const results: { set: string; runs: HopeRun[] }[] = [];
+  const misses: string[] = [];
+  try {
+    const bright = new Map<string, string>();
+    for (const [build, dist] of b.dists) {
+      const s = await brightServer(dist);
+      servers.push(s);
+      bright.set(build, "http://127.0.0.1:" + (s.address() as { port: number }).port + "/");
+    }
+    for (const set of HOPE_SETS) {
+      const ink = await readFile(join(ROOT, "story", set.lang, "main.ink"), "utf8");
+      const alts = await sceneAlts(set.lang);
+      const got: HopeRun[] = [];
+      for (let r = 0; r < runs; r++) {
+        for (const build of r % 2 ? ["new", "base"] : ["base", "new"]) {
+          const served = set.bright ? bright.get(build) : b.urls.get(build);
+          const origin = new URL("/", served ?? "").href;
+          const load = await cpuLoad();
+          if (load > maxLoad) console.warn("walk " + r + " " + build + ": CPU load " + load + " %");
+          console.log("set " + set.name + ", walk " + r + ", " + build);
+          const w = await walk(origin + "?lang=" + set.lang, build, r, view, {
+            throttle,
+            scenes: set.scenes,
+            stepMs,
+            maxSteps,
+            pick: "first",
+            choose: set.choose.map((k) => optionLabel(ink, k)),
+            visits: [],
+            alts,
+            motion: set.motion,
+            record: true,
+            ...(set.until === undefined ? {} : { until: optionLabel(ink, set.until) }),
+          });
+          got.push({ ...w, build, run: r, load });
+        }
+      }
+      results.push({ set: set.name, runs: got });
+      console.log(hopeReport(set, got));
+      misses.push(...hopeMisses(set, got));
+      if (set === HOPE_SETS[0] && misses.length) {
+        console.log("\ncart_camp misses: the other sets are not run");
+        break;
+      }
+    }
+  } finally {
+    for (const s of servers) s.close();
+    await b.close();
+    if (opts["json"]) {
+      const meta = { view, throttle, runs, sets: HOPE_SETS };
+      await writeFile(opts["json"], JSON.stringify({ meta, results }, null, 2));
+    }
+  }
+  console.log(misses.length ? "\nMISSES:\n" + misses.join("\n") : "\nno miss");
+  return misses.length ? 1 : 0;
+}
+
 async function main(argv: readonly string[]): Promise<number> {
   const { opts } = parseCli(argv);
   if (opts["help"]) {
     console.log(USAGE);
     return 0;
   }
+  if (opts["hope-sets"] !== undefined) return measureHopeSets(opts);
   if (opts["file"]) return measureFiles(opts);
   if (opts["gate"]) return measureGate(opts);
   if (opts["pixels"]) return measurePixels(opts);

@@ -920,3 +920,73 @@ export function requestToDrawn(load: Load): number {
   const asked = load.parts.map((p) => p.request).filter((r): r is number => r !== undefined);
   return load.end - (asked.length ? Math.min(...asked) : load.t0);
 }
+
+// ---- the walks of the hope bands (#76 AC 30, --hope-sets) ---------------------------------------
+
+/**
+ * The compiled story with another start value of `hope`: the number before its global
+ * declaration. count says how many places were found; the caller wants exactly one.
+ */
+export function forceHope(text: string, value: number): { text: string; count: number } {
+  let count = 0;
+  const out = text.replace(
+    /\b\d+(?=,\{["'`]VAR=["'`]:["'`]hope["'`]\})/g,
+    () => (count++, String(value)),
+  );
+  return { text: out, count };
+}
+
+/** The label of the story option that diverts to the target, read from the ink source. */
+export function optionLabel(ink: string, target: string): string {
+  const at = new RegExp(
+    "^\\s*[*+][^\\[\\n]*\\[([^\\]\\n]*)\\]\\s*->\\s*" + target + "\\s*$",
+    "m",
+  ).exec(ink)?.[1];
+  if (at === undefined) throw new Error("no option diverts to " + target);
+  return at;
+}
+
+/**
+ * The hope band of an SVG text that was decoded: the highest hope detail group it shows, low when
+ * every group is hidden, null when it has none. The page gets this function as text, so it uses
+ * nothing from outside.
+ */
+export function decodedBand(svg: string): "low" | "steady" | "bright" | null {
+  const tags = svg.match(/<g\b[^>]*\bid="detail_(?:steady|bright)_[^"]*"[^>]*>/g);
+  if (!tags) return null;
+  const shown = tags.filter((t) => !/\sdisplay="none"/.test(t));
+  if (shown.some((t) => t.includes('id="detail_bright_'))) return "bright";
+  return shown.length ? "steady" : "low";
+}
+
+/**
+ * One band per load, with the head of its picture: the parts of one load give the highest of
+ * them. Pictures without hope details are left out.
+ */
+export function bandsOf(
+  loads: readonly (readonly [string, "low" | "steady" | "bright" | null])[],
+): [string, "low" | "steady" | "bright"][] {
+  const rank = { low: 0, steady: 1, bright: 2 };
+  const out: [string, "low" | "steady" | "bright"][] = [];
+  let open: [string, "low" | "steady" | "bright"] | undefined;
+  for (const [head, band] of loads) {
+    const part = partOf(head);
+    if (part === null || part.part === 1) open = undefined;
+    if (band === null) continue;
+    if (!open) out.push((open = [head, band]));
+    else if (rank[band] > rank[open[1]]) open[1] = band;
+  }
+  return out;
+}
+
+/** The longest long task (ms) that overlaps the window, 0 when there is none. */
+export function longestTask(
+  longtasks: readonly (readonly [number, number])[],
+  from: number,
+  to: number,
+): number {
+  return longtasks.reduce(
+    (max, [start, length]) => (start < to && start + length > from ? Math.max(max, length) : max),
+    0,
+  );
+}
