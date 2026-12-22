@@ -247,8 +247,3 @@ requires every key in every language. Story: one ink tree per language with iden
 - `__APP_VERSION__` (vite.config.ts, `appVersion()` in tools/build-flags.ts) is the version of
   package.json, for display only: the start screen and the settings panel (`versionLine`). It is not
   the story build id, not in the save and not in any story decision.
-- `variants.html` (#132, the story box variants page) is a second page entry behind the same flag
-  (`buildInputs` in tools/build-flags.ts): the preview serves it at
-  `.../pr-preview/pr-<N>/variants.html`, the develop publish and release builds do not contain it.
-  The build issue that follows the owner's pick (#150) removes the page; since #139 the low box
-  is the game's own and the page keeps only the background and face variants.

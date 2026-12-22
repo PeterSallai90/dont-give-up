@@ -1,18 +1,8 @@
 import { describe, expect, it } from "vitest";
-import * as model from "../src/dev/variants-model";
 import { AIM, arrivalScreen, checkAims, hasTrio, stats, type AimInput } from "../src/game/box-aims";
 
 // #139 AC 1, 2, 3, 15: aims 1 to 3 as pass or fail with the number, in src/game/box-aims.ts (the
-// tool prints them and exits with 1 on a miss). The blocks of tests/variants-model.test.ts that
-// exercise this code are repeated here on the new import path, without weaker numbers.
-
-describe("#139 AC 15: one source, not a copy", () => {
-  it("the variants page reads the same aims and statistics", () => {
-    expect(model.AIM).toBe(AIM);
-    expect(model.checkAims).toBe(checkAims);
-    expect(model.stats).toBe(stats);
-  });
-});
+// tool prints them and exits with 1 on a miss).
 
 describe("#139 AC 1: median and longest line", () => {
   it("an odd count has the middle value as median, an even count the mean of the two", () => {

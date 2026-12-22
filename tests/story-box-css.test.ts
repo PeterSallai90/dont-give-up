@@ -281,16 +281,6 @@ describe("#150 AC 9: forced colours and reduced transparency give the solid box,
   }
 });
 
-describe("#139: the variants page keeps its own rules (deleted with the page, #150 AC 12)", () => {
-  it("the rules of the low box left variants.css, the background and face rules stay", () => {
-    const v = sel(parseCss(read("src/dev/variants.css")));
-    expect(v).not.toMatch(/data-(box|button|choices)=/u);
-    expect(v).not.toMatch(/data-layout|choice-cols/u);
-    expect(v).toMatch(/data-bg=/u);
-    expect(v).toMatch(/data-faces=/u);
-  });
-});
-
 describe("#139 AC 7: safe area and the gear corner, also in the stacked fallback", () => {
   const safe = ui.filter(
     (r) =>

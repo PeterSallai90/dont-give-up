@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import * as model from "../src/dev/variants-model";
 import { coverFit } from "../src/game/scene-fit";
 import {
   FACE_BOXES,
@@ -14,17 +13,10 @@ import { FIGURE_BOXES } from "../src/game/figure-placement";
 import { readdirSync } from "node:fs";
 import { resolve } from "node:path";
 
-// #139 AC 15: the face-measuring code has one source for the game, the tools and the variants
-// page, in src/game/face-cover.ts. The blocks of tests/variants-model.test.ts and
-// tests/variants-glass.test.ts that exercise it are repeated here on the new import path.
+// #139 AC 15: the face-measuring code has one source for the game, the tools and the tests,
+// src/game/face-cover.ts.
 
-describe("#139 AC 15: one source, not a copy", () => {
-  it("the variants page reads the same functions and rows", () => {
-    expect(model.coveredShare).toBe(coveredShare);
-    expect(model.faceCover).toBe(faceCover);
-    expect(model.faceBoxes).toBe(faceBoxes);
-    expect(model.FACE_BOXES).toBe(FACE_BOXES);
-  });
+describe("#139 AC 15: the face rows", () => {
   it("the face rows of Mira, Lili and Dani are in the table (sheet px, 1600 x 1200)", () => {
     expect(FACE_BOXES["mira"]).toEqual({ mira: { x: 750, y: 397, w: 100, h: 92 } });
     expect(FACE_BOXES["lili"]).toEqual({ lili: { x: 760, y: 448, w: 80, h: 68 } });
