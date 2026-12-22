@@ -276,7 +276,7 @@ describe("AC 30: the memory count sequences with bands", () => {
 });
 
 describe("AC 31: the latest target wins", () => {
-  it("band change overtaken by a scene change: late load on top, then released unseen", async () => {
+  it("band change overtaken by a scene change: late load on top, released unseen", async () => {
     const r = rig();
     await r.want("cart_camp", "low");
     await r.rest();
