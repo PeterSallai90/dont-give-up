@@ -4732,7 +4732,7 @@ function fogBreak(
 function cartCampDetails(): string[] {
   return [
     hopeDetail("detail_steady_birds", [
-      bird("perky", 375, 353, 0.82, -1),
+      bird("perky", 384, 361, 0.82, -1),
       bird("perched", 432, 465, 0.82, 1),
     ]),
     fogBreak([[830, 366, 370, 64]], 0.6, [
@@ -4751,8 +4751,9 @@ function woodPathDetails(): string[] {
   const boughs = tier(1333, 505, 76, 74, 1332, 3) + " " + tier(1332, 609, 90, 74, 1331, 3);
   return [
     hopeDetail("detail_steady_birds", [
-      bird("perky", 408, 535, 0.82, -1),
-      bird("perched", 388, 640, 0.82, -1),
+      // feet on the bare tree left of the lodge: the end of its upper twig and its low, thick limb
+      bird("perky", 348, 529, 0.82, 1),
+      bird("perched", 233, 648, 0.82, 1),
     ]),
     hopeDetail("detail_bright_green_boughs", [
       path(boughs, {
