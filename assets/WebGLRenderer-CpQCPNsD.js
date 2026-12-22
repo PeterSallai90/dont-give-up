@@ -1,1 +1,0 @@
-export{WebGLRenderer}from"./lib-WeS9XNqo.js";

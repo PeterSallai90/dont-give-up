@@ -1,1 +1,0 @@
-export{WebGPURenderer}from"./lib-WeS9XNqo.js";
