@@ -10,14 +10,24 @@ import { spawn, spawnSync } from "node:child_process";
 import { createServer, type Server } from "node:http";
 import { createHash } from "node:crypto";
 import { cpus } from "node:os";
-import { mkdtemp, readdir, readFile, symlink, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { basename, extname, join, normalize, resolve, sep } from "node:path";
+import { basename, dirname, extname, join, normalize, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { isCastId } from "../../src/game/cast-tag";
 import { applyLook, dropHiddenLooks, LOOKS, type Look } from "../../src/game/character-look";
 import { FIGURE_BOXES, PLACEMENTS, type Box } from "../../src/game/figure-placement";
 import { ArtBrowser } from "./browser";
+import {
+  runHopeSets,
+  summaryOf,
+  type GpuCounts,
+  type GpuUse,
+  type HopeRun,
+  type HopeSet,
+  type SetResult,
+  type Verdict,
+} from "./hope-gate";
 import { figureBox, unionBox } from "./raster";
 import { npmCommand, removeBuildDir } from "./temp-build";
 import {
@@ -27,9 +37,7 @@ import {
   bandsOf,
   decodedBand,
   forceHope,
-  longestTask,
   optionLabel,
-  spread,
   cpuBusyShare,
   figureTable,
   isSceneAsset,
@@ -353,10 +361,6 @@ type Walk = {
   /** --hope-sets, motion on: the frame intervals (ms) after the click of until. */
   frames?: number[];
 };
-
-/** Number and bytes of textures and buffers. */
-type GpuUse = { textures: number; textureBytes: number; buffers: number; bufferBytes: number };
-type GpuCounts = { rest: GpuUse; max: GpuUse };
 
 type Pixels = { w: number; h: number; b64: string };
 
@@ -1129,17 +1133,7 @@ async function measurePixels(opts: Record<string, string>): Promise<number> {
 
 // ---- the walks of the hope bands (#76 AC 30) -------------------------------------------------
 
-/** One walk of --hope-sets; choose and until name story knots, their labels come from the ink. */
-export interface HopeSet {
-  name: string;
-  lang: "hu" | "en";
-  scenes: string[];
-  choose: string[];
-  until?: string;
-  motion: boolean;
-  /** The story starts at a high hope, so every picture with details is the bright one. */
-  bright: boolean;
-}
+export type { HopeSet };
 
 /** The four sets of the technical plan, in the order they run; cart_camp is the known risk. */
 export const HOPE_SETS: readonly HopeSet[] = [
@@ -1201,90 +1195,7 @@ async function brightServer(dist: string): Promise<Server> {
   );
 }
 
-type HopeRun = { build: string; run: number; load: number } & Walk;
-
-/** The misses of one set on the new build; a picture at the wrong band throws. */
-function hopeMisses(set: HopeSet, runs: readonly HopeRun[]): string[] {
-  const out: string[] = [];
-  const wanted = set.bright ? ["bright"] : ["low", "steady"];
-  for (const w of runs.filter((r) => r.build === "new")) {
-    const at = set.name + ", walk " + w.run + ": ";
-    for (const [name, band] of w.bands ?? [])
-      if (!wanted.includes(band)) throw new Error(at + name + " was decoded at " + band);
-    if (!set.bright && !w.bands?.some(([n, b]) => n === "cabin" && b === "steady"))
-      throw new Error(at + "the cabin never went to steady");
-    const missing = set.scenes.filter((s) => !w.seen.includes(s));
-    if (missing.length) throw new Error(at + "not seen: " + missing.join(", "));
-    for (const l of loadsOf(w.samples)) {
-      if (!set.scenes.includes(l.name)) continue;
-      for (const p of l.parts)
-        if (p.decode + p.draw >= SCENE_BUDGET.decodeDrawMax)
-          out.push(at + l.name + " load " + ms1(p.decode + p.draw) + " ms");
-      const task = switchTask(w, l);
-      if (task > SCENE_BUDGET.decodeDrawMax)
-        out.push(at + l.name + " task from request to switch " + ms1(task) + " ms");
-    }
-  }
-  return out;
-}
-
-/** The longest task from the request of a picture to the end of the switch to it. */
-const switchTask = (w: Walk, l: Load): number =>
-  longestTask(w.longtasks, requestOfLoad(l), Math.max(...l.parts.map((p) => p.end)) + 200);
-
-const requestOfLoad = (l: Load): number => Math.min(...l.parts.map((p) => p.request ?? p.t0));
-
-const median = (v: readonly number[]): number => spread(v).median;
-
-/** The tables of one set: loads, long tasks, WebGL objects and, with motion, the frames. */
-function hopeReport(set: HopeSet, runs: readonly HopeRun[]): string {
-  const samples = runs.flatMap((r) => r.samples);
-  const out = [
-    "\n## set " + set.name + "\n",
-    statsTable(sceneStats(samples), set.scenes, SCENE_BUDGET),
-  ];
-  out.push("\n| build | picture | longest task, request to switch (ms) |\n| --- | --- | --- |");
-  for (const build of ["base", "new"]) {
-    const own = runs.filter((r) => r.build === build);
-    for (const scene of set.scenes) {
-      const tasks = own.flatMap((w) =>
-        loadsOf(w.samples)
-          .filter((l) => l.name === scene)
-          .map((l) => switchTask(w, l)),
-      );
-      if (tasks.length) out.push(`| ${build} | ${scene} | ${ms1(Math.max(...tasks))} |`);
-    }
-    // The first switch of a walk also draws the light for the first time.
-    const first = own.flatMap((w) =>
-      loadsOf(w.samples)
-        .slice(0, 1)
-        .map((l) => switchTask(w, l)),
-    );
-    if (first.length) out.push(`| ${build} | first switch | ${ms1(Math.max(...first))} |`);
-  }
-  out.push(
-    "\n| build | when | textures | texture bytes | buffers | buffer bytes |\n" +
-      "| --- | --- | --- | --- | --- | --- |",
-  );
-  for (const build of ["base", "new"])
-    for (const when of ["rest", "max"] as const) {
-      const all = runs.filter((r) => r.build === build).flatMap((r) => r.gpu?.[when] ?? []);
-      if (!all.length) continue;
-      const most = (k: keyof GpuUse): number => Math.max(...all.map((g) => g[k]));
-      const row = [most("textures"), most("textureBytes"), most("buffers"), most("bufferBytes")];
-      out.push(`| ${build} | ${when === "rest" ? "at the end" : "at most"} | ${row.join(" | ")} |`);
-    }
-  if (set.motion)
-    for (const build of ["base", "new"]) {
-      const f = runs.filter((r) => r.build === build).flatMap((r) => r.frames ?? []);
-      if (f.length)
-        out.push(
-          `frames after the pick, ${build}: median ${ms1(median(f))} ms, longest ` +
-            `${ms1(Math.max(...f))} ms (information)`,
-        );
-    }
-  return out.join("\n");
-}
+type MeasuredRun = HopeRun & { load: number } & Walk;
 
 /**
  * --hope-sets: develop and the branch are built once, then the four sets run in one session, both
@@ -1299,8 +1210,12 @@ async function measureHopeSets(opts: Record<string, string>): Promise<number> {
   const maxLoad = numberOpt(opts["max-load"], MEASURE_DEFAULTS.maxLoad, "max-load");
   const b = await startBuilds(opts, [], "hu");
   const servers: Server[] = [];
-  const results: { set: string; runs: HopeRun[] }[] = [];
-  const misses: string[] = [];
+  const json = resolve(opts["json"] ?? join(ROOT, ".claude/state/hope-sets.json"));
+  await mkdir(dirname(json), { recursive: true });
+  const meta = { view, throttle, runs, sets: HOPE_SETS };
+  const save = (results: readonly SetResult<MeasuredRun>[]): Promise<void> =>
+    writeFile(json, JSON.stringify({ meta, results }, null, 2));
+  let verdict: Verdict;
   try {
     const bright = new Map<string, string>();
     for (const [build, dist] of b.dists) {
@@ -1308,10 +1223,9 @@ async function measureHopeSets(opts: Record<string, string>): Promise<number> {
       servers.push(s);
       bright.set(build, "http://127.0.0.1:" + (s.address() as { port: number }).port + "/");
     }
-    for (const set of HOPE_SETS) {
+    const walkSet = async (set: HopeSet, got: MeasuredRun[]): Promise<void> => {
       const ink = await readFile(join(ROOT, "story", set.lang, "main.ink"), "utf8");
       const alts = await sceneAlts(set.lang);
-      const got: HopeRun[] = [];
       for (let r = 0; r < runs; r++) {
         for (const build of r % 2 ? ["new", "base"] : ["base", "new"]) {
           const served = set.bright ? bright.get(build) : b.urls.get(build);
@@ -1335,24 +1249,15 @@ async function measureHopeSets(opts: Record<string, string>): Promise<number> {
           got.push({ ...w, build, run: r, load });
         }
       }
-      results.push({ set: set.name, runs: got });
-      console.log(hopeReport(set, got));
-      misses.push(...hopeMisses(set, got));
-      if (set === HOPE_SETS[0] && misses.length) {
-        console.log("\ncart_camp misses: the other sets are not run");
-        break;
-      }
-    }
+    };
+    verdict = await runHopeSets(HOPE_SETS, walkSet, save, console.log);
   } finally {
     for (const s of servers) s.close();
     await b.close();
-    if (opts["json"]) {
-      const meta = { view, throttle, runs, sets: HOPE_SETS };
-      await writeFile(opts["json"], JSON.stringify({ meta, results }, null, 2));
-    }
   }
-  console.log(misses.length ? "\nMISSES:\n" + misses.join("\n") : "\nno miss");
-  return misses.length ? 1 : 0;
+  console.log(summaryOf(verdict));
+  console.log("\nwritten: " + json);
+  return verdict.invalid.length || verdict.load.length || verdict.task.length ? 1 : 0;
 }
 
 async function main(argv: readonly string[]): Promise<number> {
