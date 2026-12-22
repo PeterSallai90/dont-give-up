@@ -22,6 +22,16 @@ describe("AC 20: the preview page and the contrast tool use the game's own rende
     expect(src).toMatch(/createSceneLayer\(/u);
   });
 
+  it("AC 9: game-picture.ts forwards every argument of show to the layer, the form included", () => {
+    expect(art("game-picture.ts")).toMatch(
+      /show:\s*\(\s*\.\.\.(\w+)\s*\)\s*=>\s*layer\.show\(\s*\.\.\.\1\s*\)/u,
+    );
+  });
+
+  it.each(["light-preview.ts", "light-owner.ts"])("AC 9: %s labels the form of the place", (f) => {
+    expect(art(f)).toMatch(/lightForm\(/u);
+  });
+
   it.each(["light-page.ts", "glass-page.ts"])("%s imports game-picture", (page) => {
     expect(art(page)).toMatch(from("game-picture"));
   });

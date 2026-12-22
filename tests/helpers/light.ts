@@ -13,6 +13,25 @@ export interface WorldLight {
   darkness: number;
   warmth: number;
 }
+/** A light of the inside form: inside low is inside steady plus `dim`, a black layer on top. */
+export interface FormLight extends WorldLight {
+  dim?: number;
+}
+export type LightForm = "outside" | "inside";
+export interface FormApi {
+  lightForm(sceneId: string): LightForm;
+  worldLight(band: HopeBand, form?: LightForm): FormLight;
+  lightSheet(light: FormLight): Sheet;
+}
+export interface InsideValues {
+  WORLD_LIGHTS: Record<HopeBand, FormLight>;
+  INSIDE_LIGHTS: Record<HopeBand, FormLight>;
+  INSIDE_LOW_DIM: number;
+  INSIDE_SCENES: ReadonlySet<string>;
+  LIGHT_COLOURS: { dim: number };
+}
+/** The inside low sheet of the owner's pick (option D, AC 9), as fixed numbers. */
+export const INSIDE_LOW_SHEET = { colour: 0x3d3e3f, alpha: 0.4098 } as const;
 export interface Sheet {
   colour: number;
   alpha: number;
@@ -36,6 +55,16 @@ export const lightModule = () =>
   mod<LightApi>("src/game/world-light.ts", ["worldLight", "lightSheet", "mixSheets"]);
 export const lightValues = () =>
   mod<LightValues>("src/game/world-light-values.ts", ["WORLD_LIGHTS", "WARMTH_MAX"]);
+export const formModule = () =>
+  mod<FormApi>("src/game/world-light.ts", ["lightForm", "worldLight", "lightSheet"]);
+export const insideValues = () =>
+  mod<InsideValues>("src/game/world-light-values.ts", [
+    "WORLD_LIGHTS",
+    "INSIDE_LIGHTS",
+    "INSIDE_LOW_DIM",
+    "INSIDE_SCENES",
+    "LIGHT_COLOURS",
+  ]);
 export const variantModule = () =>
   mod<{
     sceneVariant(svg: string, band: HopeBand): string;

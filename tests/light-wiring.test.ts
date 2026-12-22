@@ -283,6 +283,11 @@ describe("AC 10, 24 and 25: the band goes with every picture that is asked for",
     expect(src).toMatch(/playIntro\(\s*still,\s*lines,\s*\(\)\s*=>\s*flow\.band\s*\)/u);
   });
 
+  it("AC 9: main.ts forwards every argument of show to the layer, the form included", () => {
+    const src = readFileSync("src/main.ts", "utf8");
+    expect(src).toMatch(/show:\s*\(\s*\.\.\.(\w+)\s*\)\s*=>\s*layer\.show\(\s*\.\.\.\1\s*\)/u);
+  });
+
   it("main.ts passes the variant to the layer's load and the band to its show", () => {
     const src = readFileSync("src/main.ts", "utf8");
     expect(src).toMatch(/layer\.load\((\.\.\.|[^()]*,)/u);

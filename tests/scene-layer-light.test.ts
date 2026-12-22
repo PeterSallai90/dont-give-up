@@ -7,7 +7,16 @@ import { coverFit } from "../src/game/scene-fit";
 import { splitSvg } from "../src/game/svg-parts";
 import { createSceneLayer } from "../src/render/scene-layer";
 import { drawInParts, type PartsDeps } from "../src/render/svg-parts-loader";
-import { lightModule, NONE, sameSheet, sheetOf, sheetsIn, variantModule } from "./helpers/light";
+import {
+  HOPE_BAND_NAMES,
+  INSIDE_LOW_SHEET,
+  lightModule,
+  NONE,
+  sameSheet,
+  sheetOf,
+  sheetsIn,
+  variantModule,
+} from "./helpers/light";
 import { settle } from "./helpers/main-rig";
 import {
   cache,
@@ -185,6 +194,110 @@ describe("AC 11: the light is part of the 400 ms fade", () => {
     expect(app.ticker.started).toBe(false);
     layer.show(art, 400, "low");
     expect(app.ticker.started).toBe(false);
+  });
+});
+
+// The scene layer takes the form as the fourth argument of show, only for an inside picture.
+describe("AC 9 and 11: the inside and outside form of the light", () => {
+  it("inside low is one sheet, drawn with normal blending", async () => {
+    const { layer, sheets } = rig();
+    layer.show(await layer.load("cabin.svg"), 0, "low", "inside");
+    expect(sheets()).toHaveLength(1);
+    expect(sameSheet(sheets()[0], INSIDE_LOW_SHEET)).toBe("");
+    expect(sheets()[0]?.blendMode).toBe("normal");
+  });
+
+  it.each(["steady", "bright"] as const)("%s: inside draws the outside sheet", async (band) => {
+    const { layer, sheets } = rig();
+    layer.show(await layer.load("cabin.svg"), 0, band, "inside");
+    expect(sheets()).toHaveLength(1);
+    expect(sameSheet(sheets()[0], await sheetOf(band))).toBe("");
+  });
+
+  it.each(["outside to inside", "inside to outside"])(
+    "%s at the same band: picture and light in one 400 ms fade",
+    async (way) => {
+      const { mixSheets } = await lightModule();
+      const { app, layer, sheets, pictures } = rig();
+      const out = { art: await layer.load("wood_path.svg"), sheet: await sheetOf("low") };
+      const room = { art: await layer.load("cabin.svg"), sheet: INSIDE_LOW_SHEET, form: "inside" };
+      const [a, b] = way === "outside to inside" ? [out, room] : [room, out];
+      const show = (s: { art: unknown; form?: string }, ms: number): void => {
+        if (s.form) layer.show(s.art, ms, "low", s.form);
+        else layer.show(s.art, ms, "low");
+      };
+      show(a as typeof room, 0);
+      show(b as typeof room, 400);
+      expect(sameSheet(sheets()[0], (a as typeof room).sheet, "start")).toBe("");
+      for (const p of [0.25, 0.5, 0.75]) {
+        app.frame(100);
+        expect(sheets()).toHaveLength(1);
+        const want = mixSheets((a as typeof room).sheet, (b as typeof room).sheet, p);
+        expect(sameSheet(sheets()[0], want, String(p))).toBe("");
+        expect(pictures().at(-1)?.alpha).toBeCloseTo(p, 6);
+      }
+      app.frame(100);
+      expect(sameSheet(sheets()[0], (b as typeof room).sheet, "end")).toBe("");
+      expect(pictures()).toHaveLength(1);
+      expect(app.ticker.started).toBe(false);
+    },
+  );
+
+  it("back to the outside picture during the fade restores the outside light", async () => {
+    const { app, layer, sheets, pictures } = rig();
+    const out = await layer.load("wood_path.svg");
+    const room = await layer.load("cabin.svg");
+    layer.show(out, 0, "low");
+    layer.show(room, 400, "low", "inside");
+    app.frame(100);
+    layer.show(out, 400, "low");
+    expect(sameSheet(sheets()[0], await sheetOf("low"))).toBe("");
+    expect(pictures().map((s) => s.alpha)).toEqual([1]);
+    expect(app.ticker.started).toBe(false);
+    expect(app.renderErrors).toEqual([]);
+  });
+
+  it("back to the inside picture during the fade restores the inside light", async () => {
+    const { app, layer, sheets } = rig();
+    const out = await layer.load("wood_path.svg");
+    const room = await layer.load("cabin.svg");
+    layer.show(room, 0, "low", "inside");
+    layer.show(out, 400, "low");
+    app.frame(100);
+    layer.show(room, 400, "low", "inside");
+    expect(sameSheet(sheets()[0], INSIDE_LOW_SHEET)).toBe("");
+  });
+
+  it("with reduced motion (a fade of 0) the form switches at once", async () => {
+    const { app, layer, sheets } = rig();
+    const out = await layer.load("wood_path.svg");
+    const room = await layer.load("cabin.svg");
+    layer.show(out, 0, "low");
+    layer.show(room, 0, "low", "inside");
+    expect(sameSheet(sheets()[0], INSIDE_LOW_SHEET)).toBe("");
+    layer.show(out, 0, "low");
+    expect(sameSheet(sheets()[0], await sheetOf("low"))).toBe("");
+    expect(app.ticker.started).toBe(false);
+  });
+
+  it("one sheet in every form, band and phase", async () => {
+    const { app, layer, sheets } = rig();
+    const out = await layer.load("wood_path.svg");
+    const room = await layer.load("cabin.svg");
+    for (const band of HOPE_BAND_NAMES) {
+      for (const inside of [true, false]) {
+        if (inside) layer.show(room, 400, band, "inside");
+        else layer.show(out, 400, band);
+        const what = band + (inside ? " inside" : " outside");
+        expect(sheets().length, what + " start").toBeLessThanOrEqual(1);
+        app.frame(200);
+        expect(sheets(), what + " fading").toHaveLength(1);
+        expect(filteredNodes(app.stage), what).toEqual([]);
+        expect(oddBlends(app.stage), what).toEqual([]);
+        app.frame(200);
+        expect(sheets(), what + " rest").toHaveLength(1);
+      }
+    }
   });
 });
 

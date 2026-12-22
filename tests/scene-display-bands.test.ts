@@ -3,7 +3,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SceneDisplay } from "../src/game/scene-display";
 import { createSceneLayer } from "../src/render/scene-layer";
-import { sameSheet, sheetOf, sheetsIn, type HopeBand } from "./helpers/light";
+import {
+  HOPE_BAND_NAMES,
+  INSIDE_LOW_SHEET,
+  sameSheet,
+  sheetOf,
+  sheetsIn,
+  type HopeBand,
+} from "./helpers/light";
 import {
   cache,
   control,
@@ -377,5 +384,118 @@ describe("AC 22 and 23: failures and the low band", () => {
     await r.want("cabin", "bright");
     await r.rest();
     expect(decodeLog).toEqual([url("cabin", "bright")]);
+  });
+});
+
+describe("AC 9 and 11: the picture really shown decides the inside or outside form", () => {
+  const sheet = (r: ReturnType<typeof rig>) => sheetsIn(r.app.stage)[0];
+
+  it.each(["cabin", "cabin_loft"])("%s at low gets the inside sheet", async (id) => {
+    const r = rig();
+    await r.want(id, "low");
+    await r.rest();
+    expect(sheetsIn(r.app.stage)).toHaveLength(1);
+    expect(sameSheet(sheet(r), INSIDE_LOW_SHEET)).toBe("");
+  });
+
+  it.each(["default", "cart_camp", "wood_clearing", "wood_path", "wood_road", "nowhere"])(
+    "%s at low gets the outside sheet",
+    async (id) => {
+      const r = rig();
+      await r.want("cabin", "low");
+      await r.rest();
+      await r.want(id, "low");
+      await r.rest();
+      expect(sameSheet(sheet(r), await sheetOf("low"))).toBe("");
+    },
+  );
+
+  it.each(HOPE_BAND_NAMES)("a restore in the cabin at %s: a cut to its light", async (band) => {
+    const r = rig();
+    await r.want("cabin", band, { fadeMs: 0 });
+    expect(r.app.ticker.started).toBe(false);
+    const want = band === "low" ? INSIDE_LOW_SHEET : await sheetOf(band);
+    expect(sameSheet(sheet(r), want)).toBe("");
+  });
+
+  it("band changes in the cabin: low, steady and back to low", async () => {
+    const r = rig();
+    await r.want("cabin", "low");
+    await r.rest();
+    await r.want("cabin", "steady");
+    await r.rest();
+    expect(sameSheet(sheet(r), await sheetOf("steady"))).toBe("");
+    await r.want("cabin", "low");
+    await r.rest();
+    expect(sameSheet(sheet(r), INSIDE_LOW_SHEET)).toBe("");
+  });
+
+  it("the cabin picture fails: default shows with the outside light", async () => {
+    const r = rig();
+    await r.want("cart_camp", "low");
+    await r.rest();
+    control.fail.add("cabin");
+    await r.want("cabin", "low");
+    await r.rest();
+    expect(r.shown()).toEqual([url("default")]);
+    expect(sameSheet(sheet(r), await sheetOf("low"))).toBe("");
+  });
+
+  it("a light-only change in the cabin keeps the inside form", async () => {
+    const r = rig();
+    await r.want("cabin", "low");
+    await r.rest();
+    // The steady variant is still loading when the band goes back: only the light is set again.
+    control.hold.add("#steady");
+    await r.want("cabin", "steady");
+    await r.want("cabin", "low");
+    await r.rest();
+    expect(r.shown()).toEqual([url("cabin")]);
+    expect(sameSheet(sheet(r), INSIDE_LOW_SHEET)).toBe("");
+    control.open("#steady");
+    await flush();
+    expect(sameSheet(sheet(r), INSIDE_LOW_SHEET)).toBe("");
+  });
+
+  it("outside to inside and back at one band keeps today's picture counts", async () => {
+    const r = rig();
+    await r.want("cart_camp", "low");
+    await r.rest();
+    expect(counts(await r.phases("wood_path", "low", "wood_path"))).toEqual([2, 2, 2]);
+    expect(counts(await r.phases("cabin", "low", "cabin"))).toEqual([3, 2, 2]);
+    expect(sameSheet(sheet(r), INSIDE_LOW_SHEET)).toBe("");
+    const loads = decodeLog.length;
+    await r.want("wood_path", "low");
+    await r.rest();
+    expect(decodeLog).toHaveLength(loads);
+    expect(r.alive()).toHaveLength(2);
+    expect(sameSheet(sheet(r), await sheetOf("low"))).toBe("");
+  });
+
+  it("back out of the cabin during its fade restores the outside light", async () => {
+    const r = rig();
+    await r.want("wood_path", "low");
+    await r.rest();
+    await r.want("cabin", "low");
+    r.app.frame(100);
+    await r.want("wood_path", "low");
+    await r.rest();
+    expect(r.shown()).toEqual([url("wood_path")]);
+    expect(sameSheet(sheet(r), await sheetOf("low"))).toBe("");
+    expect(r.alive().length).toBeLessThanOrEqual(2);
+  });
+
+  it("an overtaken cabin load does not bring its inside form", async () => {
+    const r = rig();
+    await r.want("wood_path", "low");
+    await r.rest();
+    control.hold.add("cabin");
+    await r.want("cabin", "low");
+    expect(sameSheet(sheet(r), await sheetOf("low"), "while loading")).toBe("");
+    await r.want("wood_road", "low");
+    control.open("cabin");
+    await flush();
+    await r.rest();
+    expect(sameSheet(sheet(r), await sheetOf("low"))).toBe("");
   });
 });

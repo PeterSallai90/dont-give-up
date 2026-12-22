@@ -1,8 +1,11 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   bandModule,
+  formModule,
   HOPE_BAND_NAMES,
+  INSIDE_LOW_SHEET,
+  insideValues,
   lightModule,
   lightValues,
   NONE,
@@ -11,8 +14,9 @@ import {
 } from "./helpers/light";
 
 // #76 AC 9 (tested part): the light values, their order and caps, and the one flat sheet the four
-// layers are folded into (technical plan, "Light technique"). The values are not pinned: they are
-// the owner's look judgment.
+// layers are folded into (technical plan, "Light technique"). The values are the owner's look
+// judgment: the outside ones are pinned as approved on the stills of cfc67a8, and the inside low as
+// picked (option D, technical plan amendment 2).
 
 const KEYS: (keyof WorldLight)[] = ["fog", "saturation", "darkness", "warmth"];
 const channels = (c: number): number[] => [(c >> 16) & 255, (c >> 8) & 255, c & 255];
@@ -70,6 +74,136 @@ describe("AC 9: the values per band", () => {
   it("the values are in their own file of named constants, the function reads them", () => {
     const src = readFileSync("src/game/world-light.ts", "utf8");
     expect(src).toMatch(/world-light-values/u);
+  });
+});
+
+describe("AC 9: the outside values are the approved ones", () => {
+  it("WORLD_LIGHTS is unchanged since the owner approved the stills of cfc67a8", async () => {
+    const { WORLD_LIGHTS } = await lightValues();
+    expect(WORLD_LIGHTS).toEqual({
+      low: { fog: 0.14, saturation: 0.8, darkness: 0.22, warmth: 0 },
+      steady: { fog: 0.08, saturation: 0.9, darkness: 0.1, warmth: 0.01 },
+      bright: { fog: 0.02, saturation: 1, darkness: 0.02, warmth: 0.06 },
+    });
+  });
+
+  it.each(HOPE_BAND_NAMES)("%s: the outside form, also when no form is given", async (band) => {
+    const { worldLight } = await formModule();
+    const { WORLD_LIGHTS } = await lightValues();
+    expect(worldLight(band)).toEqual(WORLD_LIGHTS[band]);
+    expect(worldLight(band, "outside")).toEqual(WORLD_LIGHTS[band]);
+  });
+});
+
+describe("AC 9: which pictures are inside", () => {
+  /** Every scene id that has a picture (manor_gate.hu is a language file of manor_gate). */
+  const ids = readdirSync("src/assets/scenes")
+    .filter((f) => f.endsWith(".svg"))
+    .map((f) => f.split(".")[0] as string);
+
+  it.each(["cabin", "cabin_loft"])("%s is inside", async (id) => {
+    const { lightForm } = await formModule();
+    expect(lightForm(id)).toBe("inside");
+  });
+
+  it("every other scene, default and an unknown id are outside", async () => {
+    const { lightForm } = await formModule();
+    const others = ids.filter((id) => id !== "cabin" && id !== "cabin_loft");
+    expect(others).toContain("default");
+    for (const id of [...others, "nowhere", "cabin_cellar", ""])
+      expect(lightForm(id), id).toBe("outside");
+  });
+
+  it("the inside list is exactly cabin and cabin_loft, each with a picture", async () => {
+    const { INSIDE_SCENES } = await insideValues();
+    expect([...INSIDE_SCENES].sort()).toEqual(["cabin", "cabin_loft"]);
+    for (const id of INSIDE_SCENES)
+      expect(existsSync("src/assets/scenes/" + id + ".svg"), id).toBe(true);
+  });
+});
+
+describe("AC 9: the inside form", () => {
+  /** A pixel lit by the inside light of a band, drawn with normal blending. */
+  const lit = async (
+    band: (typeof HOPE_BAND_NAMES)[number],
+    pixel: number[],
+  ): Promise<number[]> => {
+    const { worldLight, lightSheet } = await formModule();
+    const s = lightSheet(worldLight(band, "inside"));
+    return over(pixel, channels(s.colour), s.alpha);
+  };
+
+  it.each([
+    [0, "low"],
+    [2, "low"],
+    [3, "steady"],
+    [5, "steady"],
+    [6, "bright"],
+    [10, "bright"],
+  ] as const)("hope %s gets the inside light of %s", async (hope, band) => {
+    const { hopeBand } = await bandModule();
+    const { worldLight } = await formModule();
+    const { INSIDE_LIGHTS } = await insideValues();
+    expect(worldLight(hopeBand(hope), "inside")).toEqual(INSIDE_LIGHTS[band]);
+  });
+
+  it.each(["steady", "bright"] as const)("%s is the same inside as outside", async (band) => {
+    const { INSIDE_LIGHTS, WORLD_LIGHTS } = await insideValues();
+    expect(INSIDE_LIGHTS[band]).toEqual(WORLD_LIGHTS[band]);
+  });
+
+  it("low is inside steady plus a dim of 0.2 over a black layer", async () => {
+    const { INSIDE_LIGHTS, INSIDE_LOW_DIM, LIGHT_COLOURS } = await insideValues();
+    expect(INSIDE_LOW_DIM).toBe(0.2);
+    expect(INSIDE_LIGHTS.low).toEqual({ ...INSIDE_LIGHTS.steady, dim: INSIDE_LOW_DIM });
+    expect(LIGHT_COLOURS.dim).toBe(0x000000);
+  });
+
+  it("the low sheet is 0x3d3e3f at alpha 0.4098", async () => {
+    const { worldLight, lightSheet } = await formModule();
+    const sheet = lightSheet(worldLight("low", "inside"));
+    channels(sheet.colour).forEach((c, i) =>
+      expect(Math.abs(c - (channels(INSIDE_LOW_SHEET.colour)[i] as number))).toBeLessThanOrEqual(1),
+    );
+    expect(Math.abs(sheet.alpha - INSIDE_LOW_SHEET.alpha)).toBeLessThanOrEqual(0.0005);
+  });
+
+  it.each([
+    ["black", [0, 0, 0], 1],
+    ["white", [255, 255, 255], 1],
+    ["a red", [200, 40, 90], 1.5],
+    ["a wood brown", [120, 82, 50], 1.5],
+    ["a pale blue", [170, 200, 230], 1.5],
+  ] as const)("on %s, low is 0.80 times steady on every channel", async (_name, pixel, limit) => {
+    const low = await lit("low", [...pixel]);
+    const steady = await lit("steady", [...pixel]);
+    low.forEach((v, i) =>
+      expect(Math.abs(v - 0.8 * (steady[i] as number))).toBeLessThanOrEqual(limit),
+    );
+  });
+
+  it("on white each channel strictly rises from low to steady to bright", async () => {
+    const white = [255, 255, 255];
+    const [low, steady, bright] = await Promise.all(
+      HOPE_BAND_NAMES.map((band) => lit(band, white)),
+    );
+    for (let i = 0; i < 3; i++) {
+      expect(steady?.[i]).toBeGreaterThan(low?.[i] as number);
+      expect(bright?.[i]).toBeGreaterThan(steady?.[i] as number);
+    }
+  });
+
+  it("every constant is inside its named cap", async () => {
+    const { INSIDE_LIGHTS } = await insideValues();
+    const { WARMTH_MAX } = await lightValues();
+    for (const band of HOPE_BAND_NAMES) {
+      for (const [k, v] of Object.entries(INSIDE_LIGHTS[band])) {
+        expect(v, band + " " + k).toBeGreaterThanOrEqual(0);
+        expect(v, band + " " + k).toBeLessThanOrEqual(1);
+      }
+      expect(INSIDE_LIGHTS[band].warmth, band).toBeLessThanOrEqual(WARMTH_MAX);
+    }
+    expect(INSIDE_LIGHTS.low.dim).toBeGreaterThan(0);
   });
 });
 
