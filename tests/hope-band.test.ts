@@ -21,7 +21,7 @@ describe("AC 27: HOPE_BANDS and hopeBand", () => {
   });
 });
 
-describe("AC 10 and 27: a missing, non-number or out-of-range hope is steady, with no error", () => {
+describe("AC 10 and 27: missing, non-number or out-of-range hope is steady, with no error", () => {
   it.each([
     ["missing", undefined],
     ["null", null],

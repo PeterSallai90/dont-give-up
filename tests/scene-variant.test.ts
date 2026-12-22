@@ -55,7 +55,7 @@ describe("AC 22: sceneVariant removes display none from the groups of the band o
     );
   });
 
-  it("bright shows steady and bright, never patch or any other group (also AC 23, 33)", async () => {
+  it("bright shows steady and bright, never patch or other groups (also AC 23, 33)", async () => {
     const { sceneVariant } = await variantModule();
     expect(sceneVariant(sample, "bright")).toBe(
       sample

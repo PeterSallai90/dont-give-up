@@ -100,7 +100,7 @@ afterEach(() => warn.mockRestore());
 
 // These rows ask for no band: they describe develop's game and were first run against develop.
 describe("AC 30: scene changes keep develop's counts", () => {
-  it("1 at rest before there is a previous picture, then loading 2 or 3, fade 2, rest 2", async () => {
+  it("1 at rest with no previous picture yet, then loading 2 or 3, fade 2, rest 2", async () => {
     const r = rig();
     await r.want("cabin");
     await r.rest();
@@ -204,7 +204,7 @@ describe("AC 30: the memory count sequences with bands", () => {
     expect(r.app.renderErrors).toEqual([]);
   });
 
-  it("band change with default as the previous picture after a failed load: 2 / 2 / 1", async () => {
+  it("band change with default as previous picture after a failed load: 2 / 2 / 1", async () => {
     const r = rig();
     control.fail.add("cabin");
     await r.want("cabin", "low");
@@ -276,7 +276,7 @@ describe("AC 30: the memory count sequences with bands", () => {
 });
 
 describe("AC 31: the latest target wins", () => {
-  it("band change overtaken by a scene change: the late load is on top, then released unseen", async () => {
+  it("band change overtaken by a scene change: late load on top, then released unseen", async () => {
     const r = rig();
     await r.want("cart_camp", "low");
     await r.rest();

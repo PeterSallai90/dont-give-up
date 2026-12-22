@@ -355,7 +355,7 @@ describe("AC 22 and 30: loading a band variant", () => {
     });
   });
 
-  it("a variant has the pixel size of the first load of that file, also after a resize", async () => {
+  it("a variant has the pixel size of the file's first load, also after a resize", async () => {
     const { app, layer } = rig();
     const first = await layer.load("cabin.svg");
     layer.release(first);
@@ -366,7 +366,7 @@ describe("AC 22 and 30: loading a band variant", () => {
     expect(loadCalls.at(-1)?.data.resolution).toBe(resolutionAt(1000, 600));
   });
 
-  it("two users of one picture: a release while on screen counts down, the last one stays", async () => {
+  it("two users of one picture: release on screen counts down, the last one stays", async () => {
     const { layer } = rig();
     const a = await layer.load("cabin.svg");
     const b = await layer.load("cabin.svg");
