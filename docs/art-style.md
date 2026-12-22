@@ -81,6 +81,36 @@ colour.
   door frame is 1.21 times as high as Mira, and the door has the same shape, straps, handle and
   paint from both sides. Who changes one picture changes the other (tests/lodge-door.test.ts).
 
+## World light (#76)
+
+The light of a hope band is one flat, static sheet over the place and the figures (ADR 0009), drawn
+by the game (src/render/light-layer.ts) and never painted into a picture. The values and colours are
+constants in src/game/world-light-values.ts. The values below wait for the owner's look at the
+stills (#76 AC 9); a change after that is a change of constants only.
+
+| Band (`hope`)    | Fog  | Saturation | Darkness | Warmth | Contrast left | Reads as                      |
+| ---------------- | ---- | ---------- | -------- | ------ | ------------- | ----------------------------- |
+| low (0 to 2)     | 0.14 | 0.80       | 0.22     | 0      | 54 %          | cold, washed-out, gloomy day  |
+| steady (3 to 5)  | 0.08 | 0.90       | 0.10     | 0.01   | 74 %          | clearer, still a cold blue    |
+| bright (6 to 10) | 0.02 | 1          | 0.02     | 0.06   | 90 %          | pale winter day, neutral snow |
+
+- Order of the layers: a neutral grey veil (1 - saturation), night slate (darkness), a cold fog
+  tone, a warm tone. Each takes contrast away: "contrast left" is the product of (1 - opacity).
+  The outlines and the cabin patches need it, so a gloomier low trades fog or grey for darkness
+  instead of adding to it.
+- Caps: fog and darkness 0 to 1; saturation at most 1 (the drawn picture, never boosted); warmth at
+  most `WARMTH_MAX` 0.12. Fog and darkness fall and saturation and warmth rise from low to bright
+  (tests/world-light.test.ts).
+- Low is daylight or dusk, never pitch night: faces, the story box and the focal content stay
+  readable. Steady keeps snow bluer than neutral, so the lift at the cart does not read as a
+  brighter hour (story bible). Bright adds no sun, blue sky, shadow or lit window; the pale sun and
+  the patch of blue come only from the #75 details.
+- The open hole in the cabin wall and its three patches read at every band (#76 AC 33). If a light
+  washes them out, change the light, never the drawing.
+- Tools: `light-preview.ts` (every place, size and patch) and `light-owner.ts` (the owner's compact
+  sheets, and per place and band the core above luminance 0.35, the dark share and the mean
+  luminance, for the record without a pass line). Run both after a change of a value.
+
 ## Palette (characters and details)
 
 The #20 palette: old John and Patch (carter.svg and dog.svg are unchanged by #74), the detail
@@ -231,8 +261,11 @@ src/ui/theme.css; tests/ui-theme.test.ts checks the rules below on the token val
   that fails is set to "solid"; the definition, the thresholds, the 50 % and the edge are not
   changed to make it pass. Buttons keep their opaque fill; their text, frame and focus ring stay at
   3 : 1.
-- The gate is `npx tsx tools/art/glass-contrast.ts` (by hand, not in CI; the first-run numbers are
-  in tools/art/glass-snapshot.json). Any change of the pixels behind the box re-runs it before
+- The gate is `npx tsx tools/art/glass-contrast.ts` (by hand, not in CI; the last recorded run is
+  tools/art/glass-snapshot.json). From #76 it measures every screen at the three bands, each with
+  its world light and hope details, and the lowest value of all three counts. A band that fails is
+  fixed by the light constants, or the scene is set to "solid"; a band that cannot be shown is an
+  error, not a skip. Any change of the pixels behind the box re-runs it before
   merge: the world lights and detail groups (#76), the hope details (#75), the patch picture (#89),
   a new pose, scene, style or story text.
 - Stacked fallback: a window under 640 px wide (a phone such as 568 x 320, and 200 % zoom or text

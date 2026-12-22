@@ -1,0 +1,252 @@
+// The owner's compact sheets and the recorded numbers of the world light (#76 AC 9, 33), from the
+// same stills as light-preview.ts: the game's own code on light-page.ts, the values of
+// src/game/world-light-values.ts.
+// Usage: npx tsx tools/art/light-owner.ts [--out .claude/state/previews/76/owner] [--lang hu]
+//   [--only sheets|numbers]
+// Sheets, landscape first (a phone held sideways, 640 x 360 at 2x): 1-outdoors, 2-indoors-gate,
+// 3-cabin-patches (the open hole and each patch, cut to the wall), 4-road-default, 5-intro-low,
+// 6-portrait. numbers.md: per place and band, with the family and without the story box, on the
+// whole board (800 x 600): the share of the 540 x 720 core above luminance 0.35, the dark share
+// (under 0.10) and the mean luminance. No pass limit; for the record only.
+// Manual tool, not part of npm run check; the output folder is git-ignored.
+import { mkdir, writeFile } from "node:fs/promises";
+import { join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { HOPE_BANDS, type HopeBand } from "../../src/game/hope-band";
+import { worldLight } from "../../src/game/world-light";
+import type { ArtBrowser } from "./browser";
+import type { GlassScreen } from "./game-picture";
+import { brightShare, darkShare, relativeLuminance } from "./lib";
+import {
+  BANDS,
+  BEATS,
+  LOW_ONLY,
+  openBrowser,
+  openStills,
+  PATCHES,
+  PLACES,
+  screenOf,
+  still,
+  type Stills,
+} from "./light-preview";
+import { parseCli, parseViewport } from "./scene-metrics";
+import { storyScreens } from "./story-box";
+
+const ROOT = fileURLToPath(new URL("../../", import.meta.url));
+const WIDE = parseViewport("640x360@2");
+const TALL = parseViewport("360x640@2");
+/** Half of the board of 1600 x 1200, and its 540 x 720 core (as preview.ts --readout). */
+const BOARD = parseViewport("800x600");
+const CORE = { x: 265, y: 120, w: 270, h: 360 };
+/** The wall with the hole, css px of the WIDE still. */
+const WALL = { x: 150, y: 40, w: 320, h: 180 };
+
+interface Cell {
+  label: string;
+  png: Buffer;
+  /** The part of the still to show, css px; all of it when missing. */
+  cut?: typeof WALL;
+}
+
+const showCall = (screen: GlassScreen, band: HopeBand): string =>
+  "show(" + JSON.stringify(screen) + "," + HOPE_BANDS[band].min + ',"worn")';
+
+const hopeOf = (band: HopeBand): string =>
+  band + ", hope " + HOPE_BANDS[band].min + " to " + HOPE_BANDS[band].max;
+
+const valuesOf = (band: HopeBand): string =>
+  band +
+  ": " +
+  Object.entries(worldLight(band))
+    .map(([name, value]) => name + " " + value)
+    .join(", ");
+
+/** The stills in a grid, each w x h css px with its label above, and the values as the title. */
+async function grid(
+  browser: ArtBrowser,
+  path: string,
+  title: string,
+  cells: readonly Cell[],
+  columns: number,
+  size: { w: number; h: number },
+  view: { w: number; h: number },
+): Promise<void> {
+  const { w, h } = size;
+  const body = cells
+    .map((c) => {
+      const cut = c.cut ?? { x: 0, y: 0, w: view.w, h: view.h };
+      const zoom = w / cut.w;
+      const shift = "margin:" + -cut.y * zoom + "px 0 0 " + -cut.x * zoom + "px";
+      return (
+        `<figure><figcaption>${c.label}</figcaption><div><img style="${shift}" ` +
+        `width=${view.w * zoom} src="data:image/png;base64,${c.png.toString("base64")}"></div>` +
+        "</figure>"
+      );
+    })
+    .join("");
+  const rows = Math.ceil(cells.length / columns);
+  await browser.load(
+    "<!doctype html><meta charset=utf-8><style>body{margin:0;padding:8px;background:#1d222b;" +
+      "color:#fff;font:15px sans-serif}h1{font-size:14px;margin:0;height:28px}main{display:grid;" +
+      `gap:8px;grid-template-columns:repeat(${columns},${w}px)}figure{margin:0}` +
+      `figcaption{height:20px}div{width:${w}px;height:${h}px;overflow:hidden}img{display:block;` +
+      `max-width:none}</style><h1>${title}</h1><main>${body}</main>`,
+    columns * (w + 8) + 8,
+    rows * (h + 28) + 44,
+    1,
+  );
+  await writeFile(path, await browser.screenshot());
+  console.log("written: " + path);
+}
+
+async function sheets(stills: Stills, out: string, lang: "en" | "hu"): Promise<void> {
+  const all = storyScreens();
+  const title = BANDS.map(valuesOf).join(" | ");
+  const browser = await openBrowser();
+  const cell = async (
+    from: ArtBrowser,
+    scene: string,
+    band: HopeBand,
+    view = WIDE,
+    name = scene,
+  ): Promise<Cell> => ({
+    label: name + ": " + hopeOf(band),
+    png: await still(from, stills.url, view, showCall(screenOf(scene, lang, all), band)),
+  });
+  const rows = async (scenes: readonly string[]): Promise<Cell[]> => {
+    const cells: Cell[] = [];
+    for (const scene of scenes)
+      for (const band of BANDS) cells.push(await cell(browser, scene, band));
+    return cells;
+  };
+  const wide = { w: 640, h: 360 };
+  try {
+    const outdoors = await rows(["cart_camp", "wood_path", "wood_clearing"]);
+    await grid(browser, join(out, "1-outdoors.png"), title, outdoors, 3, wide, WIDE);
+    const indoors = await rows(["cabin", "cabin_loft", "manor_gate"]);
+    await grid(browser, join(out, "2-indoors-gate.png"), title, indoors, 3, wide, WIDE);
+
+    const walls: Cell[] = [];
+    for (const band of BANDS)
+      walls.push({ ...(await cell(browser, "cabin", band, WIDE, "open hole")), cut: WALL });
+    for (const id of PATCHES)
+      await stills.withPatch(id, async () => {
+        // A new browser each time, so a changed file is never served from its cache.
+        const fresh = await openBrowser();
+        try {
+          const name = id.replace("detail_", "");
+          for (const band of BANDS)
+            walls.push({ ...(await cell(fresh, "cabin", band, WIDE, name)), cut: WALL });
+        } finally {
+          await fresh.close();
+        }
+      });
+    const cut = { w: 640, h: 360 };
+    await grid(browser, join(out, "3-cabin-patches.png"), title, walls, 3, cut, WIDE);
+
+    const road = [await cell(browser, "wood_road", "low")];
+    for (const band of BANDS) road.push(await cell(browser, "default", band));
+    await grid(browser, join(out, "4-road-default.png"), title, road, 2, wide, WIDE);
+
+    const intro: Cell[] = [];
+    for (const beat of BEATS) {
+      const call = "intro(" + [JSON.stringify(lang), beat, HOPE_BANDS.low.min].join(",") + ")";
+      const png = await still(browser, stills.url, WIDE, call);
+      intro.push({ label: "intro picture " + beat + " over the low light", png });
+    }
+    await grid(browser, join(out, "5-intro-low.png"), valuesOf("low"), intro, 3, wide, WIDE);
+
+    const portrait: Cell[] = [];
+    for (const band of BANDS)
+      for (const scene of PLACES.slice(0, 6)) portrait.push(await cell(browser, scene, band, TALL));
+    const tall = { w: 270, h: 480 };
+    await grid(browser, join(out, "6-portrait.png"), title, portrait, 6, tall, TALL);
+  } finally {
+    await browser.close();
+  }
+}
+
+/** The RGBA pixels of a PNG of the board size. */
+async function pixelsOf(browser: ArtBrowser, png: Buffer): Promise<Uint8ClampedArray> {
+  const uri = "data:image/png;base64," + png.toString("base64");
+  const text = await browser.evaluate<string>(`(async () => {
+    const img = new Image(); img.src = "${uri}"; await img.decode();
+    const c = document.createElement("canvas"); c.width = ${BOARD.w}; c.height = ${BOARD.h};
+    const g = c.getContext("2d"); g.drawImage(img, 0, 0);
+    const d = g.getImageData(0, 0, c.width, c.height).data;
+    let s = "";
+    for (let i = 0; i < d.length; i += 8192) s += String.fromCharCode(...d.subarray(i, i + 8192));
+    return btoa(s);
+  })()`);
+  return new Uint8ClampedArray(Buffer.from(text, "base64"));
+}
+
+function meanLuminance(rgba: Uint8ClampedArray): number {
+  let sum = 0;
+  for (let i = 0; i < rgba.length; i += 4)
+    sum += relativeLuminance(rgba[i] ?? 0, rgba[i + 1] ?? 0, rgba[i + 2] ?? 0);
+  return sum / (rgba.length / 4);
+}
+
+async function numbers(stills: Stills, out: string, lang: "en" | "hu"): Promise<void> {
+  const all = storyScreens();
+  const pct = (v: number): string => (v * 100).toFixed(1) + " %";
+  const lines = [
+    BANDS.map((b) => "- " + valuesOf(b)).join("\n"),
+    "",
+    "| Place | Band | Core above 0.35 | Dark share (under 0.10) | Mean luminance |",
+    "| --- | --- | --- | --- | --- |",
+  ];
+  const browser = await openBrowser();
+  try {
+    for (const scene of PLACES)
+      for (const band of LOW_ONLY.includes(scene) ? BANDS.slice(0, 1) : BANDS) {
+        await still(browser, stills.url, BOARD, showCall(screenOf(scene, lang, all), band));
+        await browser.evaluate('document.getElementById("ui-root").style.visibility = "hidden"');
+        const board = await pixelsOf(browser, await browser.screenshot());
+        const core = new Uint8ClampedArray(CORE.w * CORE.h * 4);
+        for (let y = 0; y < CORE.h; y++) {
+          const from = ((CORE.y + y) * BOARD.w + CORE.x) * 4;
+          core.set(board.subarray(from, from + CORE.w * 4), y * CORE.w * 4);
+        }
+        const values = [pct(brightShare(core)), pct(darkShare(board))];
+        lines.push(
+          "| " + [scene, band, ...values, meanLuminance(board).toFixed(3)].join(" | ") + " |",
+        );
+      }
+  } finally {
+    await browser.close();
+  }
+  await writeFile(join(out, "numbers.md"), lines.join("\n") + "\n");
+  console.log(lines.join("\n"));
+}
+
+async function main(argv: readonly string[]): Promise<number> {
+  const { opts } = parseCli(argv);
+  const out = resolve(opts["out"] ?? ROOT + ".claude/state/previews/76/owner");
+  const lang = opts["lang"] === "en" ? "en" : "hu";
+  const only = opts["only"];
+  if (only !== undefined && only !== "sheets" && only !== "numbers")
+    throw new Error("unknown part " + only);
+  await mkdir(out, { recursive: true });
+  const stills = await openStills();
+  try {
+    if (only !== "numbers") await sheets(stills, out, lang);
+    if (only !== "sheets") await numbers(stills, out, lang);
+  } finally {
+    stills.close();
+  }
+  return 0;
+}
+
+// Runs only when executed directly.
+const entry = process.argv[1];
+if (entry && resolve(entry).toLowerCase() === fileURLToPath(import.meta.url).toLowerCase()) {
+  main(process.argv.slice(2)).then(
+    (code) => process.exit(code),
+    (e: unknown) => {
+      console.error(e);
+      process.exit(2);
+    },
+  );
+}

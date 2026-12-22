@@ -27,8 +27,8 @@ import { listOpt, parseCli, parseViewport, type Viewport } from "./scene-metrics
 import { storyScreens, type BoxScreen } from "./story-box";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
-const BANDS = Object.keys(HOPE_BANDS) as HopeBand[];
-const PLACES = [
+export const BANDS = Object.keys(HOPE_BANDS) as HopeBand[];
+export const PLACES = [
   "wood_path",
   "cabin",
   "manor_gate",
@@ -39,9 +39,9 @@ const PLACES = [
   "default",
 ];
 /** The story shows this place only at the start, at the low band (#76 AC 9). */
-const LOW_ONLY = ["wood_road"];
-const PATCHES = ["detail_patch_poor", "detail_patch_fair", "detail_patch_good"];
-const BEATS = [1, 2, 3, 4, 5] as const;
+export const LOW_ONLY = ["wood_road"];
+export const PATCHES = ["detail_patch_poor", "detail_patch_fair", "detail_patch_good"];
+export const BEATS = [1, 2, 3, 4, 5] as const;
 
 const FILES: ReadonlySet<CastId> = new Set(
   readdirSync(ROOT + "src/assets/characters")
@@ -50,7 +50,7 @@ const FILES: ReadonlySet<CastId> = new Set(
 );
 
 /** The longest story line of the place with its usual cast, and Patch where he has a place. */
-function screenOf(scene: string, lang: "en" | "hu", all: readonly BoxScreen[]): GlassScreen {
+export function screenOf(scene: string, lang: "en" | "hu", all: readonly BoxScreen[]): GlassScreen {
   const lines = all.filter((s) => s.lang === lang && !s.options && s.text !== "");
   const own = lines.filter((s) => s.scene === scene);
   const count = new Map<string, number>();
@@ -89,7 +89,7 @@ const labelOf = (band: HopeBand): string =>
   ")";
 
 /** One still: a fresh page at this size, then the call of the page. */
-async function still(
+export async function still(
   browser: ArtBrowser,
   url: string,
   view: Viewport,
@@ -108,6 +108,51 @@ async function still(
   }
   await browser.evaluate("window.lightPage." + call);
   return browser.screenshot();
+}
+
+/** Our own Edge with reduced motion, so every change of the page is a cut. */
+export async function openBrowser(): Promise<ArtBrowser> {
+  const browser = await ArtBrowser.launch();
+  await browser.send("Emulation.setEmulatedMedia", {
+    features: [{ name: "prefers-reduced-motion", value: "reduce" }],
+  });
+  return browser;
+}
+
+export interface Stills {
+  url: string;
+  /** Runs with this patch shown in the cabin of the temporary build, then puts the file back. */
+  withPatch(id: string, run: () => Promise<void>): Promise<void>;
+  close(): void;
+}
+
+/** Builds the page into a temp folder and serves it. */
+export async function openStills(): Promise<Stills> {
+  const dist = await buildPage("light-page");
+  const server = await serve(dist);
+  const address = server.address();
+  if (!address || typeof address === "string") throw new Error("no server port");
+  return {
+    url: "http://127.0.0.1:" + address.port + "/tools/art/light-page.html",
+    async withPatch(id, run) {
+      const cabin = readdirSync(join(dist, "assets")).find((f) => /^cabin-[\w-]+\.svg$/.test(f));
+      if (!cabin) throw new Error("no cabin picture in the build");
+      const path = join(dist, "assets", cabin);
+      const authored = readFileSync(path, "utf8");
+      const tag = new RegExp('<g\\b[^>]*\\bid="' + id + '"[^>]*>').exec(authored)?.[0];
+      if (!tag) throw new Error("no " + id + " in the cabin");
+      writeFileSync(path, authored.replace(tag, tag.replace(/\s+display="none"/, "")));
+      try {
+        await run();
+      } finally {
+        writeFileSync(path, authored);
+      }
+    },
+    close() {
+      server.close();
+      rmSync(dist, { recursive: true, force: true });
+    },
+  };
 }
 
 interface Cell {
@@ -154,11 +199,8 @@ async function main(argv: readonly string[]): Promise<number> {
   const views = listOpt(opts["sizes"], ["1280x720", "640x360@2", "360x640@2"]).map(parseViewport);
   const all = storyScreens();
   await mkdir(out, { recursive: true });
-  const dist = await buildPage("light-page");
-  const server = await serve(dist);
-  const address = server.address();
-  if (!address || typeof address === "string") throw new Error("no server port");
-  const url = "http://127.0.0.1:" + address.port + "/tools/art/light-page.html";
+  const stills = await openStills();
+  const { url } = stills;
   const pages: { title: string; files: string[] }[] = [];
 
   /** The stills of one screen at its bands, one sheet per size. */
@@ -169,11 +211,8 @@ async function main(argv: readonly string[]): Promise<number> {
     note: string,
   ): Promise<void> {
     // A new browser each time, so a changed file is never served from its cache.
-    const browser = await ArtBrowser.launch();
+    const browser = await openBrowser();
     try {
-      await browser.send("Emulation.setEmulatedMedia", {
-        features: [{ name: "prefers-reduced-motion", value: "reduce" }],
-      });
       const files: string[] = [];
       for (const view of views) {
         const cells: Cell[] = [];
@@ -202,21 +241,14 @@ async function main(argv: readonly string[]): Promise<number> {
       await place(scene, screenOf(scene, lang, all), bands, " (" + details.join("; ") + ")");
     }
     if (opts["no-patches"] === undefined && places.includes("cabin")) {
-      const cabin = readdirSync(join(dist, "assets")).find((f) => /^cabin-[\w-]+\.svg$/.test(f));
-      if (!cabin) throw new Error("no cabin picture in the build");
-      const path = join(dist, "assets", cabin);
-      const authored = readFileSync(path, "utf8");
       for (const id of PATCHES) {
-        const tag = new RegExp('<g\\b[^>]*\\bid="' + id + '"[^>]*>').exec(authored)?.[0];
-        if (!tag) throw new Error("no " + id + " in the cabin");
-        writeFileSync(path, authored.replace(tag, tag.replace(/\s+display="none"/, "")));
         const name = "cabin-" + id.replace("detail_", "");
-        await place(name, screenOf("cabin", lang, all), BANDS, "");
+        const screen = screenOf("cabin", lang, all);
+        await stills.withPatch(id, () => place(name, screen, BANDS, ""));
       }
-      writeFileSync(path, authored);
     }
     if (opts["no-intro"] === undefined) {
-      const browser = await ArtBrowser.launch();
+      const browser = await openBrowser();
       try {
         const files: string[] = [];
         for (const view of views) {
@@ -237,8 +269,7 @@ async function main(argv: readonly string[]): Promise<number> {
       }
     }
   } finally {
-    server.close();
-    rmSync(dist, { recursive: true, force: true });
+    stills.close();
   }
   const toc = pages
     .map(

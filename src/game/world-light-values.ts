@@ -1,5 +1,5 @@
 // The world light of each hope band (#76 AC 9): constants only, tuned by eye on the stills of
-// tools/art/light-preview.ts and approved by the owner. The light is four flat layers over the
+// tools/art/light-preview.ts; the owner approves them there (docs/art-style.md, World light). The light is four flat layers over the
 // picture and the figures, in this order: a neutral grey veil of opacity 1 - saturation, a shade,
 // fog and a warm colour. Every layer also takes contrast away.
 
@@ -17,9 +17,9 @@ export interface WorldLight {
 }
 
 export const WORLD_LIGHTS: Readonly<Record<HopeBand, WorldLight>> = {
-  low: { fog: 0.14, saturation: 0.78, darkness: 0.16, warmth: 0 },
-  steady: { fog: 0.07, saturation: 0.9, darkness: 0.08, warmth: 0.03 },
-  bright: { fog: 0.02, saturation: 1, darkness: 0.02, warmth: 0.07 },
+  low: { fog: 0.14, saturation: 0.8, darkness: 0.22, warmth: 0 },
+  steady: { fog: 0.08, saturation: 0.9, darkness: 0.1, warmth: 0.01 },
+  bright: { fog: 0.02, saturation: 1, darkness: 0.02, warmth: 0.06 },
 };
 
 export const WARMTH_MAX = 0.12;

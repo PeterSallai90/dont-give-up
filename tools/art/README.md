@@ -141,6 +141,12 @@ Notes
     patches one by one and the five intro pictures at low. Output: .claude/state/previews/76
     (git-ignored), with an index.html; about 2 minutes. To tune, change
     src/game/world-light-values.ts and run it again.
+  - light-owner.ts (#76 AC 9, 33): `npx tsx tools/art/light-owner.ts [--only sheets|numbers]`
+    `[--lang hu] [--out <dir>]`. Six compact sheets for the owner from the same stills, landscape
+    first (outdoors, indoors and gate, cabin patches cut to the wall, road and default, intro at
+    low, portrait), and numbers.md: per place and band the core above luminance 0.35, the dark
+    share and the mean luminance, with the family and without the box. Output:
+    .claude/state/previews/76/owner (git-ignored); about 1.5 minutes.
   - scene-measure.ts `--hope-sets [--json <file>]` (#76 AC 30): develop and the branch are built
     once, then the four sets of HOPE_SETS run in turn (bright forced by the tool's own server,
     then one real band change on the cabin); it stops after the first set if cart_camp misses.
