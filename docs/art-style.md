@@ -88,7 +88,8 @@ by the game (src/render/light-layer.ts) and never painted into a picture. The va
 constants in src/game/world-light-values.ts; a change of the look is a change of constants only. The
 picture on screen decides the form: `cabin` and `cabin_loft` are inside (`INSIDE_SCENES`), every
 other picture is outside, also `default`. The owner approved the three outside lights (D68) and low
-and steady inside (D69); inside bright waits for the owner (#76 AC 9).
+and steady inside (D69), and inside bright on 2026-12-23
+([comment](https://github.com/PeterSallai90/dont-give-up/issues/76#issuecomment-7971144261)).
 
 | Band (`hope`)        | Fog  | Saturation | Darkness | Warmth | Dim | Contrast left | Reads as                        |
 | -------------------- | ---- | ---------- | -------- | ------ | --- | ------------- | ------------------------------- |
