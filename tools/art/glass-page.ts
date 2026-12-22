@@ -1,36 +1,22 @@
 // The page of tools/art/glass-contrast.ts, built with Vite into a temp folder (never part of the
 // game build): the real story screen (mountStoryScreen, with the figure files, so it sets
-// data-glass itself) over the real Pixi picture and figures, wired as src/main.ts does it. It
-// shows one screen of the story walk at a time. No story text or option text lives here.
-import "../../src/ui/theme.css";
-import "../../src/ui/ui.css";
-import { Application, type Texture } from "pixi.js";
-import { setLanguage, type Language } from "../../src/i18n";
-import type { CastId } from "../../src/game/cast-tag";
-import { isCastId } from "../../src/game/cast-tag";
+// data-glass itself) over the real Pixi picture, light and figures (game-picture.ts). It shows one
+// screen of the story walk at a time. No story text or option text lives here.
 import type { Look } from "../../src/game/character-look";
-import { FigureDisplay, type DrawnFigure } from "../../src/game/figure-display";
-import { figurePlan } from "../../src/game/figure-plan";
-import { createPixiView, type PixiView } from "../../src/game/pixi-view";
-import { SceneDisplay } from "../../src/game/scene-display";
-import type { StoryScreen } from "../../src/game/story-view";
-import { FIGURE_FILES } from "../../src/render/figure-files";
-import { createFigureLayer } from "../../src/render/figure-layer";
-import { createFigureRaster } from "../../src/render/figure-raster";
-import { SCENE_FILES, SCENE_URLS } from "../../src/render/scene-files";
-import { createSceneLayer, warmUpRenderer } from "../../src/render/scene-layer";
-import { createFrameClock } from "../../src/ui/frame-clock";
-import { mountStoryScreen } from "../../src/ui/story-screen";
+import { HOPE_BANDS, type HopeBand } from "../../src/game/hope-band";
+import {
+  frame,
+  mount,
+  mounted,
+  q,
+  root,
+  showPicture,
+  showStory,
+  type GlassScreen,
+} from "./game-picture";
 import { letterContrast, type LetterResult, type Pixels } from "./letter-contrast";
 
-/** A screen to show: the walk screen with the cast to use. */
-export interface GlassScreen {
-  lang: Language;
-  scene: string;
-  cast: string;
-  text: string;
-  options?: string[];
-}
+export type { GlassScreen };
 
 export interface GlassShown {
   /** x, y, width, height of the story box, css px. */
@@ -51,25 +37,7 @@ export interface ButtonColours {
 
 type Rects = { x: number; y: number; w: number; h: number }[];
 
-const root = document.getElementById("ui-root") as HTMLElement;
-let ui: ReturnType<typeof mountStoryScreen> | undefined;
-let current: Language | undefined;
-let seq = 0;
-
-function mount(lang: Language): void {
-  ui?.destroy();
-  root.replaceChildren();
-  setLanguage(lang);
-  document.documentElement.lang = lang;
-  const vm = { continue() {}, pick() {}, closeCard() {} };
-  ui = mountStoryScreen(root, vm, () => undefined, FIGURE_FILES);
-  current = lang;
-}
-
-const q = (sel: string): HTMLElement => root.querySelector<HTMLElement>(sel) as HTMLElement;
 const round = (n: number): number => Math.round(n * 100) / 100;
-const cast = (s: GlassScreen): CastId[] => s.cast.split(" ").filter(isCastId);
-const frame = (): Promise<void> => new Promise((done) => requestAnimationFrame(() => done()));
 
 function read(): GlassShown {
   const box = q(".story-screen__box");
@@ -81,82 +49,12 @@ function read(): GlassShown {
 }
 
 function show(s: GlassScreen, look: Look = "worn"): GlassShown {
-  if (current !== s.lang || !ui) mount(s.lang);
-  const screen: StoryScreen = s.options
-    ? { kind: "choice", text: s.text, options: s.options.map((text, index) => ({ index, text })) }
-    : { kind: "line", text: s.text };
-  ui?.update({
-    screen,
-    busy: false,
-    scene: s.scene,
-    figures: { cast: cast(s), look },
-    // "gear" with a screen that does nothing: no focus is taken, so no ring is on the picture.
-    focus: "gear",
-    seq: ++seq,
-  });
+  showStory(s, look);
   return read();
 }
 
-// ---- the picture ----
-
-let drawn: readonly DrawnFigure<Texture>[] = [];
-let picture: ReturnType<typeof createPicture> | undefined;
-
-async function createPicture(): Promise<{
-  view: PixiView<Texture>;
-  display: SceneDisplay<Texture>;
-}> {
-  const app = new Application();
-  await app.init({
-    resizeTo: window,
-    background: "#1d222b",
-    antialias: true,
-    resolution: Math.min(window.devicePixelRatio || 1, 2),
-    autoDensity: true,
-    autoStart: false,
-  });
-  document.body.insertBefore(app.canvas, root);
-  warmUpRenderer(app.renderer);
-  const layer = createSceneLayer(app, SCENE_URLS);
-  const display = new SceneDisplay({
-    files: SCENE_FILES,
-    load: (file) => layer.load(file),
-    show: (art, fadeMs) => layer.show(art, fadeMs),
-    release: (art) => layer.release(art),
-    onShown: () => undefined,
-    reducedMotion: () => layer.reducedMotion(),
-  });
-  const figureLayer = createFigureLayer(app);
-  const raster = createFigureRaster(app);
-  const figures = new FigureDisplay<Texture>({
-    files: FIGURE_FILES,
-    load: (spec) => raster.load(spec),
-    release: (art) => figureLayer.release(art),
-    draw: (list) => {
-      drawn = list;
-      figureLayer.draw(list);
-    },
-    clock: createFrameClock(),
-    nextTask: () => new Promise<void>((resolve) => setTimeout(resolve, 0)),
-    reducedMotion: () => layer.reducedMotion(),
-  });
-  const view = createPixiView<Texture>({
-    app,
-    display,
-    figures,
-    createIntroStage: () => {
-      throw new Error("the gate page has no intro");
-    },
-  });
-  view.show(true);
-  return { view, display };
-}
-
-const planKey = (list: readonly { file: string; look: string; place: object }[]): string =>
-  list.map((s) => s.file + s.look + JSON.stringify(s.place)).join(";");
-
-/** The world lights the page can show: today's one; #76 adds its lights here. */
-const SHOWN_LIGHTS = ["today"];
+/** The world lights the page can show: the three of the game. */
+const SHOWN_LIGHTS = Object.keys(HOPE_BANDS);
 
 /** An opaque computed colour; anything else cannot be judged. */
 function rgb(css: string): Rgb {
@@ -202,23 +100,15 @@ function edgeLayers(): number {
   return shadow.match(/rgba?\(/gu)?.length ?? 0;
 }
 
-/** Shows the screen and waits until its picture and every planned figure are drawn. */
-async function showWithPicture(s: GlassScreen, look: Look, light = "today"): Promise<GlassShown> {
+/** Shows the screen and waits until its picture, light and every planned figure are drawn. */
+async function showWithPicture(
+  s: GlassScreen,
+  look: Look,
+  light: HopeBand = "low",
+): Promise<GlassShown> {
   if (!SHOWN_LIGHTS.includes(light)) throw new Error("the page cannot show the light " + light);
   show(s, look);
-  const p = await (picture ??= createPicture());
-  p.view.want(s.scene, s.lang, { cast: cast(s), look });
-  if (!(await p.display.showsOwn(s.scene, s.lang))) throw new Error("no picture for " + s.scene);
-  const want = planKey(figurePlan(s.scene, { cast: cast(s), look }, FIGURE_FILES));
-  const done = (): boolean =>
-    planKey(drawn.map((d) => d.spec)) === want && drawn.every((d) => d.alpha === 1);
-  const end = performance.now() + 15000;
-  while (!done()) {
-    if (performance.now() > end) throw new Error("the figures did not show: " + s.scene);
-    await frame();
-  }
-  await frame();
-  await frame();
+  await showPicture(s, look, light);
   return read();
 }
 
@@ -285,7 +175,7 @@ async function contrast(mask: string, shot: string, rects: Rects): Promise<Lette
 
 /** The width of a fixed text in the body font: another font gives another number. */
 function probe(): number {
-  if (!ui) mount("en");
+  if (!mounted()) mount("en");
   const span = document.createElement("span");
   span.className = "story-screen__line";
   span.style.cssText = "position:absolute;white-space:nowrap;left:0;top:0";

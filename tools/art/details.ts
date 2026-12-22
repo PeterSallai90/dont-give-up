@@ -1,6 +1,6 @@
 // The hope details of #75 (ADR 0006): the hidden groups detail_steady_* and detail_bright_* inside
-// `details`. The pure part shows them (figure-preview.ts uses it; #76 replaces it with its
-// sceneVariant); the command line checks the seven pictures. The numbers go into the pull request.
+// `details`. The game shows them with sceneVariant (#76); this tool checks the seven pictures.
+// The numbers go into the pull request.
 // Usage: npx tsx tools/art/details.ts [--scenes a,b] [--base origin/develop]
 //        npx tsx tools/art/details.ts --dist <folder>
 // Without --dist, for every picture (exit code 1 on a miss):
@@ -21,6 +21,7 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { FIGURE_BOXES } from "../../src/game/figure-placement";
 import { PLACEMENTS } from "../../src/game/figure-placement";
+import { sceneVariant } from "../../src/game/scene-variant";
 import { coverFit } from "../../src/game/scene-fit";
 import { ArtBrowser } from "./browser";
 import { isolateGroup, svgDataUri } from "./lib";
@@ -37,16 +38,19 @@ export function hopeDetails(svg: string): HopeDetail[] {
   return [...svg.matchAll(OPEN)].map((m) => ({ id: m[1] as string, band: m[2] as HopeBand }));
 }
 
-/** Removes display="none" from the hope details that `want` picks and changes nothing else. */
-function show(svg: string, want: (d: HopeDetail) => boolean): string {
-  return svg.replace(OPEN, (tag: string, id: string, band: HopeBand) =>
-    want({ id, band }) ? tag.replace(/\s+display="none"/, "") : tag,
+/** The picture with one hope detail alone shown, for the pixel check of that detail. */
+function showOne(svg: string, one: string): string {
+  return svg.replace(OPEN, (tag: string, id: string) =>
+    id === one ? tag.replace(/\s+display="none"/, "") : tag,
   );
 }
 
-/** The picture of a hope band: steady shows detail_steady_*, bright shows detail_bright_* too. */
-export function showHopeDetails(svg: string, band: HopeBand): string {
-  return show(svg, (d) => band === "bright" || d.band === "steady");
+/** The ids of the hope details that a band shows, as the game shows them. */
+export function shownDetails(svg: string, band: HopeBand): string[] {
+  const out = sceneVariant(svg, band);
+  return [...out.matchAll(OPEN)]
+    .filter((m) => !/\sdisplay="none"/.test(m[0]))
+    .map((m) => m[1] as string);
 }
 
 /** The picture with the hope detail groups cut out. */
@@ -225,10 +229,7 @@ async function check(files: string[], base: string): Promise<number> {
       for (const id of focal) await draw(id, isolateGroup(svg, id));
       for (const { id } of details) {
         await draw(id, isolateGroup(svg, id));
-        await draw(
-          "shown",
-          show(svg, (d) => d.id === id),
-        );
+        await draw("shown", showOne(svg, id));
         type Change = { paint: number; inside: number; edge: number; outside: number };
         const c = await ask<Change>("changed", "authored", "shown", id);
         const on: string[] = [];

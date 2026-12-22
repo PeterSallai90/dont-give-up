@@ -31,6 +31,8 @@ export interface Contrast {
   lang: "en" | "hu";
   dog: Dog;
   look: string;
+  /** The world light (hope band) of the value; snapshots from before #76 have none. */
+  light?: string;
   ratio: number;
   lowest: number;
   single: number;
@@ -59,6 +61,8 @@ export interface Snapshot {
     /** The windows and ratios that run measured. */
     windows: string[];
     ratios: number[];
+    /** The world lights that run measured (#76). */
+    lights?: string[];
     /** Rows and contrast values taken over from an earlier file; 0 after a full run. */
     kept: number;
   };
@@ -124,25 +128,37 @@ export function heldGlass(r: Row): boolean | undefined {
 }
 
 /**
- * One message per see-through row, ratio and look that no contrast value of this run covers: the
- * same scene, kind, window, language, dog, look and ratio.
+ * One message per see-through row, ratio, look and light that no contrast value of this run
+ * covers: the same scene, kind, window, language, dog, look, light and ratio. Without lights the
+ * light is not asked for.
  */
 export function notMeasured(
   rows: readonly Row[],
   contrast: readonly Contrast[],
   ratios: readonly number[],
   looks: readonly string[],
+  lights?: readonly string[],
 ): string[] {
   const name = (c: Omit<Contrast, "lowest" | "single">): string =>
-    [c.scene, c.kind, c.window, c.lang, "dog " + c.dog, c.look, "ratio " + c.ratio].join(" ");
+    [
+      c.scene,
+      c.kind,
+      c.window,
+      c.lang,
+      "dog " + c.dog,
+      c.look,
+      ...(lights ? ["light " + c.light] : []),
+      "ratio " + c.ratio,
+    ].join(" ");
   const measured = new Set(contrast.map(name));
   const out = new Set<string>();
   for (const r of rows.filter((x) => x.bg === 50))
     for (const ratio of ratios)
-      for (const look of looks) {
-        const key = name({ ...r, look, ratio });
-        if (!measured.has(key)) out.add("see-through and not measured: " + key);
-      }
+      for (const look of looks)
+        for (const light of lights ?? [""]) {
+          const key = name({ ...r, look, light, ratio });
+          if (!measured.has(key)) out.add("see-through and not measured: " + key);
+        }
   return [...out];
 }
 

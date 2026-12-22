@@ -22,6 +22,7 @@ import { basename, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "vite";
 import { GLASS_OVERRIDES, wantsGlass } from "../../src/game/box-glass";
+import { HOPE_BANDS, type HopeBand } from "../../src/game/hope-band";
 import { isSideways } from "../../src/game/box-layout";
 import { isCastId, type CastId } from "../../src/game/cast-tag";
 import { faceCover } from "../../src/game/face-cover";
@@ -63,8 +64,8 @@ import { walkScreens, type BoxScreen } from "./story-box";
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const SNAPSHOT = ROOT + "tools/art/glass-snapshot.json";
 
-/** The world lights behind the box: today's one; #76 adds its lights here. */
-const LIGHTS = ["today"];
+/** The world lights behind the box: every hope band of the game (#76 AC 12). */
+const LIGHTS = Object.keys(HOPE_BANDS) as HopeBand[];
 const LOOKS = ["gaunt", "worn", "mended"] as const;
 /** Windows measured at the same time, each in its own browser. */
 const PARALLEL = 3;
@@ -122,8 +123,8 @@ export const call = (name: string, ...args: unknown[]): string =>
 
 // ---- the page ----
 
-/** The gate page, built into a temp folder; never part of the game build. */
-export async function buildPage(): Promise<string> {
+/** A tool page, built into a temp folder; never part of the game build. */
+export async function buildPage(page = "glass-page"): Promise<string> {
   if (!existsSync(ROOT + "src/generated")) {
     const script = ROOT + "tools/compile-story.ts";
     const tsx = ROOT + "node_modules/tsx/dist/cli.mjs";
@@ -140,7 +141,7 @@ export async function buildPage(): Promise<string> {
       outDir: out,
       emptyOutDir: true,
       target: "es2022",
-      rolldownOptions: { input: ROOT + "tools/art/glass-page.html" },
+      rolldownOptions: { input: ROOT + "tools/art/" + page + ".html" },
     },
   });
   return out;
@@ -321,14 +322,21 @@ const MASK =
 const CLEAR_LETTERS = LINE + " { color: transparent !important; }";
 const NO_EDGE = LINE + " { text-shadow: none !important; }";
 
-/** One see-through screen in one look at the ratio of the open page. */
+/** The letters alone and their lines: the same in every look and light of a screen. */
+interface Mask {
+  png: string;
+  rects: unknown[];
+}
+
+/** One see-through screen in one look and light at the ratio of the open page. */
 async function measureLetters(
   s: Session,
   item: Item,
   look: string,
-  light: string,
+  light: HopeBand,
   fault: boolean,
-): Promise<LetterResult> {
+  known: Mask | undefined,
+): Promise<{ result: LetterResult; mask: Mask }> {
   const b = s.browser;
   await b.evaluate(call("probeStyle", ""));
   const shown = await b.evaluate<GlassShown>(
@@ -338,16 +346,19 @@ async function measureLetters(
     throw new Error(
       "not see-through, though it is measured: " + item.screen.scene + " " + item.cast,
     );
-  const rects = await b.evaluate<unknown[]>(call("lineRects"));
-  await b.evaluate(call("probeStyle", MASK));
-  const mask = (await b.screenshot()).toString("base64");
+  let mask = known;
+  if (!mask) {
+    const rects = await b.evaluate<unknown[]>(call("lineRects"));
+    await b.evaluate(call("probeStyle", MASK));
+    mask = { png: (await b.screenshot()).toString("base64"), rects };
+  }
   await b.evaluate(call("probeStyle", CLEAR_LETTERS + (fault ? NO_EDGE : "")));
   const shot = (await b.screenshot()).toString("base64");
   // The letter colour is read with the probe style off.
   await b.evaluate(call("probeStyle", ""));
-  const got = await b.evaluate<LetterResult>(call("contrast", mask, shot, rects));
+  const got = await b.evaluate<LetterResult>(call("contrast", mask.png, shot, mask.rects));
   if (got.pixels === 0) throw new Error("no letter measured: " + item.screen.scene);
-  return got;
+  return { result: got, mask };
 }
 
 /** Floored to 4 places: 5.49996 must not turn into 5.5. */
@@ -371,10 +382,13 @@ async function measureContrast(
   for (const ratio of GATE_RATIOS) {
     if (todo.size === 0) break;
     await s.open(ratio);
-    for (const item of todo.values())
+    for (const item of todo.values()) {
+      let mask: Mask | undefined;
       for (const look of LOOKS)
         for (const light of LIGHTS) {
-          const value = await measureLetters(s, item, look, light, fault);
+          const measured = await measureLetters(s, item, look, light, fault, mask);
+          mask = measured.mask;
+          const value = measured.result;
           if (!passesGate(value.lowest)) {
             // The line that fails, on the console only: the file holds no story text.
             const at = [got.window, item.screen.lang, look, light, "ratio " + ratio].join(" ");
@@ -388,6 +402,7 @@ async function measureContrast(
             lang: item.screen.lang as Lang,
             dog: item.dog,
             look,
+            light,
             ratio,
           };
           const key = Object.values(head).join("|");
@@ -398,6 +413,7 @@ async function measureContrast(
             single: Math.min(old?.single ?? Infinity, down(value.single)),
           });
         }
+    }
     console.log(got.window + " ratio " + ratio + ": " + todo.size + " screens measured");
   }
   return [...worst.values()];
@@ -531,7 +547,9 @@ function report(
 /** The lowest rows, and every value under the gate. */
 function contrastReport(values: readonly Contrast[]): string[] {
   const line = (c: Contrast): string =>
-    [c.scene, c.kind, c.window, c.lang, "dog " + c.dog, c.look, "ratio " + c.ratio].join(" ") +
+    [c.scene, c.kind, c.window, c.lang, "dog " + c.dog, c.look, c.light, "ratio " + c.ratio]
+      .filter((v) => v !== undefined)
+      .join(" ") +
     ": " +
     c.lowest +
     " (single pixel " +
@@ -678,7 +696,7 @@ async function main(argv: readonly string[]): Promise<number> {
     misses.push(...compareRows(rows, mine));
   }
 
-  if (!boxesOnly) misses.push(...notMeasured(rows, contrast, GATE_RATIOS, LOOKS));
+  if (!boxesOnly) misses.push(...notMeasured(rows, contrast, GATE_RATIOS, LOOKS, LIGHTS));
 
   if (write) {
     const version = (JSON.parse(readFileSync(ROOT + "package.json", "utf8")) as { version: string })
@@ -698,6 +716,7 @@ async function main(argv: readonly string[]): Promise<number> {
         probe,
         windows,
         ratios: boxesOnly ? [] : [...GATE_RATIOS],
+        lights: boxesOnly ? [] : [...LIGHTS],
         kept: oldRows.length + oldContrast.length,
       },
       rows: inOrder([...oldRows, ...rows]),
