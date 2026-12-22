@@ -1,6 +1,6 @@
 # 0006 Scene art contract: bleak base, detail groups, world light in code
 
-- Status: Accepted (pull request for #65); amended (pull request for #81)
+- Status: Accepted (pull request for #65); amended (pull requests for #81 and #76)
 
 ## Context
 
@@ -55,7 +55,9 @@ patch on screen, #75 and #76 keep the hope details.
 5. A drawn name follows the language: `<id>.<lang>.svg` is byte-identical to `<id>.svg` outside
    its `sign` group, and #18 picks it when it exists. Letters are paths; no SVG `<text>`, fonts,
    `<image>`, `<filter>`, `<mask>` or blend modes in any scene or prop file.
-6. `default` is complete with an empty `details` and no light on top.
+6. `default` is complete with an empty `details`. Amendment for #76: the world light lies over it as
+   over every other picture (first version: no light on top), so a missing picture does not jump out
+   of the band. The flat colour has no light.
 7. Patch details (amendment for #81):
    - Where the story has a patch minigame on something drawn in a place, the base draws the
      damage itself, outside `details` and in the bleak set only (point 4), and `details` holds
