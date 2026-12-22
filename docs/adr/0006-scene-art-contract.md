@@ -57,7 +57,12 @@ patch on screen, #75 and #76 keep the hope details.
    `<image>`, `<filter>`, `<mask>` or blend modes in any scene or prop file.
 6. `default` is complete with an empty `details`. Amendment for #76: the world light lies over it as
    over every other picture (first version: no light on top), so a missing picture does not jump out
-   of the band. The flat colour has no light.
+   of the band. The flat colour has no light. The light has two forms, outside and inside, and the
+   picture really shown decides: `cabin` and `cabin_loft` are inside, every other picture is
+   outside, also `default` and an unknown place. Only low differs: outside it has its own fog and
+   grey, inside it is the steady light with less light (steady times 0.80), without fog of its own
+   and without a change of colour to steady. A new inside place is added to the one list in
+   src/game/world-light-values.ts.
 7. Patch details (amendment for #81):
    - Where the story has a patch minigame on something drawn in a place, the base draws the
      damage itself, outside `details` and in the bleak set only (point 4), and `details` holds
