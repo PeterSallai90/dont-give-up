@@ -5,9 +5,16 @@
 // pictures set the look against the light with a stand-in light.
 // Usage: npx tsx tools/art/figure-preview.ts [--out previews/107/figures] [--scenes a,b]
 //   [--screens 1280x720,1600x720,640x360,800x360,360x640,360x800] [--looks gaunt,worn,mended]
-//   [--cast "mira lili dani"] [--light cabin] [--lang en]
+//   [--cast "mira lili dani"] [--light cabin] [--lang en] [--details steady|bright|all]
 // Writes <scene>-<look>-<screen>[-box].png in real size (phones at 2x), <scene>-looks-<screen>.png
 // (the looks side by side, above without and below with the box), light-*.png and index.html.
+// --details (#75 AC 7): the hope details instead of the light pictures. Every still is made as
+// drawn (base) and with the details of the band (all: steady and bright), named <still>-<band>.png;
+// <scene>-details-<screen>.png shows them side by side in the first look, above without and below
+// with the box; without --cast each scene has its usual cast; <scene>-overview.png is one page for
+// the owner: bright large, base and steady next to it, a phone held sideways, each detail close up
+// before and after, and two upright phones;
+// <scene>-backgrounds.png shows the bands alone on the night and the snow background.
 // Manual tool with our own headless Edge, not part of npm run check; previews/ is git-ignored.
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
@@ -19,7 +26,9 @@ import { PLACEMENTS } from "../../src/game/figure-placement";
 import { figurePlan, type FigureSpec } from "../../src/game/figure-plan";
 import { coverFit } from "../../src/game/scene-fit";
 import { ArtBrowser } from "./browser";
-import { applyLook, PALETTE, svgDataUri } from "./lib";
+import { hopeDetails, showHopeDetails, type HopeBand } from "./details";
+import { applyLook, isolateGroup, PALETTE, svgDataUri } from "./lib";
+import { figureBox, withViewBox } from "./raster";
 import { listOpt, parseCli, parseViewport, type Viewport } from "./scene-metrics";
 import {
   BOX_CSS,
@@ -63,9 +72,31 @@ const views = listOpt(opts["screens"], [
   return s.includes("@") || v.w >= 1000 ? v : { ...v, dpr: 2 };
 });
 const nameOf = (v: Viewport): string => v.w + "x" + v.h;
-const cast = (opts["cast"] ?? "mira lili dani").split(" ").filter(isCastId);
+type Band = "base" | HopeBand;
+const detailBands: Record<string, Band[]> = {
+  steady: ["base", "steady"],
+  bright: ["base", "bright"],
+  all: ["base", "steady", "bright"],
+};
+const wanted = opts["details"];
+if (wanted !== undefined && !detailBands[wanted])
+  throw new Error("--details wants steady, bright or all");
+const bands: Band[] = detailBands[wanted ?? ""] ?? ["base"];
+const lines = castScreens().filter((s) => s.lang === lang);
+/** With --details: the cast that most lines of the scene have, and Patch where he has a place. */
+function usualCast(scene: string): string {
+  const count = new Map<string, number>();
+  for (const s of lines) if (s.scene === scene) count.set(s.cast, (count.get(s.cast) ?? 0) + 1);
+  const most = [...count].sort((a, b) => b[1] - a[1])[0]?.[0] ?? "mira lili dani";
+  return PLACEMENTS[scene]?.dog ? most + " dog" : most;
+}
+const castOf = (scene: string): CastId[] =>
+  (opts["cast"] ?? (wanted ? usualCast(scene) : "mira lili dani")).split(" ").filter(isCastId);
 /** The cast as castScreens names it, without Patch. */
-const castName = cast.filter((c) => !c.startsWith("dog")).join(" ");
+const castName = (scene: string): string =>
+  castOf(scene)
+    .filter((c) => !c.startsWith("dog"))
+    .join(" ");
 const files = new Set<CastId>(
   readdirSync(ASSETS + "characters")
     .map((f) => basename(f, ".svg"))
@@ -78,12 +109,13 @@ const kept = (key: string, make: () => string): string => {
   cache.set(key, hit);
   return hit;
 };
-const sceneUri = (scene: string): string =>
-  kept(scene, () => {
-    const own = ASSETS + "scenes/" + scene + "." + lang + ".svg";
-    const file = existsSync(own) ? own : ASSETS + "scenes/" + scene + ".svg";
-    return svgDataUri(readFileSync(file, "utf8"));
-  });
+const sceneSvg = (scene: string, band: Band): string => {
+  const own = ASSETS + "scenes/" + scene + "." + lang + ".svg";
+  const svg = readFileSync(existsSync(own) ? own : ASSETS + "scenes/" + scene + ".svg", "utf8");
+  return band === "base" ? svg : showHopeDetails(svg, band);
+};
+const sceneUri = (scene: string, band: Band): string =>
+  kept(scene + " " + band, () => svgDataUri(sceneSvg(scene, band)));
 const figureUri = (file: CastId, look: Look): string =>
   kept(file + " " + look, () =>
     svgDataUri(applyLook(readFileSync(ASSETS + "characters/" + file + ".svg", "utf8"), look)),
@@ -95,7 +127,7 @@ const img = (src: string, x: number, y: number, w: number, h: number, flip = fal
   '">';
 
 /** The scene with its figures in CSS px: the backdrop, then the figures in paint order. */
-function picture(scene: string, look: Look, v: Viewport): string {
+function picture(scene: string, look: Look, v: Viewport, band: Band = "base"): string {
   const f = coverFit(v.w, v.h);
   const figure = (s: FigureSpec): string => {
     const k = f.scale * s.place.scale;
@@ -105,8 +137,10 @@ function picture(scene: string, look: Look, v: Viewport): string {
     return img(figureUri(s.file, s.look), x, y, 1600 * k, 1200 * k, s.place.flip);
   };
   return (
-    img(sceneUri(scene), f.x, f.y, 1600 * f.scale, 1200 * f.scale) +
-    figurePlan(scene, { cast, look }, files).map(figure).join("")
+    img(sceneUri(scene, band), f.x, f.y, 1600 * f.scale, 1200 * f.scale) +
+    figurePlan(scene, { cast: castOf(scene), look }, files)
+      .map(figure)
+      .join("")
   );
 }
 
@@ -173,10 +207,103 @@ async function grid(
   await save(name, await browser.screenshot());
 }
 
+/** Every band inset on the night and the snow background, sideways and upright (AC 7). */
+async function backgrounds(scene: string): Promise<void> {
+  const html = (["night", "snow"] as const)
+    .map((bg) => {
+      const cells = bands.map(
+        (band) =>
+          `<figure>${band} on ${bg}<br><img width=440 height=248 src="${sceneUri(scene, band)}">` +
+          `<img width=140 height=248 src="${sceneUri(scene, band)}"></figure>`,
+      );
+      const ink = PALETTE[bg === "night" ? "snow" : "night"];
+      return `<div style="background:${PALETTE[bg]};color:${ink}">${cells.join("")}</div>`;
+    })
+    .join("");
+  await browser.load(
+    "<!doctype html><meta charset=utf-8><style>body{margin:0;font:16px sans-serif}" +
+      "div{display:flex}figure{margin:16px;width:612px}" +
+      "img{object-fit:cover;margin:8px 12px 0 0}</style>" +
+      html,
+    bands.length * 644,
+    620,
+    1,
+  );
+  await save(scene + "-backgrounds.png", await browser.screenshot());
+}
+
+const OVERVIEW = ["1280x720", "640x360", "360x640", "360x800"];
+/** One page per place for the owner (#75 AC 7): every still has the family and the story box. */
+async function overview(
+  scene: string,
+  look: Look,
+  line: (v: Viewport) => BoxScreen | undefined,
+): Promise<void> {
+  const at = async (size: string, band: Band, width: number): Promise<string> => {
+    const v = { ...parseViewport(size), dpr: 2 };
+    const png = await shoot(picture(scene, look, v, band), v, { line: line(v) });
+    const height = Math.round((v.h * width) / v.w);
+    return (
+      `<figure><figcaption>${band}, ${size}</figcaption><img width=${width} height=${height} ` +
+      `src="data:image/png;base64,${png.toString("base64")}"></figure>`
+    );
+  };
+  const inOrder = async (size: string, width: number): Promise<string> => {
+    let out = "";
+    for (const band of bands) out += await at(size, band, width);
+    return out;
+  };
+  const last = bands[bands.length - 1] as Band;
+  let html = "<div>" + (await at("1280x720", last, 1240)) + "<section>";
+  for (const band of bands.slice(0, -1)) html += await at("1280x720", band, 612);
+  html += "</section></div><div>" + (await inOrder("640x360", 612)) + "</div>";
+  html += await closeUps(scene, last);
+  html += "<div>" + (await inOrder("360x640", 300)) + (await inOrder("360x800", 300)) + "</div>";
+  await browser.load(
+    `<!doctype html><meta charset=utf-8><style>body{margin:0;padding:8px;width:1900px;` +
+      `background:${PALETTE["night"]};color:${PALETTE["snow"]};font:16px sans-serif}` +
+      `div{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:12px}section{display:grid;gap:8px}` +
+      `figure{margin:0}figcaption{height:24px}img{display:block}</style>${html}`,
+    1916,
+    800,
+    1,
+  );
+  const height = await browser.evaluate<number>("document.documentElement.scrollHeight");
+  await browser.send("Emulation.setDeviceMetricsOverride", {
+    width: 1916,
+    height,
+    deviceScaleFactor: 1,
+    mobile: false,
+  });
+  await save(scene + "-overview.png", await browser.screenshot());
+}
+
+/** Each detail close up, the picture without it and with it. */
+async function closeUps(scene: string, band: Band): Promise<string> {
+  const shown = sceneSvg(scene, band);
+  const base = sceneSvg(scene, "base");
+  let html = "";
+  for (const { id } of hopeDetails(shown)) {
+    // a second part above the roof (upright phones) stays out of the close-up
+    const part = withViewBox(isolateGroup(shown, id), { x: 0, y: 200, w: 1600, h: 560 });
+    const b = await figureBox(browser, part);
+    if (!b) continue;
+    const [cx, w] = [b.x + b.w / 2, Math.max(150, b.w * 1.3)];
+    const [cy, h] = [b.y + b.h / 2, Math.max(110, b.h * 1.4)];
+    const k = Math.min(300 / w, 260 / h);
+    const box = { x: cx - 150 / k, y: cy - 130 / k, w: 300 / k, h: 260 / k };
+    const cell = (svg: string): string =>
+      `<img width=300 height=260 src="${svgDataUri(withViewBox(svg, box))}">`;
+    html +=
+      `<figure><figcaption>${id} (close up)</figcaption>` +
+      `<span style="display:flex;gap:4px">${cell(base)}${cell(shown)}</span></figure>`;
+  }
+  return "<div>" + html + "</div>";
+}
+
 try {
-  const lines = castScreens().filter((s) => s.lang === lang);
   const longest = new Map<string, Map<string, BoxScreen>>();
-  for (const v of views) {
+  for (const v of wanted ? [...views, ...OVERVIEW.map(parseViewport)] : views) {
     const boxes = await measureBoxes(browser, lines, v);
     const ofScene = highest(lines, boxes);
     const ofCast = highest(lines, boxes, false, (s) => s.scene + " | " + s.cast);
@@ -185,7 +312,7 @@ try {
       new Map(
         [...ofScene].map(([scene, b]) => [
           scene,
-          (ofCast.get(scene + " | " + castName) ?? b).screen,
+          (ofCast.get(scene + " | " + castName(scene)) ?? b).screen,
         ]),
       ),
     );
@@ -196,27 +323,36 @@ try {
       const line = longest.get(nameOf(v))?.get(scene);
       const clean: { label: string; png: Buffer }[] = [];
       const boxed: { label: string; png: Buffer }[] = [];
-      for (const look of looks) {
-        const inner = picture(scene, look, v);
-        const label = scene + ", " + look + ", " + nameOf(v);
+      const kinds = wanted
+        ? bands.map((band) => ({ look: looks[0] as Look, band }))
+        : looks.map((look) => ({ look, band: "base" as Band }));
+      for (const { look, band } of kinds) {
+        const inner = picture(scene, look, v, band);
+        const label = [scene, look, nameOf(v), ...(wanted ? [band] : [])].join(", ");
         const a = await shoot(inner, v);
         const b = await shoot(inner, v, { line });
-        const file = scene + "-" + look + "-" + nameOf(v);
+        const file = scene + "-" + look + "-" + nameOf(v) + (wanted ? "-" + band : "");
         await save(file + ".png", a);
         await save(file + "-box.png", b);
         clean.push({ label, png: a });
         boxed.push({ label: label + ", longest line", png: b });
       }
-      const sheet = scene + "-looks-" + nameOf(v) + ".png";
-      await grid(sheet, [...clean, ...boxed], looks.length, v);
+      const sheet = scene + (wanted ? "-details-" : "-looks-") + nameOf(v) + ".png";
+      await grid(sheet, [...clean, ...boxed], kinds.length, v);
       names.push(sheet);
+    }
+    if (wanted) {
+      await overview(scene, looks[0] as Look, (v) => longest.get(nameOf(v))?.get(scene));
+      await backgrounds(scene);
+      names.unshift(scene + "-overview.png");
+      names.push(scene + "-backgrounds.png");
     }
     pages.push({ title: scene, files: names });
   }
 
   const at = opts["light"] ?? "cabin";
   const lightFiles: string[] = [];
-  for (const v of views.filter((x) => x.w > x.h)) {
+  for (const v of wanted ? [] : views.filter((x) => x.w > x.h)) {
     const line = longest.get(nameOf(v))?.get(at);
     const pair: { label: string; png: Buffer }[] = [];
     for (const box of [false, true]) {
@@ -237,7 +373,7 @@ try {
     await grid(sheet, pair, 2, v, STAND_IN_NOTE);
     lightFiles.push(sheet);
   }
-  pages.push({ title: "Look against light. " + STAND_IN_NOTE, files: lightFiles });
+  if (!wanted) pages.push({ title: "Look against light. " + STAND_IN_NOTE, files: lightFiles });
 
   const toc = pages
     .map(
