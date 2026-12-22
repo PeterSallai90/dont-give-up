@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { CONTRACTS, checkGroups, darkerShade, extractHexes, gzipBytes } from "../tools/art/lib";
 import * as paletteModule from "../tools/art/palette";
+import { HOPE_PREFIX, withoutHope } from "./helpers/hope-details";
 import { all, byId, idsOf, inner, parseSvg, type El } from "./helpers/svg-art";
 
 // #65: the M1 places. Reads the real files; no canvas.
@@ -828,16 +829,19 @@ describe.each(S79)("#79 %s", (name) => {
     expect(d).not.toBeNull();
     expect(sha((d as RegExpMatchArray)[0])).toBe(base.defs);
   });
-  it("AC 6: no new colours, every hex was already in the file at develop", () => {
-    const now = new Set(extractHexes(svg()).map((h) => h.toUpperCase()));
+  // #75: the hope details bring their own colours; tests/hope-details.test.ts holds them to the
+  // details scope.
+  it("AC 6: no new colours outside the hope details, every hex was in the file at develop", () => {
+    const now = new Set(extractHexes(withoutHope(svg())).map((h) => h.toUpperCase()));
     expect([...now].filter((h) => !base.hexes.includes(h))).toEqual([]);
   });
-  it("AC 11: details is a direct, empty child of the root with only an id", () => {
+  // #75 fills details; which hope groups it holds is checked in tests/hope-details.test.ts.
+  it("AC 11: details is a direct child of the root with only an id and only hope details", () => {
     const root = parseSvg(svg());
     const det = root.children.filter((c) => c.attrs["id"] === "details");
     expect(det).toHaveLength(1);
     const d = det[0] as El;
-    expect(d.children).toHaveLength(0);
+    expect(d.children.filter((c) => !HOPE_PREFIX.test(c.attrs["id"] ?? ""))).toEqual([]);
     expect(Object.keys(d.attrs)).toEqual(["id"]);
   });
 });
