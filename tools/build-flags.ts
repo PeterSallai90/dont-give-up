@@ -22,14 +22,3 @@ export function devStubEnabled(
     env["DGU_DEV_STUB"] === "1"
   );
 }
-
-/**
- * The page entries of the build. Vite's default (index.html only) is kept without the dev stub
- * flag, so the develop publish and every release build have no variants page (#132). With the
- * flag the preview also builds variants.html, which is opened at .../pr-preview/pr-N/variants.html.
- */
-export function buildInputs(devStub: boolean): Record<string, string> | undefined {
-  if (!devStub) return undefined;
-  const page = (name: string): string => fileURLToPath(new URL("../" + name, import.meta.url));
-  return { main: page("index.html"), variants: page("variants.html") };
-}

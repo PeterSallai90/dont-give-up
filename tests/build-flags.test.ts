@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { existsSync } from "node:fs";
-import { isAbsolute, resolve } from "node:path";
-import { buildInputs, devStubEnabled } from "../tools/build-flags";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { resolve } from "node:path";
+import { devStubEnabled } from "../tools/build-flags";
 
 describe("#61 AC 12: when the dev stub is compiled in", () => {
   it("the dev server always has it", () => {
@@ -22,28 +22,28 @@ describe("#61 AC 12: when the dev stub is compiled in", () => {
   });
 });
 
-describe("#132: the build inputs of the preview-only variants page", () => {
+describe("#150 AC 12: the variants page is gone and stays gone", () => {
   const root = resolve(__dirname, "..");
-  const names = (): string[] => {
-    const i = buildInputs(true);
-    const list = i === undefined ? [] : typeof i === "string" ? [i] : Object.values(i);
-    return list.map((p) => (isAbsolute(p) ? p : resolve(root, p)).replace(/\\/gu, "/"));
-  };
-  it("with the flag off Vite's default is kept: no input is set", () => {
-    expect(buildInputs(false)).toBeUndefined();
+  const read = (f: string): string => readFileSync(resolve(root, f), "utf8");
+
+  it("has no page, no page code, no data and no measuring tool of the page", () => {
+    expect(existsSync(resolve(root, "variants.html"))).toBe(false);
+    expect(existsSync(resolve(root, "tools/art/box-variants.ts"))).toBe(false);
+    const dev = readdirSync(resolve(root, "src/dev"));
+    expect(dev.filter((f) => f.startsWith("variants"))).toEqual([]);
+    expect(dev).toContain("devband.ts");
+    expect(existsSync(resolve(root, "tools/art/story-box.ts"))).toBe(true);
   });
-  it("with the flag on both pages are inputs: index.html and variants.html", () => {
-    const n = names();
-    expect(n).toHaveLength(2);
-    expect(n.some((p) => p.endsWith("/index.html"))).toBe(true);
-    expect(n.some((p) => p.endsWith("/variants.html"))).toBe(true);
-    for (const p of n) expect(existsSync(p), p).toBe(true);
+  it("the build has no input for it", () => {
+    for (const f of ["vite.config.ts", "tools/build-flags.ts"])
+      expect(read(f), f).not.toMatch(/variants|buildInputs/u);
   });
-  it("the flag follows the same rule as the dev stub", () => {
-    expect(buildInputs(devStubEnabled("build", {}))).toBeUndefined();
-    expect(
-      buildInputs(devStubEnabled("build", { GITHUB_EVENT_NAME: "pull_request" })),
-    ).toBeDefined();
-    expect(buildInputs(devStubEnabled("serve", {}))).toBeDefined();
+  it("has no dev.variants string in either language", () => {
+    for (const f of ["src/i18n/en.json", "src/i18n/hu.json"])
+      expect(read(f), f).not.toContain("dev.variants");
+  });
+  it("the docs no longer point at the page", () => {
+    for (const f of ["tools/art/README.md", "docs/architecture.md", "docs/art-style.md"])
+      expect(read(f), f).not.toMatch(/variants\.html|box-variants|variants-(model|data|panel)/u);
   });
 });

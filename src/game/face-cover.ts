@@ -1,6 +1,6 @@
 // Where the faces are and how much of one a box covers (#139 AC 15). One source for the game, the
-// tools (tools/art/story-box.ts) and the tests; pure, so it runs in Node. Tools and tests read it
-// today; the game reads it when the see-through rule arrives (#150).
+// tools and the tests; pure, so it runs in Node. The game reads it for the see-through rule
+// (src/game/box-glass.ts, #150).
 import type { FigureSpec } from "./figure-plan";
 import type { Placement } from "./figure-placement";
 import { coverFit } from "./scene-fit";
@@ -24,7 +24,7 @@ export function coveredShare(face: Rect, box: Rect): number {
  * The face of each person and figure file, brow to chin (sheet px, 1600 x 1200), read from the
  * art. Hair, hats and braids are not in it, so they can never switch the box (architect's
  * addendum on #132). A new pose needs a row here: a test fails without one. A pose from behind
- * has an empty row. Whether Patch counts for the see-through rule is decided in #150.
+ * has an empty row. Patch counts like the family for the see-through rule (D65).
  */
 export const FACE_BOXES: Readonly<Record<string, Readonly<Record<string, Rect>>>> = {
   mira: { mira: { x: 750, y: 397, w: 100, h: 92 } },
@@ -45,6 +45,9 @@ export const FACE_BOXES: Readonly<Record<string, Readonly<Record<string, Rect>>>
   dog: { dog: { x: 706, y: 555, w: 106, h: 91 } },
   dog_sleep: { dog: { x: 666, y: 695, w: 100, h: 100 } },
 };
+
+/** The files whose pose is seen from behind: only they may have an empty row. */
+export const FROM_BEHIND: ReadonlySet<string> = new Set(["family_walk"]);
 
 /** A box of a figure sheet (sheet px) in board px, as the game places the figure. */
 export function boardBox(p: Placement, h: Rect): Rect {

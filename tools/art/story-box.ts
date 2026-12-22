@@ -55,16 +55,36 @@ const GAP = 8;
 /** One screen the player can see: a line with Continue, or the last line with its options. */
 export type BoxScreen = WalkScreen;
 
+/** The screens of the story walk, and the pairs of screens that can follow each other. */
+export interface Walked {
+  screens: BoxScreen[];
+  /** Each pair once, as indexes into screens. */
+  transitions: [number, number][];
+}
+
 /**
  * Every different screen of the story walk, with or without a picture: a line with Continue, or
  * the last line of a step with its options. The cast holds every entry, also Patch's.
  */
 export function storyScreens(): BoxScreen[] {
+  return walkScreens().screens;
+}
+
+export function walkScreens(): Walked {
   type At = { scene: string | undefined; cast: Cast };
+  type Last = Partial<Record<Lang, number>>;
   const walk = walkStory();
   const found = new Map<string, BoxScreen>();
+  const index = new Map<string, number>();
+  const pairs = new Map<string, [number, number]>();
+  const pair = (a: number, b: number): void => void pairs.set(a + " " + b, [a, b]);
+  /** The first and the last screen of the step passed last, per language. */
+  let first: Last = {};
+  let last: Last = {};
   const pass = (steps: Record<Lang, StoryStep>, from: At): At => {
     let end = from;
+    first = {};
+    last = {};
     for (const lang of WALK_LANGS) {
       const step = steps[lang];
       const held = castsForLines(step.lines, from.cast);
@@ -83,28 +103,53 @@ export function storyScreens(): BoxScreen[] {
           text: l.text,
           ...(menu ? { options: step.choices.map((c) => c.text) } : {}),
         };
-        found.set(JSON.stringify(screen), screen);
+        const key = JSON.stringify(screen);
+        found.set(key, screen);
+        if (!index.has(key)) index.set(key, index.size);
+        const at = index.get(key) as number;
+        const before = last[lang];
+        if (before === undefined) first[lang] = at;
+        else pair(before, at);
+        last[lang] = at;
       });
       end = { scene, cast: held.end };
     }
     return end;
   };
   // The same story state can be reached under another picture, so a state is (node, picture, cast).
-  const first = walk.nodes[0];
-  if (!first) throw new Error("the story walk is empty");
+  const start = walk.nodes[0];
+  if (!start) throw new Error("the story walk is empty");
   const seen = new Set<string>();
-  const queue: [number, At][] = [[0, pass(first.arrival, { scene: undefined, cast: [] })]];
+  // Per state: the screens that lead into it and the screens that follow it.
+  const into = new Map<string, Record<Lang, Set<number>>>();
+  const outOf = new Map<string, Record<Lang, Set<number>>>();
+  const note = (map: typeof into, key: string, got: Last): void => {
+    const entry = map.get(key) ?? { en: new Set<number>(), hu: new Set<number>() };
+    map.set(key, entry);
+    for (const lang of WALK_LANGS) {
+      const at = got[lang];
+      if (at !== undefined) entry[lang].add(at);
+    }
+  };
+  const begin = pass(start.arrival, { scene: undefined, cast: [] });
+  note(into, JSON.stringify([0, begin]), last);
+  const queue: [number, At][] = [[0, begin]];
   for (let next = queue.shift(); next; next = queue.shift()) {
     const [node, at] = next;
     for (const e of walk.out[node] ?? []) {
       const to = pass(e.steps, at);
       const key = JSON.stringify([e.to, to]);
+      note(outOf, JSON.stringify([node, at]), first);
+      note(into, key, last);
       if (seen.has(key)) continue;
       seen.add(key);
       queue.push([e.to, to]);
     }
   }
-  return [...found.values()];
+  for (const [key, ends] of into)
+    for (const lang of WALK_LANGS)
+      for (const a of ends[lang]) for (const b of outOf.get(key)?.[lang] ?? []) pair(a, b);
+  return { screens: [...found.values()], transitions: [...pairs.values()] };
 }
 
 /** Every different screen that shows over a family figure (Patch alone does not count). */

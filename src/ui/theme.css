@@ -88,7 +88,8 @@
   --ui-text-name: 1.375rem;
 
   /* Motion (#54 AC 6): a press moves at most the 2 px lip, state changes at most 160 ms, nothing
-     loops. The bounce curve is kept for the gear's turn only. */
+     loops. The bounce curve is kept for the gear's turn only. The one longer state change is the
+     story box's 200 ms fade on a sideways phone (#150). */
   --ui-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
   --ui-ease: cubic-bezier(0.2, 0.8, 0.3, 1);
   --ui-quick: 160ms;
@@ -555,18 +556,64 @@
 /* ---------- Story box on a phone held sideways (#139, D61) ----------
    Landscape, at most 480 px high and at least 640 px wide (SIDEWAYS in src/game/box-layout.ts;
    a test binds the numbers): a low box with Continue in a column beside the text, and the choices
-   side by side in equal cells. The background and the text shadow stay as above (the see-through
-   box is #150). Every selector excludes the intro; a narrower window keeps the stacked box, and
-   story-screen.ts removes data-cols when a label needs more than two lines in its cell. */
+   side by side in equal cells. The box is 90 % of its colour, and 50 % where story-screen.ts
+   marks it (data-glass: it covers a face, src/game/box-glass.ts, #150, D61); the story text has a
+   dark edge at both. Every selector excludes the intro; a narrower window keeps the stacked box,
+   and story-screen.ts removes data-cols when a label needs more than two lines in its cell. */
 @media (orientation: landscape) and (max-height: 480px) and (min-width: 640px) {
   .story-screen:not([data-intro]) .story-screen__box:not([data-blank]) {
     padding: 6px 12px;
     border-width: 3px;
     gap: 8px 12px;
+    /* An old browser without color-mix keeps the solid box. */
+    background: color-mix(in srgb, var(--ui-surface) 90%, transparent);
+    transition: background-color 200ms;
   }
 
+  .story-screen:not([data-intro]) .story-screen__box:not([data-blank])[data-glass] {
+    background: color-mix(in srgb, var(--ui-surface) 50%, transparent);
+  }
+
+  /* The dark edge of the letters (D66): a filled 2 px disc (32 hard shadows: the 20
+     whole-pixel offsets and 12 half-pixel ones, so sharp tips of letters have no gaps) and two
+     soft 4 px layers; at 90 % too, where it only makes the letters a little bolder. */
   .story-screen:not([data-intro]) .story-screen__line {
     line-height: 1.35;
+    text-shadow:
+      -2px -1px var(--ui-ink),
+      -2px 0 var(--ui-ink),
+      -2px 1px var(--ui-ink),
+      -1px -2px var(--ui-ink),
+      -1px -1px var(--ui-ink),
+      -1px 0 var(--ui-ink),
+      -1px 1px var(--ui-ink),
+      -1px 2px var(--ui-ink),
+      0 -2px var(--ui-ink),
+      0 -1px var(--ui-ink),
+      0 1px var(--ui-ink),
+      0 2px var(--ui-ink),
+      1px -2px var(--ui-ink),
+      1px -1px var(--ui-ink),
+      1px 0 var(--ui-ink),
+      1px 1px var(--ui-ink),
+      1px 2px var(--ui-ink),
+      2px -1px var(--ui-ink),
+      2px 0 var(--ui-ink),
+      2px 1px var(--ui-ink),
+      -1.5px -1.5px var(--ui-ink),
+      -1.5px 1.5px var(--ui-ink),
+      1.5px -1.5px var(--ui-ink),
+      1.5px 1.5px var(--ui-ink),
+      -2px -0.5px var(--ui-ink),
+      -2px 0.5px var(--ui-ink),
+      2px -0.5px var(--ui-ink),
+      2px 0.5px var(--ui-ink),
+      -0.5px -2px var(--ui-ink),
+      -0.5px 2px var(--ui-ink),
+      0.5px -2px var(--ui-ink),
+      0.5px 2px var(--ui-ink),
+      0 0 4px var(--ui-ink),
+      0 0 4px var(--ui-ink);
   }
 
   /* Continue stands beside the text, in its own column; the end line and a menu are not a grid. */
@@ -854,6 +901,11 @@ M10.8 7.4a2.2 2.2 0 1 0 4.4 0a2.2 2.2 0 1 0-4.4 0zM11 12.4a2 2 0 0 1 4 0v6.4a2 2
   .start-screen--art::before {
     transition: none;
   }
+
+  /* The story box changes between 90 % and 50 % at once. */
+  .story-screen:not([data-intro]) .story-screen__box:not([data-blank]) {
+    transition: none;
+  }
 }
 
 /* ---------- Forced colours (#54 AC 3 f): system colours, solid borders, a visible ring ------- */
@@ -893,5 +945,29 @@ M10.8 7.4a2.2 2.2 0 1 0 4.4 0a2.2 2.2 0 1 0-4.4 0zM11 12.4a2 2 0 0 1 4 0v6.4a2 2
   .settings-button:focus-visible {
     outline: 3px solid Highlight;
     outline-offset: 2px;
+  }
+}
+
+/* ---------- The see-through story box off (#150): forced colours, reduced transparency ------- */
+
+@media (forced-colors: active) {
+  .story-screen:not([data-intro]) .story-screen__box:not([data-blank]),
+  .story-screen:not([data-intro]) .story-screen__box:not([data-blank])[data-glass] {
+    background: var(--ui-surface);
+  }
+
+  .story-screen:not([data-intro]) .story-screen__line {
+    text-shadow: none;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .story-screen:not([data-intro]) .story-screen__box:not([data-blank]),
+  .story-screen:not([data-intro]) .story-screen__box:not([data-blank])[data-glass] {
+    background: var(--ui-surface);
+  }
+
+  .story-screen:not([data-intro]) .story-screen__line {
+    text-shadow: none;
   }
 }

@@ -1,7 +1,7 @@
 {
   "name": "dont-give-up",
   "private": true,
-  "version": "0.0.8",
+  "version": "0.0.9",
   "type": "module",
   "description": "Codename Don't Give Up: a story-first choice game for web and mobile.",
   "engines": {

@@ -146,24 +146,139 @@ describe("#139 AC 8: forced colours keep the layout, the focus ring stays in the
   });
 });
 
-describe("#139: part 1 keeps today's box background and text (part 2 is #150)", () => {
-  it("the block sets no background, no text-shadow, no opacity and no glass state", () => {
-    expect(flat(block)).not.toMatch(
-      /(^|;)(background[a-z-]*|text-shadow|opacity|backdrop-filter):/u,
-    );
-    expect(sel(block)).not.toMatch(/data-glass|data-bg|data-faces/u);
+/** A rough CSS specificity: ids, then classes, attributes and pseudo classes, then elements. */
+const weight = (s: string): number => {
+  const bare = s.replaceAll(":not(", " (");
+  const ids = bare.match(/#[\w-]+/gu)?.length ?? 0;
+  const classes = bare.match(/\.[\w-]+|\[[^\]]*\]|(?<!:):(?!:)[\w-]+/gu)?.length ?? 0;
+  return ids * 100 + classes * 10;
+};
+const BOX = /story-screen__box(\[[^\]]*\]|:not\([^)]*\))*$/u;
+const LINE = /story-screen__line$/u;
+/** prop also matches its longhand `-color` (background and background-color are one thing here). */
+const declares = (r: Rule, subject: RegExp, prop: string): string[] =>
+  r.entries.some(([p]) => p === prop || p === prop + "-color")
+    ? r.selectors.filter((s) => subject.test(s))
+    : [];
+/** The rules of `media` must come later and weigh at least as much as every rule they undo. */
+function beats(media: RegExp, subject: RegExp, prop: string): string[] {
+  const mine = theme.filter((r) => media.test(r.media ?? ""));
+  const win = mine.flatMap((r) => declares(r, subject, prop).map((s) => ({ s, r })));
+  expect(win.length, "a rule for " + prop + " in " + media.source).toBeGreaterThan(0);
+  const top = Math.max(...win.map((w) => weight(w.s)));
+  const lost: string[] = [];
+  theme.forEach((r, i) => {
+    if (media.test(r.media ?? "") || !sideways(r)) return;
+    for (const s of declares(r, subject, prop))
+      if (weight(s) > top || (weight(s) === top && i > theme.indexOf(win[0]?.r as Rule)))
+        lost.push(s);
   });
-  it("neither game stylesheet knows the variants attributes", () => {
+  return lost;
+}
+const bg = (glass: boolean): string | undefined =>
+  norm(
+    block
+      .filter((r) => r.selectors.some((s) => BOX.test(s) && s.includes("[data-glass]") === glass))
+      .flatMap((r) => r.entries)
+      .find(([p]) => p === "background" || p === "background-color")?.[1],
+  );
+const mix = (n: number): string => "color-mix(in srgb, var(--ui-surface) " + n + "%, transparent)";
+
+describe("#150 AC 1: the box is 90 %, and 50 % with data-glass", () => {
+  it("90 % of the box colour without the mark", () => {
+    expect(bg(false)).toBe(mix(90));
+  });
+  it("50 % with it", () => {
+    expect(bg(true)).toBe(mix(50));
+  });
+  it("no backdrop-filter and no variants attribute in the game stylesheets", () => {
     for (const f of ["src/ui/theme.css", "src/ui/ui.css"])
-      expect(read(f), f).not.toMatch(/data-(box|button|bg|choices|faces|glass)\b|backdrop-filter/u);
+      expect(read(f), f).not.toMatch(/data-(box|button|bg|choices|faces)\b|backdrop-filter/u);
   });
-  it("the rules of the low box left variants.css, the background and face rules stay", () => {
-    const v = sel(parseCss(read("src/dev/variants.css")));
-    expect(v).not.toMatch(/data-(box|button|choices)=/u);
-    expect(v).not.toMatch(/data-layout|choice-cols/u);
-    expect(v).toMatch(/data-bg=/u);
-    expect(v).toMatch(/data-faces=/u);
+  it("data-glass is not used outside the sideways block and its media fallbacks", () => {
+    const outside = theme.filter(
+      (r) => !sideways(r) && !/forced-colors|prefers-reduced/u.test(r.media ?? ""),
+    );
+    expect(sel(outside)).not.toMatch(/data-glass/u);
   });
+});
+
+describe("#150 AC 1: the letter edge", () => {
+  const shadow = norm(entry(block, LINE, "text-shadow"));
+  const layers = shadow.split(",").map((s) => s.trim());
+  // The offset "x,y" of a hard layer (no blur) in night slate; anything else stays as written.
+  const offset = (l: string): string => {
+    const m = /^(-?\d*\.?\d+)(?:px)? (-?\d*\.?\d+)(?:px)? var\(--ui-ink\)$/u.exec(l);
+    return m ? Number(m[1]) + "," + Number(m[2]) : l;
+  };
+  const signs = (x: number, y: number): string[] =>
+    [-1, 1].flatMap((i) => [-1, 1].map((j) => i * x + "," + j * y));
+  const disc: string[] = [];
+  for (let x = -2; x <= 2; x++)
+    for (let y = -2; y <= 2; y++)
+      if ((x !== 0 || y !== 0) && !(Math.abs(x) === 2 && Math.abs(y) === 2)) disc.push(x + "," + y);
+  // The order of AC 1 is the order of these groups; inside a group the order is free.
+  const groups: [string, number, string[]][] = [
+    ["the 20 whole-pixel offsets of the 2 px disc", 0, disc],
+    ["(+-1.5px, +-1.5px)", 20, signs(1.5, 1.5)],
+    ["(+-2px, +-0.5px)", 24, signs(2, 0.5)],
+    ["(+-0.5px, +-2px)", 28, signs(0.5, 2)],
+  ];
+  for (const [name, at, want] of groups)
+    it("layers " + (at + 1) + " to " + (at + want.length) + " are " + name, () => {
+      const got = layers.slice(at, at + want.length).map(offset);
+      expect(got.sort()).toEqual([...want].sort());
+    });
+  it("then two soft 4 px layers in night slate: 34 layers in all", () => {
+    for (const l of layers.slice(32)) expect(l).toMatch(/^0(px)? 0(px)? 4px var\(--ui-ink\)$/u);
+    expect(layers).toHaveLength(34);
+  });
+  it("is on at 90 % too: the rule does not ask for data-glass", () => {
+    const rules = block.filter((r) => r.entries.some(([p]) => p === "text-shadow"));
+    expect(sel(rules)).not.toMatch(/data-glass/u);
+  });
+});
+
+describe("#150 AC 8: a 200 ms fade, a cut with reduced motion", () => {
+  it("the box background has a 200 ms transition", () => {
+    const t = norm(entry(block, BOX, "transition"));
+    expect(t).toMatch(/background(-color)? (200ms|0?\.2s)/u);
+  });
+  it("reduced motion switches it off", () => {
+    const media = /prefers-reduced-motion:\s*reduce/u;
+    expect(beats(media, BOX, "transition")).toEqual([]);
+    for (const r of theme.filter((x) => media.test(x.media ?? "")))
+      for (const s of declares(r, BOX, "transition")) {
+        expect(s, s).toContain(":not([data-intro])");
+        expect(norm(r.entries.find(([p]) => p === "transition")?.[1])).toBe("none");
+      }
+  });
+});
+
+describe("#150 AC 9: forced colours and reduced transparency give the solid box, no edge", () => {
+  for (const [name, media] of [
+    ["forced colours", /forced-colors:\s*active/u],
+    ["reduced transparency", /prefers-reduced-transparency:\s*reduce/u],
+  ] as const) {
+    const mine = theme.filter(
+      (r) => media.test(r.media ?? "") && r.selectors.some((s) => /story-screen__/u.test(s)),
+    );
+    it(name + ": the box is solid, also with data-glass", () => {
+      expect(beats(media, BOX, "background")).toEqual([]);
+      for (const r of mine)
+        for (const [p, v] of r.entries)
+          if (/^background(-color)?$/u.test(p)) expect(v).not.toMatch(/transparent|color-mix/u);
+    });
+    it(name + ": the letter edge is off", () => {
+      expect(beats(media, LINE, "text-shadow")).toEqual([]);
+      expect(norm(entry(mine, LINE, "text-shadow"))).toBe("none");
+    });
+    it(name + ": the low layout stays, and the intro is left alone", () => {
+      expect(flat(mine)).not.toMatch(/(^|;)(display|grid-[a-z-]+|padding[a-z-]*|gap|width):/u);
+      for (const r of mine)
+        for (const s of r.selectors) expect(s, s).toContain(":not([data-intro])");
+    });
+  }
 });
 
 describe("#139 AC 7: safe area and the gear corner, also in the stacked fallback", () => {
