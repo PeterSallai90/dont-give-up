@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  failed,
   hopeReport,
   judgeSet,
   runHopeSets,
@@ -36,7 +37,13 @@ const load = (o: Partial<LoadSample> = {}): LoadSample => ({
   ...o,
 });
 
+const gpu = (textures: number): GpuCounts => {
+  const use = { textures, textureBytes: textures * 100, buffers: 1, bufferBytes: 1 };
+  return { rest: use, max: use };
+};
+
 const walk = (build: string, o: Partial<HopeRun> = {}): HopeRun => ({
+  gpu: gpu(2),
   build,
   run: 0,
   seen: ["cabin"],
@@ -68,24 +75,53 @@ describe("tasks of a switch", () => {
   });
 });
 
+describe("a task that the picture shares with a family load", () => {
+  it("is the picture's own, though the family load starts in it", () => {
+    const mira = load({ name: "mira", t0: 1110, end: 1150 });
+    const w = walk("new", { samples: [load(), mira], longtasks: [[1025, 90]] });
+    const own = loadsOf(w.samples)[0];
+    expect(own && switchTasks(w, own)).toEqual({ own: 90, family: 0 });
+    expect(judgeSet(set, [w]).task).toHaveLength(1);
+  });
+});
+
+describe("family tasks in the summary", () => {
+  it("stand beside develop's for the same load, without failing the run", () => {
+    const mira = load({ name: "mira", t0: 1100, end: 1150 });
+    const of = (build: string, ms: number): HopeRun =>
+      walk(build, { samples: [load({ build }), mira], longtasks: [[1110, ms]] });
+    const v = judgeSet(set, [of("base", 60), of("new", 120)]);
+    expect(summaryOf(v)).toMatch(
+      /D58[\s\S]*cabin \(load 1\): family task 120\.0 ms \(develop: family 60\.0 ms/u,
+    );
+    expect(failed(v)).toBe(false);
+  });
+});
+
 describe("a task against develop's", () => {
-  const judged = (base: number, branch: number): Verdict =>
+  const judged = (base: number[], branch: number): Verdict =>
     judgeSet(set, [
-      walk("base", { longtasks: base ? [[1010, base]] : [] }),
+      ...base.map((ms, run) => walk("base", { run, longtasks: ms ? [[1010, ms]] : [] })),
       walk("new", { longtasks: [[1010, branch]] }),
     ]);
 
-  it("is an old miss when develop shows it too, and is still printed", () => {
-    const v = judged(52, 53);
+  it("is an old miss when two develop walks show it, and is still printed", () => {
+    const v = judged([52, 51, 0, 0, 0], 53);
     expect(v.task).toEqual([]);
     expect(v.old).toHaveLength(1);
-    expect(summaryOf(v)).toMatch(/OLD MISSES[\s\S]*53\.0 ms \(develop: 52\.0 ms\)/u);
+    expect(summaryOf(v)).toMatch(/OLD MISSES[\s\S]*53\.0 ms[\s\S]*in 2 of 5 walks/u);
+  });
+
+  it("is a miss when only one develop walk shows it", () => {
+    const v = judged([52, 0, 0, 0, 0], 53);
+    expect(v.old).toEqual([]);
+    expect(v.task).toEqual([expect.stringContaining("in 1 of 5 walks")]);
   });
 
   it.each([
-    [0, 53],
-    [52, 120],
-  ])("is a miss when develop has %d ms and the branch %d ms", (base, branch) => {
+    [[0, 0], 53],
+    [[52, 52], 120],
+  ])("is a miss when develop has %j and the branch %d ms", (base, branch) => {
     expect(judged(base, branch).task).toHaveLength(1);
   });
 
@@ -93,9 +129,50 @@ describe("a task against develop's", () => {
     const again = load({ t0: 5000, end: 5030 });
     const v = judgeSet(set, [
       walk("base", { longtasks: [[1010, 52]] }),
+      walk("base", { run: 1, longtasks: [[1010, 52]] }),
       walk("new", { samples: [load(), again], longtasks: [[5010, 52]] }),
     ]);
     expect(v.task).toEqual([expect.stringContaining("(load 2)")]);
+  });
+});
+
+describe("texture memory against develop's", () => {
+  const judged = (base: number, branch: number): Verdict =>
+    judgeSet(set, [walk("base", { gpu: gpu(base) }), walk("new", { gpu: gpu(branch) })]);
+
+  it("more than develop fails the run under a heading of its own", () => {
+    const v = judged(1, 2);
+    expect(v.memory).toHaveLength(2);
+    expect(failed(v)).toBe(true);
+    expect(summaryOf(v)).toMatch(/MORE TEXTURE MEMORY[\s\S]*not proof of a fault/u);
+  });
+
+  it("the same as develop is fine", () => {
+    expect(failed(judged(2, 2))).toBe(false);
+  });
+
+  it.each(["base", "new"])("%s without GPU counts is not measured as planned", (build) => {
+    const runs = ["base", "new"].map((b) => {
+      const w = walk(b);
+      if (b === build) delete w.gpu;
+      return w;
+    });
+    expect(judgeSet(set, runs).invalid).toEqual(["s1: no GPU counts for " + build]);
+  });
+
+  it("does not stop the later sets", async () => {
+    let walked = 0;
+    const v = await runHopeSets(
+      [set, set, set],
+      async (_s, runs) => {
+        walked++;
+        runs.push(walk("base", { gpu: gpu(1) }), walk("new"));
+      },
+      async () => undefined,
+      () => undefined,
+    );
+    expect(walked).toBe(3);
+    expect(failed(v)).toBe(true);
   });
 });
 
@@ -118,10 +195,6 @@ describe("the report", () => {
   });
 
   it("compares the texture counts with develop", () => {
-    const gpu = (textures: number): GpuCounts => {
-      const use = { textures, textureBytes: textures * 100, buffers: 1, bufferBytes: 1 };
-      return { rest: use, max: use };
-    };
     const text = hopeReport(set, [walk("base", { gpu: gpu(2) }), walk("new", { gpu: gpu(3) })]);
     expect(text).toContain("at the end, textures: develop 2, branch 3 (MORE than develop)");
   });
@@ -145,7 +218,7 @@ describe("running the sets", () => {
 
   it("a picture at the wrong band is reported and the other sets still run", async () => {
     const { v, last } = await run(async (s, runs) => {
-      runs.push(walk("new", s.name === "b" ? { bands: [["cabin", "low"]] } : {}));
+      runs.push(walk("base"), walk("new", s.name === "b" ? { bands: [["cabin", "low"]] } : {}));
     });
     expect(last.map((r) => r.set)).toEqual(["a", "b", "c"]);
     expect(v.invalid).toEqual([expect.stringContaining("decoded at low")]);
@@ -153,20 +226,20 @@ describe("running the sets", () => {
 
   it("a walk that breaks keeps the finished walks and sets", async () => {
     const { v, last } = await run(async (s, runs) => {
-      runs.push(walk("new"));
+      runs.push(walk("base"), walk("new"));
       if (s.name === "b") throw new Error("the browser closed");
     });
-    expect(last.map((r) => r.runs.length)).toEqual([1, 1, 1]);
+    expect(last.map((r) => r.runs.length)).toEqual([2, 2, 2]);
     expect(v.invalid).toEqual(["b: the browser closed"]);
   });
 
   it("only a load miss of the first set stops the run", async () => {
     const slow = await run(async (_s, runs) => {
-      runs.push(walk("new", { samples: [load({ decode: 60 })] }));
+      runs.push(walk("base"), walk("new", { samples: [load({ decode: 60 })] }));
     });
     expect(slow.last).toHaveLength(1);
     const task = await run(async (_s, runs) => {
-      runs.push(walk("new", { longtasks: [[1010, 70]] }));
+      runs.push(walk("base"), walk("new", { longtasks: [[1010, 70]] }));
     });
     expect(task.last).toHaveLength(3);
     expect(task.v.task).toHaveLength(3);

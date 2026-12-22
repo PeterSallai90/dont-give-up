@@ -4,8 +4,9 @@
 // - Load: decode plus drawImage of a picture of the set, per part (D36, D64), under 50 ms.
 // - Task: no main-thread task over 50 ms from the request of a picture to the end of the switch. A
 //   task that overlaps the load of a family picture is not the light's: it is listed under D58.
-//   A task that develop shows too in this session, for the same load of the same picture, is an old
-//   miss: printed, not counted (AC 32: never silently passed).
+//   A task that develop shows too in this session, for the same load of the same picture and in at
+//   least 2 walks, is an old miss: printed, not counted (AC 32: never silently passed).
+// - Memory: more texture bytes than develop ends the run with a failure, to be judged by a person.
 import { readdirSync } from "node:fs";
 import {
   SCENE_BUDGET,
@@ -57,6 +58,9 @@ export interface HopeRun {
 /** How much longer than on develop a task may be and still be the same old miss (ms). */
 export const SAME_TASK_MS = 5;
 
+/** In how many develop walks a task has to show to make the branch's one an old miss. */
+export const OLD_MISS_WALKS = 2;
+
 /** The names of the character pictures; their loads are read under D58. */
 const CHARACTERS: ReadonlySet<string> = new Set(
   readdirSync(new URL("../../src/assets/characters/", import.meta.url)).map((f) =>
@@ -65,17 +69,22 @@ const CHARACTERS: ReadonlySet<string> = new Set(
 );
 
 const limit = SCENE_BUDGET.decodeDrawMax;
+const BUILDS = ["base", "new"] as const;
 
 /**
  * The longest task from the request of a picture to 200 ms after its last draw, apart for the tasks
- * that overlap the load of a character picture; 0 when there is none.
+ * that overlap the load of a character picture; 0 when there is none. A task that overlaps the
+ * picture's own load is its own, whatever else starts in it: the game may set a figure's source in
+ * the task that draws the new picture and the light.
  */
 export function switchTasks(w: HopeRun, l: Load): { own: number; family: number } {
   const from = Math.min(...l.parts.map((p) => p.request ?? p.t0));
   const to = Math.max(...l.parts.map((p) => p.end)) + 200;
   const family = w.samples.filter((s) => CHARACTERS.has(s.name));
-  const isFamily = ([start, dur]: readonly [number, number]): boolean =>
-    family.some((s) => start < s.end && start + dur > s.t0);
+  const overlaps = ([start, dur]: readonly [number, number], t0: number, end: number): boolean =>
+    start < end && start + dur > t0;
+  const isFamily = (t: readonly [number, number]): boolean =>
+    !overlaps(t, l.t0, l.end) && family.some((s) => overlaps(t, s.t0, s.end));
   return {
     own: longestTask(
       w.longtasks.filter((t) => !isFamily(t)),
@@ -104,17 +113,102 @@ export interface Verdict {
   task: string[];
   /** Tasks that develop shows too: printed, not counted. */
   old: string[];
+  /** Tasks during a family load, beside develop's: read under D58, not counted. */
+  family: string[];
+  /** More texture memory than develop: a stop to judge. */
+  memory: string[];
 }
+
+const empty = (): Verdict => ({
+  invalid: [],
+  load: [],
+  task: [],
+  old: [],
+  family: [],
+  memory: [],
+});
+
+/** True when the run has to end with a failure. */
+export const failed = (v: Verdict): boolean =>
+  [v.invalid, v.load, v.task, v.memory].some((list) => list.length > 0);
+
+/** The switch tasks of a build per load ("cabin 2"), one entry per walk that had the load. */
+function tasksByLoad(
+  runs: readonly HopeRun[],
+  build: string,
+): Map<string, { own: number; family: number }[]> {
+  const out = new Map<string, { own: number; family: number }[]>();
+  for (const w of runs.filter((r) => r.build === build))
+    for (const { l, n } of numbered(w)) {
+      const key = l.name + " " + n;
+      out.set(key, [...(out.get(key) ?? []), switchTasks(w, l)]);
+    }
+  return out;
+}
+
+/** The most a build held at this moment over its walks; undefined when nothing was counted. */
+function gpuOf(runs: readonly HopeRun[], build: string, when: keyof GpuCounts): GpuUse | undefined {
+  const all = runs.filter((r) => r.build === build).flatMap((r) => r.gpu?.[when] ?? []);
+  const of = (k: keyof GpuUse): number => Math.max(0, ...all.map((g) => g[k]));
+  const use = {
+    textures: of("textures"),
+    textureBytes: of("textureBytes"),
+    buffers: of("buffers"),
+    bufferBytes: of("bufferBytes"),
+  };
+  // The game always holds a texture: none means the hook did not see the GPU.
+  return use.textures > 0 ? use : undefined;
+}
+
+const WHEN = [
+  ["rest", "at the end"],
+  ["max", "at most"],
+] as const;
 
 /** The verdict of one set on the new build, against develop's walks of the same set. */
 export function judgeSet(set: HopeSet, runs: readonly HopeRun[]): Verdict {
-  const out: Verdict = { invalid: [], load: [], task: [], old: [] };
-  const base = new Map<string, number>();
-  for (const w of runs.filter((r) => r.build === "base"))
-    for (const { l, n } of numbered(w)) {
-      const key = l.name + " " + n;
-      base.set(key, Math.max(base.get(key) ?? 0, switchTasks(w, l).own));
-    }
+  const out = empty();
+  const base = tasksByLoad(runs, "base");
+  for (const build of BUILDS)
+    if (!gpuOf(runs, build, "max")) out.invalid.push(set.name + ": no GPU counts for " + build);
+  for (const [when, name] of WHEN) {
+    const [develop, branch] = BUILDS.map((build) => gpuOf(runs, build, when));
+    if (develop && branch && branch.textureBytes > develop.textureBytes)
+      out.memory.push(
+        set.name +
+          ", " +
+          name +
+          ": texture bytes develop " +
+          develop.textureBytes +
+          ", branch " +
+          branch.textureBytes,
+      );
+  }
+  for (const [key, tasks] of tasksByLoad(runs, "new")) {
+    const [picture = "", n = "1"] = key.split(" ");
+    const most = Math.max(...tasks.map((x) => x.family));
+    if (!set.scenes.includes(picture) || most <= limit) continue;
+    const before = base.get(key);
+    const develop = before
+      ? "develop: family " +
+        ms1(Math.max(...before.map((x) => x.family))) +
+        " ms, own " +
+        ms1(Math.max(...before.map((x) => x.own))) +
+        " ms"
+      : "develop has no such load";
+    out.family.push(
+      set.name +
+        ", " +
+        picture +
+        " (load " +
+        n +
+        "): family task " +
+        ms1(most) +
+        " ms (" +
+        develop +
+        ")",
+    );
+  }
   const wanted = set.bright ? ["bright"] : ["low", "steady"];
   for (const w of runs.filter((r) => r.build === "new")) {
     const at = set.name + ", walk " + w.run + ": ";
@@ -135,16 +229,26 @@ export function judgeSet(set: HopeSet, runs: readonly HopeRun[]): Verdict {
       const task = switchTasks(w, l).own;
       if (task <= limit) continue;
       const line = at + which + " task from request to switch " + ms1(task) + " ms";
-      const before = base.get(l.name + " " + n) ?? 0;
-      if (before > limit && task <= before + SAME_TASK_MS)
-        out.old.push(line + " (develop: " + ms1(before) + " ms)");
-      else out.task.push(line);
+      const before = (base.get(l.name + " " + n) ?? []).map((x) => x.own);
+      const longest = Math.max(0, ...before);
+      const over = before.filter((ms) => ms > limit).length;
+      const develop = before.length
+        ? " (develop: longest " +
+          ms1(longest) +
+          " ms, over " +
+          limit +
+          " ms in " +
+          over +
+          " of " +
+          before.length +
+          " walks)"
+        : " (develop has no such load)";
+      const old = over >= OLD_MISS_WALKS && task <= longest + SAME_TASK_MS;
+      (old ? out.old : out.task).push(line + develop);
     }
   }
   return out;
 }
-
-const BUILDS = ["base", "new"] as const;
 
 /** The second and later loads of a walk: sceneStats counts only the first. */
 function laterLoads(set: HopeSet, runs: readonly HopeRun[]): string[] {
@@ -207,18 +311,10 @@ function gpuTables(runs: readonly HopeRun[]): string[] {
     "| --- | --- | --- | --- | --- | --- |",
   ];
   const compared: string[] = [];
-  for (const when of ["rest", "max"] as const) {
-    const name = when === "rest" ? "at the end" : "at most";
+  for (const [when, name] of WHEN) {
     const most = BUILDS.map((build) => {
-      const all = runs.filter((r) => r.build === build).flatMap((r) => r.gpu?.[when] ?? []);
-      if (!all.length) return undefined;
-      const of = (k: keyof GpuUse): number => Math.max(...all.map((g) => g[k]));
-      const use: GpuUse = {
-        textures: of("textures"),
-        textureBytes: of("textureBytes"),
-        buffers: of("buffers"),
-        bufferBytes: of("bufferBytes"),
-      };
+      const use = gpuOf(runs, build, when);
+      if (!use) return undefined;
       const cells = [use.textures, use.textureBytes, use.buffers, use.bufferBytes];
       rows.push(`| ${build} | ${name} | ${cells.join(" | ")} |`);
       return use;
@@ -275,7 +371,7 @@ export async function runHopeSets<R extends HopeRun>(
   log: (text: string) => void,
 ): Promise<Verdict> {
   const results: SetResult<R>[] = [];
-  const all: Verdict = { invalid: [], load: [], task: [], old: [] };
+  const all = empty();
   for (const [i, set] of sets.entries()) {
     const runs: R[] = [];
     let broke: string | undefined;
@@ -289,7 +385,7 @@ export async function runHopeSets<R extends HopeRun>(
     const v = judgeSet(set, runs);
     if (broke !== undefined) v.invalid.unshift(broke);
     if (runs.length) log(hopeReport(set, runs));
-    for (const k of ["invalid", "load", "task", "old"] as const) all[k].push(...v[k]);
+    for (const k of Object.keys(all) as (keyof Verdict)[]) all[k].push(...v[k]);
     if (i === 0 && v.load.length) {
       log("\n" + set.name + " misses the load limit: the other sets are not run");
       break;
@@ -306,5 +402,14 @@ export function summaryOf(v: Verdict): string {
   else out.push("\nno new miss");
   if (v.old.length)
     out.push("\nOLD MISSES (develop shows them too, not counted):\n" + v.old.join("\n"));
+  if (v.family.length)
+    out.push("\nTASKS DURING FAMILY LOADS (read under D58):\n" + v.family.join("\n"));
+  if (v.memory.length)
+    out.push(
+      "\nMORE TEXTURE MEMORY THAN DEVELOP (a stop to judge, not proof of a fault: AC 30 lets " +
+        "#76\nhold 2 pictures where develop holds 1 in some phases; the Node tests hold the hard " +
+        "caps):\n" +
+        v.memory.join("\n"),
+    );
   return out.join("\n");
 }

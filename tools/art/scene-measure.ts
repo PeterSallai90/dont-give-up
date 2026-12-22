@@ -19,6 +19,7 @@ import { applyLook, dropHiddenLooks, LOOKS, type Look } from "../../src/game/cha
 import { FIGURE_BOXES, PLACEMENTS, type Box } from "../../src/game/figure-placement";
 import { ArtBrowser } from "./browser";
 import {
+  failed,
   runHopeSets,
   summaryOf,
   type GpuCounts,
@@ -1257,7 +1258,7 @@ async function measureHopeSets(opts: Record<string, string>): Promise<number> {
   }
   console.log(summaryOf(verdict));
   console.log("\nwritten: " + json);
-  return verdict.invalid.length || verdict.load.length || verdict.task.length ? 1 : 0;
+  return failed(verdict) ? 1 : 0;
 }
 
 async function main(argv: readonly string[]): Promise<number> {

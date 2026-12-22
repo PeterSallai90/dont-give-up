@@ -153,8 +153,10 @@ Notes
     once, then the four sets of HOPE_SETS run in turn (bright forced by the tool's own server,
     then one real band change on the cabin). The judging is in hope-gate.ts: only decode plus
     drawImage of the first set stops the run; a task over 50 ms that develop shows too is printed
-    as an old miss; tasks during a family load are listed under D58. The JSON is written after
-    every set (default .claude/state/hope-sets.json). Long, and the orchestrator says when it may
+    as an old miss when develop had it in 2 walks or more; tasks during a family load are listed
+    under D58, beside develop's; more texture bytes than develop ends the run with a failure to be
+    judged. The JSON is written after every set (default .claude/state/hope-sets.json). Long,
+    and the orchestrator says when it may
     start.
 - Geometry helpers in lib.ts (#66, pure, no canvas): `parseTransform`, `flattenPath`, `groupBox`
   (all transforms from the root, plus half the stroke width), `overlapShare`, `strokeCoverage` (the
