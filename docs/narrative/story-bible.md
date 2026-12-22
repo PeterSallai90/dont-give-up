@@ -356,10 +356,10 @@ Each ending ends on one closing picture of the family, with Patch if `dog` = "ou
   (steady: less bleak, still cold; the steady details) / 6 to 10 (bright, the friendliest the winter
   gets: a pale sun or a patch of pale blue at most, no hard shadows, never saturated; all details).
   Low is never pitch night, inside or outside: after Stay the family reaches the lodge at midday in
-  the low band. A detail never lights, opens or adds anything the text calls dark, unlit or absent. The bands are the code
-  constant `HOPE_BANDS` of #76 (docs/glossary.md, "Band"). The light answers a choice from the
-  first line of its step, so it can lift at the cart before the roof is found (Explore) and step
-  down before the thin supper is told; accepted (BA decisions on #76).
+  the low band. A detail never lights, opens or adds anything the text calls dark, unlit or absent.
+  The bands are the code constant `HOPE_BANDS` of #76 (docs/glossary.md, "Band"). The light answers
+  a choice from the first line of its step, so it can lift at the cart before the roof is found
+  (Explore) and step down before the thin supper is told; accepted (BA decisions on #76).
 - `warmth` + `hope` + `trust` picks the character look of Mira, Lili and Dani: gaunt at 7 or less,
   worn at 8 to 13, mended at 14 or more (the code constant `LOOK_THRESHOLDS` and the function
   `characterLook` of #74). The world light follows `hope`; the character looks follow `warmth` +
