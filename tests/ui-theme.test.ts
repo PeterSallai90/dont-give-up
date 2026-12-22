@@ -255,7 +255,7 @@ describe("#54 AC 6: motion", () => {
     selector: ".story-screen:not([data-intro]) .story-screen__box:not([data-blank])",
     value: "background-color 200ms",
   };
-  it("every transition lasts at most 160 ms (only the gear and the story box fade may differ), nothing loops", () => {
+  it("transitions last at most 160 ms (gear and box fade excepted), nothing loops", () => {
     const bad: string[] = [];
     for (const r of theme) {
       const gear = r.selectors.some((s) => s.includes("settings-button"));
