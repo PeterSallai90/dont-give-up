@@ -351,10 +351,12 @@ Each ending ends on one closing picture of the family, with Patch if `dog` = "ou
   in bands 0 to 2 / 3 to 5 / 6 to 10 (owner Q18 b), during the winter and in the closing picture,
   within the ceiling the character look sets (see below).
 - `hope` drives the world light and the small swappable details of each place (#75), in bands
-  0 to 2 (bleak: cold, foggy, washed-out, uneasy; no details) / 3 to 5 (steady: less bleak, still
-  cold; the steady details) / 6 to 10 (bright, the friendliest the winter gets: a pale sun or a
-  patch of pale blue at most, no hard shadows, never saturated; all details). A detail never
-  lights, opens or adds anything the text calls dark, unlit or absent. The bands are the code
+  0 to 2 (bleak and uneasy; no details; outside cold, foggy and washed-out; inside, in `cabin` and
+  `cabin_loft`, the same room as steady with less light, no fog and no change of colour) / 3 to 5
+  (steady: less bleak, still cold; the steady details) / 6 to 10 (bright, the friendliest the winter
+  gets: a pale sun or a patch of pale blue at most, no hard shadows, never saturated; all details).
+  Low is never pitch night, inside or outside: after Stay the family reaches the lodge at midday in
+  the low band. A detail never lights, opens or adds anything the text calls dark, unlit or absent. The bands are the code
   constant `HOPE_BANDS` of #76 (docs/glossary.md, "Band"). The light answers a choice from the
   first line of its step, so it can lift at the cart before the roof is found (Explore) and step
   down before the thin supper is told; accepted (BA decisions on #76).
@@ -1473,3 +1475,6 @@ All answers recorded verbatim on issue #11; rows D19 to D25 in docs/decisions.md
   Places and scene values (the M1 pictures are shown) and the `hope` bullet of Which variable drives
   which visual (the light answers from the first line of its step). No story text, variable or tag
   changed.
+- 2026-12-22, #76 (owner answer, option D): the low light inside (`cabin`, `cabin_loft`) is the same
+  room as steady with less light; foggy and washed-out is for outside only. Changed here: the `hope`
+  bullet of Which variable drives which visual. No story text, variable or tag changed.
