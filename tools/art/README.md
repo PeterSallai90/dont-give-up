@@ -116,8 +116,9 @@ Notes
     takes long (about 30 minutes: three looks, seven ratios). The gate and the committed numbers are
     one full run; `--windows` is a diagnostic, `--write` then keeps the rows of the other windows
     and counts them in head.kept. `--boxes-only` skips the contrast. `--fault edge` removes the
-    letter edge to show that the gate can fail. `--shots` writes the Patch night pictures. The numbers are valid on one PC only (the font). Run it again
-    when story text, the box style, a figure or a picture behind the box changes.
+    letter edge to show that the gate can fail. `--shots` writes the Patch night pictures. The
+    numbers are valid on one PC only (the font). Run it again when story text, the box style, a
+    figure or a picture behind the box changes.
   - glass-paint.ts: `npx tsx tools/art/glass-paint.ts`, the paint time of the letter edge
     (#150 AC 16), old edge against new at 800 x 300, Hungarian, ratios 2.625 and 3.5, CPU
     throttle 4, 5 runs of 20 line changes each, fade on; the verdict is in paint-verdict.ts.
