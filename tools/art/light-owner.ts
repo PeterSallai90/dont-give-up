@@ -70,7 +70,7 @@ const allValues = (): string[] => [...BANDS.map((b) => valuesOf(b)), valuesOf("l
 async function grid(
   browser: ArtBrowser,
   path: string,
-  title: string,
+  title: readonly string[],
   cells: readonly Cell[],
   columns: number,
   size: { w: number; h: number },
@@ -90,14 +90,17 @@ async function grid(
     })
     .join("");
   const rows = Math.ceil(cells.length / columns);
+  // One line per value set and two per label, so nothing wraps into a label or is cut off.
+  const titleHeight = title.length * 18 + 10;
   await browser.load(
     "<!doctype html><meta charset=utf-8><style>body{margin:0;padding:8px;background:#1d222b;" +
-      "color:#fff;font:15px sans-serif}h1{font-size:14px;margin:0;height:28px}main{display:grid;" +
+      "color:#fff;font:15px sans-serif}h1{font-size:14px;line-height:18px;margin:0;" +
+      `height:${titleHeight}px}main{display:grid;` +
       `gap:8px;grid-template-columns:repeat(${columns},${w}px)}figure{margin:0}` +
-      `figcaption{height:20px}div{width:${w}px;height:${h}px;overflow:hidden}img{display:block;` +
-      `max-width:none}</style><h1>${title}</h1><main>${body}</main>`,
+      `figcaption{height:40px;line-height:20px}div{width:${w}px;height:${h}px;overflow:hidden}img{display:block;` +
+      `max-width:none}</style><h1>${title.join("<br>")}</h1><main>${body}</main>`,
     columns * (w + 8) + 8,
-    rows * (h + 28) + 44,
+    rows * (h + 48) + titleHeight + 16,
     1,
   );
   await writeFile(path, await browser.screenshot());
@@ -106,7 +109,7 @@ async function grid(
 
 async function sheets(stills: Stills, out: string, lang: "en" | "hu"): Promise<void> {
   const all = storyScreens();
-  const title = allValues().join(" | ");
+  const title = allValues();
   const browser = await openBrowser();
   const cell = async (
     from: ArtBrowser,
@@ -159,7 +162,7 @@ async function sheets(stills: Stills, out: string, lang: "en" | "hu"): Promise<v
       const png = await still(browser, stills.url, WIDE, call);
       intro.push({ label: "intro picture " + beat + " over the low light", png });
     }
-    await grid(browser, join(out, "5-intro-low.png"), valuesOf("low"), intro, 3, wide, WIDE);
+    await grid(browser, join(out, "5-intro-low.png"), [valuesOf("low")], intro, 3, wide, WIDE);
 
     const portrait: Cell[] = [];
     for (const band of BANDS)
