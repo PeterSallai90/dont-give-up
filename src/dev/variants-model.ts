@@ -2,14 +2,15 @@
 // numbers and their pass or fail. No DOM, no Pixi: it runs in Node (tests/variants-model.test.ts).
 import type { CastId } from "../game/cast-tag";
 import { isCastId } from "../game/cast-tag";
-import { figurePlan, type FigureSpec } from "../game/figure-plan";
+import { figurePlan } from "../game/figure-plan";
 import { hasTrio } from "../game/box-aims";
-import { boardBox, faceCover, type Rect } from "../game/face-cover";
-import { isSideways } from "../game/box-layout";
+import { boardBox, type Rect } from "../game/face-cover";
 import type { Look } from "../game/character-look";
 
 // The code of the layout and of the face measuring moved to src/game (#139 AC 15); the page reads
 // it from there, and #150 deletes this re-export with the page.
+export { GLASS_FROM, GLASS_OVERRIDES, wantsGlass } from "../game/box-glass";
+export type { GlassOverride } from "../game/box-glass";
 export { AIM, checkAims, stats } from "../game/box-aims";
 export type { AimInput, AimResult, Stats, Verdict } from "../game/box-aims";
 export { choiceGrid, choiceLayout, isSideways } from "../game/box-layout";
@@ -340,39 +341,13 @@ export function headBoxes(
   );
 }
 
-// ---- see-through where the box covers a face (bundle E) -----------------------------------------
+// ---- see-through where the box covers a face (bundle E); the rule is src/game/box-glass.ts -------
 
-/** The box goes to 50 % when it covers at least this share of one face (the mouth is reached). */
-export const GLASS_FROM = 0.2;
 /** The fade of the game's box when it changes, and the cut with reduced motion (the page cuts). */
 export const GLASS_FADE_MS = 200;
 
 export function glassFadeMs(reducedMotion: boolean): number {
   return reducedMotion ? 0 : GLASS_FADE_MS;
-}
-
-/** One row per story scene, only where the rule is not right for a picture; empty at the start. */
-export type GlassOverride = { line?: "solid" | "glass"; menu?: "solid" | "glass" };
-export const GLASS_OVERRIDES: Partial<Record<string, GlassOverride>> = {};
-
-/**
- * Whether the box of this story screen is see-through: the sideways window only, a row of
- * GLASS_OVERRIDES wins (solid or glass, any other word is ignored), else when the box covers at
- * least GLASS_FROM of one face. The decision reads the real box rectangle and the planned figures.
- */
-export function wantsGlass(a: {
-  scene: string;
-  figures: readonly FigureSpec[];
-  kind: "line" | "menu";
-  view: { w: number; h: number };
-  box: Rect;
-}): boolean {
-  if (!isSideways(a.view)) return false;
-  const row = Object.hasOwn(GLASS_OVERRIDES, a.scene) ? GLASS_OVERRIDES[a.scene] : undefined;
-  const forced = row?.[a.kind];
-  if (forced === "glass") return true;
-  if (forced === "solid") return false;
-  return faceCover(a).some((c) => c.share >= GLASS_FROM);
 }
 
 /**

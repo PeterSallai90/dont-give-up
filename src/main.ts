@@ -256,7 +256,7 @@ const shell: GameShell = new GameShell({
     startScreen = undefined;
     storyScreen?.destroy();
     storyLanguage = flow.language;
-    storyScreen = mountStoryScreen(root, storyView, () => settings.focusGear());
+    storyScreen = mountStoryScreen(root, storyView, () => settings.focusGear(), FIGURE_FILES);
     storyScreen.setSceneAlt(t(sceneAlt));
     storyScreen.setCastAlt(castAltText());
     const screen = storyScreen;

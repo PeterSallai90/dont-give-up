@@ -1,3 +1,6 @@
+import { wantsGlass } from "../game/box-glass";
+import type { CastId } from "../game/cast-tag";
+import { figurePlan } from "../game/figure-plan";
 import type { StoryViewModel, StoryViewState } from "../game/story-view";
 import { t } from "../i18n";
 import { layoutChoices } from "./choice-layout";
@@ -16,6 +19,8 @@ export function mountStoryScreen(
   root: HTMLElement,
   vm: Pick<StoryViewModel, "continue" | "pick" | "closeCard">,
   focusGear?: () => void,
+  /** The figure files of the build; without them the box is never marked see-through. */
+  figureFiles?: ReadonlySet<CastId>,
 ): {
   update(state: StoryViewState): void;
   destroy(): void;
@@ -80,6 +85,8 @@ export function mountStoryScreen(
   let opening: OpeningState | undefined;
   let sceneAlt = t("scene.default.alt");
   let castAlt: string | undefined;
+  /** The state on screen, for the see-through decision after a resize. */
+  let current: StoryViewState | undefined;
 
   /**
    * The columns of the menu, decided in the same call as the change that needs it, so no frame
@@ -89,6 +96,37 @@ export function mountStoryScreen(
   function settleLayout(): void {
     if (choices.hidden) choices.removeAttribute("data-cols");
     else if (typeof document.createRange === "function") layoutChoices(choices);
+    settleGlass();
+  }
+
+  /**
+   * data-glass on the box where it covers a face of the planned cast (#150). It reads the box
+   * after the columns are settled, in the same call, so the state is there before paint.
+   */
+  function settleGlass(): void {
+    if (!figureFiles) return;
+    box.toggleAttribute("data-glass", seeThrough(figureFiles));
+  }
+
+  function seeThrough(files: ReadonlySet<CastId>): boolean {
+    if (!current || screen.hasAttribute("data-intro")) return false;
+    const s = current.screen;
+    // A trigger with a text keeps the box of the line, so it does not flip as a minigame starts.
+    const kind =
+      s.kind === "choice"
+        ? "menu"
+        : s.kind === "line" || (s.kind === "trigger" && (s.text ?? "") !== "")
+          ? "line"
+          : undefined;
+    if (!kind || current.scene === undefined) return false;
+    const r = box.getBoundingClientRect();
+    return wantsGlass({
+      scene: current.scene,
+      figures: figurePlan(current.scene, current.figures, files),
+      kind,
+      view: { w: window.innerWidth, h: window.innerHeight },
+      box: { x: r.x, y: r.y, w: r.width, h: r.height },
+    });
   }
 
   // A resize, rotation, zoom, browser bar or font load changes the size of the screen or the line;
@@ -115,6 +153,7 @@ export function mountStoryScreen(
       layoutSeq = undefined;
       screen.removeAttribute("data-intro");
     }
+    current = state;
     if (state.scene === undefined) screen.removeAttribute("data-scene");
     else screen.dataset["scene"] = state.scene;
     // Stays in the DOM (the live region must exist before the first line); blank only hides it.
@@ -198,7 +237,10 @@ export function mountStoryScreen(
       if (state === "off") {
         screen.removeAttribute("data-intro");
         settleLayout();
-      } else screen.setAttribute("data-intro", "");
+      } else {
+        screen.setAttribute("data-intro", "");
+        settleGlass();
+      }
     },
     focusBox: () => box.focus({ preventScroll: true }),
     beginIntro(actions) {
