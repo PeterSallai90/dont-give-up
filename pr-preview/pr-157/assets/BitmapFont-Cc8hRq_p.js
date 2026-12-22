@@ -1,1 +1,0 @@
-export{BitmapFont}from"./lib-MmbiJv7P.js";
