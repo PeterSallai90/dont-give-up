@@ -59,8 +59,8 @@ export interface SceneLayer {
 /**
  * The scene picture under the DOM text (ADR 0004): at most two sprites (the shown one and, during a
  * fade, the outgoing one), and the world light as the stage child right after them (#76, ADR 0009
- * point 7; the figure layer goes between the two). The fade runs on the Pixi ticker; the ticker only runs during a fade,
- * the rest of the time the stage is drawn on demand.
+ * point 7; the figure layer goes between the two). The fade runs on the Pixi ticker; the ticker
+ * only runs during a fade, the rest of the time the stage is drawn on demand.
  */
 export function createSceneLayer(app: Application, urls: ReadonlyMap<string, string>): SceneLayer {
   registerSvgPartsParser();

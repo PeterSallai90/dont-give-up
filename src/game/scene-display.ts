@@ -330,7 +330,11 @@ export class SceneDisplay<T> {
         this.show(art, this.fade(instant));
         this.note(keyOf(c.file, variant), c.file, art);
         this.rotate(c.file, variant);
-      } else this.relight(this.fade(instant));
+      } else {
+        // The fallback that is on screen already: give back the user this load added.
+        this.relight(this.fade(instant));
+        this.deps.release(art);
+      }
       this.deps.onShown(sceneAltKey(c.id));
       this.flush();
       return;

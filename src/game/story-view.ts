@@ -191,7 +191,7 @@ export class StoryViewModel {
     );
   }
 
-  /** Closes the tutorial card (Got it, Escape). Ignored in the guard, on key repeat and while busy. */
+  /** Closes the tutorial card (Got it, Escape). Ignored in the guard, on a key repeat, when busy. */
   closeCard(repeat = false): void {
     const { card, busy, screen } = this.s;
     if (!card || repeat || busy || this.inGuard()) return;
