@@ -115,6 +115,15 @@ The face rows and the cover calculation (src/game/face-cover.ts) and the aims
 (src/game/box-aims.ts) have one source for the tools and tests; tools/art/story-box.ts measures
 the real story screen with them.
 
+The box is see-through where it covers a face (#150, D61, D65). The one rule is
+src/game/box-glass.ts (`wantsGlass`, `GLASS_FROM`, `GLASS_OVERRIDES`; pure, read by the game, the
+tools and the tests). src/ui/story-screen.ts, given the figure files by src/main.ts, sets
+`data-glass` on the box in the same call that settles the columns (in `update()` and in the
+`ResizeObserver`), from the box rectangle and the planned cast; the colours, the letter edge, the
+fade and the solid fallbacks are css only. The contrast gate is tools/art/glass-contrast.ts with
+glass-page.ts (the real screen over the real picture), letter-contrast.ts (the definition) and
+glass-rows.ts; its committed result is tools/art/glass-snapshot.json, which the tests read.
+
 The tutorial card is a non-modal DOM dialog of the story view. Its state lives in
 src/game/story-view.ts, the tag-to-text mapping in src/game/tutorial-hint.ts and the view in
 src/ui/tutorial-card.ts.

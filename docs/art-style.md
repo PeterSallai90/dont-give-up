@@ -208,8 +208,29 @@ src/ui/theme.css; tests/ui-theme.test.ts checks the rules below on the token val
   equal cells 12 px apart (2 in 2 columns, 3 in 3, 4 as 2 x 2, 5 as 3 + 2 with the last row
   left-aligned and an empty cell). Every button stays at least 44 x 44 px, the text 16 px. The end
   line uses the full width; a trigger with a text keeps the Continue column, invisible, so the box
-  does not change while a minigame runs. Background and text shadow are those of the upright box
-  (the see-through box is #150).
+  does not change while a minigame runs.
+- See-through story box on a sideways phone (#150, D61, D65): the box is 90 % of `--ui-surface`,
+  and 50 % where it covers at least 20 % of one face (brow to chin) of Mira, Lili, Dani or Patch
+  (`GLASS_FROM` and the face rows: src/game/box-glass.ts, src/game/face-cover.ts; a new pose adds
+  its face row in the same pull request). The story letters have a night slate edge at both (20
+  hard offsets of a 2 px disc on whole pixels and two `0 0 4px` layers). A 200 ms fade, none with
+  reduced motion; forced colours and reduced transparency give the solid box without the edge. No
+  backdrop-filter. A per-scene override (`GLASS_OVERRIDES`, "solid" or "glass" only, key: scene id
+  plus line or menu) wins over the rule.
+- Glass contrast gate, measured next to the letters on each see-through screen's real picture, at
+  device pixel ratios 2, 2.625 and 3 (1 for information): the lowest value is 5.5 or better
+  (compared unrounded, so 5.49 fails), never under 4.5. A letter is glyph coverage of 40 % or more
+  (grey-scale white on black); rim pixels of 2 to 40 % are anti-aliasing and count as neither;
+  background is every pixel the letter does not touch, up to 1.5 css px from the outline (one
+  stroke); the value is linear light averaged over a 1 css px circle against the letter colour;
+  the lowest value over all letters counts, the lowest single device pixel is information (#132,
+  addendum 2; WCAG 2.2 G18). Pure white behind the box is not the gate for glass. A scene that
+  fails is set to "solid"; the definition, the thresholds, the 50 % and the edge are not changed to
+  make it pass. Buttons keep their opaque fill; their text, frame and focus ring stay at 3 : 1.
+- The gate is `npx tsx tools/art/glass-contrast.ts` (by hand, not in CI; the first-run numbers are
+  in tools/art/glass-snapshot.json). Any change of the pixels behind the box re-runs it before
+  merge: the world lights and detail groups (#76), the hope details (#75), the patch picture (#89),
+  a new pose, scene, style or story text.
 - Stacked fallback: a window under 640 px wide (a phone such as 568 x 320, and 200 % zoom or text
   size, which turns 640 x 360 into 320 x 180) keeps today's stacked box. Where the layout is
   side by side and one label needs more than 2 lines in its cell, the whole menu stacks; this is
