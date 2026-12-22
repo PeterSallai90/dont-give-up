@@ -238,6 +238,56 @@ function probe(): number {
   return round(w);
 }
 
+// ---- the paint time (glass-paint.ts) ----
+
+export interface PaintRecord {
+  /** requestAnimationFrame timestamps, and the window of the line changes. */
+  stamps: number[];
+  start: number;
+  end: number;
+  /** The longest long task (50 ms or more) during the line changes; 0 when there was none. */
+  longestTaskMs: number;
+  /** data-glass after each change. */
+  glass: boolean[];
+}
+
+const sleep = (ms: number): Promise<void> => new Promise((done) => setTimeout(done, ms));
+
+/**
+ * Shows the screens one after another, one every gapMs, over the picture as it is, and records the
+ * frames and the long tasks. The first screen given is the one before the first change.
+ */
+async function paint(screens: GlassScreen[], gapMs: number): Promise<PaintRecord> {
+  const [before, ...changes] = screens as [GlassScreen, ...GlassScreen[]];
+  show(before);
+  await sleep(gapMs);
+  const stamps: number[] = [];
+  let on = true;
+  const tick = (t: number): void => {
+    stamps.push(t);
+    if (on) requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+  const tasks: PerformanceEntry[] = [];
+  const observer = new PerformanceObserver((l) => tasks.push(...l.getEntries()));
+  observer.observe({ type: "longtask" });
+  await sleep(100);
+  const start = performance.now();
+  const glass: boolean[] = [];
+  for (const s of changes) {
+    glass.push(show(s).glass);
+    await sleep(gapMs);
+  }
+  const end = performance.now();
+  await sleep(100);
+  on = false;
+  tasks.push(...observer.takeRecords());
+  observer.disconnect();
+  const during = tasks.filter((t) => t.startTime + t.duration >= start && t.startTime <= end);
+  const longestTaskMs = Math.max(0, ...during.map((t) => t.duration));
+  return { stamps, start, end, longestTaskMs, glass };
+}
+
 let resized: Promise<GlassShown> | undefined;
 
 const glassPage = {
@@ -248,6 +298,7 @@ const glassPage = {
   probeStyle,
   contrast,
   probe,
+  paint,
   /** Call before the window is resized; then resizedState() says what two frames after showed. */
   watchResize(): void {
     resized = new Promise((done) => {

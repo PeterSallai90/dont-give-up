@@ -88,7 +88,8 @@
   --ui-text-name: 1.375rem;
 
   /* Motion (#54 AC 6): a press moves at most the 2 px lip, state changes at most 160 ms, nothing
-     loops. The bounce curve is kept for the gear's turn only. */
+     loops. The bounce curve is kept for the gear's turn only. The one longer state change is the
+     story box's 200 ms fade on a sideways phone (#150). */
   --ui-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
   --ui-ease: cubic-bezier(0.2, 0.8, 0.3, 1);
   --ui-quick: 160ms;
@@ -573,9 +574,9 @@
     background: color-mix(in srgb, var(--ui-surface) 50%, transparent);
   }
 
-  /* The dark edge of the letters: a filled 2 px disc on whole pixels (20 hard shadows, so no
-     gaps at any pixel ratio) and two soft 4 px layers; at 90 % too, where it only makes the
-     letters a little bolder. */
+  /* The dark edge of the letters (D66): a filled 2 px disc (32 hard shadows: the 20
+     whole-pixel offsets and 12 half-pixel ones, so sharp tips of letters have no gaps) and two
+     soft 4 px layers; at 90 % too, where it only makes the letters a little bolder. */
   .story-screen:not([data-intro]) .story-screen__line {
     line-height: 1.35;
     text-shadow:
@@ -599,6 +600,18 @@
       2px -1px var(--ui-ink),
       2px 0 var(--ui-ink),
       2px 1px var(--ui-ink),
+      -1.5px -1.5px var(--ui-ink),
+      -1.5px 1.5px var(--ui-ink),
+      1.5px -1.5px var(--ui-ink),
+      1.5px 1.5px var(--ui-ink),
+      -2px -0.5px var(--ui-ink),
+      -2px 0.5px var(--ui-ink),
+      2px -0.5px var(--ui-ink),
+      2px 0.5px var(--ui-ink),
+      -0.5px -2px var(--ui-ink),
+      -0.5px 2px var(--ui-ink),
+      0.5px -2px var(--ui-ink),
+      0.5px 2px var(--ui-ink),
       0 0 4px var(--ui-ink),
       0 0 4px var(--ui-ink);
   }

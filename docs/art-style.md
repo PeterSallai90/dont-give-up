@@ -188,9 +188,9 @@ src/ui/theme.css; tests/ui-theme.test.ts checks the rules below on the token val
   filled ring mark drawn in CSS.
 - Targets: every control at least 44 x 44 px.
 - Motion: a press moves a control down at most 2 px (onto its lip); transitions at most 160 ms
-  (`--ui-quick`), no bounce curve on controls, nothing loops. The one exception is the gear's
+  (`--ui-quick`), no bounce curve on controls, nothing loops. The two exceptions are the gear's
   eighth turn on hover or focus (320 ms; eight teeth, so it lands on the same shape; owner
-  2026-12-14, Q2 a), and the story box's fade between 90 % and 50 % on a sideways phone (200 ms,
+  2026-12-14, Q2 a) and the story box's fade between 90 % and 50 % on a sideways phone (200 ms,
   #150 AC 8). Reduced motion removes every transition, press shift and turn.
 - Art files (tools/art/ui-art.ts writes both): src/assets/ui/settings.svg is one path in
   `currentColor`, at most 2 KB gzip; src/assets/ui/start-backdrop.svg is a CSS background only (no
@@ -213,21 +213,24 @@ src/ui/theme.css; tests/ui-theme.test.ts checks the rules below on the token val
 - See-through story box on a sideways phone (#150, D61, D65): the box is 90 % of `--ui-surface`,
   and 50 % where it covers at least 20 % of one face (brow to chin) of Mira, Lili, Dani or Patch
   (`GLASS_FROM` and the face rows: src/game/box-glass.ts, src/game/face-cover.ts; a new pose adds
-  its face row in the same pull request). The story letters have a night slate edge at both (20
-  hard offsets of a 2 px disc on whole pixels and two `0 0 4px` layers). A 200 ms fade, none with
+  its face row in the same pull request). The story letters have a night slate edge at both, 34
+  layers of plain `text-shadow` (D66): 32 hard shadows that fill a 2 px disc (the 20 whole-pixel
+  offsets, then (+-1.5px, +-1.5px), (+-2px, +-0.5px) and (+-0.5px, +-2px), so sharp tips have no
+  gaps) and two `0 0 4px` layers. A 200 ms fade, none with
   reduced motion; forced colours and reduced transparency give the solid box without the edge. No
   backdrop-filter. A per-scene override (`GLASS_OVERRIDES`, "solid" or "glass" only, key: scene id
   plus line or menu) wins over the rule.
 - Glass contrast gate, measured next to the letters on each see-through screen's real picture, at
-  device pixel ratios 2, 2.625 and 3 (1 for information): the lowest value is 5.5 or better
-  (compared unrounded, so 5.49 fails), never under 4.5. A letter is glyph coverage of 40 % or more
-  (grey-scale white on black); rim pixels of 2 to 40 % are anti-aliasing and count as neither;
-  background is every pixel the letter does not touch, up to 1.5 css px from the outline (one
-  stroke); the value is linear light averaged over a 1 css px circle against the letter colour;
-  the lowest value over all letters counts, the lowest single device pixel is information (#132,
-  addendum 2; WCAG 2.2 G18). Pure white behind the box is not the gate for glass. A scene that
-  fails is set to "solid"; the definition, the thresholds, the 50 % and the edge are not changed to
-  make it pass. Buttons keep their opaque fill; their text, frame and focus ring stay at 3 : 1.
+  the seven device pixel ratios 2, 2.25, 2.5, 2.625, 2.75, 3 and 3.5: the lowest value is 5.5 or
+  better (compared unrounded, so 5.49 fails), never under 4.5. A letter is glyph coverage of 40 %
+  or more (grey-scale white on black); rim pixels of 2 to 40 % are anti-aliasing and count as
+  neither; background is every pixel the letter does not touch, up to 1.5 css px from the outline
+  (one stroke); the value is linear light averaged over a 1 css px circle against the letter
+  colour; the lowest value over all letters counts, the lowest single device pixel is information
+  (#132, addendum 2; WCAG 2.2 G18). Pure white behind the box is not the gate for glass. A scene
+  that fails is set to "solid"; the definition, the thresholds, the 50 % and the edge are not
+  changed to make it pass. Buttons keep their opaque fill; their text, frame and focus ring stay at
+  3 : 1.
 - The gate is `npx tsx tools/art/glass-contrast.ts` (by hand, not in CI; the first-run numbers are
   in tools/art/glass-snapshot.json). Any change of the pixels behind the box re-runs it before
   merge: the world lights and detail groups (#76), the hope details (#75), the patch picture (#89),

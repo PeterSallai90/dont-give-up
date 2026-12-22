@@ -36,8 +36,32 @@ export interface Contrast {
   single: number;
 }
 
+/** The device pixel ratios of the gate (#150 AC 6), ascending; all are gated. */
+export const GATE_RATIOS: readonly number[] = [2, 2.25, 2.5, 2.625, 2.75, 3, 3.5];
+
+/** The sideways windows of a full run (AC 3); 568 x 320 is on the stacked layout. */
+export const GATE_WINDOWS: readonly string[] = [
+  "640x360",
+  "667x375",
+  "800x300",
+  "800x360",
+  "844x390",
+  "844x340",
+];
+
 export interface Snapshot {
-  head: { version: string; commit: string; browser: string; probe: number };
+  head: {
+    version: string;
+    /** The commit the run that wrote the file measured. */
+    commit: string;
+    browser: string;
+    probe: number;
+    /** The windows and ratios that run measured. */
+    windows: string[];
+    ratios: number[];
+    /** Rows and contrast values taken over from an earlier file; 0 after a full run. */
+    kept: number;
+  };
   rows: Row[];
   contrast: Contrast[];
 }

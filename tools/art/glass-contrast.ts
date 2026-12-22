@@ -9,7 +9,8 @@
 //     a resize and that no patch detail group lies behind the box. Exit code 1 on a miss.
 //   --write        writes the snapshot (boxes and the contrast numbers of this run)
 //   --boxes-only   no contrast (fast)
-//   --windows a,b  only these windows (a full run takes long; --write keeps the other rows)
+//   --windows a,b  only these windows: a diagnostic, not the gate (--write keeps the other rows
+//                  and counts them in head.kept)
 //   --shots <dir>  the AC 15 pictures (Patch night lines with and without him)
 //   --fault edge   removes the letter edge; the run must then exit with 1
 import { spawnSync } from "node:child_process";
@@ -30,6 +31,8 @@ import { ArtBrowser } from "./browser";
 import type { GlassScreen, GlassShown } from "./glass-page";
 import {
   compareRows,
+  GATE_RATIOS,
+  GATE_WINDOWS,
   heldGlass,
   isDog,
   rowKey,
@@ -56,14 +59,9 @@ import { walkScreens, type BoxScreen } from "./story-box";
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const SNAPSHOT = ROOT + "tools/art/glass-snapshot.json";
 
-/** The sideways windows of AC 3; 568 x 320 is on the stacked layout. */
-const WINDOWS = ["640x360", "667x375", "800x300", "800x360", "844x390", "844x340"];
 /** The world lights behind the box: today's one; #76 adds its lights here. */
 const LIGHTS = ["today"];
 const LOOKS = ["gaunt", "worn", "mended"] as const;
-/** The ratios of the gate; ratio 1 is information. */
-const GATE_DPRS = [2, 2.625, 3];
-const DPRS = [1, ...GATE_DPRS];
 /** Windows measured at the same time, each in its own browser. */
 const PARALLEL = 3;
 const DETAILS = ["detail_patch_poor", "detail_patch_fair", "detail_patch_good"];
@@ -115,13 +113,13 @@ const pageScreen = (s: BoxScreen, cast: string): GlassScreen => ({
 });
 
 /** A call of the page, with its arguments as JSON. */
-const call = (name: string, ...args: unknown[]): string =>
+export const call = (name: string, ...args: unknown[]): string =>
   "window.glassPage." + name + "(" + args.map((a) => JSON.stringify(a)).join(",") + ")";
 
 // ---- the page ----
 
 /** The gate page, built into a temp folder; never part of the game build. */
-async function buildPage(): Promise<string> {
+export async function buildPage(): Promise<string> {
   if (!existsSync(ROOT + "src/generated")) {
     const script = ROOT + "tools/compile-story.ts";
     const tsx = ROOT + "node_modules/tsx/dist/cli.mjs";
@@ -359,13 +357,13 @@ async function measureContrast(
     todo.set(JSON.stringify([scene, item.cast, lang, text, options ?? null, item.dog]), item);
   });
   const worst = new Map<string, Contrast>();
-  for (const ratio of DPRS) {
+  for (const ratio of GATE_RATIOS) {
     if (todo.size === 0) break;
     await s.open(ratio);
     for (const item of todo.values())
       for (const look of LOOKS) {
         const value = await measureLetters(s, item, look, fault);
-        if (GATE_DPRS.includes(ratio) && !passesGate(value.lowest)) {
+        if (!passesGate(value.lowest)) {
           // The line that fails, on the console only: the file holds no story text.
           const at = [got.window, item.screen.lang, look, "ratio " + ratio].join(" ");
           console.log("under the gate: " + at + " " + value.lowest.toFixed(4));
@@ -527,12 +525,18 @@ function contrastReport(values: readonly Contrast[]): string[] {
     " (single pixel " +
     c.single +
     ")";
-  const gated = values.filter((c) => GATE_DPRS.includes(c.ratio));
-  const sorted = [...gated].sort((a, b) => a.lowest - b.lowest);
+  const sorted = [...values].sort((a, b) => a.lowest - b.lowest);
   console.log("\nlowest gated values (light: " + LIGHTS.join(", ") + "):");
   for (const c of sorted.slice(0, 10)) console.log("  " + line(c));
-  const one = values.filter((c) => c.ratio === 1).sort((a, b) => a.lowest - b.lowest)[0];
-  if (one) console.log("ratio 1, information: " + line(one));
+  console.log("\nlowest per ratio and per window:");
+  for (const ratio of GATE_RATIOS) {
+    const c = sorted.find((v) => v.ratio === ratio);
+    if (c) console.log("  " + line(c));
+  }
+  for (const name of GATE_WINDOWS) {
+    const c = sorted.find((v) => v.window === name);
+    if (c) console.log("  " + line(c));
+  }
   return sorted
     .filter((c) => !passesGate(c.lowest))
     .map((c) => (c.lowest < GLASS_GATE.limit ? "UNDER THE LIMIT: " : "under the gate: ") + line(c));
@@ -559,8 +563,8 @@ async function main(argv: readonly string[]): Promise<number> {
   const boxesOnly = opts["boxes-only"] !== undefined;
   const fault = opts["fault"] === "edge";
   if (opts["fault"] !== undefined && !fault) throw new Error("no such fault: " + opts["fault"]);
-  const windows = opts["windows"]?.split(",") ?? WINDOWS;
-  for (const w of windows) if (!WINDOWS.includes(w)) throw new Error("unknown window " + w);
+  const windows = opts["windows"]?.split(",") ?? [...GATE_WINDOWS];
+  for (const w of windows) if (!GATE_WINDOWS.includes(w)) throw new Error("unknown window " + w);
   const file = existsSync(SNAPSHOT)
     ? (JSON.parse(readFileSync(SNAPSHOT, "utf8")) as Snapshot)
     : undefined;
@@ -647,13 +651,23 @@ async function main(argv: readonly string[]): Promise<number> {
     const keep = <T extends { window: string }>(list: readonly T[] | undefined): T[] =>
       (list ?? []).filter((x) => !windows.includes(x.window));
     const inOrder = <T extends { window: string }>(list: T[]): T[] =>
-      list.sort((a, b) => WINDOWS.indexOf(a.window) - WINDOWS.indexOf(b.window));
+      list.sort((a, b) => GATE_WINDOWS.indexOf(a.window) - GATE_WINDOWS.indexOf(b.window));
+    const oldRows = keep(file?.rows);
+    // --boxes-only takes every contrast number over from the earlier file.
+    const oldContrast = boxesOnly ? (file?.contrast ?? []) : keep(file?.contrast);
     const snapshot: Snapshot = {
-      head: { version, commit: git.stdout.trim(), browser: browserName, probe },
-      rows: inOrder([...keep(file?.rows), ...rows]),
-      contrast: inOrder([...keep(file?.contrast), ...(boxesOnly ? [] : contrast)]),
+      head: {
+        version,
+        commit: git.stdout.trim(),
+        browser: browserName,
+        probe,
+        windows,
+        ratios: boxesOnly ? [] : [...GATE_RATIOS],
+        kept: oldRows.length + oldContrast.length,
+      },
+      rows: inOrder([...oldRows, ...rows]),
+      contrast: inOrder([...oldContrast, ...(boxesOnly ? [] : contrast)]),
     };
-    if (boxesOnly) snapshot.contrast = file?.contrast ?? [];
     writeFileSync(SNAPSHOT, snapshotJson(snapshot));
     console.log("\nwritten: " + snapshot.rows.length + " rows, " + browserName);
   }
