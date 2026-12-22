@@ -85,22 +85,30 @@ colour.
 
 The light of a hope band is one flat, static sheet over the place and the figures (ADR 0009), drawn
 by the game (src/render/light-layer.ts) and never painted into a picture. The values and colours are
-constants in src/game/world-light-values.ts. The values below wait for the owner's look at the
-stills (#76 AC 9); a change after that is a change of constants only.
+constants in src/game/world-light-values.ts; a change of the look is a change of constants only. The
+picture on screen decides the form: `cabin` and `cabin_loft` are inside (`INSIDE_SCENES`), every
+other picture is outside, also `default`. The owner approved the three outside lights (D68) and low
+and steady inside (D69); inside bright waits for the owner (#76 AC 9).
 
-| Band (`hope`)    | Fog  | Saturation | Darkness | Warmth | Contrast left | Reads as                      |
-| ---------------- | ---- | ---------- | -------- | ------ | ------------- | ----------------------------- |
-| low (0 to 2)     | 0.14 | 0.80       | 0.22     | 0      | 54 %          | cold, washed-out, gloomy day  |
-| steady (3 to 5)  | 0.08 | 0.90       | 0.10     | 0.01   | 74 %          | clearer, still a cold blue    |
-| bright (6 to 10) | 0.02 | 1          | 0.02     | 0.06   | 90 %          | pale winter day, neutral snow |
+| Band (`hope`)        | Fog  | Saturation | Darkness | Warmth | Dim | Contrast left | Reads as                        |
+| -------------------- | ---- | ---------- | -------- | ------ | --- | ------------- | ------------------------------- |
+| low outside (0 to 2) | 0.14 | 0.80       | 0.22     | 0      | 0   | 54 %          | cold, washed-out, gloomy day    |
+| low inside (0 to 2)  | 0.08 | 0.90       | 0.10     | 0.01   | 0.2 | 59 %          | the steady room with less light |
+| steady (3 to 5)      | 0.08 | 0.90       | 0.10     | 0.01   | 0   | 74 %          | clearer, still cold             |
+| bright (6 to 10)     | 0.02 | 1          | 0.02     | 0.06   | 0   | 90 %          | pale winter day, neutral snow   |
 
+- Inside low (owner's pick, D69) is inside steady plus `dim`, a black layer of opacity 0.2: every
+  pixel is steady times 0.80. A room gets no fog or grey of its own at low, and its colour does not
+  change between low and steady, only the brightness. Low is stored as steady plus `dim`, never as
+  its own colour, so a new steady value cannot bring a colour jump back. A new inside place is added
+  to `INSIDE_SCENES`.
 - Order of the layers: a neutral grey veil (1 - saturation), night slate (darkness), a cold fog
-  tone, a warm tone. Each takes contrast away: "contrast left" is the product of (1 - opacity).
-  The outlines and the cabin patches need it, so a gloomier low trades fog or grey for darkness
+  tone, a warm tone, black (dim). Each takes contrast away: "contrast left" is the product of
+  (1 - opacity). The outlines need it, so a gloomier low outside trades fog or grey for darkness
   instead of adding to it.
-- Caps: fog and darkness 0 to 1; saturation at most 1 (the drawn picture, never boosted); warmth at
-  most `WARMTH_MAX` 0.12. Fog and darkness fall and saturation and warmth rise from low to bright
-  (tests/world-light.test.ts).
+- Caps: fog, darkness and dim 0 to 1; saturation at most 1 (the drawn picture, never boosted);
+  warmth at most `WARMTH_MAX` 0.12. Outside, fog and darkness fall and saturation and warmth rise
+  from low to bright (tests/world-light.test.ts).
 - Low is daylight or dusk, never pitch night: faces, the story box and the focal content stay
   readable. Steady keeps snow bluer than neutral, so the lift at the cart does not read as a
   brighter hour (story bible). Bright adds no sun, blue sky, shadow or lit window; the pale sun and
