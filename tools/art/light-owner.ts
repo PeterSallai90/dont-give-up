@@ -97,7 +97,8 @@ async function grid(
       "color:#fff;font:15px sans-serif}h1{font-size:14px;line-height:18px;margin:0;" +
       `height:${titleHeight}px}main{display:grid;` +
       `gap:8px;grid-template-columns:repeat(${columns},${w}px)}figure{margin:0}` +
-      `figcaption{height:40px;line-height:20px}div{width:${w}px;height:${h}px;overflow:hidden}img{display:block;` +
+      `figcaption{height:40px;line-height:20px}div{width:${w}px;height:${h}px;overflow:hidden}` +
+      `img{display:block;` +
       `max-width:none}</style><h1>${title.join("<br>")}</h1><main>${body}</main>`,
     columns * (w + 8) + 8,
     rows * (h + 48) + titleHeight + 16,
