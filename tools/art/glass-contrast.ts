@@ -564,6 +564,8 @@ async function buttonCheck(s: Session, all: readonly Item[]): Promise<string[]> 
     return pageScreen(item.screen, item.cast);
   });
   await s.open(2);
+  // Without it our headless window has no focus, and no button matches :focus-visible.
+  await s.browser.send("Emulation.setFocusEmulationEnabled", { enabled: true });
   const colours = await s.browser.evaluate<ButtonColours[]>(call("buttonColours", screens));
   const low = colours.some(
     (c) => ringEdgeContrast(c.ring, c.edge) < 3 || buttonTextContrast(c.text, c.fill) < 3,

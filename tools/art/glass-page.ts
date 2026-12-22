@@ -173,7 +173,10 @@ async function buttonColours(screens: GlassScreen[]): Promise<ButtonColours[]> {
   for (const s of screens) {
     show(s);
     await frame();
-    const buttons = root.querySelectorAll<HTMLButtonElement>(".story-screen__box button");
+    // A line has Continue, a menu has its options; the others are in the box but hidden.
+    const buttons = [
+      ...root.querySelectorAll<HTMLButtonElement>(".story-screen__box button"),
+    ].filter((b) => b.checkVisibility({ visibilityProperty: true }));
     if (buttons.length === 0) throw new Error("no button on the screen: " + s.scene);
     for (const button of buttons) {
       button.focus();
