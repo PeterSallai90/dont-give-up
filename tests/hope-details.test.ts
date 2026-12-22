@@ -8,7 +8,8 @@ import { all, byId, idsOf, inner, parseSvg, type El } from "./helpers/svg-art";
 
 // #75: the hope detail groups. Reads the real files; no canvas. The id table of the issue body is
 // tests/fixtures/detail-ids.json; game code has no such table (the id prefix is the contract).
-// The geometry (AC 5, 6) and the renders (AC 9) are tool checks, not Vitest.
+// AC 6 (placement) is in hope-details-placement.test.ts. The painted pixels of AC 5 and the renders
+// of AC 9 are tool checks, not Vitest.
 
 const SCENES = "src/assets/scenes";
 const read = (name: string): string => readFileSync(`${SCENES}/${name}.svg`, "utf8");
@@ -98,7 +99,7 @@ describe.each(CASES)("AC 1 and 9: %s %s is hidden as authored", (file, id) => {
 
   it("draws a shape, with absolute path commands only", () => {
     const g = group(read(file), id);
-    const shapes = all(g).filter((e) => /^(path|rect|circle|ellipse|polygon)$/.test(e.name));
+    const shapes = all(g).filter((e) => /^(path|rect|circle|ellipse)$/.test(e.name));
     expect(shapes.length).toBeGreaterThan(0);
     for (const e of shapes) expect(e.attrs["d"] ?? "").not.toMatch(/[mlhvcsqta]/);
   });
@@ -121,6 +122,15 @@ describe.each(CASES)("AC 1 and 9: %s %s is hidden as authored", (file, id) => {
     const refs = [...inner(s, g).matchAll(/url\(#([^)]+)\)/g)].map((m) => m[1] as string);
     expect(refs.filter((r) => !defined.has(r))).toEqual([]);
     expect(own.flatMap((d) => idsOf(d)).filter((i) => i.startsWith("detail_"))).toEqual([]);
+  });
+});
+
+// Technical plan, data contract: the details are painted above the light layer, so in the cabin
+// each one ends with its own shade copy, like the patches of #81.
+describe.each(TABLE["cabin"] as string[])("Plan: cabin %s is shaded", (id) => {
+  it("ends with a shade copy filled with ceiling_dark_fill", () => {
+    const drawn = group(read("cabin"), id).children.filter((c) => c.name !== "defs");
+    expect(drawn.at(-1)?.attrs["fill"]).toBe("url(#ceiling_dark_fill)");
   });
 });
 
