@@ -117,7 +117,9 @@ Notes
     three lights, seven ratios). The gate and the committed numbers are one full run; `--windows`
     is a diagnostic, `--write` then keeps the rows of the other windows and counts them in
     head.kept. `--boxes-only` skips the contrast. `--fault edge` (refused with `--write`) removes
-    the letter edge to show that the gate can fail. `--shots` writes the Patch night pictures. The
+    the letter edge to show that the gate can fail. `--cabin <file,file>` (#166, refused with
+    `--write`) is a diagnostic for drafts of cabin.svg: only the see-through cabin menus, with the
+    poor, fair and good fire of each file in turn. `--shots` writes the Patch night pictures. The
     numbers are valid on one PC only (the font). Run it again when story text, the box style, a
     figure, the world light or a picture behind the box changes.
   - glass-paint.ts: `npx tsx tools/art/glass-paint.ts`, the paint time of the letter edge
@@ -143,7 +145,7 @@ Notes
     (git-ignored), with an index.html; about 2 minutes. To tune, change
     src/game/world-light-values.ts and run it again.
   - light-owner.ts (#76 AC 9, 33): `npx tsx tools/art/light-owner.ts`
-    `[--only sheets|numbers|patches] [--lang hu] [--out <dir>]`. Six compact sheets for the
+    `[--only sheets|numbers|patches|stoves] [--lang hu] [--out <dir>]`. Six compact sheets for the
     owner from the same stills, landscape
     first (outdoors, indoors and gate, cabin patches cut to the wall, road and default, intro at
     low, portrait), and numbers.md: per place and band the core above luminance 0.35, the dark
@@ -152,7 +154,10 @@ Notes
     .claude/state/previews/76/owner (git-ignored); about 1.5 minutes. `--only patches` (#89 AC 13)
     writes four sheets instead, the good, fair and poor patch in columns and the bands in rows:
     640 x 360, 360 x 640 and 1280 x 720 at real size and a close-up of the patch, in
-    .claude/state/previews/89.
+    .claude/state/previews/89. `--only stoves [--cabin <file>]` (#166 AC 10 and 13) writes the cold
+    stove and the poor, fair and good fire in columns and the bands in rows: 640 x 360 and
+    360 x 640, a close-up, the night huddle at both sizes, and the good fire beside each patch, in
+    .claude/state/previews/166. `--cabin` takes a draft of cabin.svg (cabin-draft.ts).
   - scene-measure.ts `--hope-sets [--json <file>]` (#76 AC 30): develop and the branch are built
     once, then the four sets of HOPE_SETS run in turn (bright forced by the tool's own server,
     then one real band change on the cabin). The judging is in hope-gate.ts: only decode plus

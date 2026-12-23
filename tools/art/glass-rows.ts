@@ -173,9 +173,16 @@ export function runLabel(run: {
   return kind + ", commit " + run.commit;
 }
 
-/** A run with a planted fault must never become the snapshot. */
-export const flagConflict = (flags: { write: boolean; fault: boolean }): string | undefined =>
-  flags.write && flags.fault ? "--fault cannot be used together with --write" : undefined;
+/** A run with a planted fault or with a draft picture must never become the snapshot. */
+export const flagConflict = (flags: {
+  write: boolean;
+  fault: boolean;
+  cabin?: boolean;
+}): string | undefined => {
+  if (flags.write && flags.fault) return "--fault cannot be used together with --write";
+  if (flags.write && flags.cabin) return "--cabin cannot be used together with --write";
+  return undefined;
+};
 
 /** The 2-frame check needs a see-through screen; only a "solid" override explains having none. */
 export const resizeScreenMiss = (

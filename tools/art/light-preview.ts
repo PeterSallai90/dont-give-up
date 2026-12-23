@@ -20,6 +20,7 @@ import { HOPE_BANDS, type HopeBand } from "../../src/game/hope-band";
 import { sceneVariant } from "../../src/game/scene-variant";
 import { lightForm, worldLight } from "../../src/game/world-light";
 import { ArtBrowser } from "./browser";
+import { cabinAsset, showGroups } from "./cabin-draft";
 import { buildPage } from "./glass-contrast";
 import type { GlassScreen } from "./game-picture";
 import { serve } from "./scene-measure";
@@ -121,8 +122,11 @@ export async function openBrowser(): Promise<ArtBrowser> {
 
 export interface Stills {
   url: string;
-  /** Runs with this patch shown in the cabin of the temporary build, then puts the file back. */
-  withPatch(id: string, run: () => Promise<void>): Promise<void>;
+  /**
+   * Runs with these hidden groups shown in the cabin of the temporary build, then puts the file
+   * back. A draft given as `cabinFile` stands in for the cabin while it runs (#166).
+   */
+  withDetails(ids: readonly string[], run: () => Promise<void>, cabinFile?: string): Promise<void>;
   close(): void;
 }
 
@@ -134,14 +138,11 @@ export async function openStills(): Promise<Stills> {
   if (!address || typeof address === "string") throw new Error("no server port");
   return {
     url: "http://127.0.0.1:" + address.port + "/tools/art/light-page.html",
-    async withPatch(id, run) {
-      const cabin = readdirSync(join(dist, "assets")).find((f) => /^cabin-[\w-]+\.svg$/.test(f));
-      if (!cabin) throw new Error("no cabin picture in the build");
-      const path = join(dist, "assets", cabin);
+    async withDetails(ids, run, cabinFile) {
+      const path = cabinAsset(dist);
       const authored = readFileSync(path, "utf8");
-      const tag = new RegExp('<g\\b[^>]*\\bid="' + id + '"[^>]*>').exec(authored)?.[0];
-      if (!tag) throw new Error("no " + id + " in the cabin");
-      writeFileSync(path, authored.replace(tag, tag.replace(/\s+display="none"/, "")));
+      const from = cabinFile === undefined ? authored : readFileSync(cabinFile, "utf8");
+      writeFileSync(path, showGroups(from, ids));
       try {
         await run();
       } finally {
@@ -244,7 +245,7 @@ async function main(argv: readonly string[]): Promise<number> {
       for (const id of PATCHES) {
         const name = "cabin-" + id.replace("detail_", "");
         const screen = screenOf("cabin", lang, all);
-        await stills.withPatch(id, () => place(name, screen, BANDS, ""));
+        await stills.withDetails([id], () => place(name, screen, BANDS, ""));
       }
     }
     if (opts["no-intro"] === undefined) {
