@@ -171,6 +171,12 @@ turns the ink variable `hope` into low, steady or bright. `SaveFlow.band` reads 
 runner; the story view reads it once per step (and on attach) into `StoryViewState.band`, which
 goes with every picture request (`PixiView.want`, `intro`). Nothing about it is saved.
 
+Minigame results in the picture (#89) go the same way. `sceneResults` (scene-results.ts) turns
+`mg_patch` into `{ patch }`, or nothing for "" and unknown values. `SaveFlow.results` reads it
+through the runner, `StoryViewState.results` is read where the band is read, and it goes with the
+story's picture requests (not the intro's). `introFlow` forwards it. #166 adds the fire result to
+`SceneResults`.
+
 - Light: the values are in src/game/world-light-values.ts; `lightSheet` (world-light.ts) folds the
   flat layers into one colour and alpha, so src/render/light-layer.ts draws one white sprite, with
   nothing of its own on the GPU. There are two forms: `WORLD_LIGHTS` outside and `INSIDE_LIGHTS`
@@ -180,11 +186,12 @@ goes with every picture request (`PixiView.want`, `intro`). Nothing about it is 
   (order: scene, figures, light, intro) and fades it with the picture; in the intro's 4 to 5 fade a
   second sheet with the old light lies under still 4.
 - Details: `sceneVariant` (scene-variant.ts) shows the hidden groups of the band in the file text;
-  `HOPE_DETAIL_FILES` names the pictures that have them. A variant is cached as `url#steady` or
-  `url#bright`, loads through `svgParts` (which cuts the fragment off before the fetch) and has
+  `HOPE_DETAIL_FILES` names the pictures that have them, `PATCH_DETAIL_FILES` those that show the
+  patch. A variant is cached as `url#steady`, `url#bright` or `url#<band>+patch_<result>`, loads
+  through `svgParts` (which cuts the fragment off before the fetch) and has
   the pixel size of the first load of its file.
-- Memory: a band change first releases the previous picture, so there are at most 2 scene textures
-  at rest and during a fade, and 3 while a picture is being made.
+- Memory: a band or result change first releases the previous picture, so there are at most 2 scene
+  textures at rest and during a fade, and 3 while a picture is being made.
 - Tools: tools/art/game-picture.ts wires the same render code for light-preview.ts and the
   contrast gate, so no tool draws a light of its own.
 
