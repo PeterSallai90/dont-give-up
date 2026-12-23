@@ -639,9 +639,9 @@ chest. Grey light seeps through the hole in the wall and cold air pours in with 
 picture draws the same hole in its base. After the patch the picture shows the patch by `mg_patch`:
 good a neat board frame with one straight diagonal brace, fair four crooked boards over a belly (the
 hole covered, no gap, no drip), poor torn, folded cloth with one drip (Gerald) and grey light still
-showing through a gap at one side; with no patch the hole stays as it is. Dani: "The lodge has a second
-window!" An old estate map on the wall shows the lodge, the valley path and a manor two hours away.
-Mira: "My hands remember what I don't."
+showing through a gap at one side; with no patch the hole stays as it is. Dani: "The lodge has a
+second window!" An old estate map on the wall shows the lodge, the valley path and a manor two hours
+away. Mira: "My hands remember what I don't."
 
 ### 3. The slot menu and the tutorial (`cabin`)
 
