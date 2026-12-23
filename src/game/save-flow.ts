@@ -4,6 +4,7 @@ import { StoryRunner, type StoryStep } from "../story/runner";
 import { heldForLines, LOOK_VARS, NO_CAST, shownCast, type HeldCast } from "./cast-look";
 import { hopeBand, type HopeBand } from "./hope-band";
 import type { GameMode } from "./mode";
+import { sceneResults, type SceneResults } from "./scene-results";
 import { lastScene } from "./scene-tag";
 import type { SaveStore } from "./save-store";
 
@@ -98,6 +99,11 @@ export class SaveFlow {
   /** The band of the story's `hope` now (#76): read from the ink state, never saved. */
   get band(): HopeBand {
     return hopeBand(this.runner.getVariable("hope"));
+  }
+
+  /** The minigame results the pictures show now (#89): read from the ink state, never saved. */
+  get results(): SceneResults | undefined {
+    return sceneResults((name) => this.runner.getVariable(name));
   }
 
   /** The cast held at the stop the game is at (#108); a loaded game's view starts from it. */

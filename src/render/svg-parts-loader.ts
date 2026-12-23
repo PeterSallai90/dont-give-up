@@ -17,8 +17,8 @@ import { splitSvg, type SvgCut } from "../game/svg-parts";
 // both are decoded, in the task of part 2 (drawn in separate tasks the picture would differ at the
 // overlapping edges), so a half picture can never exist.
 //
-// The same parser loads the picture of a hope band (#76): the variant is made from the whole file
-// text before the split, in one part for a picture that has no cut.
+// The same parser loads the picture of a hope band (#76) or a minigame result (#89): the variant is
+// made from the whole file text before the split, in one part for a picture that has no cut.
 
 export interface PartsData {
   resolution: number;
@@ -52,7 +52,7 @@ export async function drawInParts<C, I>(
   data: PartsData,
   deps: PartsDeps<C, I>,
 ): Promise<C> {
-  // The cache key of a variant ends in #steady or #bright; the file is the same.
+  // The cache key of a variant ends in its name (#steady, #low+patch_fair); the file is the same.
   const text = await deps.text(url.split("#")[0] as string);
   const svg = data.variant === undefined ? text : sceneVariant(text, data.variant);
   const parts = data.cut === undefined ? [svg] : splitSvg(svg, data.cut);

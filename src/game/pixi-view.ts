@@ -5,6 +5,7 @@ import type { HopeBand } from "./hope-band";
 import type { Beat, IntroFrame } from "./intro-player";
 import type { IntroPictures } from "./intro-session";
 import type { SceneDisplay } from "./scene-display";
+import type { SceneResults } from "./scene-results";
 import type { SnowView } from "./snow";
 import type { StoryViewState } from "./story-view";
 
@@ -13,9 +14,15 @@ export interface PixiView<T> {
   show(visible: boolean): void;
   /**
    * The scene picture, the figures of its cast over it (#107) and the world light of the hope
-   * band over both (#76).
+   * band over both (#76). The results are the minigame results the picture shows (#89).
    */
-  want(id: string | undefined, lang: Language, figures?: ShownCast, band?: HopeBand): void;
+  want(
+    id: string | undefined,
+    lang: Language,
+    figures?: ShownCast,
+    band?: HopeBand,
+    results?: SceneResults,
+  ): void;
   /** A round is on screen: the figures hide, and come back when it is off. */
   coverFigures(on: boolean): void;
   /** Picture 5 is up: the figures load but wait; released, they join with the fade (#108). */
@@ -57,14 +64,18 @@ export function createPixiView<T>(deps: PixiViewDeps<T>): PixiView<T> {
       app.stage.visible = visible;
       app.render();
     },
-    want: (id, lang, shown, band) => {
+    want: (id, lang, shown, band, results) => {
       // The story keeps its last picture alive; the intro does not (it brings its own backdrops).
       display.keepPrevious(true);
       // A restored game shows its first picture and family at once, no fade (#108).
       const now = cut;
       cut = false;
-      const opts = { ...(now ? { fadeMs: 0 } : {}), ...(band ? { band } : {}) };
-      void (now || band ? display.want(id, lang, opts) : display.want(id, lang));
+      const opts = {
+        ...(now ? { fadeMs: 0 } : {}),
+        ...(band ? { band } : {}),
+        ...(results ? { results } : {}),
+      };
+      void (now || band || results ? display.want(id, lang, opts) : display.want(id, lang));
       figures?.want(id, shown, display.showsOwn(id, lang), now);
     },
     coverFigures: (on) => figures?.cover(on),
@@ -102,13 +113,18 @@ export function createPixiView<T>(deps: PixiViewDeps<T>): PixiView<T> {
  */
 export function storyBackdrop<T>(
   pixi: Promise<Pick<PixiView<T>, "want">>,
-  state: Pick<StoryViewState, "screen" | "scene" | "figures" | "band">,
+  state: Pick<StoryViewState, "screen" | "scene" | "figures" | "band"> & {
+    /** As StoryViewState.results, which scene-results.ts has checked; typed loosely here. */
+    readonly results?: { readonly patch?: string } | undefined;
+  },
   lang: Language,
 ): void {
   if (state.screen.kind === "blank" && state.scene === undefined) return;
-  void pixi.then((p) =>
-    state.band
-      ? p.want(state.scene, lang, state.figures, state.band)
-      : p.want(state.scene, lang, state.figures),
-  );
+  void pixi.then((p) => {
+    const { scene, figures, band } = state;
+    const results = state.results as SceneResults | undefined;
+    if (results) p.want(scene, lang, figures, band, results);
+    else if (band) p.want(scene, lang, figures, band);
+    else p.want(scene, lang, figures);
+  });
 }
