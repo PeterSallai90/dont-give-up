@@ -24,7 +24,7 @@ const FED_LINE: Record<Lang, string> = {
 /** Drawn things: EN as whole words, HU as word stems (suffixes may follow). */
 const DRAWN: Record<Lang, RegExp> = {
   en: /\b(jar|shelf|pot|stove|bench|chest|table|trunk|basket)\b/giu,
-  hu: /(?<!\p{L})(bödön|polc|üveg|fazék|kályh|asztal|láda|kosár)/giu,
+  hu: /(?<!\p{L})(bödön|polc|üveg|faz[eé]k|kályh|asztal|láda|kos[aá]r)/giu,
 };
 
 let walk: Walk;
