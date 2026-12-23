@@ -11,10 +11,12 @@ import { readdirSync } from "node:fs";
 import {
   SCENE_BUDGET,
   loadsOf,
+  longestFrame,
   longestTask,
   ms1,
   partName,
   partTotals,
+  requestToDrawn,
   sceneStats,
   spread,
   statsTable,
@@ -32,6 +34,8 @@ export interface HopeSet {
   motion: boolean;
   /** The story starts at a high hope, so every picture with details is the bright one. */
   bright: boolean;
+  /** A set of --patch-sets (#89): the cabin is made again once, with the fair patch. */
+  patch?: boolean;
 }
 
 /** Number and bytes of textures and buffers. */
@@ -53,6 +57,10 @@ export interface HopeRun {
   longtasks: [number, number][];
   gpu?: GpuCounts;
   frames?: number[];
+  /** --patch-sets: the patch groups each picture shows as decoded, in load order. */
+  patches?: [string, string[]][];
+  /** --patch-sets: every frame after the patch pick as [time stamp, length] in page ms. */
+  timedFrames?: [number, number][];
 }
 
 /** How much longer than on develop a task may be and still be the same old miss (ms). */
@@ -209,12 +217,12 @@ export function judgeSet(set: HopeSet, runs: readonly HopeRun[]): Verdict {
         ")",
     );
   }
-  const wanted = set.bright ? ["bright"] : ["low", "steady"];
+  const wanted = set.bright ? ["bright"] : set.patch ? ["low"] : ["low", "steady"];
   for (const w of runs.filter((r) => r.build === "new")) {
     const at = set.name + ", walk " + w.run + ": ";
     for (const [name, band] of w.bands ?? [])
       if (!wanted.includes(band)) out.invalid.push(at + name + " was decoded at " + band);
-    if (!set.bright && !w.bands?.some(([n, b]) => n === "cabin" && b === "steady"))
+    if (!set.bright && !set.patch && !w.bands?.some(([n, b]) => n === "cabin" && b === "steady"))
       out.invalid.push(at + "the cabin never went to steady");
     const missing = set.scenes.filter((s) => !w.seen.includes(s));
     if (missing.length) out.invalid.push(at + "not seen: " + missing.join(", "));
@@ -247,7 +255,88 @@ export function judgeSet(set: HopeSet, runs: readonly HopeRun[]): Verdict {
       (old ? out.old : out.task).push(line + develop);
     }
   }
+  if (set.patch) judgePatch(set, runs, out);
   return out;
+}
+
+/** #89 AC 2: from the request of the patched cabin to its fade, the longest frame included. */
+export const PATCH_FADE_MS = 500;
+
+/** #89 AC 8: the longest frame the owner accepted when the cabin changes after the patch game. */
+export const PATCH_FRAME_MS = 171;
+
+/** How long after the last draw a frame still belongs to the change: the upload and the fade. */
+const AFTER_DRAW_MS = 600;
+
+/** What one walk says about the patched cabin: its second load. */
+export interface PatchLoad {
+  /** From the request of the file to the end of its last drawImage (ms). */
+  toDrawn: number;
+  /** The longest frame from the request to shortly after the draw (ms). */
+  frame: number;
+}
+
+/** The measured change of a walk, or why the walk is not the one that was planned. */
+export function patchLoad(w: HopeRun): PatchLoad | string {
+  const [first, second] = loadsOf(w.samples).filter((l) => l.name === "cabin");
+  if (!first || !second) return "the cabin was not made a second time";
+  const [before, after] = (w.patches ?? [])
+    .filter(([name]) => name === "cabin")
+    .map(([, shown]) => shown.join());
+  if (before !== "") return "the first cabin load does not show the open hole";
+  if (after !== "fair") return "the second cabin load does not show exactly the fair patch";
+  const asked = second.parts.flatMap((p) => p.request ?? []);
+  if (!asked.length || Math.min(...asked) < first.end)
+    return "no request seen for the second cabin load";
+  const from = Math.min(...asked);
+  const frame = longestFrame(w.timedFrames ?? [], from, second.end + AFTER_DRAW_MS);
+  if (frame === 0) return "no frame recorded round the second cabin load";
+  return { toDrawn: requestToDrawn(second), frame };
+}
+
+/** Adds the patch checks of the branch's walks to the verdict of a set. */
+function judgePatch(set: HopeSet, runs: readonly HopeRun[], out: Verdict): void {
+  const walks = runs.filter((r) => r.build === "new");
+  if (!walks.length) out.invalid.push(set.name + ": no walk of the branch");
+  for (const w of walks) {
+    const at = set.name + ", walk " + w.run + ": ";
+    const got = patchLoad(w);
+    if (typeof got === "string") {
+      out.invalid.push(at + got);
+      continue;
+    }
+    if (got.toDrawn + got.frame > PATCH_FADE_MS)
+      out.task.push(
+        at +
+          "request to drawn " +
+          ms1(got.toDrawn) +
+          " ms plus longest frame " +
+          ms1(got.frame) +
+          " ms is over " +
+          PATCH_FADE_MS +
+          " ms",
+      );
+    if (got.frame > PATCH_FRAME_MS)
+      out.task.push(
+        at +
+          "longest frame " +
+          ms1(got.frame) +
+          " ms is over the " +
+          PATCH_FRAME_MS +
+          " ms the owner accepted: the owner decides",
+      );
+  }
+}
+
+/** The numbers of the patched cabin, every walk of the branch: they go into the pull request. */
+function patchTable(runs: readonly HopeRun[]): string {
+  const rows = ["\n| walk | request to drawn (ms) | longest frame (ms) |", "| --- | --- | --- |"];
+  for (const w of runs.filter((r) => r.build === "new")) {
+    const got = patchLoad(w);
+    const cells = typeof got === "string" ? [got, "-"] : [ms1(got.toDrawn), ms1(got.frame)];
+    rows.push(`| ${w.run} | ${cells.join(" | ")} |`);
+  }
+  return rows.join("\n");
 }
 
 /** The second and later loads of a walk: sceneStats counts only the first. */
@@ -344,6 +433,7 @@ export function hopeReport(set: HopeSet, runs: readonly HopeRun[]): string {
     ...laterLoads(set, runs),
     ...taskTables(set, runs),
     ...gpuTables(runs),
+    ...(set.patch ? [patchTable(runs)] : []),
   ];
   if (set.motion)
     for (const build of BUILDS) {
@@ -362,7 +452,7 @@ export type SetResult<R extends HopeRun = HopeRun> = { set: string; runs: R[] };
 /**
  * Runs the sets in order and judges each. walkSet pushes every finished walk into runs, so a set
  * that breaks half way keeps them, and the next set still runs. save gets all sets after each one.
- * Only a decode plus drawImage miss of the first set stops the run.
+ * Only a decode plus drawImage miss of the first set stops the run; a patch set never does.
  */
 export async function runHopeSets<R extends HopeRun>(
   sets: readonly HopeSet[],
@@ -386,7 +476,7 @@ export async function runHopeSets<R extends HopeRun>(
     if (broke !== undefined) v.invalid.unshift(broke);
     if (runs.length) log(hopeReport(set, runs));
     for (const k of Object.keys(all) as (keyof Verdict)[]) all[k].push(...v[k]);
-    if (i === 0 && v.load.length) {
+    if (i === 0 && v.load.length && !set.patch) {
       log("\n" + set.name + " misses the load limit: the other sets are not run");
       break;
     }

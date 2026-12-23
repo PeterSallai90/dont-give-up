@@ -160,6 +160,15 @@ Notes
     under D58, beside develop's; more texture bytes than develop ends the run with a failure to be
     judged. The JSON is written after every set (default .claude/state/hope-sets.json). Long,
     and the orchestrator says when it may start.
+  - scene-measure.ts `--patch-sets [--json <file>]` (#89 AC 2 and 8): develop and the branch are
+    built once, then the two sets of PATCH_SETS (Stay, then Patch with the silent fair; at low,
+    then at bright), 5 walks per build, motion on. The report adds, for every walk of the branch,
+    the time from the request of the patched cabin to drawn and the longest frame round it. A
+    walk whose second cabin load is not exactly the fair patch is not measured as planned. A miss:
+    a load task over 50 ms, more texture bytes than develop, request to drawn plus longest frame
+    over 500 ms, or a frame over the 171 ms the owner accepted (D76; the owner decides). The JSON
+    goes to .claude/state/patch-sets.json. About 12 minutes on a quiet PC; the owner is told
+    first.
 - Geometry helpers in lib.ts (#66, pure, no canvas): `parseTransform`, `flattenPath`, `groupBox`
   (all transforms from the root, plus half the stroke width), `overlapShare`, `strokeCoverage` (the
   share of a box's grid cells on a group's drawn strokes), `drawnOverlapShare` (the share of one

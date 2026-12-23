@@ -37,6 +37,7 @@ import {
   countsTable,
   bandsOf,
   decodedBand,
+  decodedPatches,
   forceHope,
   optionLabel,
   cpuBusyShare,
@@ -57,6 +58,7 @@ import {
   parseViewport,
   partOf,
   partTotals,
+  patchesOf,
   pickOption,
   poolSets,
   requestToDrawn,
@@ -93,6 +95,8 @@ const USAGE = [
   "npx tsx tools/art/scene-measure.ts --file <svg,...> [--look gaunt,worn,mended] [--scale 0.95]",
   "  [--runs 5] [--throttle 4] [--view 360x640@2] [--max-load 15] [--warm] [--json <file>]",
   "npx tsx tools/art/scene-measure.ts --hope-sets [--runs 5] [--throttle 4] [--view 360x640@2]",
+  "  [--base <ref>] [--new worktree|<ref>] [--base-dist <dir>] [--new-dist <dir>] [--json <file>]",
+  "npx tsx tools/art/scene-measure.ts --patch-sets [--runs 5] [--throttle 4] [--view 360x640@2]",
   "  [--base <ref>] [--new worktree|<ref>] [--base-dist <dir>] [--new-dist <dir>] [--json <file>]",
 ].join("\n");
 
@@ -361,6 +365,10 @@ type Walk = {
   gpu?: GpuCounts;
   /** --hope-sets, motion on: the frame intervals (ms) after the click of until. */
   frames?: number[];
+  /** --patch-sets: the patch groups of each picture as decoded, in load order. */
+  patches?: [string, string[]][];
+  /** --patch-sets: every frame after the click of until as [time stamp, length]. */
+  timedFrames?: [number, number][];
 };
 
 type Pixels = { w: number; h: number; b64: string };
@@ -383,6 +391,8 @@ type WalkOptions = {
   record?: boolean;
   /** Ends the walk some steps after the story option with this label was picked. */
   until?: string;
+  /** --patch-sets: record the decoded patch groups and time-stamped frames to the end. */
+  patch?: boolean;
 };
 
 /** Page hooks of --hope-sets: every live WebGL texture and buffer with its size. */
@@ -473,8 +483,17 @@ const FRAMES = (span: number): string =>
   "; const tick = (t) => { if (last !== undefined) out.push(t - last); last = t;" +
   " if (t < end) requestAnimationFrame(tick); else done(out); }; requestAnimationFrame(tick); })";
 
+/** Every frame from now to the end of the page, as [time stamp, length]. */
+const RECORD_FRAMES =
+  "(() => { const out = (window.__frames = []); let last; const tick = (t) => {" +
+  " if (last !== undefined) out.push([t, t - last]); last = t; requestAnimationFrame(tick); };" +
+  " requestAnimationFrame(tick); })()";
+
 /** The steps a walk goes on after the click of until, so the change has landed. */
 const AFTER_UNTIL = 4;
+
+/** --patch-sets: the patch shows two taps after the pick, then a tutorial card may open. */
+const AFTER_PATCH = 5;
 
 /** Scene id by its picture label (scene.<id>.alt); a later sentence about the cast may follow. */
 async function sceneAlts(lang: string): Promise<Map<string, string>> {
@@ -599,9 +618,10 @@ async function walk(
         o.until !== undefined &&
         left === undefined &&
         route.at(-1)?.includes(o.until.slice(0, 30)) === true;
-      if (picked) left = AFTER_UNTIL;
+      if (picked) left = o.patch ? AFTER_PATCH : AFTER_UNTIL;
       else if (left !== undefined) left--;
-      if (picked && o.motion) frames = await b.evaluate<number[]>(FRAMES(1500));
+      if (picked && o.patch) await b.evaluate(RECORD_FRAMES);
+      else if (picked && o.motion) frames = await b.evaluate<number[]>(FRAMES(1500));
       await sleep(o.stepMs);
       const heads = await b.evaluate<string[]>("window.__loads.map((l) => l.head)");
       for (const h of heads) seen.add(assetNameOf(h) ?? "?");
@@ -639,6 +659,20 @@ async function walk(
           ).map(([head, band]): [string, typeof band] => [assetNameOf(head) ?? "?", band]),
           gpu: await b.evaluate<GpuCounts>("window.__gpu"),
           ...(frames ? { frames } : {}),
+          ...(o.patch
+            ? {
+                patches: patchesOf(
+                  await b.evaluate<[string, string[] | null][]>(
+                    PAGE_SHIM +
+                      "var patches = " +
+                      decodedPatches.toString() +
+                      "; window.__sources.map(([head, src]) => [head, patches(" +
+                      "decodeURIComponent(src.slice(src.indexOf(',') + 1)))])",
+                  ),
+                ).map(([head, shown]): [string, string[]] => [assetNameOf(head) ?? "?", shown]),
+                timedFrames: await b.evaluate<[number, number][]>("window.__frames ?? []"),
+              }
+            : {}),
         }
       : {};
     const got = { samples, steps: route.length, seen: [...seen], shown, longtasks, origin, pixels };
@@ -1173,6 +1207,21 @@ export const HOPE_SETS: readonly HopeSet[] = [
   },
 ];
 
+/**
+ * The two sets of #89 (technical plan, section 4): Stay, then Patch, so the cabin is made once
+ * with the open hole and once with the silent fair patch; at low and at the heaviest, bright.
+ */
+export const PATCH_SETS: readonly HopeSet[] = [false, true].map((bright) => ({
+  name: bright ? "2 cabin patch at bright" : "1 cabin patch at low",
+  lang: "hu",
+  scenes: ["cabin"],
+  choose: ["stay", "patch"],
+  until: "patch",
+  motion: true,
+  bright,
+  patch: true,
+}));
+
 /** The start value of a forced walk: by the end of any path it is still in the bright band. */
 const FORCED_HOPE = 10;
 
@@ -1199,10 +1248,15 @@ async function brightServer(dist: string): Promise<Server> {
 type MeasuredRun = HopeRun & { load: number } & Walk;
 
 /**
- * --hope-sets: develop and the branch are built once, then the four sets run in one session, both
- * builds in turn. Stops after set 1 when cart_camp misses. Exit code 1 on a miss.
+ * --hope-sets and --patch-sets: develop and the branch are built once, then the sets run in one
+ * session, both builds in turn. --hope-sets stops after set 1 when cart_camp misses. Exit code 1
+ * on a miss.
  */
-async function measureHopeSets(opts: Record<string, string>): Promise<number> {
+async function measureSets(
+  opts: Record<string, string>,
+  sets: readonly HopeSet[],
+  file: string,
+): Promise<number> {
   const runs = numberOpt(opts["runs"], MEASURE_DEFAULTS.runs, "runs");
   const throttle = numberOpt(opts["throttle"], MEASURE_DEFAULTS.throttle, "throttle");
   const view = parseViewport(opts["view"] ?? MEASURE_DEFAULTS.view);
@@ -1211,9 +1265,9 @@ async function measureHopeSets(opts: Record<string, string>): Promise<number> {
   const maxLoad = numberOpt(opts["max-load"], MEASURE_DEFAULTS.maxLoad, "max-load");
   const b = await startBuilds(opts, [], "hu");
   const servers: Server[] = [];
-  const json = resolve(opts["json"] ?? join(ROOT, ".claude/state/hope-sets.json"));
+  const json = resolve(opts["json"] ?? join(ROOT, ".claude/state/" + file));
   await mkdir(dirname(json), { recursive: true });
-  const meta = { view, throttle, runs, sets: HOPE_SETS };
+  const meta = { view, throttle, runs, sets };
   const save = (results: readonly SetResult<MeasuredRun>[]): Promise<void> =>
     writeFile(json, JSON.stringify({ meta, results }, null, 2));
   let verdict: Verdict;
@@ -1245,13 +1299,14 @@ async function measureHopeSets(opts: Record<string, string>): Promise<number> {
             alts,
             motion: set.motion,
             record: true,
+            ...(set.patch ? { patch: true } : {}),
             ...(set.until === undefined ? {} : { until: optionLabel(ink, set.until) }),
           });
           got.push({ ...w, build, run: r, load });
         }
       }
     };
-    verdict = await runHopeSets(HOPE_SETS, walkSet, save, console.log);
+    verdict = await runHopeSets(sets, walkSet, save, console.log);
   } finally {
     for (const s of servers) s.close();
     await b.close();
@@ -1267,7 +1322,8 @@ async function main(argv: readonly string[]): Promise<number> {
     console.log(USAGE);
     return 0;
   }
-  if (opts["hope-sets"] !== undefined) return measureHopeSets(opts);
+  if (opts["hope-sets"] !== undefined) return measureSets(opts, HOPE_SETS, "hope-sets.json");
+  if (opts["patch-sets"] !== undefined) return measureSets(opts, PATCH_SETS, "patch-sets.json");
   if (opts["file"]) return measureFiles(opts);
   if (opts["gate"]) return measureGate(opts);
   if (opts["pixels"]) return measurePixels(opts);

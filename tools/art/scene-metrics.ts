@@ -979,6 +979,52 @@ export function bandsOf(
   return out;
 }
 
+/**
+ * The patch groups an SVG text that was decoded shows (#89), null when it has no patch group. The
+ * page gets this function as text, so it uses nothing from outside.
+ */
+export function decodedPatches(svg: string): string[] | null {
+  const tags = svg.match(/<g\b[^>]*\bid="detail_patch_[^"]*"[^>]*>/g);
+  if (!tags) return null;
+  return tags
+    .filter((t) => !/\sdisplay="none"/.test(t))
+    .map((t) => /id="detail_patch_([^"]*)"/.exec(t)?.[1] ?? "?");
+}
+
+/**
+ * One entry per load with patch groups, with the head of its picture: the parts of one load give
+ * every patch one of them shows.
+ */
+export function patchesOf(
+  loads: readonly (readonly [string, readonly string[] | null])[],
+): [string, string[]][] {
+  const out: [string, string[]][] = [];
+  let open: [string, string[]] | undefined;
+  for (const [head, patches] of loads) {
+    const part = partOf(head);
+    if (part === null || part.part === 1) open = undefined;
+    if (patches === null) continue;
+    if (!open) out.push((open = [head, []]));
+    for (const p of patches) if (!open[1].includes(p)) open[1].push(p);
+  }
+  return out;
+}
+
+/**
+ * The longest frame interval (ms) that overlaps the window, 0 when none does. A frame is its time
+ * stamp (its end) and its length.
+ */
+export function longestFrame(
+  frames: readonly (readonly [number, number])[],
+  from: number,
+  to: number,
+): number {
+  return frames.reduce(
+    (max, [end, length]) => (end > from && end - length < to ? Math.max(max, length) : max),
+    0,
+  );
+}
+
 /** The longest long task (ms) that overlaps the window, 0 when there is none. */
 export function longestTask(
   longtasks: readonly (readonly [number, number])[],
