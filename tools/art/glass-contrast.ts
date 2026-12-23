@@ -265,7 +265,7 @@ async function resizeCheck(s: Session, glassy: Item): Promise<string[]> {
   return misses;
 }
 
-/** The boxes of the patch detail groups of the cabin, in board px (they are not shown yet). */
+/** The boxes of the patch detail groups of the cabin, in board px (none may be behind a box). */
 async function detailBoxes(
   browser: ArtBrowser,
 ): Promise<{ id: string; x: number; y: number; w: number; h: number }[]> {

@@ -1,6 +1,7 @@
 import type { Language, StringKey } from "../i18n";
 import type { HopeBand } from "./hope-band";
 import { lightForm, type LightForm } from "./world-light";
+import type { SceneResults } from "./scene-results";
 import { DEFAULT_SCENE, sceneAltKey, sceneCandidates, sceneFadeMs } from "./scene-art";
 import { variantOf, type SceneVariant } from "./scene-variant";
 
@@ -25,6 +26,8 @@ export interface WantOptions {
   readonly flatIfLate?: boolean;
   /** The hope band of the story (#76); missing: the file as authored and no light. */
   readonly band?: HopeBand | undefined;
+  /** The minigame results the picture shows (#89); missing: none. */
+  readonly results?: SceneResults | undefined;
 }
 
 /** A picture's name in here: the file, and its variant when it has one (#76). */
@@ -50,6 +53,8 @@ export class SceneDisplay<T> {
   private wanted: string | undefined;
   /** The band of the newest want. */
   private band: HopeBand | undefined;
+  /** The minigame results of the newest want (#89). */
+  private results: SceneResults | undefined;
   private wantedFile: string | undefined;
   /** The picture on screen; a want for it never reloads or releases it. */
   private shown:
@@ -70,23 +75,26 @@ export class SceneDisplay<T> {
    * Resolves when this want is shown, failed or replaced; never rejects. A want for the picture
    * already wanted keeps its load and takes the newer options, if it has any.
    *
-   * A band change (#76 AC 30) first lets go of the previous picture, whatever its file, and the
-   * next return to it makes it again.
+   * A band change (#76 AC 30) or a result change (#89 AC 8) first lets go of the previous picture,
+   * whatever its file, and the next return to it makes it again.
    */
   want(id: string | undefined, lang: Language, opts?: WantOptions): Promise<void> {
     const list = sceneCandidates(id, lang, this.deps.files);
     const first = list[0];
     const band = opts ? opts.band : this.band;
-    const key = first ? keyOf(first.file, variantOf(first.file, band)) : "flat";
-    if (key === this.wanted && band === this.band) {
+    const results = opts ? opts.results : this.results;
+    const key = first ? keyOf(first.file, variantOf(first.file, band, results)) : "flat";
+    const newResult = results?.patch !== this.results?.patch;
+    if (key === this.wanted && band === this.band && !newResult) {
       if (opts) this.opts = opts;
       return this.wait();
     }
-    const changed = this.band !== undefined && band !== this.band;
+    const changed = newResult || (this.band !== undefined && band !== this.band);
     this.flush();
     this.wanted = key;
     this.wantedFile = first?.file;
     this.band = band;
+    this.results = results;
     this.opts = opts ?? {};
     if (changed) {
       this.drop(this.kept);
@@ -191,6 +199,7 @@ export class SceneDisplay<T> {
     this.flush();
     this.opts = {};
     this.band = undefined;
+    this.results = undefined;
     this.drop(this.kept);
     this.kept = undefined;
     const list = sceneCandidates(undefined, "en", this.deps.files);
@@ -320,7 +329,7 @@ export class SceneDisplay<T> {
   private async run(list: { id: string; file: string }[], instant: boolean): Promise<void> {
     const mine = ++this.token;
     for (const c of list) {
-      const variant = variantOf(c.file, this.band);
+      const variant = variantOf(c.file, this.band, this.results);
       let art: T;
       try {
         art = await this.fetch(c.file, variant);
