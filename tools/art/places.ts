@@ -4138,79 +4138,91 @@ function wallHole(): string {
 
 /**
  * The patch over the hole, one hidden group per mg_patch band (#81, ADR 0006 point 7; #89 shows the
- * one for mg_patch). Material-neutral: a muted weathered-wood mass held by dark board strips
- * (battens), with no cloth, rope, boughs or needles. good: flat and tight over the whole frame,
- * battens all round, straight neat edges, no nails or hammer marks. fair: the bottom batten bends
- * under one clear belly, halfway from good to poor (#89), no daylight, no drop. poor: a deep sag
- * torn loose on the right (toward the stove), so daylight shows there, a loose flap at the torn
- * corner and one drop, Gerald, at the lowest point. Every part is drawn clockwise, so the shade
- * copy (all part outlines in one path, nonzero fill) shades their union once; it is the last child
- * and is filled with ceiling_dark_fill, so the patch is as dull as the wall round it.
+ * one for mg_patch). The set of #89, version C: the owner approved the three together, so change
+ * none alone. Each is told apart by its silhouette, not by the depth of its sag alone:
+ * - good: flat and tight in a square, closed frame with one straight diagonal brace.
+ * - fair: four crooked boards of unequal length over a lopsided belly; no daylight, no drop.
+ * - poor: torn loose on the right (toward the stove) and hanging from a tilted board, so daylight
+ *   shows there, with a loose flap at the torn corner and one drop, Gerald, at its lowest point.
+ * Material-neutral: a dull blue-grey mass (the shade of fog, so it stands out from the wall but is
+ * darker than the daylight) with a night slate outline, held by dark board strips; it must fit cart
+ * tarp as well as boughs and moss, so no weave, rope or needles. Every part is drawn clockwise, so
+ * the shade copy (all outlines in one path, nonzero fill) shades their union once; the folds lie
+ * inside the body and are left out of it. The shade copy is the last child and is filled with
+ * ceiling_dark_fill, so the patch is as dull as the wall round it.
  */
-type PatchPart = { d: string; a: Attrs };
-const PATCH_BODY: Attrs = {
-  fill: B.wood,
-  stroke: B.woodS,
-  "stroke-width": 4,
-  "stroke-linejoin": "round",
-};
-const BATTEN: Attrs = { fill: B.deadS };
+type PatchPart = { d: string; a: Attrs; fold?: true };
+const patchShape = (d: string, fill: string, width: number): PatchPart => ({
+  d,
+  a: { fill, stroke: B.night, "stroke-width": width, "stroke-linejoin": "round" },
+});
+const patchBody = (d: string, width = 4): PatchPart => patchShape(d, B.fogS, width);
+const patchFold = (d: string): PatchPart => ({
+  d,
+  a: {
+    fill: "none",
+    stroke: B.deep,
+    "stroke-width": 3,
+    "stroke-linecap": "round",
+    "stroke-linejoin": "round",
+  },
+  fold: true,
+});
+/** A board strip from x1 y1 to x2 y2, w thick, its ends sawn a little askew (2 units). */
+function patchBoard(x1: number, y1: number, x2: number, y2: number, w: number): PatchPart {
+  const l = Math.hypot(x2 - x1, y2 - y1);
+  const [ux, uy] = [(x2 - x1) / l, (y2 - y1) / l];
+  const [nx, ny] = [(-uy * w) / 2, (ux * w) / 2];
+  const at = (x: number, y: number): string => num(x) + " " + num(y);
+  const corners = [
+    at(x1 - nx + ux * 2, y1 - ny + uy * 2),
+    at(x2 - nx, y2 - ny),
+    at(x2 + nx - ux * 2, y2 + ny - uy * 2),
+    at(x1 + nx, y1 + ny),
+  ];
+  return patchShape("M" + corners.join(" L") + " Z", B.deadS, 2);
+}
 function patchGroup(band: "poor" | "fair" | "good", parts: PatchPart[]): string {
-  const outline = parts.map((p) => atHole(p.d));
+  const outline = parts.filter((p) => !p.fold).map((p) => atHole(p.d));
   return g({ id: "detail_patch_" + band, display: "none" }, [
-    ...parts.map((p, i) => path(outline[i] as string, p.a)),
+    ...parts.map((p) => path(atHole(p.d), p.a)),
     path(outline.join(" "), { fill: "url(#ceiling_dark_fill)" }),
   ]);
 }
 function patchDetails(): string[] {
   return [
     patchGroup("poor", [
-      {
-        d:
-          "M-8 -8 L119.7 -8 C 116.4 18.2 91.8 31.2 83.6 54 C 77.1 70 72.2 76 59 76 " +
-          "C 36.1 76 13.1 62 -8 58 Z",
-        a: PATCH_BODY,
-      },
-      {
-        d: "M119.7 -8 L128.7 4 L116.4 10 Z",
-        a: { fill: B.woodS, stroke: B.deadS, "stroke-width": 2.5, "stroke-linejoin": "round" },
-      },
-      {
-        d:
-          "M-10 -10 L121.7 -10 L121.7 0 L-10 0 Z M-10 -10 L0 -10 L0 60 L-10 58 Z " +
-          "M49.2 -6 L58.2 -6 L63.1 72 L54.1 73 Z",
-        a: BATTEN,
-      },
+      patchBody("M-8 2 L116 -8 C 112 14 91 24 82 46 C 76 66 68 80 50 79.5 C 28 78 10 66 -8 62 Z"),
+      patchFold("M22 8 C 32 28 38 46 46 64"),
+      patchFold("M62 6 C 64 26 58 42 54 60"),
+      patchShape("M114 -8 L126 6 L108 14 Z", B.mist, 3), // the loose flap
+      patchBoard(-11, 1, 122, -8, 12),
+      patchBoard(-6, 0, -4, 58, 11),
       // Gerald: one drop under the lowest point of the sag
       {
-        d: "M59 77 C 64 83 64 89 59 89 C 54 89 54 83 59 77 Z",
+        d: "M50 79 C 57 83 57 89 50 89 C 43 89 43 83 50 79 Z",
         a: { fill: B.fog, stroke: B.deep, "stroke-width": 2 },
       },
     ]),
     patchGroup("fair", [
-      {
-        d:
-          "M-8 -7 L49.2 -9 L101.7 -7 L172 -8 L171 26 L172 55 C 128 72.3 36 72.3 -8 55 " +
-          "L-7 26 Z",
-        a: PATCH_BODY,
-      },
-      {
-        d:
-          "M-10 -10 L174 -10 L174 0 L-10 0 Z M-10 -10 L0 -10 L0 58 L-10 58 Z " +
-          "M164 -10 L174 -10 L174 58 L164 58 Z " +
-          // the bottom batten, bent by the belly
-          "M-10 46 C 36 64 128 64 174 46 L174 57 C 128 75 36 75 -10 57 Z",
-        a: BATTEN,
-      },
+      patchBody(
+        "M-8 -6 C 30 -11 60 -3 90 -9 C 120 -5 140 -10 168 -6 C 162 14 168 30 166 48 " +
+          "C 158 60 146 76 112 76 C 78 76 72 58 46 57 C 26 56 10 58 -8 53 C -4 34 -10 14 -8 -6 Z",
+      ),
+      patchFold("M66 54 C 76 64 90 68 104 68"),
+      patchFold("M126 50 C 126 60 122 66 116 70"),
+      patchBoard(8, -13, -3, 64, 13),
+      patchBoard(40, -8, 56, 80, 13),
+      patchBoard(103, -13, 90, 54, 13),
+      patchBoard(134, -9, 157, 68, 13),
     ]),
     patchGroup("good", [
-      { d: "M-8 -8 L172 -8 L172 60 L-8 60 Z", a: PATCH_BODY },
-      {
-        d:
-          "M-10 -10 L174 -10 L174 0 L-10 0 Z M-10 52 L174 52 L174 62 L-10 62 Z " +
-          "M-10 -10 L0 -10 L0 62 L-10 62 Z M164 -10 L174 -10 L174 62 L164 62 Z",
-        a: BATTEN,
-      },
+      patchBody("M-8 -8 L168 -8 L168 60 L-8 60 Z", 3),
+      patchBoard(-4, 56, 164, -4, 12), // the brace, under the frame
+      patchBoard(-12, -7, 173, -7, 12),
+      patchBoard(-12, 59, 173, 59, 12),
+      patchBoard(-6, -13, -6, 65, 12),
+      patchBoard(166, -13, 166, 65, 12),
     ]),
   ];
 }
