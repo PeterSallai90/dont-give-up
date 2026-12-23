@@ -504,9 +504,9 @@ counts, not variables.
   - `dog_care` ≤ 2: Patch is thin and quiet, shown gently, and Mira always notices and gets the
     "make it right" choice in the same scene.
 - **Food cost rule:** every food cost works the same way. If `food` is 0, the cost becomes `hope` -1
-  instead (the thin barley from the lodge jar, or the last of the flour at Lark Hill), and nobody
-  goes without. This applies to cabin meals, adopting Patch, the phase 1 supper, the feast and "make
-  it right" a).
+  instead (the thin barley from the lodge's old stores, or the last of the flour at Lark Hill), and
+  nobody goes without. This applies to cabin meals, adopting Patch, the phase 1 supper, the feast
+  and "make it right" a).
 
 ## Reachability
 
@@ -564,8 +564,8 @@ Every read threshold is reached both ways (true and false):
     of 8,184 paths), so at a round start a mended Mira never stands in the bleak world light in M1,
     and a gaunt one never in the steady light. A mended round start can be followed by the quiet
     children's line that evening (44 Explore paths: start 4 + 3 + 7, fair band, the thin barley
-    takes `hope` from 3 to 2); that is accepted and carried by "Supper is thin barley from the jar
-    on the shelf. It fills them, just." and the quiet line's comfort. A gaunt start is never
+    takes `hope` from 3 to 2); that is accepted and carried by "Supper is thin barley from the
+    lodge's old stores. It fills them, just." and the quiet line's comfort. A gaunt start is never
     followed by the chatty line. In M2 a mended family in bleak light becomes possible and is
     accepted (the look carries the body, the light the mood); #82 reports how often from the guard
     output.
@@ -710,9 +710,10 @@ He's looking at it." / „Anya, megkaphatja a kenyérhéjamat? Nagyon nézi.”
 
 - The lines in this section are night 1's; nights 2 to 4 vary the opening line, Mira's middle line
   in the quiet exchange and the chatty exchange by `cabin_days`, as the Ink knot map names.
-- The evening meal costs `food` -1 (food cost rule). At 0: "Supper is thin barley from the jar on
-  the shelf. It fills them, just." / „Vacsorára híg árpakása a polcon álló bödönből. Épp hogy
-  jóllaknak.”
+- The evening meal costs `food` -1 (food cost rule). At 0: "Supper is thin barley from the lodge's
+  old stores. It fills them, just." / „Vacsorára híg árpakása a vadászlak régi készletéből. Épp
+  elég, hogy jóllakjanak.” No line names the jar on the shelf: the picture draws it closed at low
+  hope and with the green sprig from `hope` 3 (#75, #76).
 - Each task not done yet (`mg_fire` or `mg_patch` still "") costs `warmth` -1, with a line that
   names the thing, never the time:
   - Patch undone: "The hole in the wall whistles all night. They sleep in their coats." / „A fal
@@ -1478,3 +1479,7 @@ All answers recorded verbatim on issue #11; rows D19 to D25 in docs/decisions.md
 - 2026-12-22, #76 (owner answer, option D): the low light inside (`cabin`, `cabin_loft`) is the same
   room as steady with less light; foggy and washed-out is for outside only. Changed here: the `hope`
   bullet of Which variable drives which visual. No story text, variable or tag changed.
+- 2026-12-23, #160: the supper line for `food` 0 says that the barley comes from the lodge's old
+  stores, in EN and HU, and names nothing the cabin picture draws, so it fits every `hope` band.
+  Changed here: the food cost rule, Reachability (Picture and text) and Phase 0, section 5. No
+  choice, variable, cost or tag changed.

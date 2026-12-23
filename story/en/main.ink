@@ -286,7 +286,7 @@ Dani giggles into his sleeve.
     Frost draws ferns on the window.
 }
 { food == 0:
-    Supper is thin barley from the jar on the shelf. It fills them, just. # cast: family_huddle {dog == "ours": dog_sleep}
+    Supper is thin barley from the lodge's old stores. It fills them, just. # cast: family_huddle {dog == "ours": dog_sleep}
 - else:
     They share supper on the bench chest, slowly, to make it last. # cast: family_huddle {dog == "ours": dog_sleep}
 }
