@@ -228,7 +228,7 @@ describe("AC 2: the patch is in the state of the first patch_band line", () => {
       screen: { kind: "line" as const, text: "x" },
       scene: "cabin",
       band: "steady" as const,
-      results: { patch: "fair" },
+      results: { patch: "fair" as const },
     };
     storyBackdrop(Promise.resolve(pixi), state, "hu");
     await tick();
@@ -333,14 +333,27 @@ describe("AC 6 and 14: reload and New game", () => {
     expect(resultsOf(back.vm.state)).toEqual({ patch: "fair" });
   });
 
-  it("AC 14: a reload during the patch_band lines goes back to the round, hole open", async () => {
-    const g = await atRound();
-    await g.submit("good");
-    expect(resultsOf(g.vm.state)).toEqual({ patch: "good" });
-    const back = await reload(g.storage);
-    expect(back.trigger()?.id).toBe("patch");
-    expect(resultsOf(back.vm.state)).toBeUndefined();
-  });
+  it.each(BANDS)(
+    "AC 14: %s, a reload during the patch_band lines opens at the next choice, patched",
+    async (band) => {
+      const g = await atRound();
+      await g.submit(band);
+      expect(g.vm.state.screen.kind).toBe("line");
+      expect(resultsOf(g.vm.state)).toEqual({ patch: band });
+      const back = await reload(g.storage);
+      expect(back.trigger()).toBeUndefined();
+      expect(back.states.filter((x) => x.screen.kind === "line" || x.card)).toEqual([]);
+      const pictured = back.states.filter((x) => x.scene !== undefined);
+      expect(pictured.length).toBeGreaterThan(0);
+      expect(pictured.map(resultsOf)).toEqual(pictured.map(() => ({ patch: band })));
+      const options = (x: StoryViewState): string[] => {
+        if (x.screen.kind !== "choice") throw new Error("not a choice: " + x.screen.kind);
+        return x.screen.options.map((o) => o.text);
+      };
+      await nextChoice(g);
+      expect(options(back.vm.state)).toEqual(options(g.vm.state));
+    },
+  );
 
   it("New game after a patched one: the hole is open", async () => {
     const g = await atRound();
