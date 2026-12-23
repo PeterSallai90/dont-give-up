@@ -4141,9 +4141,9 @@ function wallHole(): string {
  * one for mg_patch). Material-neutral: a muted weathered-wood mass held by dark board strips
  * (battens), with no cloth, rope, boughs or needles. good: flat and tight over the whole frame,
  * battens all round, straight neat edges, no nails or hammer marks. fair: the bottom batten bends
- * under one clear belly, halfway from good to poor (#89), no daylight, no drop. poor: a deep sag
- * torn loose on the right (toward the stove), so daylight shows there, a loose flap at the torn
- * corner and one drop, Gerald, at the lowest point. Every part is drawn clockwise, so the shade copy (all part outlines in one path, nonzero
+ * under one clear belly, halfway from good to poor (#89), no daylight, no drop. poor: a deep
+ * sag torn loose on the right (toward the stove), so daylight shows there, a loose flap at the
+ * torn corner and one drop, Gerald, at the lowest point. Every part is drawn clockwise, so the shade copy (all part outlines in one path, nonzero
  * fill) shades their union once; it is the last child and is filled with ceiling_dark_fill, so the
  * patch is as dull as the wall round it.
  */
