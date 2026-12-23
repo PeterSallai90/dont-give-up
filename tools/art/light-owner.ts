@@ -2,12 +2,15 @@
 // same stills as light-preview.ts: the game's own code on light-page.ts, the values of
 // src/game/world-light-values.ts.
 // Usage: npx tsx tools/art/light-owner.ts [--out .claude/state/previews/76/owner] [--lang hu]
-//   [--only sheets|numbers]
+//   [--only sheets|numbers|patches]
 // Sheets, landscape first (a phone held sideways, 640 x 360 at 2x): 1-outdoors, 2-indoors-gate,
 // 3-cabin-patches (the open hole and each patch, cut to the wall), 4-road-default, 5-intro-low,
 // 6-portrait. numbers.md: per place and band, with the family and without the story box, on the
 // whole board (800 x 600): the share of the 540 x 720 core above luminance 0.35, the dark share
 // (under 0.10) and the mean luminance. No pass limit; for the record only.
+// --only patches (#89, not part of a run without --only; default folder previews/89): the good,
+// fair and poor patch in columns, the bands in rows: patches-640x360 and patches-360x640 at real
+// size, patches-close-up cut to the patch.
 // Manual tool, not part of npm run check; the output folder is git-ignored.
 import { mkdir, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
@@ -40,6 +43,10 @@ const BOARD = parseViewport("800x600");
 const CORE = { x: 265, y: 120, w: 270, h: 360 };
 /** The wall with the hole, css px of the WIDE still. */
 const WALL = { x: 150, y: 40, w: 320, h: 180 };
+
+/** The patch alone, css px of the CLOSE still, which has the layout of WIDE in more pixels. */
+const CLOSE = parseViewport("640x360@4");
+const PATCH_CUT = { x: 127, y: 28, w: 160, h: 90 };
 
 interface Cell {
   label: string;
@@ -175,6 +182,50 @@ async function sheets(stills: Stills, out: string, lang: "en" | "hu"): Promise<v
   }
 }
 
+/** Good, fair and poor side by side, one row per band (#89 AC 13). */
+async function patches(stills: Stills, out: string, lang: "en" | "hu"): Promise<void> {
+  const screen = screenOf("cabin", lang, storyScreens());
+  const order = [...PATCHES].reverse();
+  const sizes = [
+    { file: "patches-640x360.png", view: WIDE, size: { w: 640, h: 360 } },
+    { file: "patches-360x640.png", view: TALL, size: { w: 360, h: 640 } },
+    { file: "patches-close-up.png", view: CLOSE, size: { w: 640, h: 360 }, cut: PATCH_CUT },
+  ];
+  const shots = new Map<string, Buffer>();
+  const keyOf = (id: string, band: HopeBand, file: string): string => [id, band, file].join(" ");
+  for (const id of order)
+    await stills.withPatch(id, async () => {
+      // A new browser each time, so a changed file is never served from its cache.
+      const fresh = await openBrowser();
+      try {
+        for (const { file, view } of sizes)
+          for (const band of BANDS)
+            shots.set(
+              keyOf(id, band, file),
+              await still(fresh, stills.url, view, showCall(screen, band)),
+            );
+      } finally {
+        await fresh.close();
+      }
+    });
+  const browser = await openBrowser();
+  try {
+    for (const { file, view, size, cut } of sizes) {
+      const cells = BANDS.flatMap((band) =>
+        order.map((id): Cell => {
+          const png = shots.get(keyOf(id, band, file));
+          if (!png) throw new Error("no still for " + keyOf(id, band, file));
+          const label = id.replace("detail_patch_", "").toUpperCase() + " patch, " + hopeOf(band);
+          return cut ? { label, png, cut } : { label, png };
+        }),
+      );
+      await grid(browser, join(out, file), ["Cabin patches"], cells, order.length, size, view);
+    }
+  } finally {
+    await browser.close();
+  }
+}
+
 /** The RGBA pixels of a PNG of the board size. */
 async function pixelsOf(browser: ArtBrowser, png: Buffer): Promise<Uint8ClampedArray> {
   const uri = "data:image/png;base64," + png.toString("base64");
@@ -234,16 +285,18 @@ async function numbers(stills: Stills, out: string, lang: "en" | "hu"): Promise<
 
 async function main(argv: readonly string[]): Promise<number> {
   const { opts } = parseCli(argv);
-  const out = resolve(opts["out"] ?? ROOT + ".claude/state/previews/76/owner");
-  const lang = opts["lang"] === "en" ? "en" : "hu";
   const only = opts["only"];
-  if (only !== undefined && only !== "sheets" && only !== "numbers")
+  if (only !== undefined && !["sheets", "numbers", "patches"].includes(only))
     throw new Error("unknown part " + only);
+  const folder = only === "patches" ? "89" : "76/owner";
+  const out = resolve(opts["out"] ?? ROOT + ".claude/state/previews/" + folder);
+  const lang = opts["lang"] === "en" ? "en" : "hu";
   await mkdir(out, { recursive: true });
   const stills = await openStills();
   try {
-    if (only !== "numbers") await sheets(stills, out, lang);
-    if (only !== "sheets") await numbers(stills, out, lang);
+    if (only === "patches") await patches(stills, out, lang);
+    if (only === undefined || only === "sheets") await sheets(stills, out, lang);
+    if (only === undefined || only === "numbers") await numbers(stills, out, lang);
   } finally {
     stills.close();
   }

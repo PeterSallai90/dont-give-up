@@ -142,13 +142,15 @@ Notes
     its light (outside or inside) and the values. Output: .claude/state/previews/76
     (git-ignored), with an index.html; about 2 minutes. To tune, change
     src/game/world-light-values.ts and run it again.
-  - light-owner.ts (#76 AC 9, 33): `npx tsx tools/art/light-owner.ts [--only sheets|numbers]`
+  - light-owner.ts (#76 AC 9, 33): `npx tsx tools/art/light-owner.ts [--only sheets|numbers|patches]`
     `[--lang hu] [--out <dir>]`. Six compact sheets for the owner from the same stills, landscape
     first (outdoors, indoors and gate, cabin patches cut to the wall, road and default, intro at
     low, portrait), and numbers.md: per place and band the core above luminance 0.35, the dark
     share and the mean luminance, with the family and without the box. The title and numbers.md
     list the three outside lights and the low light inside; each label names the form. Output:
-    .claude/state/previews/76/owner (git-ignored); about 1.5 minutes.
+    .claude/state/previews/76/owner (git-ignored); about 1.5 minutes. `--only patches` (#89 AC 13)
+    writes three sheets instead, the good, fair and poor patch in columns and the bands in rows:
+    640 x 360 and 360 x 640 at real size and a close-up of the patch, in .claude/state/previews/89.
   - scene-measure.ts `--hope-sets [--json <file>]` (#76 AC 30): develop and the branch are built
     once, then the four sets of HOPE_SETS run in turn (bright forced by the tool's own server,
     then one real band change on the cabin). The judging is in hope-gate.ts: only decode plus

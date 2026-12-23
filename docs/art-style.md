@@ -275,8 +275,9 @@ src/ui/theme.css; tests/ui-theme.test.ts checks the rules below on the token val
   its world light and hope details, and the lowest value of all three counts. A band that fails is
   fixed by the light constants, or the scene is set to "solid"; a band that cannot be shown is an
   error, not a skip. Any change of the pixels behind the box re-runs it before
-  merge: the world lights and detail groups (#76), the hope details (#75), the patch picture (#89),
-  a new pose, scene, style or story text.
+  merge: the world lights and detail groups (#76), the hope details (#75), a new pose, scene, style
+  or story text. The patch picture (#89) lies above every box, so `--boxes-only` is enough while it
+  reports no patch group behind the box.
 - Stacked fallback: a window under 640 px wide (a phone such as 568 x 320, and 200 % zoom or text
   size, which turns 640 x 360 into 320 x 180) keeps today's stacked box. Where the layout is
   side by side and one label needs more than 2 lines in its cell, the whole menu stacks; this is
