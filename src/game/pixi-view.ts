@@ -113,16 +113,12 @@ export function createPixiView<T>(deps: PixiViewDeps<T>): PixiView<T> {
  */
 export function storyBackdrop<T>(
   pixi: Promise<Pick<PixiView<T>, "want">>,
-  state: Pick<StoryViewState, "screen" | "scene" | "figures" | "band"> & {
-    /** As StoryViewState.results, which scene-results.ts has checked; typed loosely here. */
-    readonly results?: { readonly patch?: string } | undefined;
-  },
+  state: Pick<StoryViewState, "screen" | "scene" | "figures" | "band" | "results">,
   lang: Language,
 ): void {
   if (state.screen.kind === "blank" && state.scene === undefined) return;
   void pixi.then((p) => {
-    const { scene, figures, band } = state;
-    const results = state.results as SceneResults | undefined;
+    const { scene, figures, band, results } = state;
     if (results) p.want(scene, lang, figures, band, results);
     else if (band) p.want(scene, lang, figures, band);
     else p.want(scene, lang, figures);
