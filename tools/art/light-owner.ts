@@ -9,8 +9,8 @@
 // whole board (800 x 600): the share of the 540 x 720 core above luminance 0.35, the dark share
 // (under 0.10) and the mean luminance. No pass limit; for the record only.
 // --only patches (#89, not part of a run without --only; default folder previews/89): the good,
-// fair and poor patch in columns, the bands in rows: patches-640x360 and patches-360x640 at real
-// size, patches-close-up cut to the patch.
+// fair and poor patch in columns, the bands in rows: patches-640x360, patches-360x640 and
+// patches-1280x720 at real size, patches-close-up cut to the patch.
 // Manual tool, not part of npm run check; the output folder is git-ignored.
 import { mkdir, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
@@ -189,6 +189,7 @@ async function patches(stills: Stills, out: string, lang: "en" | "hu"): Promise<
   const sizes = [
     { file: "patches-640x360.png", view: WIDE, size: { w: 640, h: 360 } },
     { file: "patches-360x640.png", view: TALL, size: { w: 360, h: 640 } },
+    { file: "patches-1280x720.png", view: parseViewport("1280x720"), size: { w: 1280, h: 720 } },
     { file: "patches-close-up.png", view: CLOSE, size: { w: 640, h: 360 }, cut: PATCH_CUT },
   ];
   const shots = new Map<string, Buffer>();

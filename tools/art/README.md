@@ -149,8 +149,9 @@ Notes
     share and the mean luminance, with the family and without the box. The title and numbers.md
     list the three outside lights and the low light inside; each label names the form. Output:
     .claude/state/previews/76/owner (git-ignored); about 1.5 minutes. `--only patches` (#89 AC 13)
-    writes three sheets instead, the good, fair and poor patch in columns and the bands in rows:
-    640 x 360 and 360 x 640 at real size and a close-up of the patch, in .claude/state/previews/89.
+    writes four sheets instead, the good, fair and poor patch in columns and the bands in rows:
+    640 x 360, 360 x 640 and 1280 x 720 at real size and a close-up of the patch, in
+    .claude/state/previews/89.
   - scene-measure.ts `--hope-sets [--json <file>]` (#76 AC 30): develop and the branch are built
     once, then the four sets of HOPE_SETS run in turn (bright forced by the tool's own server,
     then one real band change on the cabin). The judging is in hope-gate.ts: only decode plus
