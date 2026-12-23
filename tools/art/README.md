@@ -142,8 +142,9 @@ Notes
     its light (outside or inside) and the values. Output: .claude/state/previews/76
     (git-ignored), with an index.html; about 2 minutes. To tune, change
     src/game/world-light-values.ts and run it again.
-  - light-owner.ts (#76 AC 9, 33): `npx tsx tools/art/light-owner.ts [--only sheets|numbers|patches]`
-    `[--lang hu] [--out <dir>]`. Six compact sheets for the owner from the same stills, landscape
+  - light-owner.ts (#76 AC 9, 33): `npx tsx tools/art/light-owner.ts`
+    `[--only sheets|numbers|patches] [--lang hu] [--out <dir>]`. Six compact sheets for the
+    owner from the same stills, landscape
     first (outdoors, indoors and gate, cabin patches cut to the wall, road and default, intro at
     low, portrait), and numbers.md: per place and band the core above luminance 0.35, the dark
     share and the mean luminance, with the family and without the box. The title and numbers.md
@@ -160,15 +161,20 @@ Notes
     under D58, beside develop's; more texture bytes than develop ends the run with a failure to be
     judged. The JSON is written after every set (default .claude/state/hope-sets.json). Long,
     and the orchestrator says when it may start.
-  - scene-measure.ts `--patch-sets [--json <file>]` (#89 AC 2 and 8): develop and the branch are
-    built once, then the two sets of PATCH_SETS (Stay, then Patch with the silent fair; at low,
-    then at bright), 5 walks per build, motion on. The report adds, for every walk of the branch,
-    the time from the request of the patched cabin to drawn and the longest frame round it. A
-    walk whose second cabin load is not exactly the fair patch is not measured as planned. A miss:
-    a load task over 50 ms, more texture bytes than develop, request to drawn plus longest frame
-    over 500 ms, or a frame over the 171 ms the owner accepted (D76; the owner decides). The JSON
-    goes to .claude/state/patch-sets.json. About 12 minutes on a quiet PC; the owner is told
-    first.
+  - scene-measure.ts `--patch-sets [--only-set 1|2|3] [--json <file>]` (#89 AC 2 and 8): develop
+    and the branch are built once, both with DGU_DEV_STUB=1 (dists given with `--base-dist` and
+    `--new-dist` must be built so too), then the three sets of PATCH_SETS run, 5 walks per build,
+    motion on: Stay then Patch with the silent fair, at low (1) and at bright (2); and the worst
+    moment (3), Stay, fire, patch, both "good" in the picker of `?devband=1`, where the patch and
+    the step from low to steady change the cabin together. A table per set gives for every walk
+    the longest frame round the first cabin load (proof that pauses are seen), the time from the
+    request of the second load to drawn and the longest frame round it; in set 3 develop makes the
+    cabin again too and its numbers are the comparison. A walk is not measured as planned when its
+    first frame is under 50 ms or the second load does not show the set's patch and band. A miss: a
+    load task over 50 ms (also if develop has it), more texture bytes than develop, request to
+    drawn plus longest frame over 500 ms, or a frame over the 171 ms the owner accepted (D76; it
+    goes to the owner). The JSON goes to .claude/state/patch-sets.json. About 15 minutes on a
+    quiet PC; the owner is told first.
 - Geometry helpers in lib.ts (#66, pure, no canvas): `parseTransform`, `flattenPath`, `groupBox`
   (all transforms from the root, plus half the stroke width), `overlapShare`, `strokeCoverage` (the
   share of a box's grid cells on a group's drawn strokes), `drawnOverlapShare` (the share of one

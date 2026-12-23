@@ -23,6 +23,7 @@ import {
   type Load,
   type LoadSample,
 } from "./scene-metrics";
+import type { Band } from "../../src/story/bands";
 
 /** One walk of --hope-sets; choose and until name story knots, their labels come from the ink. */
 export interface HopeSet {
@@ -34,8 +35,13 @@ export interface HopeSet {
   motion: boolean;
   /** The story starts at a high hope, so every picture with details is the bright one. */
   bright: boolean;
-  /** A set of --patch-sets (#89): the cabin is made again once, with the fair patch. */
-  patch?: boolean;
+  /**
+   * A set of --patch-sets (#89): the cabin is made a second time, and this is what that load has to
+   * show on the branch.
+   */
+  patch?: { patch: Band; band: "low" | "steady" | "bright" };
+  /** The walk runs with ?devband=1 and presses this band in every round. */
+  devBand?: Band;
 }
 
 /** Number and bytes of textures and buffers. */
@@ -59,7 +65,7 @@ export interface HopeRun {
   frames?: number[];
   /** --patch-sets: the patch groups each picture shows as decoded, in load order. */
   patches?: [string, string[]][];
-  /** --patch-sets: every frame after the patch pick as [time stamp, length] in page ms. */
+  /** --patch-sets: every frame of the walk as [time stamp, length] in page ms. */
   timedFrames?: [number, number][];
 }
 
@@ -217,7 +223,11 @@ export function judgeSet(set: HopeSet, runs: readonly HopeRun[]): Verdict {
         ")",
     );
   }
-  const wanted = set.bright ? ["bright"] : set.patch ? ["low"] : ["low", "steady"];
+  const wanted = set.bright
+    ? ["bright"]
+    : set.patch && set.patch.band === "low"
+      ? ["low"]
+      : ["low", "steady"];
   for (const w of runs.filter((r) => r.build === "new")) {
     const at = set.name + ", walk " + w.run + ": ";
     for (const [name, band] of w.bands ?? [])
@@ -251,7 +261,8 @@ export function judgeSet(set: HopeSet, runs: readonly HopeRun[]): Verdict {
           before.length +
           " walks)"
         : " (develop has no such load)";
-      const old = over >= OLD_MISS_WALKS && task <= longest + SAME_TASK_MS;
+      // #89 AC 8: no load task over 50 ms, whatever develop does.
+      const old = !set.patch && over >= OLD_MISS_WALKS && task <= longest + SAME_TASK_MS;
       (old ? out.old : out.task).push(line + develop);
     }
   }
@@ -268,43 +279,84 @@ export const PATCH_FRAME_MS = 171;
 /** How long after the last draw a frame still belongs to the change: the upload and the fade. */
 const AFTER_DRAW_MS = 600;
 
-/** What one walk says about the patched cabin: its second load. */
+/**
+ * Making the cabin the first time pauses the game (about 120 to 140 ms at 4x). A walk whose longest
+ * frame there is below this did not see pauses, so its number for the change proves nothing.
+ */
+export const MIN_FIRST_FRAME_MS = 50;
+
+/** What one walk says about the cabin being made again: its second load. */
 export interface PatchLoad {
+  /** The longest frame round the first cabin load: the proof that the recorder sees a pause. */
+  firstFrame: number;
   /** From the request of the file to the end of its last drawImage (ms). */
   toDrawn: number;
   /** The longest frame from the request to shortly after the draw (ms). */
   frame: number;
 }
 
-/** The measured change of a walk, or why the walk is not the one that was planned. */
-export function patchLoad(w: HopeRun): PatchLoad | string {
+/** The longest frame from the request of a cabin load to shortly after its draw, 0 without any. */
+function frameRound(w: HopeRun, l: Load): number {
+  const from = Math.min(...l.parts.map((p) => p.request ?? p.t0));
+  return longestFrame(w.timedFrames ?? [], from, l.end + AFTER_DRAW_MS);
+}
+
+/**
+ * The measured change of a walk, or why the walk is not the one that was planned. On the branch the
+ * second cabin load shows the set's patch at its band; develop has the same band and no patch.
+ */
+export function patchLoad(set: HopeSet, w: HopeRun): PatchLoad | string {
   const [first, second] = loadsOf(w.samples).filter((l) => l.name === "cabin");
-  if (!first || !second) return "the cabin was not made a second time";
-  const [before, after] = (w.patches ?? [])
-    .filter(([name]) => name === "cabin")
-    .map(([, shown]) => shown.join());
-  if (before !== "") return "the first cabin load does not show the open hole";
-  if (after !== "fair") return "the second cabin load does not show exactly the fair patch";
+  if (!first) return "the cabin was not made";
+  const firstFrame = frameRound(w, first);
+  if (firstFrame < MIN_FIRST_FRAME_MS)
+    return (
+      "longest frame round the first cabin load is only " +
+      ms1(firstFrame) +
+      " ms: the recorder saw no pause"
+    );
+  if (!second) return "the cabin was not made a second time";
+  const patches = (w.patches ?? []).filter(([name]) => name === "cabin").map(([, p]) => p.join());
+  const bands = (w.bands ?? []).filter(([name]) => name === "cabin").map(([, band]) => band);
+  if (patches[0] !== "") return "the first cabin load does not show the open hole";
+  const patch = w.build === "new" ? (set.patch?.patch ?? "") : "";
+  const band = set.patch?.band;
+  if (patches[1] !== patch || bands[1] !== band)
+    return (
+      "the second cabin load does not show exactly " +
+      (patch ? "the " + patch + " patch" : "the open hole") +
+      " at " +
+      band +
+      " (got " +
+      (patches[1] || "open hole") +
+      " at " +
+      bands[1] +
+      ")"
+    );
   const asked = second.parts.flatMap((p) => p.request ?? []);
   if (!asked.length || Math.min(...asked) < first.end)
     return "no request seen for the second cabin load";
-  const from = Math.min(...asked);
-  const frame = longestFrame(w.timedFrames ?? [], from, second.end + AFTER_DRAW_MS);
+  const frame = frameRound(w, second);
   if (frame === 0) return "no frame recorded round the second cabin load";
-  return { toDrawn: requestToDrawn(second), frame };
+  return { firstFrame, toDrawn: requestToDrawn(second), frame };
 }
 
-/** Adds the patch checks of the branch's walks to the verdict of a set. */
+/** Only develop's walks of a set whose band changes make the cabin again, to compare with. */
+const comparable = (set: HopeSet, w: HopeRun): boolean =>
+  w.build === "new" || set.patch?.band === "steady";
+
+/** Adds the patch checks of the walks to the verdict of a set. */
 function judgePatch(set: HopeSet, runs: readonly HopeRun[], out: Verdict): void {
-  const walks = runs.filter((r) => r.build === "new");
-  if (!walks.length) out.invalid.push(set.name + ": no walk of the branch");
-  for (const w of walks) {
-    const at = set.name + ", walk " + w.run + ": ";
-    const got = patchLoad(w);
+  if (!runs.some((r) => r.build === "new")) out.invalid.push(set.name + ": no walk of the branch");
+  for (const w of runs.filter((r) => comparable(set, r))) {
+    const at = set.name + ", " + (w.build === "new" ? "" : "develop ") + "walk " + w.run + ": ";
+    const got = patchLoad(set, w);
     if (typeof got === "string") {
       out.invalid.push(at + got);
       continue;
     }
+    // Develop's numbers are for comparison only.
+    if (w.build !== "new") continue;
     if (got.toDrawn + got.frame > PATCH_FADE_MS)
       out.task.push(
         at +
@@ -323,18 +375,25 @@ function judgePatch(set: HopeSet, runs: readonly HopeRun[], out: Verdict): void 
           ms1(got.frame) +
           " ms is over the " +
           PATCH_FRAME_MS +
-          " ms the owner accepted: the owner decides",
+          " ms the owner accepted: GOES TO THE OWNER",
       );
   }
 }
 
-/** The numbers of the patched cabin, every walk of the branch: they go into the pull request. */
-function patchTable(runs: readonly HopeRun[]): string {
-  const rows = ["\n| walk | request to drawn (ms) | longest frame (ms) |", "| --- | --- | --- |"];
-  for (const w of runs.filter((r) => r.build === "new")) {
-    const got = patchLoad(w);
-    const cells = typeof got === "string" ? [got, "-"] : [ms1(got.toDrawn), ms1(got.frame)];
-    rows.push(`| ${w.run} | ${cells.join(" | ")} |`);
+/** The numbers of the cabin, every walk of both builds: they go into the pull request. */
+function patchTable(set: HopeSet, runs: readonly HopeRun[]): string {
+  const rows = [
+    "\n| build | walk | first cabin load: longest frame (ms) | change: request to drawn (ms) " +
+      "| change: longest frame (ms) |",
+    "| --- | --- | --- | --- | --- |",
+  ];
+  for (const w of [...runs].sort((x, y) => x.build.localeCompare(y.build))) {
+    const got = patchLoad(set, w);
+    const cells =
+      typeof got !== "string"
+        ? [ms1(got.firstFrame), ms1(got.toDrawn), ms1(got.frame)]
+        : [comparable(set, w) ? got : "no second cabin load", "-", "-"];
+    rows.push(`| ${w.build} | ${w.run} | ${cells.join(" | ")} |`);
   }
   return rows.join("\n");
 }
@@ -433,7 +492,7 @@ export function hopeReport(set: HopeSet, runs: readonly HopeRun[]): string {
     ...laterLoads(set, runs),
     ...taskTables(set, runs),
     ...gpuTables(runs),
-    ...(set.patch ? [patchTable(runs)] : []),
+    ...(set.patch ? [patchTable(set, runs)] : []),
   ];
   if (set.motion)
     for (const build of BUILDS) {

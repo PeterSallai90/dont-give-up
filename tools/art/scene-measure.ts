@@ -15,6 +15,7 @@ import { tmpdir } from "node:os";
 import { basename, dirname, extname, join, normalize, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { isCastId } from "../../src/game/cast-tag";
+import { BANDS, type Band } from "../../src/story/bands";
 import { applyLook, dropHiddenLooks, LOOKS, type Look } from "../../src/game/character-look";
 import { FIGURE_BOXES, PLACEMENTS, type Box } from "../../src/game/figure-placement";
 import { ArtBrowser } from "./browser";
@@ -96,7 +97,8 @@ const USAGE = [
   "  [--runs 5] [--throttle 4] [--view 360x640@2] [--max-load 15] [--warm] [--json <file>]",
   "npx tsx tools/art/scene-measure.ts --hope-sets [--runs 5] [--throttle 4] [--view 360x640@2]",
   "  [--base <ref>] [--new worktree|<ref>] [--base-dist <dir>] [--new-dist <dir>] [--json <file>]",
-  "npx tsx tools/art/scene-measure.ts --patch-sets [--runs 5] [--throttle 4] [--view 360x640@2]",
+  "npx tsx tools/art/scene-measure.ts --patch-sets [--only-set 1|2|3] [--runs 5] [--throttle 4]",
+  "  [--view 360x640@2]",
   "  [--base <ref>] [--new worktree|<ref>] [--base-dist <dir>] [--new-dist <dir>] [--json <file>]",
 ].join("\n");
 
@@ -299,17 +301,24 @@ const HOOK =
  * and --pick (pickOption). Returns its selector and text, or "none". The script runs once per step
  * in the same page, so pickOption is a var: a const would fail on the second step.
  */
-const stepScript = (introSel: string, pick: "first" | "last", choose: readonly string[]): string =>
+const stepScript = (
+  introSel: string,
+  pick: "first" | "last",
+  choose: readonly string[],
+  bandAt: number,
+): string =>
   PAGE_SHIM +
   "var pickOption = " +
   pickOption.toString() +
   "; (" +
-  ((introSel: string, pick: "first" | "last", choose: readonly string[]) => {
+  ((introSel: string, pick: "first" | "last", choose: readonly string[], bandAt: number) => {
     const vis = (b: HTMLButtonElement): boolean =>
       !b.disabled && b.offsetParent !== null && !b.closest("[hidden]");
     const order = [
       ".tutorial-card__close",
       ".mode-card",
+      // The band picker of ?devband=1, its buttons in the order of BANDS.
+      ".dev-band .ui-button",
       ".minigame-actions__button",
       introSel,
       ".story-screen__continue",
@@ -320,6 +329,7 @@ const stepScript = (introSel: string, pick: "first" | "last", choose: readonly s
       const labels = bs.map((b) => b.textContent ?? "");
       let at = 0;
       if (sel === ".minigame-actions__button") at = bs.length - 1;
+      if (sel === ".dev-band .ui-button") at = bandAt;
       if (sel === ".story-choice") at = pickOption(labels, pick, choose);
       const b = bs[at];
       if (b) {
@@ -336,6 +346,8 @@ const stepScript = (introSel: string, pick: "first" | "last", choose: readonly s
   JSON.stringify(pick) +
   ", " +
   JSON.stringify(choose) +
+  ", " +
+  String(bandAt) +
   ")";
 
 const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
@@ -367,7 +379,7 @@ type Walk = {
   frames?: number[];
   /** --patch-sets: the patch groups of each picture as decoded, in load order. */
   patches?: [string, string[]][];
-  /** --patch-sets: every frame after the click of until as [time stamp, length]. */
+  /** --patch-sets: every frame of the walk as [time stamp, length]. */
   timedFrames?: [number, number][];
 };
 
@@ -391,8 +403,10 @@ type WalkOptions = {
   record?: boolean;
   /** Ends the walk some steps after the story option with this label was picked. */
   until?: string;
-  /** --patch-sets: record the decoded patch groups and time-stamped frames to the end. */
+  /** --patch-sets: record the decoded patch groups and every time-stamped frame. */
   patch?: boolean;
+  /** --patch-sets: the band to press in the picker of ?devband=1. */
+  devBand?: Band;
 };
 
 /** Page hooks of --hope-sets: every live WebGL texture and buffer with its size. */
@@ -494,6 +508,9 @@ const AFTER_UNTIL = 4;
 
 /** --patch-sets: the patch shows two taps after the pick, then a tutorial card may open. */
 const AFTER_PATCH = 5;
+
+/** With the picker: its click and Continue come on top, and one step while the round opens. */
+const AFTER_PATCH_PICKER = 8;
 
 /** Scene id by its picture label (scene.<id>.alt); a later sentence about the cast may follow. */
 async function sceneAlts(lang: string): Promise<Map<string, string>> {
@@ -605,7 +622,10 @@ async function walk(
         : ".intro-controls__skip",
       o.pick,
       o.choose,
+      o.devBand === undefined ? 0 : BANDS.indexOf(o.devBand),
     );
+    // From before the first cabin load: its pause shows that the recorder sees one.
+    if (o.patch) await b.evaluate(RECORD_FRAMES);
     const seen = new Set<string>();
     const shown: string[] = [];
     const route: string[] = [];
@@ -618,10 +638,9 @@ async function walk(
         o.until !== undefined &&
         left === undefined &&
         route.at(-1)?.includes(o.until.slice(0, 30)) === true;
-      if (picked) left = o.patch ? AFTER_PATCH : AFTER_UNTIL;
+      if (picked) left = !o.patch ? AFTER_UNTIL : o.devBand ? AFTER_PATCH_PICKER : AFTER_PATCH;
       else if (left !== undefined) left--;
-      if (picked && o.patch) await b.evaluate(RECORD_FRAMES);
-      else if (picked && o.motion) frames = await b.evaluate<number[]>(FRAMES(1500));
+      if (picked && o.motion && !o.patch) frames = await b.evaluate<number[]>(FRAMES(1500));
       await sleep(o.stepMs);
       const heads = await b.evaluate<string[]>("window.__loads.map((l) => l.head)");
       for (const h of heads) seen.add(assetNameOf(h) ?? "?");
@@ -1208,19 +1227,33 @@ export const HOPE_SETS: readonly HopeSet[] = [
 ];
 
 /**
- * The two sets of #89 (technical plan, section 4): Stay, then Patch, so the cabin is made once
- * with the open hole and once with the silent fair patch; at low and at the heaviest, bright.
+ * The sets of #89. Sets 1 and 2 (technical plan, section 4): Stay, then Patch with the silent fair
+ * patch, at low and at bright. Set 3 is the worst moment of AC 8: Stay, the fire, then the patch,
+ * both "good" in the dev picker, so the patch and the step from low to steady land together.
  */
-export const PATCH_SETS: readonly HopeSet[] = [false, true].map((bright) => ({
-  name: bright ? "2 cabin patch at bright" : "1 cabin patch at low",
-  lang: "hu",
-  scenes: ["cabin"],
-  choose: ["stay", "patch"],
-  until: "patch",
-  motion: true,
-  bright,
-  patch: true,
-}));
+export const PATCH_SETS: readonly HopeSet[] = [
+  ...[false, true].map((bright): HopeSet => ({
+    name: bright ? "2 cabin patch at bright" : "1 cabin patch at low",
+    lang: "hu",
+    scenes: ["cabin"],
+    choose: ["stay", "patch"],
+    until: "patch",
+    motion: true,
+    bright,
+    patch: { patch: "fair", band: bright ? "bright" : "low" },
+  })),
+  {
+    name: "3 cabin patch and low to steady",
+    lang: "hu",
+    scenes: ["cabin"],
+    choose: ["stay", "fire", "patch"],
+    until: "patch",
+    motion: true,
+    bright: false,
+    patch: { patch: "good", band: "steady" },
+    devBand: "good",
+  },
+];
 
 /** The start value of a forced walk: by the end of any path it is still in the bright band. */
 const FORCED_HOPE = 10;
@@ -1288,7 +1321,8 @@ async function measureSets(
           const load = await cpuLoad();
           if (load > maxLoad) console.warn("walk " + r + " " + build + ": CPU load " + load + " %");
           console.log("set " + set.name + ", walk " + r + ", " + build);
-          const w = await walk(origin + "?lang=" + set.lang, build, r, view, {
+          const query = "?lang=" + set.lang + (set.devBand ? "&devband=1" : "");
+          const w = await walk(origin + query, build, r, view, {
             throttle,
             scenes: set.scenes,
             stepMs,
@@ -1300,6 +1334,7 @@ async function measureSets(
             motion: set.motion,
             record: true,
             ...(set.patch ? { patch: true } : {}),
+            ...(set.devBand ? { devBand: set.devBand } : {}),
             ...(set.until === undefined ? {} : { until: optionLabel(ink, set.until) }),
           });
           got.push({ ...w, build, run: r, load });
@@ -1323,7 +1358,14 @@ async function main(argv: readonly string[]): Promise<number> {
     return 0;
   }
   if (opts["hope-sets"] !== undefined) return measureSets(opts, HOPE_SETS, "hope-sets.json");
-  if (opts["patch-sets"] !== undefined) return measureSets(opts, PATCH_SETS, "patch-sets.json");
+  if (opts["patch-sets"] !== undefined) {
+    // Set 3 needs the dev picker, so both builds have it (given dists must have it too).
+    process.env["DGU_DEV_STUB"] = "1";
+    const only = opts["only-set"];
+    const sets = PATCH_SETS.filter((s) => only === undefined || s.name.startsWith(only + " "));
+    if (!sets.length) throw new Error("--only-set takes 1, 2 or 3");
+    return measureSets(opts, sets, "patch-sets.json");
+  }
   if (opts["file"]) return measureFiles(opts);
   if (opts["gate"]) return measureGate(opts);
   if (opts["pixels"]) return measurePixels(opts);
