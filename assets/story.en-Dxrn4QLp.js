@@ -173,7 +173,7 @@ var e={inkVersion:21,root:[[{"->":`intro`},[`done`,{"#f":5,"#n":`g-0`}],null],`d
 `,`^Frost draws ferns on the window.`,`
 `,{"->":`night.4`},null]}],`nop`,`
 `,`ev`,{"VAR?":`food`},0,`==`,`/ev`,[{"->":`.^.b`,c:!0},{b:[`
-`,`^Supper is thin barley from the jar on the shelf. It fills them, just. `,`#`,`^cast: family_huddle `,`ev`,{"VAR?":`dog`},`str`,`^ours`,`/str`,`==`,`/ev`,[{"->":`.^.b`,c:!0},{b:[`^ dog_sleep`,{"->":`.^.^.^.12`},null]}],`nop`,`/#`,`
+`,`^Supper is thin barley from the lodge's old stores. It fills them, just. `,`#`,`^cast: family_huddle `,`ev`,{"VAR?":`dog`},`str`,`^ours`,`/str`,`==`,`/ev`,[{"->":`.^.b`,c:!0},{b:[`^ dog_sleep`,{"->":`.^.^.^.12`},null]}],`nop`,`/#`,`
 `,{"->":`night.13`},null]}],[{"->":`.^.b`},{b:[`
 `,`^They share supper on the bench chest, slowly, to make it last. `,`#`,`^cast: family_huddle `,`ev`,{"VAR?":`dog`},`str`,`^ours`,`/str`,`==`,`/ev`,[{"->":`.^.b`,c:!0},{b:[`^ dog_sleep`,{"->":`.^.^.^.12`},null]}],`nop`,`/#`,`
 `,{"->":`night.13`},null]}],`nop`,`
@@ -305,4 +305,4 @@ var e={inkVersion:21,root:[[{"->":`intro`},[`done`,{"#f":5,"#n":`g-0`}],null],`d
 `,`ev`,{"^var":`food`,ci:-1},-1,10,{"f()":`change`},`pop`,`/ev`,`
 `,{"->":`.^.^.^.7`},null]}],`nop`,`
 `,{"#f":1}],"global decl":[`ev`,3,{"VAR=":`warmth`},1,{"VAR=":`food`},2,{"VAR=":`hope`},5,{"VAR=":`trust`},0,{"VAR=":`memory`},`str`,`^`,`/str`,{"VAR=":`camp`},!1,{"VAR=":`trunk`},0,{"VAR=":`cabin_days`},`str`,`^none`,`/str`,{"VAR=":`dog`},0,{"VAR=":`dog_care`},`str`,`^`,`/str`,{"VAR=":`mg_fire`},`str`,`^`,`/str`,{"VAR=":`mg_patch`},`/ev`,`end`,null],"#f":1}],listDefs:{}};export{e as default};
-//# sourceMappingURL=story.en-DhdmO4HP.js.map
+//# sourceMappingURL=story.en-Dxrn4QLp.js.map
