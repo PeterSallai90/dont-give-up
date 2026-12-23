@@ -637,8 +637,9 @@ the trio stands by the cart until the footpath.
 The carved lark over the door. Inside: dust, a cold stove, a hole in the wall, a woodbox and a bench
 chest. Grey light seeps through the hole in the wall and cold air pours in with it, and the cabin
 picture draws the same hole in its base. After the patch the picture shows the patch by `mg_patch`:
-good tight and neat, fair with a small sag, poor with a deep sag, one drip (Gerald) and grey light
-still showing at one side; with no patch the hole stays as it is. Dani: "The lodge has a second
+good a neat board frame with one straight diagonal brace, fair four crooked boards over a belly (the
+hole covered, no gap, no drip), poor torn, folded cloth with one drip (Gerald) and grey light still
+showing through a gap at one side; with no patch the hole stays as it is. Dani: "The lodge has a second
 window!" An old estate map on the wall shows the lodge, the valley path and a manor two hours away.
 Mira: "My hands remember what I don't."
 
@@ -843,7 +844,8 @@ a skip. Timing numbers belong to the minigame issues.
   - fair: `warmth` +1, `trust` +1. "The patch sags a little. Mira and Lili hold it up together until
     it sets." / „A folt kicsit megereszkedik. Mira és Lili együtt tartják, amíg meg nem köt.” Mira
     on the bench chest holds the top of the patch; Lili stays on the floor and pushes the sag up
-    with a long board, so no child climbs.
+    with a long board, so no child climbs. The line tells the minutes until it has set; the picture
+    shows the patch afterwards.
   - poor: `warmth` +0, `hope` +1. "The patch sags and drips. Dani names the drip Gerald." / „A folt
     megereszkedik és csöpög. Dani elnevezi a csöpögést Gézának.”
 - Manor repairs: phase 2 first repair `manor` +1 / +2 / +3 for poor / fair / good, and `warmth` +1;
@@ -1483,3 +1485,8 @@ All answers recorded verbatim on issue #11; rows D19 to D25 in docs/decisions.md
   stores, in EN and HU, and names nothing the cabin picture draws, so it fits every `hope` band.
   Changed here: the food cost rule, Reachability (Picture and text) and Phase 0, section 5. No
   choice, variable, cost or tag changed.
+- 2026-12-23, #89: the cabin picture shows the patch by `mg_patch`, and all three patches are
+  redrawn as one set (owner decision, version C): good a neat frame with one diagonal brace, fair
+  four crooked boards over a belly, poor torn, folded cloth with a gap and a drip. Changed here:
+  Phase 0, section 2, and the fair band in Minigame hooks, Patch. No story text, variable or tag
+  changed.
