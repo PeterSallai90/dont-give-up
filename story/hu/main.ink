@@ -290,7 +290,7 @@ Dani a ruhaujjába kuncog.
     A fagy jégvirágot rajzol az ablakra.
 }
 { food == 0:
-    Vacsorára híg árpakása a polcon álló bödönből. Épp hogy jóllaknak. # cast: family_huddle {dog == "ours": dog_sleep}
+    Vacsorára híg árpakása a vadászlak régi készletéből. Épp elég, hogy jóllakjanak. # cast: family_huddle {dog == "ours": dog_sleep}
 - else:
     A padládán osztják el a vacsorát, lassan, hogy tovább tartson. # cast: family_huddle {dog == "ours": dog_sleep}
 }
