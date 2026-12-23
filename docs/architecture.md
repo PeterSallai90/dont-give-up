@@ -155,15 +155,38 @@ reads `warmth`, `hope` and `trust` with every line (`lineVars`, `StoryLine.vars`
 src/game/cast-look.ts turns them into the look at a tagged line and holds cast and look from step to
 step (a tag that keeps a family entry in the same scene keeps the look, so Patch never changes it).
 The story view puts the held cast in `StoryViewState.figures`; `storyBackdrop` hands it to
-`PixiView.want(id, lang, figures)`. Pure parts: figure-plan.ts (files, stand-ins, paint order from
-figure-placement.ts) and figure-display.ts (loads one figure per task, one 300 ms fade for a group
-on the frame clock, covers for rounds with round-cover.ts, waits for `SceneDisplay.showsOwn`). Pixi
-parts: src/render/figure-raster.ts (look applied, hidden looks dropped, cropped to the figure box,
-decoded as an SVG image into one texture per figure) and figure-layer.ts (one container at stage
+`PixiView.want(id, lang, figures, band)`. Pure parts: figure-plan.ts (files, stand-ins, paint
+order from figure-placement.ts) and figure-display.ts (loads one figure per task, one 300 ms fade
+for a group on the frame clock, covers for rounds with round-cover.ts, waits for
+`SceneDisplay.showsOwn`). Pixi parts: src/render/figure-raster.ts (look applied, hidden looks
+dropped, cropped to the figure box, decoded as an SVG image into one texture per figure) and
+figure-layer.ts (one container at stage
 index 1; it destroys the textures it was given). On a scene change the old figures start to fade
 out as soon as the new picture shows, not when the new figures have loaded.
 `SceneDisplay.keepPrevious` keeps the last story picture through a second user of its file, so a
 return to it decodes nothing again.
+
+The world light and the hope details (#76). `hopeBand` (src/game/hope-band.ts, `HOPE_BANDS`)
+turns the ink variable `hope` into low, steady or bright. `SaveFlow.band` reads it through the
+runner; the story view reads it once per step (and on attach) into `StoryViewState.band`, which
+goes with every picture request (`PixiView.want`, `intro`). Nothing about it is saved.
+
+- Light: the values are in src/game/world-light-values.ts; `lightSheet` (world-light.ts) folds the
+  flat layers into one colour and alpha, so src/render/light-layer.ts draws one white sprite, with
+  nothing of its own on the GPU. There are two forms: `WORLD_LIGHTS` outside and `INSIDE_LIGHTS`
+  for the scene ids in `INSIDE_SCENES` (cabin, cabin_loft), where low is steady with less light (a
+  black fifth layer). The picture really shown decides the form (`lightForm`; `SceneDisplay` passes
+  it to the layer). The scene layer owns the light as the stage child after the scene container
+  (order: scene, figures, light, intro) and fades it with the picture; in the intro's 4 to 5 fade a
+  second sheet with the old light lies under still 4.
+- Details: `sceneVariant` (scene-variant.ts) shows the hidden groups of the band in the file text;
+  `HOPE_DETAIL_FILES` names the pictures that have them. A variant is cached as `url#steady` or
+  `url#bright`, loads through `svgParts` (which cuts the fragment off before the fetch) and has
+  the pixel size of the first load of its file.
+- Memory: a band change first releases the previous picture, so there are at most 2 scene textures
+  at rest and during a fade, and 3 while a picture is being made.
+- Tools: tools/art/game-picture.ts wires the same render code for light-preview.ts and the
+  contrast gate, so no tool draws a light of its own.
 
 A reload keeps the family (#108). `SaveFlow.held` is the held cast of the stop (cast-look.ts
 `heldForLines`, the same function the story view uses); it is saved in the header as `figures`.

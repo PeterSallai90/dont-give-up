@@ -272,9 +272,9 @@ decision (naming trigger).
 
 ## Places and scene values
 
-The tag key `scene` is supported (docs/architecture.md). No value can be shown yet, because there is
-no art and no scene display. M1 values are planned for M1 and need the M1 art issue and the
-scene-display issue. M2 and later values are proposed, not promised.
+The tag key `scene` is supported (docs/architecture.md). The M1 values have their pictures and the
+game shows them (#65, #18), with the world light and the detail groups by `hope` band (#76; Which
+variable drives which visual). M2 and later values are proposed, not promised.
 
 | `scene` value      | Place                                                                                                                                                                                                                                                                                          | Mood                                                                                                             | Used in                                                                                                                   | Status       |
 | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | ------------ |
@@ -351,11 +351,15 @@ Each ending ends on one closing picture of the family, with Patch if `dog` = "ou
   in bands 0 to 2 / 3 to 5 / 6 to 10 (owner Q18 b), during the winter and in the closing picture,
   within the ceiling the character look sets (see below).
 - `hope` drives the world light and the small swappable details of each place (#75), in bands
-  0 to 2 (bleak: cold, foggy, washed-out, uneasy; no details) / 3 to 5 (steady: less bleak, still
-  cold; the steady details) / 6 to 10 (bright, the friendliest the winter gets: a pale sun or a
-  patch of pale blue at most, no hard shadows, never saturated; all details). A detail never
-  lights, opens or adds anything the text calls dark, unlit or absent. The bands are the code
-  constant `HOPE_BANDS` of #76 (docs/glossary.md, "Band").
+  0 to 2 (bleak and uneasy; no details; outside cold, foggy and washed-out; inside, in `cabin` and
+  `cabin_loft`, the same room as steady with less light, no fog and no change of colour) / 3 to 5
+  (steady: less bleak, still cold; the steady details) / 6 to 10 (bright, the friendliest the winter
+  gets: a pale sun or a patch of pale blue at most, no hard shadows, never saturated; all details).
+  Low is never pitch night, inside or outside: after Stay the family reaches the lodge at midday in
+  the low band. A detail never lights, opens or adds anything the text calls dark, unlit or absent.
+  The bands are the code constant `HOPE_BANDS` of #76 (docs/glossary.md, "Band"). The light answers
+  a choice from the first line of its step, so it can lift at the cart before the roof is found
+  (Explore) and step down before the thin supper is told; accepted (BA decisions on #76).
 - `warmth` + `hope` + `trust` picks the character look of Mira, Lili and Dani: gaunt at 7 or less,
   worn at 8 to 13, mended at 14 or more (the code constant `LOOK_THRESHOLDS` and the function
   `characterLook` of #74). The world light follows `hope`; the character looks follow `warmth` +
@@ -1467,3 +1471,10 @@ All answers recorded verbatim on issue #11; rows D19 to D25 in docs/decisions.md
   hand-over from picture 5 is sequential in the game too, and a screen reader hears one sentence for
   the figures drawn (eight `scene.cast.*` strings, EN and HU). Changed here: Characters, Timeline,
   Phase 0 beat 1, The dog, Intro storyboard, Tags. No story text, variable or tag changed.
+- 2026-12-22, #76: the world light and the detail groups by `hope` band. Changed here: the intro of
+  Places and scene values (the M1 pictures are shown) and the `hope` bullet of Which variable drives
+  which visual (the light answers from the first line of its step). No story text, variable or tag
+  changed.
+- 2026-12-22, #76 (owner answer, option D): the low light inside (`cabin`, `cabin_loft`) is the same
+  room as steady with less light; foggy and washed-out is for outside only. Changed here: the `hope`
+  bullet of Which variable drives which visual. No story text, variable or tag changed.

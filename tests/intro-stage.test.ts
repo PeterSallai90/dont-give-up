@@ -163,7 +163,7 @@ describe("wiring in src/main.ts", () => {
     const src = readFileSync(new URL("../src/game/pixi-view.ts", import.meta.url), "utf8");
     const calls = src.match(/deps\.createIntroStage\(/g) ?? [];
     expect(calls).toHaveLength(1);
-    const introAt = src.indexOf("intro: (lang) =>");
+    const introAt = src.indexOf("intro: (lang, band) =>");
     expect(introAt).toBeGreaterThan(0);
     expect(src.indexOf("deps.createIntroStage(")).toBeGreaterThan(introAt);
     expect(src.slice(introAt, src.indexOf("deps.createIntroStage("))).not.toMatch(/\n {6}\}/);

@@ -7,10 +7,11 @@ import { GLASS_OVERRIDES, wantsGlass } from "../src/game/box-glass";
 import { storyScreens, type BoxScreen } from "../tools/art/story-box";
 
 // #150 AC 3 and AC 6: tools/art/glass-snapshot.json, the one committed file. Format:
-//   { head: { version, commit, browser, probe, windows, ratios, kept },
+//   { head: { version, commit, browser, probe, windows, ratios, lights, kept },
 //     rows: [{ scene, cast, kind: "line"|"menu", options (0 for a line), lang, window: "WxH",
 //              dog: "none"|"ours", box: [x, y, w, h], screens, cover, bg: 50|90 }],
-//     contrast: [{ scene, kind, window, lang, dog, look, ratio, lowest, single }] }
+//     contrast: [{ scene, kind, window, lang, dog, look, light, ratio, lowest, single }] }
+// light (#76 AC 12) = the hope band the screen was measured at; head.lights names all three.
 // dog "none": every screen of the story walk with Patch taken out of the cast. dog "ours": the
 // screens whose cast has Patch, with him. screens = how many walk screens the row stands for.
 // The head proves a full run (AC 6): windows and ratios = what the run that wrote the file
@@ -23,6 +24,7 @@ const WINDOWS = ["640x360", "667x375", "800x300", "800x360", "844x390", "844x340
 const LANGS = ["en", "hu"] as const;
 const RATIOS = [2, 2.25, 2.5, 2.625, 2.75, 3, 3.5];
 const LOOKS = ["gaunt", "worn", "mended"];
+const LIGHTS = ["low", "steady", "bright"];
 
 interface Row {
   scene: string;
@@ -43,6 +45,7 @@ interface Contrast {
   lang: "en" | "hu";
   dog: "none" | "ours";
   look: string;
+  light: string;
   ratio: number;
   lowest: number;
 }
@@ -54,6 +57,7 @@ interface Snapshot {
     probe: number;
     windows: string[];
     ratios: number[];
+    lights: string[];
     kept: number;
   };
   rows: Row[];
@@ -238,13 +242,23 @@ describe("#150 AC 6: the committed numbers are one full run", () => {
         window,
       ).toBe(snap.rows.some((r) => r.window === window && r.bg === 50));
   });
-  it("every see-through row is measured at all seven ratios in all three looks", () => {
-    const key = (x: Row | Contrast, ratio: number, look: string): string =>
-      [x.scene, x.kind, x.window, x.lang, x.dog, look, ratio].join(" ");
-    const have = new Set(snap.contrast.map((c) => key(c, c.ratio, c.look)));
+  it("the head names the three hope bands measured by the run (#76 AC 12)", () => {
+    expect(snap.head.lights).toEqual(LIGHTS);
+  });
+  it("every value is at one of the three hope bands (#76 AC 12)", () => {
+    expect(snap.contrast.filter((c) => !LIGHTS.includes(c.light))).toEqual([]);
+  });
+  it("every see-through row is measured at all seven ratios, three looks and three bands", () => {
+    const key = (x: Row | Contrast, ratio: number, look: string, light: string): string =>
+      [x.scene, x.kind, x.window, x.lang, x.dog, look, light, ratio].join(" ");
+    const have = new Set(snap.contrast.map((c) => key(c, c.ratio, c.look, c.light)));
     const missing = snap.rows
       .filter((r) => r.bg === 50)
-      .flatMap((r) => RATIOS.flatMap((ratio) => LOOKS.map((look) => key(r, ratio, look))))
+      .flatMap((r) =>
+        RATIOS.flatMap((ratio) =>
+          LOOKS.flatMap((look) => LIGHTS.map((light) => key(r, ratio, look, light))),
+        ),
+      )
       .filter((k) => !have.has(k));
     expect([...new Set(missing)]).toEqual([]);
   });

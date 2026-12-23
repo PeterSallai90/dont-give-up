@@ -8,10 +8,21 @@ import {
   type Filter,
   type Renderer,
 } from "pixi.js";
+import type { HopeBand } from "../game/hope-band";
 import type { BoardView } from "../game/intro-motion";
 import { coverFit } from "../game/scene-fit";
 import { SCENE_BOARD, sceneLoadData } from "../game/scene-art";
 import { TWO_PART_FILES } from "../game/svg-parts";
+import type { SceneVariant } from "../game/scene-variant";
+import {
+  lightSheet,
+  mixSheets,
+  NO_SHEET,
+  worldLight,
+  type LightForm,
+  type Sheet,
+} from "../game/world-light";
+import { createLightLayer, type LightLayer } from "./light-layer";
 import { registerSvgPartsParser } from "./svg-parts-loader";
 
 /**
@@ -32,8 +43,13 @@ export function warmUpRenderer(renderer: Renderer, filter?: Filter): void {
 }
 
 export interface SceneLayer {
-  load(file: string): Promise<Texture>;
-  show(art: Texture | null, fadeMs: number): void;
+  /** A variant is its own texture, at the pixel size of the first load of the file (#76). */
+  load(file: string, variant?: SceneVariant): Promise<Texture>;
+  /**
+   * The picture and the world light of the band over it, in one fade (#76). The same picture with
+   * another band fades only the light. Without a band, and on the flat colour, there is no light.
+   */
+  show(art: Texture | null, fadeMs: number, band?: HopeBand, form?: LightForm): void;
   release(art: Texture): void;
   reducedMotion(): boolean;
   /** A running fade jumps to its end (#19). */
@@ -49,19 +65,30 @@ export interface SceneLayer {
 
 /**
  * The scene picture under the DOM text (ADR 0004): at most two sprites (the shown one and, during a
- * fade, the outgoing one). The fade runs on the Pixi ticker; the ticker only runs during a fade,
- * the rest of the time the stage is drawn on demand.
+ * fade, the outgoing one), and the world light as the stage child right after them (#76, ADR 0009
+ * point 7; the figure layer goes between the two). The fade runs on the Pixi ticker; the ticker
+ * only runs during a fade, the rest of the time the stage is drawn on demand.
  */
 export function createSceneLayer(app: Application, urls: ReadonlyMap<string, string>): SceneLayer {
   registerSvgPartsParser();
   const container = new Container();
   app.stage.addChildAt(container, 0);
+  const light = createLightLayer(app);
+  app.stage.addChildAt(light.node, 1);
+  // Per file: every variant is drawn at the size of the first load (#76 AC 30).
+  const sizeOf = new Map<string, number>();
   const urlOf = new Map<Texture, string>();
   // Users per file: the old and the new intro can both hold one file. The file is unloaded when the
   // last user lets go, and a load made while that unload runs waits for it, so nobody ever gets a
   // texture that is being destroyed.
-  const files = new Map<string, { users: number; unloading: Promise<void> | undefined }>();
-  function entry(url: string): { users: number; unloading: Promise<void> | undefined } {
+  interface FileEntry {
+    users: number;
+    unloading: Promise<void> | undefined;
+    /** The load of the users now; a further user takes it over without a call of its own. */
+    loading?: Promise<Texture> | undefined;
+  }
+  const files = new Map<string, FileEntry>();
+  function entry(url: string): FileEntry {
     let e = files.get(url);
     if (!e) {
       e = { users: 0, unloading: undefined };
@@ -73,6 +100,7 @@ export function createSceneLayer(app: Application, urls: ReadonlyMap<string, str
     const e = entry(url);
     e.users = Math.max(0, e.users - 1);
     if (e.users > 0) return;
+    e.loading = undefined;
     const run = Assets.unload(url)
       .catch(() => undefined)
       .then(() => {
@@ -83,7 +111,21 @@ export function createSceneLayer(app: Application, urls: ReadonlyMap<string, str
   }
   let current: { sprite: Sprite; tex: Texture } | undefined;
   let outgoing: { sprite: Sprite; tex: Texture } | undefined;
-  let fade: { elapsed: number; total: number } | undefined;
+  let fade:
+    | {
+        elapsed: number;
+        total: number;
+        /** False: only the light fades. */
+        picture: boolean;
+        from: Sheet;
+        to: Sheet;
+      }
+    | undefined;
+  /** The band of the light on show, or the one it fades to, and its form. */
+  let band: HopeBand | undefined;
+  let form: LightForm = "outside";
+  /** The old light under the guest of the intro, right below it (#76 AC 25). */
+  let oldLight: LightLayer | undefined;
   let view: BoardView | undefined;
 
   const reducedMotion = (): boolean =>
@@ -103,6 +145,35 @@ export function createSceneLayer(app: Application, urls: ReadonlyMap<string, str
     release(e.tex);
   }
 
+  const sheetFor = (b: HopeBand | undefined, f: LightForm): Sheet =>
+    b === undefined ? NO_SHEET : lightSheet(worldLight(b, f));
+
+  const usersOf = (tex: Texture): number => {
+    const url = urlOf.get(tex);
+    return url === undefined ? 0 : entry(url).users;
+  };
+
+  function assetOf(
+    url: string,
+    file: string,
+    variant: SceneVariant | undefined,
+    resolution: number,
+  ): Promise<Texture> {
+    const cut = TWO_PART_FILES.get(file);
+    if (cut === undefined && variant === undefined)
+      return Assets.load<Texture>({
+        src: url,
+        parser: "loadSvg",
+        data: sceneLoadData(resolution),
+      });
+    const data = {
+      ...sceneLoadData(resolution),
+      ...(cut === undefined ? {} : { cut }),
+      ...(variant === undefined ? {} : { variant }),
+    };
+    return Assets.load<Texture>({ src: url, parser: "svgParts", data });
+  }
+
   function release(tex: Texture): void {
     const url = urlOf.get(tex);
     if (url === undefined) return;
@@ -114,15 +185,36 @@ export function createSceneLayer(app: Application, urls: ReadonlyMap<string, str
   function tick(): void {
     if (!fade || !current) return;
     fade.elapsed += app.ticker.deltaMS;
-    current.sprite.alpha = Math.min(1, fade.elapsed / fade.total);
+    const p = Math.min(1, fade.elapsed / fade.total);
+    if (fade.picture) current.sprite.alpha = p;
+    light.draw(mixSheets(fade.from, fade.to, p));
     if (fade.elapsed >= fade.total) finishFade();
+  }
+
+  /** Ends the running fade where it stands: the ticker stops and the old light goes. */
+  function stopFade(): void {
+    fade = undefined;
+    app.ticker.remove(tick);
+    app.ticker.stop();
+    if (oldLight) {
+      container.removeChild(oldLight.node);
+      oldLight.draw(NO_SHEET);
+      oldLight.node.destroy();
+      oldLight = undefined;
+    }
+  }
+
+  function startFade(total: number, picture: boolean, from: Sheet, to: Sheet): void {
+    fade = { elapsed: 0, total, picture, from, to };
+    light.draw(from);
+    app.ticker.add(tick);
+    app.ticker.start();
   }
 
   function finishFade(): void {
     if (!fade) return;
-    fade = undefined;
-    app.ticker.remove(tick);
-    app.ticker.stop();
+    light.draw(fade.to);
+    stopFade();
     if (current) current.sprite.alpha = 1;
     drop(outgoing);
     outgoing = undefined;
@@ -131,6 +223,8 @@ export function createSceneLayer(app: Application, urls: ReadonlyMap<string, str
 
   app.renderer.on("resize", () => {
     for (const e of [current, outgoing]) if (e) fit(e.sprite, e.tex);
+    light.fit();
+    oldLight?.fit();
     app.render();
   });
 
@@ -142,43 +236,69 @@ export function createSceneLayer(app: Application, urls: ReadonlyMap<string, str
       for (const e of [current, outgoing]) if (e) fit(e.sprite, e.tex);
     },
     under(c) {
-      if (!fade || !current) return false;
-      container.addChildAt(c, container.getChildIndex(current.sprite));
+      if (!fade?.picture || !current) return false;
+      const at = container.getChildIndex(current.sprite);
+      container.addChildAt(c, at);
+      // The guest is a picture from before: the old light stays right below it, and the light
+      // over it comes in from nothing with the new picture.
+      if (fade.from.alpha > 0) {
+        oldLight = createLightLayer(app);
+        oldLight.draw(fade.from);
+        container.addChildAt(oldLight.node, at);
+        fade.from = NO_SHEET;
+        light.draw(NO_SHEET);
+      }
       return true;
     },
-    async load(file) {
-      const url = urls.get(file);
-      if (url === undefined) throw new Error("unknown scene file " + file);
-      const f = coverFit(app.screen.width, app.screen.height);
-      const resolution = Math.min(2, Math.ceil(f.scale * app.renderer.resolution * 4) / 4);
+    async load(file, variant) {
+      const asset = urls.get(file);
+      if (asset === undefined) throw new Error("unknown scene file " + file);
+      // The variant is part of the cache key; the loader cuts it off before the fetch.
+      const url = variant === undefined ? asset : asset + "#" + variant;
+      let resolution = sizeOf.get(file);
+      if (resolution === undefined) {
+        const f = coverFit(app.screen.width, app.screen.height);
+        resolution = Math.min(2, Math.ceil(f.scale * app.renderer.resolution * 4) / 4);
+        sizeOf.set(file, resolution);
+      }
       const e = entry(url);
       e.users++;
       try {
         await e.unloading;
-        const cut = TWO_PART_FILES.get(file);
-        const tex = await Assets.load<Texture>(
-          cut === undefined
-            ? { src: url, parser: "loadSvg", data: sceneLoadData(resolution) }
-            : { src: url, parser: "svgParts", data: { ...sceneLoadData(resolution), cut } },
-        );
+        e.loading ??= assetOf(url, file, variant, resolution);
+        const tex = await e.loading;
         urlOf.set(tex, url);
         return tex;
       } catch (err) {
+        e.loading = undefined;
         letGo(url);
         throw err;
       }
     },
-    show(art, fadeMs) {
-      if (art !== null && current?.tex === art) return;
-      if (art !== null && outgoing?.tex === art && current) {
-        // Back to the picture that is fading out: keep it, drop the one fading in.
-        fade = undefined;
-        app.ticker.remove(tick);
-        app.ticker.stop();
+    show(art, fadeMs, next, nextForm = "outside") {
+      if (art !== null && current?.tex === art) {
+        if (next === band && nextForm === form) return;
+        // Only the light changes.
+        finishFade();
+        band = next;
+        form = nextForm;
+        if (fadeMs <= 0) {
+          light.draw(sheetFor(next, form));
+          app.render();
+        } else startFade(fadeMs, false, light.sheet, sheetFor(next, form));
+        return;
+      }
+      if (art !== null && outgoing?.tex === art && current && next === band) {
+        // Back to the picture that is fading out: keep it, drop the one fading in. The layer
+        // holds that picture already, so the second user that came with it is given back.
+        stopFade();
         drop(current);
         current = outgoing;
         outgoing = undefined;
         current.sprite.alpha = 1;
+        if (usersOf(art) > 1) release(art);
+        form = nextForm;
+        light.draw(sheetFor(band, form));
         app.render();
         return;
       }
@@ -186,9 +306,13 @@ export function createSceneLayer(app: Application, urls: ReadonlyMap<string, str
       drop(outgoing);
       outgoing = current;
       current = undefined;
+      band = next;
+      form = nextForm;
       if (art === null) {
         drop(outgoing);
         outgoing = undefined;
+        band = undefined;
+        light.draw(NO_SHEET);
         app.render();
         return;
       }
@@ -199,16 +323,17 @@ export function createSceneLayer(app: Application, urls: ReadonlyMap<string, str
       if (fadeMs <= 0) {
         drop(outgoing);
         outgoing = undefined;
+        light.draw(sheetFor(band, form));
         app.render();
         return;
       }
       sprite.alpha = 0;
-      fade = { elapsed: 0, total: fadeMs };
-      app.ticker.add(tick);
-      app.ticker.start();
+      startFade(fadeMs, true, light.sheet, sheetFor(band, form));
     },
     release(tex) {
-      if (current?.tex === tex || outgoing?.tex === tex) return;
+      // Only the layer's own last user is protected: the second user of a picture on screen must
+      // be able to let go, or that release is lost and the texture stays for ever (#76).
+      if ((current?.tex === tex || outgoing?.tex === tex) && usersOf(tex) <= 1) return;
       release(tex);
     },
   };

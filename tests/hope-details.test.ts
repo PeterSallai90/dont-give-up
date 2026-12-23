@@ -8,6 +8,7 @@ import { all, byId, idsOf, inner, parseSvg, type El } from "./helpers/svg-art";
 
 // #75: the hope detail groups. Reads the real files; no canvas. The id table of the issue body is
 // tests/fixtures/detail-ids.json; game code has no such table (the id prefix is the contract).
+// The sceneVariant tests (#76, which replaced showHopeDetails) are in scene-variant.test.ts.
 // AC 6 (placement) is in hope-details-placement.test.ts. The painted pixels of AC 5 and the renders
 // of AC 9 are tool checks, not Vitest.
 
@@ -167,60 +168,5 @@ describe("AC 5 and 8: nothing lit, open, living with eyes or person-like inside 
       .map(idOf)
       .filter(Boolean);
     expect(inside.filter((i) => FORBIDDEN.test(i))).toEqual([]);
-  });
-});
-
-// tools/art/details.ts (to be written): showHopeDetails(svg, band) removes display="none" from the
-// groups of the band and changes nothing else. The bright band shows steady and bright.
-type Band = "steady" | "bright";
-type Tool = { showHopeDetails: (svg: string, band: Band) => string };
-const TOOL_PATH = "../tools/art/details";
-const tool = async (): Promise<Tool> => (await import(/* @vite-ignore */ TOOL_PATH)) as Tool;
-const shownIn: Record<Band, RegExp> = { steady: /^detail_steady_/, bright: HOPE_PREFIX };
-const expected = (svg: string, band: Band): string =>
-  hopeGroups(svg)
-    .filter((g) => shownIn[band].test(idOf(g)))
-    .sort((a, b) => b.start - a.start)
-    .reduce((s, g) => {
-      const tag = s.slice(g.start, g.openEnd).replace(/\s+display="none"/, "");
-      return s.slice(0, g.start) + tag + s.slice(g.openEnd);
-    }, svg);
-const BANDS: Band[] = ["steady", "bright"];
-
-describe("AC 9: showHopeDetails in tools/art/details.ts", () => {
-  const sample =
-    '<svg viewBox="0 0 1 1"><g id="details">' +
-    '<g id="detail_steady_a" display="none"><rect/></g>' +
-    '<g id="detail_bright_b" display="none"><rect/></g>' +
-    '<g id="detail_patch_poor" display="none"><rect/></g>' +
-    "</g></svg>";
-  const open = (id: string): string => `<g id="${id}" display="none">`;
-  const shown = (id: string): string => `<g id="${id}">`;
-
-  it("shows only steady at the steady band, and leaves bright and patches hidden", async () => {
-    const out = (await tool()).showHopeDetails(sample, "steady");
-    expect(out).toBe(sample.replace(open("detail_steady_a"), shown("detail_steady_a")));
-  });
-
-  it("shows steady and bright at the bright band, and leaves patches hidden", async () => {
-    const out = (await tool()).showHopeDetails(sample, "bright");
-    expect(out).toBe(
-      sample
-        .replace(open("detail_steady_a"), shown("detail_steady_a"))
-        .replace(open("detail_bright_b"), shown("detail_bright_b")),
-    );
-  });
-
-  it.each(FILES)("%s: only display is removed, from exactly the ids of the band", async (file) => {
-    const s = read(file);
-    const { showHopeDetails } = await tool();
-    expect(hopeGroups(s).map(idOf).sort()).toEqual([...(TABLE[file] as string[])].sort());
-    for (const band of BANDS) expect(showHopeDetails(s, band), band).toBe(expected(s, band));
-  });
-
-  it.each(NO_DETAILS)("%s has no details, so it comes back unchanged", async (name) => {
-    const s = readAny(name);
-    const { showHopeDetails } = await tool();
-    for (const band of BANDS) expect(showHopeDetails(s, band), band).toBe(s);
   });
 });

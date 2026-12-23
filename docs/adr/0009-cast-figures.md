@@ -1,6 +1,6 @@
 # 0009 Cast figures: the look is read with the line, figures are a layer over their own backdrop
 
-- Status: Accepted (pull request for #107)
+- Status: Accepted (pull request for #107); amended (pull request for #76)
 
 ## Context
 
@@ -40,8 +40,11 @@ header gets the held cast.
    figure layer owns these textures and destroys them when the figure has left; Pixi `Assets` is not
    used, because it keys by file and one file has three looks. Fades run on the frame clock of
    src/ui/frame-clock.ts, not on the Pixi ticker, which the scene layer stops at the end of a fade.
-7. **Layer order.** Scene picture with its details, then the figures, then (later) the world light
-   of #76, then the intro pictures. The DOM text is above the canvas.
+7. **Layer order.** Scene picture with its details, then the figures, then the world light of #76,
+   then the intro pictures. The DOM text is above the canvas. Amendment for #76: in the intro
+   transition from picture 4 to picture 5, picture 4 lies between the two scene pictures. Only for
+   that fade the light of the old scene picture lies right under picture 4, and the light on top
+   comes in with the new scene picture, so no intro picture is lit at the start of its fade.
 8. **Placement is fixed data** on the 1600 x 1200 board, one row per scene and entry. It never reads
    the story box or the screen size.
 

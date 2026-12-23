@@ -3,6 +3,7 @@ import type { StringKey } from "../i18n";
 import type { StoryStep } from "../story/runner";
 import type { SaveFlow } from "./save-flow";
 import { heldForLines, NO_CAST, shownCast, type HeldCast, type ShownCast } from "./cast-look";
+import { HOPE_BANDS, type HopeBand } from "./hope-band";
 import { scenesForShownLines, type ShownLine } from "./scene-tag";
 import { hintKey } from "./tutorial-hint";
 
@@ -10,6 +11,8 @@ import { hintKey } from "./tutorial-hint";
 export type StoryFlow = Pick<SaveFlow, "next" | "choose" | "accept" | "scene"> & {
   /** The saved cast of a loaded game (#108); a flow without it starts with nobody. */
   readonly held?: HeldCast | undefined;
+  /** The hope band of the story now (#76); a flow without it has no world light. */
+  readonly band?: string | undefined;
 };
 
 export type StoryScreen =
@@ -26,6 +29,8 @@ export interface StoryViewState {
   readonly scene: string | undefined;
   /** Who stands in the picture, in which look (#107); absent when nobody does. */
   readonly figures?: ShownCast;
+  /** The hope band of the step on show (#76): read once per step, for every line of it. */
+  readonly band?: HopeBand;
   readonly focus: "continue" | "first-option" | "lines" | "gear" | "card";
   /** The tutorial card of the line on show; present only while it is open (#17). */
   readonly card?: { readonly key: StringKey };
@@ -119,6 +124,8 @@ export class StoryViewModel {
     this.carry = flow.held ?? NO_CAST;
     const saved = shownCast(this.carry);
     if (saved) this.s = { ...this.s, figures: saved };
+    // A resumed game has the restored band before the first picture is drawn (#76 AC 10).
+    this.readBand();
     if (!step) {
       this.callNext({ kind: "blank" });
     } else if (step.minigame !== undefined) {
@@ -184,7 +191,7 @@ export class StoryViewModel {
     );
   }
 
-  /** Closes the tutorial card (Got it, Escape). Ignored in the guard, on key repeat and while busy. */
+  /** Closes the tutorial card (Got it, Escape). Ignored in the guard, on a repeat, when busy. */
   closeCard(repeat = false): void {
     const { card, busy, screen } = this.s;
     if (!card || repeat || busy || this.inGuard()) return;
@@ -194,10 +201,16 @@ export class StoryViewModel {
       busy,
       scene: this.s.scene,
       ...(this.s.figures ? { figures: this.s.figures } : {}),
+      ...(this.s.band ? { band: this.s.band } : {}),
       focus: this.focusFor(screen),
       seq: this.s.seq + 1,
     };
     this.emit();
+  }
+
+  private readBand(): void {
+    const band = this.flow?.band;
+    if (band && Object.hasOwn(HOPE_BANDS, band)) this.s = { ...this.s, band: band as HopeBand };
   }
 
   private inGuard(): boolean {
@@ -258,6 +271,7 @@ export class StoryViewModel {
       busy,
       scene,
       ...(figures ? { figures } : {}),
+      ...(this.s.band ? { band: this.s.band } : {}),
       focus: card ? "card" : this.focusFor(screen),
       seq: this.s.seq + 1,
       ...(card ? { card: { key: card } } : {}),
@@ -304,6 +318,7 @@ export class StoryViewModel {
       step = { ...step, choices: [] };
     }
     this.pickTaken = false;
+    this.readBand();
     const { shown: lines, end } = scenesForShownLines(step.lines, this.s.scene);
     const { held, end: heldEnd } = heldForLines(step.lines, this.carry);
     this.carry = heldEnd;

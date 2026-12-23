@@ -2,13 +2,13 @@
 // as the game places and stacks them (figurePlan and coverFit), without and with the story box. The
 // box is the real one (story-box.ts) with the longest story line of the cast in that scene (Patch
 // left out), the worst case, or the longest line of the scene if that cast has none. Two more
-// pictures set the look against the light with a stand-in light.
+// pictures are the looks side by side. The world light is not drawn here: that is light-preview.ts.
 // Usage: npx tsx tools/art/figure-preview.ts [--out previews/107/figures] [--scenes a,b]
 //   [--screens 1280x720,1600x720,640x360,800x360,360x640,360x800] [--looks gaunt,worn,mended]
-//   [--cast "mira lili dani"] [--light cabin] [--lang en] [--details steady|bright|all]
+//   [--cast "mira lili dani"] [--lang en] [--details steady|bright|all]
 // Writes <scene>-<look>-<screen>[-box].png in real size (phones at 2x), <scene>-looks-<screen>.png
-// (the looks side by side, above without and below with the box), light-*.png and index.html.
-// --details (#75 AC 7): the hope details instead of the light pictures. Every still is made as
+// (the looks side by side, above without and below with the box) and index.html.
+// --details (#75 AC 7): the hope details instead of the looks. Every still is made as
 // drawn (base) and with the details of the band (all: steady and bright), named <still>-<band>.png;
 // <scene>-details-<screen>.png shows them side by side in the first look, above without and below
 // with the box; without --cast each scene has its usual cast; <scene>-overview.png is one page for
@@ -26,7 +26,8 @@ import { PLACEMENTS } from "../../src/game/figure-placement";
 import { figurePlan, type FigureSpec } from "../../src/game/figure-plan";
 import { coverFit } from "../../src/game/scene-fit";
 import { ArtBrowser } from "./browser";
-import { hopeDetails, showHopeDetails, type HopeBand } from "./details";
+import { sceneVariant } from "../../src/game/scene-variant";
+import { hopeDetails, type HopeBand } from "./details";
 import { applyLook, isolateGroup, PALETTE, svgDataUri } from "./lib";
 import { figureBox, withViewBox } from "./raster";
 import { listOpt, parseCli, parseViewport, type Viewport } from "./scene-metrics";
@@ -41,15 +42,6 @@ import {
   showBox,
   type BoxScreen,
 } from "./story-box";
-
-/**
- * NOT the light of #76 and not in the game: a stand-in so that the owner can judge AC 11 today.
- * Bleak is the picture as drawn (the base files are the bleak look); steady is the same picture
- * under one flat, slightly warm and lighter sheet over place and figures together. The colour is
- * halfway between snow and warm light of the palette; it belongs to no asset.
- */
-export const LIGHT_STAND_IN_STEADY = { colour: "#FADE9F", opacity: 0.2 } as const;
-const STAND_IN_NOTE = "Stand-in for this preview only: this is not the light of #76.";
 
 const ASSETS = fileURLToPath(new URL("../../src/assets/", import.meta.url));
 const { opts } = parseCli(process.argv.slice(2));
@@ -112,7 +104,7 @@ const kept = (key: string, make: () => string): string => {
 const sceneSvg = (scene: string, band: Band): string => {
   const own = ASSETS + "scenes/" + scene + "." + lang + ".svg";
   const svg = readFileSync(existsSync(own) ? own : ASSETS + "scenes/" + scene + ".svg", "utf8");
-  return band === "base" ? svg : showHopeDetails(svg, band);
+  return band === "base" ? svg : sceneVariant(svg, band);
 };
 const sceneUri = (scene: string, band: Band): string =>
   kept(scene + " " + band, () => svgDataUri(sceneSvg(scene, band)));
@@ -155,15 +147,11 @@ async function save(name: string, png: Buffer): Promise<void> {
 async function shoot(
   inner: string,
   v: Viewport,
-  o: { line?: BoxScreen | undefined; steady?: boolean } = {},
+  o: { line?: BoxScreen | undefined } = {},
 ): Promise<Buffer> {
-  const sheet = o.steady
-    ? `<div style="position:absolute;inset:0;background:${LIGHT_STAND_IN_STEADY.colour};` +
-      `opacity:${LIGHT_STAND_IN_STEADY.opacity}"></div>`
-    : "";
   await browser.load(
     `<!doctype html><meta charset=utf-8><style>${BOX_CSS}\nhtml,body{margin:0}</style>` +
-      `<div style="position:fixed;inset:0;overflow:hidden">${inner}${sheet}</div>` +
+      `<div style="position:fixed;inset:0;overflow:hidden">${inner}</div>` +
       (o.line ? BOX_ROOT + scriptTag(await pageScript()) : ""),
     v.w,
     v.h,
@@ -179,7 +167,6 @@ async function grid(
   cells: { label: string; png: Buffer }[],
   columns: number,
   v: Viewport,
-  note = "",
 ): Promise<void> {
   const zoom = Math.min(1, 640 / v.w);
   const w = Math.round(v.w * zoom);
@@ -197,11 +184,10 @@ async function grid(
     `<!doctype html><meta charset=utf-8><style>body{margin:0;background:${PALETTE["night"]};` +
       `color:${PALETTE["snow"]};font:15px sans-serif;display:grid;gap:8px;padding:8px;` +
       `grid-template-columns:repeat(${columns},${w}px)}figure{margin:0}img{display:block}` +
-      `figcaption{height:22px}p{grid-column:1/-1;margin:0;height:20px}</style>` +
-      (note ? "<p>" + note + "</p>" : "") +
+      `figcaption{height:22px}</style>` +
       body,
     columns * (w + 8) + 8,
-    rows * (h + 30) + 8 + (note ? 28 : 0),
+    rows * (h + 30) + 8,
     1,
   );
   await save(name, await browser.screenshot());
@@ -349,31 +335,6 @@ try {
     }
     pages.push({ title: scene, files: names });
   }
-
-  const at = opts["light"] ?? "cabin";
-  const lightFiles: string[] = [];
-  for (const v of wanted ? [] : views.filter((x) => x.w > x.h)) {
-    const line = longest.get(nameOf(v))?.get(at);
-    const pair: { label: string; png: Buffer }[] = [];
-    for (const box of [false, true]) {
-      for (const [look, light] of [
-        ["mended", "bleak"],
-        ["gaunt", "steady"],
-      ] as const) {
-        const png = await shoot(picture(at, look, v), v, {
-          steady: light === "steady",
-          line: box ? line : undefined,
-        });
-        const name = `light-${look}-${light}-${nameOf(v)}${box ? "-box" : ""}.png`;
-        await save(name, png);
-        pair.push({ label: `${look} family, ${light} light`, png });
-      }
-    }
-    const sheet = "light-compare-" + nameOf(v) + ".png";
-    await grid(sheet, pair, 2, v, STAND_IN_NOTE);
-    lightFiles.push(sheet);
-  }
-  if (!wanted) pages.push({ title: "Look against light. " + STAND_IN_NOTE, files: lightFiles });
 
   const toc = pages
     .map(

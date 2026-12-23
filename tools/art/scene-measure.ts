@@ -10,20 +10,35 @@ import { spawn, spawnSync } from "node:child_process";
 import { createServer, type Server } from "node:http";
 import { createHash } from "node:crypto";
 import { cpus } from "node:os";
-import { mkdtemp, readdir, readFile, symlink, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { basename, extname, join, normalize, resolve, sep } from "node:path";
+import { basename, dirname, extname, join, normalize, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { isCastId } from "../../src/game/cast-tag";
 import { applyLook, dropHiddenLooks, LOOKS, type Look } from "../../src/game/character-look";
 import { FIGURE_BOXES, PLACEMENTS, type Box } from "../../src/game/figure-placement";
 import { ArtBrowser } from "./browser";
+import {
+  failed,
+  runHopeSets,
+  summaryOf,
+  type GpuCounts,
+  type GpuUse,
+  type HopeRun,
+  type HopeSet,
+  type SetResult,
+  type Verdict,
+} from "./hope-gate";
 import { figureBox, unionBox } from "./raster";
 import { npmCommand, removeBuildDir } from "./temp-build";
 import {
   SCENE_BUDGET,
   assetNameOf,
   countsTable,
+  bandsOf,
+  decodedBand,
+  forceHope,
+  optionLabel,
   cpuBusyShare,
   figureTable,
   isSceneAsset,
@@ -77,6 +92,8 @@ const USAGE = [
   "  [--new worktree|<ref>] [--base-dist <dir>] [--new-dist <dir>] [--lang hu]",
   "npx tsx tools/art/scene-measure.ts --file <svg,...> [--look gaunt,worn,mended] [--scale 0.95]",
   "  [--runs 5] [--throttle 4] [--view 360x640@2] [--max-load 15] [--warm] [--json <file>]",
+  "npx tsx tools/art/scene-measure.ts --hope-sets [--runs 5] [--throttle 4] [--view 360x640@2]",
+  "  [--base <ref>] [--new worktree|<ref>] [--base-dist <dir>] [--new-dist <dir>] [--json <file>]",
 ].join("\n");
 
 export const MEASURE_DEFAULTS = {
@@ -148,7 +165,11 @@ const MIME: Record<string, string> = {
  * A static server for one dist dir (unknown paths get index.html), on a free local port. Files of
  * the scenes in fail get 404 with an empty body, so the game takes its real fallback (#90).
  */
-export async function serve(dist: string, fail: readonly string[] = []): Promise<Server> {
+export async function serve(
+  dist: string,
+  fail: readonly string[] = [],
+  rewrite?: (file: string, data: Buffer) => Buffer,
+): Promise<Server> {
   const root = resolve(dist);
   const s = createServer((req, res) => {
     const u = new URL(req.url ?? "/", "http://x");
@@ -165,7 +186,7 @@ export async function serve(dist: string, fail: readonly string[] = []): Promise
       .then(
         (data) => {
           res.writeHead(200, { "content-type": MIME[extname(p)] ?? "application/octet-stream" });
-          res.end(data);
+          res.end(rewrite ? rewrite(p, data) : data);
         },
         () => {
           res.writeHead(404);
@@ -197,6 +218,9 @@ const HOOK =
     const longtasks: [number, number][] = [];
     const canvases: { head: string; canvas: HTMLCanvasElement }[] = [];
     w["__canvases"] = canvases;
+    // The text of every picture drawn, for the band that was really decoded (--hope-sets).
+    const sources: [string, string][] = [];
+    w["__sources"] = sources;
     // The moment the game asks for a scene file: where "request to drawn" starts (#93).
     const requests: [string, number][] = [];
     w["__requests"] = requests;
@@ -257,6 +281,7 @@ const HOOK =
         const dec = img.__dec ?? t0 - from;
         loads.push({ head: img.__head, decode: dec, draw: end - t0, t0: from, end });
         canvases.push({ head: img.__head, canvas: this.canvas });
+        sources.push([img.__head, img.src]);
       }
     };
     new PerformanceObserver((l) => {
@@ -330,6 +355,12 @@ type Walk = {
   origin: number;
   /** The raw pixels of the picture's canvas, when the walk was asked for them (--pixels). */
   pixels?: Pixels | null | undefined;
+  /** --hope-sets: the band of each picture as decoded, in load order. */
+  bands?: [string, "low" | "steady" | "bright"][];
+  /** --hope-sets: the live WebGL textures and buffers at the end of the walk and at most. */
+  gpu?: GpuCounts;
+  /** --hope-sets, motion on: the frame intervals (ms) after the click of until. */
+  frames?: number[];
 };
 
 type Pixels = { w: number; h: number; b64: string };
@@ -346,7 +377,104 @@ type WalkOptions = {
   visits: string[];
   /** The picture label of each scene in the language of the walk. */
   alts: ReadonlyMap<string, string>;
+  /** With the motion of the game; the default is reduced motion. */
+  motion?: boolean;
+  /** --hope-sets: record the decoded bands and the WebGL objects. */
+  record?: boolean;
+  /** Ends the walk some steps after the story option with this label was picked. */
+  until?: string;
 };
+
+/** Page hooks of --hope-sets: every live WebGL texture and buffer with its size. */
+const GPU_HOOK =
+  PAGE_SHIM +
+  "(" +
+  (() => {
+    const zero = (): GpuUse => ({ textures: 0, textureBytes: 0, buffers: 0, bufferBytes: 0 });
+    const gpu: GpuCounts = { rest: zero(), max: zero() };
+    (window as unknown as Record<string, unknown>)["__gpu"] = gpu;
+    const sizes = new Map<object, { kind: "texture" | "buffer"; bytes: number }>();
+    const bound = new Map<string, object>();
+    const elements = new Map<object | null, object>();
+    let unit = 0;
+    let vao: object | null = null;
+    const count = (): void => {
+      const now = zero();
+      for (const s of sizes.values()) {
+        now[s.kind === "texture" ? "textures" : "buffers"]++;
+        now[s.kind === "texture" ? "textureBytes" : "bufferBytes"] += s.bytes;
+      }
+      gpu.rest = now;
+      for (const k of Object.keys(now) as (keyof GpuUse)[])
+        gpu.max[k] = Math.max(gpu.max[k], now[k]);
+    };
+    const proto = WebGL2RenderingContext.prototype as unknown as Record<
+      string,
+      (...a: unknown[]) => unknown
+    >;
+    const wrap = (name: string, after: (a: unknown[], result: unknown) => void): void => {
+      const real = proto[name] as (...a: unknown[]) => unknown;
+      proto[name] = function (this: unknown, ...a: unknown[]): unknown {
+        const result = real.apply(this, a);
+        after(a, result);
+        return result;
+      };
+    };
+    const set = (key: object | undefined, bytes: number): void => {
+      const s = key && sizes.get(key);
+      if (!s) return;
+      s.bytes = bytes;
+      count();
+    };
+    const gone = (a: unknown[]): void => {
+      sizes.delete(a[0] as object);
+      count();
+    };
+    wrap(
+      "createTexture",
+      (_a, r) => (sizes.set(r as object, { kind: "texture", bytes: 0 }), count()),
+    );
+    wrap(
+      "createBuffer",
+      (_a, r) => (sizes.set(r as object, { kind: "buffer", bytes: 0 }), count()),
+    );
+    wrap("deleteTexture", gone);
+    wrap("deleteBuffer", gone);
+    wrap("activeTexture", (a) => (unit = a[0] as number));
+    wrap("bindTexture", (a) => bound.set(unit + ":" + String(a[0]), a[1] as object));
+    wrap("bindVertexArray", (a) => (vao = a[0] as object | null));
+    wrap("bindBuffer", (a) => {
+      if (a[0] === 0x8893) elements.set(vao, a[1] as object);
+      else bound.set("buffer:" + String(a[0]), a[1] as object);
+    });
+    wrap("bufferData", (a) => {
+      const size = typeof a[1] === "number" ? a[1] : (a[1] as ArrayBufferView).byteLength;
+      set(a[0] === 0x8893 ? elements.get(vao) : bound.get("buffer:" + String(a[0])), size);
+    });
+    // Level 0 only, 4 bytes a pixel.
+    const image = (a: unknown[]): void => {
+      if (a[1] !== 0) return;
+      const source = a[5] as { width: number; height: number };
+      const [w, h] =
+        a.length >= 9 ? [a[3] as number, a[4] as number] : [source.width, source.height];
+      set(bound.get(unit + ":" + String(a[0])), w * h * 4);
+    };
+    wrap("texImage2D", image);
+    wrap("texStorage2D", (a) =>
+      set(bound.get(unit + ":" + String(a[0])), (a[3] as number) * (a[4] as number) * 4),
+    );
+  }).toString() +
+  ")()";
+
+/** The frame intervals of the next span ms. */
+const FRAMES = (span: number): string =>
+  "new Promise((done) => { const out = []; let last; const end = performance.now() + " +
+  span +
+  "; const tick = (t) => { if (last !== undefined) out.push(t - last); last = t;" +
+  " if (t < end) requestAnimationFrame(tick); else done(out); }; requestAnimationFrame(tick); })";
+
+/** The steps a walk goes on after the click of until, so the change has landed. */
+const AFTER_UNTIL = 4;
 
 /** Scene id by its picture label (scene.<id>.alt); a later sentence about the cast may follow. */
 async function sceneAlts(lang: string): Promise<Map<string, string>> {
@@ -443,9 +571,10 @@ async function walk(
       mobile: true,
     });
     await b.send("Emulation.setEmulatedMedia", {
-      features: [{ name: "prefers-reduced-motion", value: "reduce" }],
+      features: [{ name: "prefers-reduced-motion", value: o.motion ? "no-preference" : "reduce" }],
     });
     await b.send("Page.addScriptToEvaluateOnNewDocument", { source: HOOK });
+    if (o.record) await b.send("Page.addScriptToEvaluateOnNewDocument", { source: GPU_HOOK });
     await b.navigate(url);
     const origin = await b.evaluate<number>("performance.timeOrigin");
     await sleep(1500);
@@ -462,8 +591,17 @@ async function walk(
     const shown: string[] = [];
     const route: string[] = [];
     let pixels: Pixels | null | undefined;
+    let frames: number[] | undefined;
+    let left: number | undefined;
     for (let step = 0; step < o.maxSteps; step++) {
       route.push(await b.evaluate<string>(script));
+      const picked =
+        o.until !== undefined &&
+        left === undefined &&
+        route.at(-1)?.includes(o.until.slice(0, 30)) === true;
+      if (picked) left = AFTER_UNTIL;
+      else if (left !== undefined) left--;
+      if (picked && o.motion) frames = await b.evaluate<number[]>(FRAMES(1500));
       await sleep(o.stepMs);
       const heads = await b.evaluate<string[]>("window.__loads.map((l) => l.head)");
       for (const h of heads) seen.add(assetNameOf(h) ?? "?");
@@ -472,7 +610,12 @@ async function walk(
       );
       const now = [...o.alts].find(([alt]) => label.startsWith(alt))?.[1];
       if (now !== undefined && now !== shown.at(-1)) shown.push(now);
-      const done = o.visits.length ? visited(shown, o.visits) : o.scenes.every((s) => seen.has(s));
+      const done =
+        o.until !== undefined
+          ? left !== undefined && left <= 0
+          : o.visits.length
+            ? visited(shown, o.visits)
+            : o.scenes.every((s) => seen.has(s));
       if (done) {
         if (o.snapshot !== undefined) pixels = await readPixels(b, o.snapshot);
         break;
@@ -483,7 +626,23 @@ async function walk(
     const samples = await pageLoads(b, runNo, build);
     for (const s of samples) seen.add(s.name);
     const longtasks = await b.evaluate<[number, number][]>("window.__longtasks");
-    return { samples, steps: route.length, seen: [...seen], shown, longtasks, origin, pixels };
+    const recorded = o.record
+      ? {
+          bands: bandsOf(
+            await b.evaluate<[string, "low" | "steady" | "bright" | null][]>(
+              PAGE_SHIM +
+                "var band = " +
+                decodedBand.toString() +
+                "; window.__sources.map(([head, src]) => [head, band(decodeURIComponent(" +
+                "src.slice(src.indexOf(',') + 1)))])",
+            ),
+          ).map(([head, band]): [string, typeof band] => [assetNameOf(head) ?? "?", band]),
+          gpu: await b.evaluate<GpuCounts>("window.__gpu"),
+          ...(frames ? { frames } : {}),
+        }
+      : {};
+    const got = { samples, steps: route.length, seen: [...seen], shown, longtasks, origin, pixels };
+    return { ...got, ...recorded };
   } finally {
     await b.close();
   }
@@ -973,12 +1132,142 @@ async function measurePixels(opts: Record<string, string>): Promise<number> {
   return failed ? 1 : 0;
 }
 
+// ---- the walks of the hope bands (#76 AC 30) -------------------------------------------------
+
+export type { HopeSet };
+
+/** The four sets of the technical plan, in the order they run; cart_camp is the known risk. */
+export const HOPE_SETS: readonly HopeSet[] = [
+  {
+    name: "1 cart_camp bright",
+    lang: "hu",
+    scenes: ["cart_camp"],
+    choose: [],
+    motion: false,
+    bright: true,
+  },
+  {
+    name: "2 bright, Hungarian",
+    lang: "hu",
+    scenes: ["cart_camp", "wood_path", "wood_clearing", "cabin", "cabin_loft", "manor_gate"],
+    choose: ["forage", "loft"],
+    motion: false,
+    bright: true,
+  },
+  {
+    name: "3 bright, English",
+    lang: "en",
+    scenes: ["manor_gate"],
+    choose: [],
+    motion: false,
+    bright: true,
+  },
+  {
+    name: "4 cabin low to steady",
+    lang: "hu",
+    scenes: ["cabin"],
+    choose: ["stay", "rest_play"],
+    until: "rest_play",
+    motion: true,
+    bright: false,
+  },
+];
+
+/** The start value of a forced walk: by the end of any path it is still in the bright band. */
+const FORCED_HOPE = 10;
+
+/**
+ * A server of a dist dir whose story starts at FORCED_HOPE. Every script that declares hope must
+ * do so exactly once, and there must be one story per language.
+ */
+async function brightServer(dist: string): Promise<Server> {
+  let stories = 0;
+  for (const f of await readdir(join(dist, "assets"))) {
+    if (!f.endsWith(".js")) continue;
+    const { count } = forceHope(await readFile(join(dist, "assets", f), "utf8"), FORCED_HOPE);
+    if (count > 1) throw new Error("hope is declared " + count + " times in " + f);
+    stories += count;
+  }
+  if (stories !== 2) throw new Error("expected one start value of hope per language: " + stories);
+  return serve(dist, [], (file, data) =>
+    file.endsWith(".js")
+      ? Buffer.from(forceHope(data.toString("utf8"), FORCED_HOPE).text, "utf8")
+      : data,
+  );
+}
+
+type MeasuredRun = HopeRun & { load: number } & Walk;
+
+/**
+ * --hope-sets: develop and the branch are built once, then the four sets run in one session, both
+ * builds in turn. Stops after set 1 when cart_camp misses. Exit code 1 on a miss.
+ */
+async function measureHopeSets(opts: Record<string, string>): Promise<number> {
+  const runs = numberOpt(opts["runs"], MEASURE_DEFAULTS.runs, "runs");
+  const throttle = numberOpt(opts["throttle"], MEASURE_DEFAULTS.throttle, "throttle");
+  const view = parseViewport(opts["view"] ?? MEASURE_DEFAULTS.view);
+  const stepMs = numberOpt(opts["step-ms"], MEASURE_DEFAULTS.stepMs, "step-ms");
+  const maxSteps = numberOpt(opts["max-steps"], MEASURE_DEFAULTS.maxSteps, "max-steps");
+  const maxLoad = numberOpt(opts["max-load"], MEASURE_DEFAULTS.maxLoad, "max-load");
+  const b = await startBuilds(opts, [], "hu");
+  const servers: Server[] = [];
+  const json = resolve(opts["json"] ?? join(ROOT, ".claude/state/hope-sets.json"));
+  await mkdir(dirname(json), { recursive: true });
+  const meta = { view, throttle, runs, sets: HOPE_SETS };
+  const save = (results: readonly SetResult<MeasuredRun>[]): Promise<void> =>
+    writeFile(json, JSON.stringify({ meta, results }, null, 2));
+  let verdict: Verdict;
+  try {
+    const bright = new Map<string, string>();
+    for (const [build, dist] of b.dists) {
+      const s = await brightServer(dist);
+      servers.push(s);
+      bright.set(build, "http://127.0.0.1:" + (s.address() as { port: number }).port + "/");
+    }
+    const walkSet = async (set: HopeSet, got: MeasuredRun[]): Promise<void> => {
+      const ink = await readFile(join(ROOT, "story", set.lang, "main.ink"), "utf8");
+      const alts = await sceneAlts(set.lang);
+      for (let r = 0; r < runs; r++) {
+        for (const build of r % 2 ? ["new", "base"] : ["base", "new"]) {
+          const served = set.bright ? bright.get(build) : b.urls.get(build);
+          const origin = new URL("/", served ?? "").href;
+          const load = await cpuLoad();
+          if (load > maxLoad) console.warn("walk " + r + " " + build + ": CPU load " + load + " %");
+          console.log("set " + set.name + ", walk " + r + ", " + build);
+          const w = await walk(origin + "?lang=" + set.lang, build, r, view, {
+            throttle,
+            scenes: set.scenes,
+            stepMs,
+            maxSteps,
+            pick: "first",
+            choose: set.choose.map((k) => optionLabel(ink, k)),
+            visits: [],
+            alts,
+            motion: set.motion,
+            record: true,
+            ...(set.until === undefined ? {} : { until: optionLabel(ink, set.until) }),
+          });
+          got.push({ ...w, build, run: r, load });
+        }
+      }
+    };
+    verdict = await runHopeSets(HOPE_SETS, walkSet, save, console.log);
+  } finally {
+    for (const s of servers) s.close();
+    await b.close();
+  }
+  console.log(summaryOf(verdict));
+  console.log("\nwritten: " + json);
+  return failed(verdict) ? 1 : 0;
+}
+
 async function main(argv: readonly string[]): Promise<number> {
   const { opts } = parseCli(argv);
   if (opts["help"]) {
     console.log(USAGE);
     return 0;
   }
+  if (opts["hope-sets"] !== undefined) return measureHopeSets(opts);
   if (opts["file"]) return measureFiles(opts);
   if (opts["gate"]) return measureGate(opts);
   if (opts["pixels"]) return measurePixels(opts);

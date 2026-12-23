@@ -12,6 +12,7 @@ import { castAltKey } from "./game/cast-alt";
 import { SceneDisplay } from "./game/scene-display";
 import { roundCover } from "./game/round-cover";
 import { createPixiView, storyBackdrop, type PixiView } from "./game/pixi-view";
+import type { HopeBand } from "./game/hope-band";
 import { INTRO_URLS } from "./render/intro-files";
 import { SCENE_FILES, SCENE_URLS } from "./render/scene-files";
 import { FIGURE_FILES } from "./render/figure-files";
@@ -89,8 +90,8 @@ function loadPixi(): Promise<PixiView<Texture>> {
       const layer = createSceneLayer(app, new Map([...SCENE_URLS, ...INTRO_URLS]));
       const display = new SceneDisplay({
         files: SCENE_FILES,
-        load: (file) => layer.load(file),
-        show: (art, fadeMs) => layer.show(art, fadeMs),
+        load: (file, variant) => layer.load(file, variant),
+        show: (...args) => layer.show(...args),
         release: (art) => layer.release(art),
         onShown: (key) => {
           sceneAlt = key;
@@ -182,7 +183,11 @@ const motionAllowed = (): boolean =>
  * Plays the intro of a fresh game over the story screen; resolves when it is over or dropped. A
  * late next() of a dropped game finds its own still no longer current and plays nothing.
  */
-async function playIntro(still: OpeningStill<Texture>, lines: readonly string[]): Promise<void> {
+async function playIntro(
+  still: OpeningStill<Texture>,
+  lines: readonly string[],
+  band: () => HopeBand,
+): Promise<void> {
   // The stored switch has settled before the intro starts (ADR 0008 point 3), so no snow shows
   // and then goes. The read is capped, so this never holds the intro back for long.
   await prefsReady;
@@ -201,7 +206,7 @@ async function playIntro(still: OpeningStill<Texture>, lines: readonly string[])
     motion,
     startPaused: document.hidden || menu.view !== "closed",
     now: () => performance.now(),
-    pictures: loadPixi().then((p) => p.intro(lang)),
+    pictures: loadPixi().then((p) => p.intro(lang, band())),
     clock: createFrameClock(),
     effects: prefs.effects,
     snowRand: Math.random,
@@ -263,7 +268,7 @@ const shell: GameShell = new GameShell({
     const lang = flow.language;
     opening?.destroy();
     const still = new OpeningStill<Texture>({
-      pictures: () => loadPixi().then((p) => p.intro(lang)),
+      pictures: () => loadPixi().then((p) => p.intro(lang, flow.band)),
       clock: createFrameClock(),
       motion: motionAllowed,
       onChange: (state) => {
@@ -288,7 +293,7 @@ const shell: GameShell = new GameShell({
     // A saved cast shows at once, with no fade (#108); a new game and P0-1 have none.
     if (flow.held.cast.length > 0) void loadPixi().then((p) => p.restored());
     storyView.attach(
-      introFlow(flow, step, (lines) => playIntro(still, lines), still),
+      introFlow(flow, step, (lines) => playIntro(still, lines, () => flow.band), still),
       step,
     );
     void loadPixi().then((p) => p.show(true));

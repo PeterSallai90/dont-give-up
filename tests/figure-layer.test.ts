@@ -64,7 +64,8 @@ describe("AC 2: the layer is in front of the backdrop", () => {
     const cabin = await scene.load("cabin.svg");
     scene.show(cabin, 0);
     layer.draw([drawn("cabin", "mira")]);
-    expect(app.stage.children).toHaveLength(2);
+    // #76: the world light is the third child, over the scene and the figures.
+    expect(app.stage.children).toHaveLength(3);
     const [first, second] = app.stage.children;
     expect(first.children.map((c: any) => c.texture.url)).toEqual([
       expect.stringMatching(/cabin/u),

@@ -96,9 +96,9 @@ class Node {
   scale = {
     x: 1,
     y: 1,
-    set(s: number) {
+    set(s: number, t = s) {
       this.x = s;
-      this.y = s;
+      this.y = t;
     },
   };
   /** As Pixi: the child goes to this index (the front of the child list is index 0). */
@@ -131,6 +131,22 @@ class Node {
   }
 }
 export class Container extends Node {}
+
+/** A Graphics that draws nothing (the snow layer makes one texture with it, #100). */
+export class Graphics extends Node {
+  circle() {
+    return this;
+  }
+  rect() {
+    return this;
+  }
+  fill() {
+    return this;
+  }
+  clear() {
+    return this;
+  }
+}
 
 /** Every AlphaFilter made, in order (#19 addendum 3). */
 export const filtersCreated: AlphaFilter[] = [];
