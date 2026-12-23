@@ -4140,8 +4140,8 @@ function wallHole(): string {
  * The patch over the hole, one hidden group per mg_patch band (#81, ADR 0006 point 7; #89 shows the
  * one for mg_patch). Material-neutral: a muted weathered-wood mass held by dark board strips
  * (battens), with no cloth, rope, boughs or needles. good: flat and tight over the whole frame,
- * battens all round, straight neat edges, no nails or hammer marks. fair: one shallow sag at the
- * bottom, rougher edges, no daylight. poor: a deep sag torn loose on the right (toward the stove),
+ * battens all round, straight neat edges, no nails or hammer marks. fair: the bottom batten bends
+ * under one clear belly, halfway from good to poor (#89), no daylight, no drop. poor: a deep sag torn loose on the right (toward the stove),
  * so daylight shows there, a loose flap at the torn corner and one drop, Gerald, at the lowest
  * point. Every part is drawn clockwise, so the shade copy (all part outlines in one path, nonzero
  * fill) shades their union once; it is the last child and is filled with ceiling_dark_fill, so the
@@ -4190,14 +4190,16 @@ function patchDetails(): string[] {
     patchGroup("fair", [
       {
         d:
-          "M-8 -7 L49.2 -9 L101.7 -7 L172 -8 L171 26 L172 56 C 131.2 58 101.7 62 82 62 " +
-          "C 59 62 32.8 58 -8 56 L-7 26 Z",
+          "M-8 -7 L49.2 -9 L101.7 -7 L172 -8 L171 26 L172 55 C 128 72.3 36 72.3 -8 55 " +
+          "L-7 26 Z",
         a: PATCH_BODY,
       },
       {
         d:
           "M-10 -10 L174 -10 L174 0 L-10 0 Z M-10 -10 L0 -10 L0 58 L-10 58 Z " +
-          "M164 -10 L174 -10 L174 58 L164 58 Z",
+          "M164 -10 L174 -10 L174 58 L164 58 Z " +
+          // the bottom batten, bent by the belly
+          "M-10 46 C 36 64 128 64 174 46 L174 57 C 128 75 36 75 -10 57 Z",
         a: BATTEN,
       },
     ]),
