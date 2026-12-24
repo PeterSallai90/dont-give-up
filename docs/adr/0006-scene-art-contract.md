@@ -1,6 +1,6 @@
 # 0006 Scene art contract: bleak base, detail groups, world light in code
 
-- Status: Accepted (pull request for #65); amended (pull requests for #81 and #76)
+- Status: Accepted (pull request for #65); amended (pull requests for #81, #76 and #166)
 
 ## Context
 
@@ -25,6 +25,13 @@ than `hope`. It uses the same contract, so this ADR is amended (points 3 and 7, 
 and the alternatives) instead of a new ADR. #81 draws the hole and the patches, #89 shows the
 patch on screen, #75 and #76 keep the hope details.
 
+Amendment of 2026-12-23 and 2026-12-24 (#166, owner decisions D72 and D79): after the fire minigame
+the cabin picture shows the fire as the result left it (`mg_fire` "poor", "fair" or "good"). The
+owner chose the stove with a round door and asked for one and the same door in all four states, so
+the cold stove of the base is redrawn too. The fire is one more family of details, chosen by its
+own ink variable, so the contract is amended again (points 3 and 8, the consequences and the
+alternatives).
+
 ## Decision
 
 1. Every scene file in src/assets/scenes is a complete bleak base on the 1600 x 1200 board
@@ -37,14 +44,17 @@ patch on screen, #75 and #76 keep the hope details.
 3. `details` carries no `display`, `visibility` or `opacity`. Each detail group is a direct
    child of `details` and carries `display="none"` itself, so a whole-file render is always the
    bleak base (#18 architect note, issue comment 7263793401); in the cabin it is the base with the
-   open hole in the wall (`wall_hole`, #81). Two families, told apart by their prefix:
+   open hole in the wall (`wall_hole`, #81) and the cold stove with its door shut (#166). Three
+   families, told apart by their prefix:
    - hope details, `detail_steady_<name>` and `detail_bright_<name>`, shown by the `hope` band
      (#75 fills them, #76 shows them);
    - patch details, `detail_patch_<band>` with `<band>` one of `poor`, `fair`, `good`, shown
-     by `mg_patch` (#81 draws them, #89 shows them; point 7).
+     by `mg_patch` (#81 draws them, #89 shows them; point 7);
+   - fire details, `detail_fire_<band>` with `<band>` one of `poor`, `fair`, `good`, shown by
+     `mg_fire` (#166 draws and shows them; point 8).
 
    No other child of `details` is allowed. In #65 `details` is empty; #75 fills the hope details,
-   #81 the patch details.
+   #81 the patch details, #166 the fire details.
 
 4. Colours come from tools/art/palette.ts in two scopes. Outside `details`: only the bleak set
    (named entries, one marked as the muted warm accent) and the one darker shade of each, made by
@@ -108,6 +118,41 @@ patch on screen, #75 and #76 keep the hope details.
      x 426 to 606, y 252 to 320, and the patch envelope x 420 to 608, y 245 to 350. The box of the
      owner-approved placement rough replaces these numbers: the technical-artist writes it on the
      issue, and the tests and tools/art/scene-box.ts use it.
+8. Fire details (amendment for #166):
+   - Only `cabin` has them. The base draws the cold stove (`stove`, in `mid`, bleak set only, no
+     flame, glow or smoke) with its round door shut. `details` holds exactly one
+     `detail_fire_<band>` group for each of `poor`, `fair` and `good`, and each draws the same
+     door open, with its fire.
+   - The display shows at most one fire group: the one whose band equals the ink variable
+     `mg_fire`, read through src/story/runner.ts (TypeScript keeps no copy). `""` or any other
+     value shows none, so the stove stays cold. The choice does not depend on `hope` or on the
+     patch, and the toggling of one family never hides or shows a group of another.
+   - One door in all four states (D79). The ring is a named `<circle>` without a fill and without
+     a transform on it or its parents: `stove_door_ring` in the base, `fire_<band>_door_ring` in
+     each fire group. Centre, radius, stroke and stroke width are the same in all four, and all
+     come from one constant in tools/art/places.ts.
+   - Parts of the door. In the base, `stove_door` (in `stove`) holds the hinges,
+     `stove_door_plate`, the ring and `stove_door_handle`. The plate and the handle lie inside
+     the outer edge of the ring, so nothing of the shut door shows beside the open one; the hinges
+     show in every state. In a fire group, `fire_<band>_opening` covers the plate and the handle
+     completely, and `fire_<band>_door_leaf`, the open door seen from its edge, is the same shape
+     in all three.
+   - Paint order in a fire group: opening, ring, leaf, shade copy, then the fire (in any order
+     glow, logs or ash, `fire_<band>_embers`, `fire_<band>_flame`, `fire_<band>_flame_heart`),
+     and last, only in `poor`, the smoke. The soot on the stove and the glow of `good` may lie
+     behind the door; the soot over the door (`poor`) lies anywhere after the shade copy.
+   - Shade: as in point 7, the group paints after `light`, so the opening, the ring and the leaf
+     carry a copy of their outline filled with `url(#ceiling_dark_fill)`. Flame, embers and glow
+     carry none, because they are the light. The glow is painted in the group and stays round the
+     stove; it never lights a figure, and code adds no light for it.
+   - Colours: a fire group uses the `details` scope of point 4, the cold stove the bleak set.
+   - The three results differ in shape and size, never in colour alone (D77): poor is dull embers
+     on ash, with smoke out of the door and soot; fair is one small flame on a log; good is flames
+     that fill the opening and lick out over its upper edge.
+   - Place: flame and embers, strokes included, lie inside the fire box x 576 to 660,
+     y 540 to 700, clear of every figure. A whole fire group lies inside x 546 to 714,
+     y 420 to 735, and `stove` ends at y 735 or higher up, because the highest story line box
+     starts at y 747.
 
 ## Consequences
 
@@ -115,13 +160,19 @@ patch on screen, #75 and #76 keep the hope details.
   hole in the wall) without knowing about details; #76 shows the hope details by toggling
   `display` per band before rasterising and adds the light; #89 toggles the patch detail by
   `mg_patch` the same way, so a change of `mg_patch` while the cabin is shown re-rasterises the
-  scene.
+  scene. #166 toggles the fire detail by `mg_fire` the same way; when the fire result also changes
+  the hope band, the picture is made again once for both.
 - A patch result never lacks a picture: `mg_patch` values other than the three bands show the
   open damage. #21 (the patch minigame) waits for #89, so no build shows a played patch without
   its picture.
 - `mg_patch` is also written by later repairs at the manor. The cabin is shown only in phase 0,
   so its patch picture is always the lodge result; a later return to the lodge needs its own
-  input (story bible, `mg_patch` row).
+  input (story bible, `mg_patch` row). The same holds for `mg_fire`, which the fires at the manor
+  write again.
+- An `mg_fire` value other than the three bands shows the cold stove, so a result never lacks a
+  picture.
+- The round door is drawn in four places (the base and three groups). A change of its place or size
+  is a change of the one constant, and the tests compare the four rings.
 - A new colour in a base is an art-style change for the owner; the palette check fails on it.
 - Fog and softness are drawn with gradients and opacity, not filters, so rasterising stays cheap
   and Pixi's texture route renders the file as authored.
@@ -142,6 +193,12 @@ patch on screen, #75 and #76 keep the hope details.
   at one height only, while the shade runs from about 0.39 to 0.26 over the patch envelope);
   `details` painted before `light` (changes point 1 for every scene and the hope details of
   #75); a patch left brighter than the wall. Not chosen (#81 AC 13(b)).
-- A new ADR for the patch family: not chosen, because it uses the same contract (#81 AC 13).
+- A new ADR for the patch family: not chosen, because it uses the same contract (#81 AC 13). The
+  same holds for the fire family (#166).
+- For the lit stove (#166): an open hearth (direction A) and a stove with two openings
+  (direction B), not chosen by the owner; the small rectangular door kept on the cold stove,
+  rejected by the owner because no lit stove had the same door (D79).
+- One shared ring element for the cold and the lit stove: simpler, but the open door is painted in
+  `details`, above the base, and has to cover the shut plate, so it needs its own ring.
 - No new colours, desaturation by code only (palette option a), or a palette picked without a proof
   (option c): not chosen by the owner.
