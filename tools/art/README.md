@@ -173,7 +173,8 @@ Notes
     judged. The JSON is written after every set (default .claude/state/hope-sets.json). Long,
     and the orchestrator says when it may start.
   - scene-measure.ts `--fire-sets [--only-set 1|2|3|4] [--json <file>]` (#166 AC 2 and 11): like
-    `--patch-sets`, with the four sets of FIRE_SETS: Stay then the fire with the silent fair at low
+    `--patch-sets`, with the four sets of FIRE_SETS (every walk runs with `?devband=1` and
+    DGU_DEV_STUB=1, so no real round is played, #21): Stay then the fire with "fair" in the picker at low
     (1); Stay, patch, fire, both "poor" in the picker, at bright (2), from low to steady (3) and
     from steady to bright with a start value of hope of 5 (4). The measured change is the last
     cabin load of a walk. A miss: a load task over 50 ms on any cabin load, the first included
@@ -185,7 +186,7 @@ Notes
   - scene-measure.ts `--patch-sets [--only-set 1|2|3] [--json <file>]` (#89 AC 2 and 8): develop
     and the branch are built once, both with DGU_DEV_STUB=1 (dists given with `--base-dist` and
     `--new-dist` must be built so too), then the three sets of PATCH_SETS run, 5 walks per build,
-    motion on: Stay then Patch with the silent fair, at low (1) and at bright (2); and the worst
+    motion on: Stay then Patch with "fair" in the picker, at low (1) and at bright (2); and the worst
     moment (3), Stay, fire, patch, both "good" in the picker of `?devband=1`, where the patch and
     the step from low to steady change the cabin together. A table per set gives for every walk
     the longest frame round the first cabin load (proof that pauses are seen), the time from the
