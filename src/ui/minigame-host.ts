@@ -44,6 +44,15 @@ export function mountMinigameHost(
   let seq = -1;
   let shown: readonly SessionAction[] = [];
   let buttons: HTMLButtonElement[] = [];
+  let marked = false;
+
+  /** ui.css lays the round out on the stage only while the host shows (#121). */
+  function markRound(on: boolean): void {
+    if (on === marked) return;
+    marked = on;
+    if (on) slot.setAttribute("data-round", "");
+    else slot.removeAttribute("data-round");
+  }
 
   function update(state: HandoffState, storyBusy: boolean): void {
     const active = document.activeElement;
@@ -54,6 +63,7 @@ export function mountMinigameHost(
       host.replaceChildren();
     }
     host.hidden = !state.hostVisible;
+    markRound(state.hostVisible);
 
     if (shown.join() !== state.actions.join()) {
       shown = state.actions;
@@ -112,6 +122,7 @@ export function mountMinigameHost(
     element: host,
     update,
     destroy: () => {
+      markRound(false);
       host.remove();
       actions.remove();
     },

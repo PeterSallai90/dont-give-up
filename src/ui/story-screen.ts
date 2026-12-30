@@ -157,7 +157,9 @@ export function mountStoryScreen(
     if (state.scene === undefined) screen.removeAttribute("data-scene");
     else screen.dataset["scene"] = state.scene;
     // Stays in the DOM (the live region must exist before the first line); blank only hides it.
-    box.toggleAttribute("data-blank", s.kind === "blank");
+    // A trigger with no line (a resumed round) has nothing to show either (#121).
+    const empty = s.kind === "blank" || (s.kind === "trigger" && !s.text);
+    box.toggleAttribute("data-blank", empty);
     box.toggleAttribute("data-choice", s.kind === "choice");
     // The end line has no Continue, so its text takes the whole width; a trigger with a text keeps
     // the Continue column (invisible) so the box does not change while a minigame runs (#139).

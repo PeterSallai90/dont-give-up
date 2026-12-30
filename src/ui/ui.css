@@ -46,7 +46,8 @@ canvas {
 /* Minigame host (#61): above the text box, below the gear corner, full width. */
 .story-screen__stage {
   order: -1;
-  flex: 1 1 auto;
+  /* Basis 0 (#121): the content takes no part in sizing, so the story box keeps its height. */
+  flex: 1 1 0px;
   min-height: 0;
   display: flex;
   flex-direction: column;
@@ -59,6 +60,17 @@ canvas {
   pointer-events: none;
 }
 
+/* A round (#121): the host takes the free height, down to 130 px (HOST_FLOOR, host-size.ts);
+   below that the stage scrolls. The second row is set aside for the result buttons while they are
+   hidden, so the host keeps its size: 1.4rem is the line height of a button, 26px its padding,
+   border, lip and the room for the focus ring. */
+.story-screen__stage[data-round] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(130px, 1fr) minmax(max(48px, calc(1.4rem + 26px)), auto);
+  gap: 4px;
+}
+
 .minigame-host,
 .minigame-actions {
   pointer-events: auto;
@@ -66,9 +78,11 @@ canvas {
   box-sizing: border-box;
 }
 
+/* A containing block for a module's canvas; the content never sizes it. */
 .minigame-host {
-  min-height: 300px;
-  flex: 0 0 auto;
+  position: relative;
+  min-height: 0;
+  min-width: 0;
 }
 
 /* Option row (#54, #100, #48): equal 44 px targets side by side; stacked on a very narrow panel. */
@@ -92,16 +106,24 @@ canvas {
   display: none;
 }
 
+/* The padding keeps the focus ring inside the stage, which is a scroller and would clip it. */
 .minigame-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+  padding: 0 4px 2px;
 }
 
 .minigame-actions__button {
   flex: 1 1 140px;
   min-width: 44px;
   min-height: 44px;
+  padding-block: 8px;
+}
+
+#ui-root .minigame-actions__button:focus-visible {
+  outline-offset: 1px;
+  box-shadow: 0 0 0 4px var(--ui-focus-edge);
 }
 
 .story-screen__box[data-blank] {
