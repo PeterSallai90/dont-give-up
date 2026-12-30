@@ -83,16 +83,17 @@ Translation notes (Hungarian):
 ## Characters
 
 Palette roles come from docs/art-style.md (owner Q18 b): winter clothes in deep shadow #2E2347 and
-cold blue #4D9DE0, with one warm accent per character. The accents grow larger and warmer as
-`manor` rises, within the ceiling the character look sets (see Timeline: which variable drives which
+cold blue #4D9DE0, with one warm accent per character. The accents grow larger and warmer as `manor`
+rises, within the ceiling the character look sets (see Timeline: which variable drives which
 visual). A character look is one of three pictures of Mira, Lili and Dani (gaunt, worn, mended),
-picked by `warmth` + `hope` + `trust` when ink reaches the line that sets the picture (a `cast`
-line, #103, or a minigame round start; docs/glossary.md, "Character look"); a character's drawn
-appearance as a whole is its design. The family shares one skin tone and one blush per character
-look (table below). The #20 tones, warm light olive #E8B98F with rosy cheeks #E8877A (Q18 a), are no
-longer used for the family (owner decision 5a at the #74 Mira gate, 2026-12-07). The designs of
-Patch, old John and Miss Agnes are final (owner FN7 a); old John's muffler is muted in the intro
-stills (owner Q4 b on #74). Old John has no character looks; his design is final.
+picked by `warmth` + `hope` + `trust` when ink reaches the line that sets the picture (a line with a
+`cast` tag, #103; docs/glossary.md, "Character look"). A minigame round picks no look of its own: it
+shows the look the figures already have, the held cast look (#21). A character's drawn appearance as
+a whole is its design. The family shares one skin tone and one blush per character look (table
+below). The #20 tones, warm light olive #E8B98F with rosy cheeks #E8877A (Q18 a), are no longer used
+for the family (owner decision 5a at the #74 Mira gate, 2026-12-07). The designs of Patch, old John
+and Miss Agnes are final (owner FN7 a); old John's muffler is muted in the intro stills (owner Q4 b
+on #74). Old John has no character looks; his design is final.
 
 Character tones (owner decisions 4 a and 5 a on #20; the hexes approved by the owner at #20 gate 1,
 2026-11-29; the family skin and blush per look approved at the #74 Mira gate, 2026-12-07). They
@@ -125,22 +126,23 @@ looks (#74)" table is the source for the family rows. Each has at most one darke
   together (#20 final previews).
 
 Where characters are drawn in M1 (owner decision of 2026-12-11 on #103, which replaces owner
-decision 2 a on #20): in the intro stills (#66), in the minigame rounds (#21) and in every Phase 0
-scene picture where the family is there, from the answer to P0-1 to the gate (#103). The story says
-who is in the picture with the `cast` tag (see Tags); where they stand is placement data in code.
-Mira, Lili and Dani stand, or show one of five poses: `family_huddle` for the nights (sitting close
-under one blanket, Mira's eyes open, the children's eyes hidden by hat, hair and her coat),
-`family_walk` (all three from behind, on the way to the lodge and at the gate), `mira_basket` (the
-forage), `lili_reading` (kneeling beside the guest book in the loft) and `lili_tag` (at the trunk,
-one hand at the luggage tag). `cabin` always shows all three; `cabin_loft` shows Lili alone and
-`wood_clearing` Mira alone. A pose that is missing or fails shows the standing figure.
+decision 2 a on #20): in the intro stills (#66), in the minigame rounds (only Mira, D70; #21, #165)
+and in every Phase 0 scene picture where the family is there, from the answer to P0-1 to the gate
+(#103). The story says who is in the picture with the `cast` tag (see Tags); where they stand is
+placement data in code. Mira, Lili and Dani stand, or show one of five poses: `family_huddle` for
+the nights (sitting close under one blanket, Mira's eyes open, the children's eyes hidden by hat,
+hair and her coat), `family_walk` (all three from behind, on the way to the lodge and at the gate),
+`mira_basket` (the forage), `lili_reading` (kneeling beside the guest book in the loft) and
+`lili_tag` (at the trunk, one hand at the luggage tag). `cabin` always shows all three; `cabin_loft`
+shows Lili alone and `wood_clearing` Mira alone. A pose that is missing or fails shows the standing
+figure.
 
 After a reload (#108) the family is in the picture at once, with no fade: the same figures, pose and
 look as when the player left, Patch included if he was there. Nothing is worked out again from the
-story numbers, so nobody looks different after a reload. If a round was on, the figures come back
-with the first story line after it. The save keeps only the names of the figures and of the look
-(docs/adr/0002-save-format.md); ink never reads them and the next `cast` or `scene` tag replaces
-them.
+story numbers, so nobody looks different after a reload. If a round was on, it starts again with
+Mira in that same look, and the figures come back with the first story line after it. The save keeps
+only the names of the figures and of the look (docs/adr/0002-save-format.md); ink never reads them
+and the next `cast` or `scene` tag replaces them.
 
 In words (#108): a screen reader hears the place, then one sentence for the figures really drawn, as
 one description. There are eight sentences (`scene.cast.*` in src/i18n): the three standing
@@ -364,14 +366,15 @@ Each ending ends on one closing picture of the family, with Patch if `dog` = "ou
   worn at 8 to 13, mended at 14 or more (the code constant `LOOK_THRESHOLDS` and the function
   `characterLook` of #74). The world light follows `hope`; the character looks follow `warmth` +
   `hope` + `trust`. The game reads the three through src/story/runner.ts when ink reaches the line
-  that sets the picture: a line with a `cast` tag (#103) or a minigame round start. The figures keep
-  that look until the next `cast` or `scene` tag: never live while a line is shown or a round runs,
-  never on a figure that stays in the same pose and place, and a change that only adds or removes
-  Patch keeps the family's look (#104). A round result therefore shows with the next new pose or
-  place, never as a sudden change on the same figures. An easy retry or a resume keeps the same
-  look, and so does a reload: the save keeps the name of the look, not a new reading (#108). The
-  intro stills (#66) read nothing and are always worn. Ink does not store the look, and no line,
-  choice, tag, sound or cue names it. No look draws hunger: gaunt is more tired, paler and
+  that sets the picture: a line with a `cast` tag (#103). The figures keep that look until the next
+  `cast` or `scene` tag: never live while a line is shown or a round runs, never on a figure that
+  stays in the same pose and place, and a change that only adds or removes Patch keeps the family's
+  look (#104). A minigame round reads nothing itself: Mira has the held cast look in it, the look
+  the family has in the cabin when the round starts (#21). A round result therefore shows with the
+  next new pose or place, never as a sudden change on the same figures. An easy retry or a resume
+  keeps the same look, and so does a reload: the save keeps the name of the look, not a new reading
+  (#108). The intro stills (#66) read nothing and are always worn. Ink does not store the look, and
+  no line, choice, tag, sound or cue names it. No look draws hunger: gaunt is more tired, paler and
   colder, mended is rested with a little more colour; no look has a thinner face or body (only
   gaunt's clothes hang a little looser). Old John, Patch and Miss Agnes have no character looks. The
   thresholds are set for M1; #82 retunes them for M2.
@@ -379,8 +382,9 @@ Each ending ends on one closing picture of the family, with Patch if `dog` = "ou
   body (everything the stay has done so far), the light the mood of this step (`hope` after the
   step, #76). In the Phase 0 story pictures a mended family can stand in the bleak light and a gaunt
   one in the steady light (see Reachability); this is accepted (BA decision on #103, which extends
-  the #74 decision for M2, confirmed by the owner on 2026-12-11). At a round start the two never
-  disagree in M1.
+  the #74 decision for M2, confirmed by the owner on 2026-12-11). In M1 the scores at a round start
+  never set the two against each other (Reachability), and the fire round shows no world light and
+  no time of day.
 - The character look and `manor` compose: the look sets the ceiling of Mira's scarf tone (the full
   brick-red #D62828 in mended only, the muted #B3504D in worn and gaunt; owner Q4 b); `manor` sets
   the size of every costume accent and warms it within that ceiling (owner Q18 b). In M1 `manor` is
@@ -546,23 +550,33 @@ Every read threshold is reached both ways (true and false):
   (and the Moving-on promise line ≥ 5 / < 5), `food` ≤ 2 / ≥ 3, `warmth` and `village` in all three
   bands.
 
-- Character look (#74): `warmth` + `hope` + `trust` at a minigame round start. `npm run check:story`
-  plays every path of the real ink (EN and HU) and prints the look reach; its guard (#74 AC 19)
-  fails if the first round leaves 8 to 13 or if the round starts no longer reach 7 or less and 14
-  or more. Result on 2026-12-07:
-  - First lodge round (fire or patch): 8 to 13 on every path (Stay 8 to 10, Explore 13), always
-    worn, so neither P0-1 branch looks wrong the first time a round draws the family.
-  - Second lodge round: 7 to 15 (Stay 7 to 14, Explore 11 to 15), gaunt to mended. All three looks
-    are reached in M1. At the gate the score is 8 to 19 (no round; the gate picture shows the look,
-    see below, and the M2 first manor fire reads the score).
-  - Shares of paths (8,184 complete paths, every choice and band once; not of players): gaunt on 72
-    of 5,844 Stay paths (about 1 in 80) and on no Explore path; mended on 36 of 5,844 Stay paths and
-    576 of 2,340 Explore paths (about 1 in 4). Gaunt has one route: Stay, the first round poor,
-    forage, "We need it ourselves tonight" at the first dog chance, then the other round on day 2
-    (1 + 1 + 5 = 7). A player who plays only one minigame in M1 sees worn only.
+- Character look (#74): the score `warmth` + `hope` + `trust` at a minigame round start. These
+  numbers are scores at that moment, not the look on show: a round shows the held cast look, read at
+  the last `cast` line that set it (Which variable drives which visual). `npm run check:story` plays
+  every path of the real ink (EN and HU) and prints the reach of the scores; its guard (#74 AC 19)
+  fails if the first round leaves 8 to 13 or if the round starts no longer reach 7 or less and 14 or
+  more. Result on 2026-12-07:
+  - First lodge round (fire or patch): 8 to 13 on every path (Stay 8 to 10, Explore 13), always a
+    worn score, so neither P0-1 branch looks wrong the first time a round draws Mira.
+  - Second lodge round: 7 to 15 (Stay 7 to 14, Explore 11 to 15), scores from gaunt to mended. All
+    three looks are reached in M1. At the gate the score is 8 to 19 (no round; the gate picture
+    shows the look, see below, and the M2 first manor fire shows the look held then).
+  - Shares of paths by score (8,184 complete paths, every choice and band once; not of players):
+    gaunt on 72 of 5,844 Stay paths (about 1 in 80) and on no Explore path; mended on 36 of 5,844
+    Stay paths and 576 of 2,340 Explore paths (about 1 in 4). Gaunt has one route: Stay, the first
+    round poor, forage, "We need it ourselves tonight" at the first dog chance, then the other round
+    on day 2 (1 + 1 + 5 = 7). A player who plays only one minigame in M1 has a worn score at its
+    start.
+  - Look on show in the rounds (#21, played over the same 8,184 paths, EN and HU, on 2026-12-31): in
+    today's ink the held cast look is the look the score would give at every round start, so the
+    first round shows worn and the second one gaunt, worn or mended in the shares above. Only when
+    both rounds are played on the first day (Stay, 828 paths) does the score move after the look was
+    read, from 8 to 9 to 12, which is still worn. The guard checks only the scores: a change to the
+    ink, a band value or a `cast` tag can part the look on show from the score, so play it again
+    then.
   - Picture and text (review 11): no round starts mended with `hope` ≤ 2 or gaunt with `hope` ≥ 3 (0
-    of 8,184 paths), so at a round start a mended Mira never stands in the bleak world light in M1,
-    and a gaunt one never in the steady light. A mended round start can be followed by the quiet
+    of 8,184 paths), so by the scores a mended Mira never meets the bleak band at a round start in
+    M1, and a gaunt one never the steady band. A mended round start can be followed by the quiet
     children's line that evening (44 Explore paths: start 4 + 3 + 7, fair band, the thin barley
     takes `hope` from 3 to 2); that is accepted and carried by "Supper is thin barley from the
     lodge's old stores. It fills them, just." and the quiet line's comfort. A gaunt start is never
@@ -811,12 +825,45 @@ length or end condition, so no player is stuck in a round). The only state that 
 "not chosen" (a cabin task left undone, `mg_fire` or `mg_patch` = ""), which is a slot choice, never
 a skip. Timing numbers belong to the minigame issues.
 
+**Result texts (both rounds, #21 and #165).** When a round ends, it shows one short text per band
+(UI strings, `minigame.<id>.result.<band>`, EN and HU; ink never reads them). The text describes
+only the thing on the screen, the fire or the patch. It names no person, no consequence and no
+feeling, and it quotes no ink line. The ink line after "Continue" tells what the result means for
+the family. The three texts of a round are clearly different, so a player who cannot see the picture
+knows the result too.
+
 ### Fire (`# minigame: fire`)
 
 - Inputs: the fuel and the start. Lodge: dry wood from the woodbox, an easy start. First manor
   night: `night_room` (kitchen: small stove, easier; hall: big draughty fireplace, harder), `burned`
   ("nothing": damp branches, the hardest start) and the kindling from `cabin_days`. Phase 4 (played
   as Lili): the woodshed store.
+- The round (#21) is a close view of the open stove with Mira beside it. The player keeps the flame
+  between two marks, and the wood catches in two steps; draughts from the door push the flame down
+  and are shown before they hit. Only the lodge start is built: the round gets the look of Mira and
+  no other input. The numbers are in the issue and in src/minigames/fire/values.ts.
+- Two ways to blow (owner decision of 2026-12-23), with no setting and no second button. The length
+  of the first press chooses the way for the whole round, and a retry chooses again: held, Mira
+  blows while the press is down and rests when it is released; short, one press starts and the next
+  one stops. Both ways have the same flame and the same bands, and both work with touch, mouse and
+  keyboard; a switch or a screen reader uses the short press. A puff from her mouth shows that she
+  blows, two big drops at her head that she catches her breath: for a moment after every stop with
+  short presses, or before the next start after quick short presses in the hold way.
+- Who is in the round: only Mira, in every band. Lili, Dani and Patch are not drawn, because the
+  lead-in names only Mira, and Lili's offer and her laugh come after the round, in the ink line.
+  Mira is her existing drawing (D70), no new pose, in the held cast look. She is set low, her face
+  at about the height of the stove door, and the lower edge of the picture cuts her off above the
+  knees, so no standing legs contradict "Mira kneels by the cold stove." / „Mira letérdel a hideg
+  kályha elé.” Nobody names her look. The phase 4 round, played as Lili, settles its own figure in
+  its M2 issue.
+- The round shows no hole in the wall, no patch and no time of day, because the fire can be lit
+  before or after the patching, at midday, at dusk or in the morning.
+- Result texts and end pictures of the round:
+  - good: "The fire burns bright and merry." / „Vidáman lobog a tűz.” Flames fill the open door.
+  - fair: "A small fire with a big appetite." / „Kicsi a tűz, de nagy az étvágya.” One small flame
+    on a log.
+  - poor: "More smoke than fire." / „Több a füst, mint a láng.” Embers, a cloud of smoke, three
+    smudges of soot on Mira's face and a little smoke in her hair: comic, never distress.
 - Lodge bands:
   - good: `warmth` +3, `hope` +1. "The stove catches at once and purrs like a small, happy bear." /
     „A kályha azonnal lángra kap, és úgy dorombol, mint egy kis, elégedett medve.”
@@ -1501,3 +1548,9 @@ All answers recorded verbatim on issue #11; rows D19 to D25 in docs/decisions.md
   small flame, good a big flame. Changed here: the `cabin` row, the `mg_fire` row, Minigame
   hooks, Fire (the picture for each lodge band), the `leave.forced` row and the writing rules (a lit
   stove stays lit). No story text, variable or tag changed.
+- 2026-12-31, #21: the fire round is built. Minigame hooks get the rule on result texts (both
+  rounds), the two ways to blow, who is in the round (only Mira, her existing drawing set low, no
+  new pose) and the result texts with their end pictures. A minigame round start no longer reads the
+  character look: a round shows the held cast look. Changed here: Characters, Which variable drives
+  which visual, Reachability (the numbers for rounds are scores at the round start, not the look on
+  show) and Minigame hooks. No story text, variable or tag changed.
