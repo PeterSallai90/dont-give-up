@@ -7,6 +7,8 @@ import { bandOf, createFlame, type Flame } from "./flame";
 import { FIRE_RULES } from "./values";
 
 export interface FireRound extends RoundGame {
+  /** The mode of the round; the picture puts the marks by it. */
+  readonly mode: GameMode;
   readonly flame: Flame;
   readonly blow: Blow;
   /** The band of the time inside the marks so far; the result once done. */
@@ -18,6 +20,7 @@ export function createFireRound(mode: GameMode, seed: number): FireRound {
   const blow = createBlow();
   const length = FIRE_RULES.warmupTicks + FIRE_RULES.countedTicks;
   return {
+    mode,
     flame,
     blow,
     get band() {

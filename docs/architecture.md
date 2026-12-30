@@ -9,7 +9,7 @@ story/<lang>/*.ink        Story content (narrative-designer). Same structure in 
 src/story/                Story runner: the only code that talks to inkjs.
 src/game/                 Game flow: boot, saves, mode source, menu state; reads tags from the
                           story. Plain TypeScript, tested in Node.
-src/minigames/            One folder per minigame: logic module + Pixi view; session.ts, types.ts
+src/minigames/            One folder per minigame: logic module + view; session.ts, types.ts
                           sit directly here.
 src/render/                Pixi views of the story world (the scene picture); they render state from
                           src/game, no logic. Only this folder and src/minigames import pixi.js.
@@ -101,8 +101,15 @@ A module that is loaded only when its round starts is registered through `lazyMo
 Shared parts of a timed round (src/minigames/round/): `round-clock.ts` (fixed steps of 1/60 s, the
 start and the pause), `press-input.ts` (pointer, keys and clicks as one press at a time),
 `round-frame.ts` with `round.css` (text row, picture, action button, result), `layout.ts`,
-`layers.ts` (DOM image layers, no canvas) and `random.ts`. A round is a pure logic module (the fire:
-src/minigames/fire/) and a view on these parts.
+`layers.ts` (DOM image layers, no canvas) and `random.ts`. A round is a pure logic module and a view
+on these parts.
+
+The fire round (src/minigames/fire/, its own chunk, registered in main.ts): `values.ts`, `blow.ts`,
+`flame.ts` and `round.ts` are the rules; `picture.ts` says which group shows when and where, pure and
+tested in Node; `art.ts` cuts the groups of src/assets/minigames/fire_stove.svg and Mira in her look
+and decodes them when a round starts; `view.ts` places one image per group and then changes only its
+transform, opacity and visibility; `index.ts` joins them on a frame clock. `art-values.ts` holds the
+numbers shared with the drawing. tools/art/round-check.ts checks the real round in headless Edge.
 
 Host size (#121), what a module can rely on:
 

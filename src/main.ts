@@ -2,6 +2,7 @@ import "./ui/theme.css";
 import "./ui/ui.css";
 import { GameShell } from "./game/boot";
 import { MinigameHandoff } from "./game/minigame-handoff";
+import { lazyModule } from "./minigames/lazy";
 import { createRegistry } from "./minigames/registry";
 import { mountMinigameHost, type MinigameHostView } from "./ui/minigame-host";
 import { SettingsMenu } from "./game/settings-menu";
@@ -137,9 +138,13 @@ let opening: OpeningStill<Texture> | undefined;
 let storyScreen: ReturnType<typeof mountStoryScreen> | undefined;
 let hostView: MinigameHostView | undefined;
 
-// No minigame module is registered in M1: a trigger plays on with a silent "fair" (D26) unless the
-// dev stub (preview builds only) is installed.
+// A round is its own chunk, loaded when it starts (#21). An id without a module ("patch" until
+// #165) plays on with a silent "fair" (D26) unless the dev stub (preview builds only) is installed.
 const registry = createRegistry();
+registry.register(
+  "fire",
+  lazyModule(() => import("./minigames/fire").then((m) => m.fireModule)),
+);
 const dev: Promise<void> = __DEV_STUB__
   ? import("./dev").then((m) => m.installDevTools(location.search, registry))
   : Promise.resolve();
