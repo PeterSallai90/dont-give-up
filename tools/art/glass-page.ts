@@ -4,6 +4,7 @@
 // screen of the story walk at a time. No story text or option text lives here.
 import type { Look } from "../../src/game/character-look";
 import { HOPE_BANDS, type HopeBand } from "../../src/game/hope-band";
+import type { Band } from "../../src/story/bands";
 import {
   frame,
   mount,
@@ -105,10 +106,11 @@ async function showWithPicture(
   s: GlassScreen,
   look: Look,
   light: HopeBand = "low",
+  fire?: Band,
 ): Promise<GlassShown> {
   if (!SHOWN_LIGHTS.includes(light)) throw new Error("the page cannot show the light " + light);
   show(s, look);
-  await showPicture(s, look, light);
+  await showPicture(s, look, light, fire ? { fire } : undefined);
   return read();
 }
 
