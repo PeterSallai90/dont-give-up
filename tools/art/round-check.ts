@@ -206,15 +206,6 @@ async function restore(b: ArtBrowser, url: string, save: string): Promise<void> 
   await b.navigate(url);
 }
 
-/** From the line before the round with Continue, so the story box shows what it does in play. */
-async function enter(b: ArtBrowser, url: string, save: string): Promise<void> {
-  await restore(b, url, save);
-  const button = `document.querySelector(".story-screen__continue")`;
-  await until(b, `${button} !== null && !${button}.disabled`, "the line before the round");
-  await sleep(300);
-  await b.evaluate(`${button}.click()`);
-}
-
 /** Narrows the how-to-play text until it stands on two rows. */
 const TWO_ROWS = `(() => {
   const hint = document.querySelector(".round__hint");
@@ -276,38 +267,35 @@ async function layout(b: ArtBrowser, origin: string, shots: string): Promise<voi
   for (const lang of ["en", "hu"]) {
     const url = origin + "?lang=" + lang;
     await resize(b, { w: 640, h: 360 });
-    // EN is walked in Easy, HU in Normal, so both sets of marks are seen.
-    const saves = await walk(b, url, lang, lang === "en" ? 0 : 1);
     for (const { window: v } of HOST_GUARANTEE) {
-      // "story": reached by Continue; "resumed": a reload during the round.
-      for (const [how, two] of [
-        ["story", false],
-        ["story", true],
-        ["resumed", false],
-        ["resumed", true],
-      ] as const) {
-        const tag = `${lang}-${v.w}x${v.h}-${how}${two ? "-2rows" : ""}`;
-        const at = tag.replaceAll("-", " ");
-        await resize(b, v);
-        if (how === "story") await enter(b, url, saves.before);
-        else await restore(b, url, saves.round);
-        await until(b, ROUND, at);
-        if (two) await b.evaluate(TWO_ROWS);
-        await sleep(300);
-        const s = await seen(b);
-        await judge(b, s, v, at);
-        if (two && s.rows !== 2) fail(at, "the text is on " + s.rows + " rows, not 2");
-        console.log(
-          `${at}: host ${s.host.w} x ${s.host.h}, picture ${s.picture.w} x ${Math.round(s.picture.h)}, rows ${s.rows}`,
-        );
-        await shot(b, shots, `layout-${tag}`);
-        // Nobody presses: it starts by itself and ends. The result buttons take their row, so the
-        // host is lowest then; the two lowest windows wait for it.
-        if ((v.w === 640 || v.w === 568) && lang === "hu" && how === "story") {
+      await resize(b, v);
+      // "story": walked into, so the line of the story is in its box and the host is at its lowest;
+      // "resumed": a reload during the round, with a blank box. EN is Easy, HU Normal, so both sets
+      // of marks are seen.
+      const saves = await walk(b, url, lang, lang === "en" ? 0 : 1);
+      for (const how of ["story", "resumed"] as const) {
+        if (how === "resumed") await restore(b, url, saves.round);
+        await until(b, ROUND, how);
+        for (const two of [false, true]) {
+          const tag = `${lang}-${v.w}x${v.h}-${how}${two ? "-2rows" : ""}`;
+          const at = tag.replaceAll("-", " ");
+          if (two) await b.evaluate(TWO_ROWS);
+          await sleep(300);
+          const s = await seen(b);
+          await judge(b, s, v, at);
+          if (two && s.rows !== 2) fail(at, "the text is on " + s.rows + " rows, not 2");
+          console.log(
+            `${at}: host ${s.host.w} x ${s.host.h}, picture ${s.picture.w} x ${Math.round(s.picture.h)}, rows ${s.rows}`,
+          );
+          await shot(b, shots, `layout-${tag}`);
+        }
+        // Nobody presses: it starts by itself and ends. Only the two lowest windows wait for that.
+        if ((v.w === 640 || v.w === 568) && how === "story") {
+          const at = `${lang} ${v.w}x${v.h} result`;
           await until(b, `document.querySelector(".round__result").textContent !== ""`, at);
           await sleep(1200);
-          await judge(b, await seen(b), v, at + " result");
-          await shot(b, shots, `layout-${tag}-result`);
+          await judge(b, await seen(b), v, at);
+          await shot(b, shots, `layout-${lang}-${v.w}x${v.h}-result`);
         }
       }
     }
@@ -406,14 +394,21 @@ async function play(b: ArtBrowser, origin: string, shots: string): Promise<void>
     { w: 360, h: 640 },
   ]) {
     await resize(b, v);
-    const saves = await walk(b, url, "en", 0);
+    // Walked into, then Try again for the next band (Easy).
+    await walk(b, url, "en", 0);
     for (const band of ["poor", "fair", "good"] as const) {
-      await restore(b, url, saves.round);
-      await until(b, ROUND, "round " + band);
+      if (band !== "poor") {
+        await b.evaluate(`document.querySelector(".minigame-actions button").click()`);
+      }
+      await until(
+        b,
+        `${ROUND} && !document.querySelector(".round__button").hidden`,
+        "round " + band,
+      );
+      await sleep(300);
       const got = await playRound(b, band, shots, `play-${v.w}x${v.h}`);
-      const ok = got === en["minigame.fire.result." + band];
       console.log(`play ${v.w}x${v.h} ${band}: "${got}"`);
-      if (!ok) fail("play " + band, "got " + got);
+      if (got !== en["minigame.fire.result." + band]) fail("play " + band, "got " + got);
       await judge(b, await seen(b), v, `play ${band} result`);
     }
   }
