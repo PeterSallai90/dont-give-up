@@ -5,6 +5,7 @@ import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { readFileSync as readSource } from "node:fs";
 import { MEASURE_DEFAULTS, serve } from "../tools/art/scene-measure";
 
 const FILES = {
@@ -88,5 +89,19 @@ describe("MEASURE_DEFAULTS (#90)", () => {
 
   it("has an empty fail list by default", () => {
     expect(MEASURE_DEFAULTS.fail).toEqual([]);
+  });
+});
+
+// #21: a walk without the picker would now sit in a real 25 s fire round.
+describe("#21: every walk of scene-measure.ts plays the rounds through the picker", () => {
+  it("every game url it builds has devband=1", () => {
+    const statements = readSource("tools/art/scene-measure.ts", "utf8")
+      .split(";")
+      .filter((s) => s.includes("?lang="));
+    expect(statements.length).toBeGreaterThan(0);
+    // The picker is not left to a set or a mode: without it a walk plays a real round.
+    expect(statements.filter((s) => !s.includes("devband=1") || /devBand\s*\?/u.test(s))).toEqual(
+      [],
+    );
   });
 });

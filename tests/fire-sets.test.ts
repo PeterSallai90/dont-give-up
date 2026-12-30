@@ -75,9 +75,10 @@ describe("AC 11: the four fire sets", () => {
     }
   });
 
-  it("set 1 takes the silent fair fire; sets 2 to 4 press one band, good or poor", async () => {
+  // #21: the fire is a real round now, so set 1 presses "fair" in the picker too.
+  it("set 1 presses fair; sets 2 to 4 press one band, good or poor", async () => {
     const [one, ...rest] = await sets();
-    expect([one?.devBand, one?.fire.fire, one?.fire.patch]).toEqual([undefined, "fair", undefined]);
+    expect([one?.devBand, one?.fire.fire, one?.fire.patch]).toEqual(["fair", "fair", undefined]);
     const band = rest[0]?.devBand;
     expect(["good", "poor"]).toContain(band);
     for (const s of rest)
@@ -159,7 +160,7 @@ const developFor = (n: 1 | 2 | 3 | 4): Load[] => {
 };
 /** Sets built for "good"; a set that presses "poor" gets poor in the same places. */
 const inBand = (s: FireSet, loads: Load[]): Load[] =>
-  s.devBand === undefined
+  s.devBand === undefined || s.devBand === "fair"
     ? loads
     : loads.map((l) => ({
         ...l,
