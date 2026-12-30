@@ -8,7 +8,8 @@
 // y 240 to 960). Colours come only from tools/art/palette.ts (B, the bleak set of ADR 0006, each
 // entry with its one darker shade from lib.ts), never written here. Every file ends with the
 // top-level `details` group: the hidden hope details of #75 (section "hope details" below) and, in
-// the cabin, the three hidden patch groups over the hole in the wall (#81, ADR 0006 point 7).
+// the cabin, the three hidden patch groups over the hole in the wall (#81, ADR 0006 point 7) and
+// the three hidden fire groups of the lit stove (#166, ADR 0006 point 8).
 import { createHash } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
@@ -4227,6 +4228,223 @@ function patchDetails(): string[] {
   ];
 }
 
+// ---- the stove door and the lit stove (#166)
+/** The light of the fire, used only inside `details` (docs/art-style.md). */
+const F = {
+  light: WK("warmLight"),
+  fire: WK("fire"),
+  fireS: darkerShade(WK("fire")),
+  brick: WK("brick"),
+  brickS: darkerShade(WK("brick")),
+} as const;
+/**
+ * The one round fire door of the stove, for the cold stove and for all three fires: middle, radius
+ * of the opening and thickness of its ring, in board px. Everything of the door is made from these
+ * numbers, so the shut and the open door cannot drift apart. The hinges are on the left.
+ */
+const DOOR = { x: 622, y: 644, r: 46, ring: 8 } as const;
+/** A circle as path data, drawn clockwise. */
+const disc = (x: number, y: number, r: number): string =>
+  D("M", x - r, y, "A", r, r, 0, 0, 1, x + r, y, "A", r, r, 0, 0, 1, x - r, y, "Z");
+/** A filled circle that ends under the middle of the ring: the shut plate, the open mouth. */
+const doorDisc = (id: string, fill: string): string =>
+  circle(DOOR.x, DOOR.y, DOOR.r + DOOR.ring / 2, { id, fill });
+/** The ring round the door: its own shape, the same in all four states but for the id. */
+const doorRing = (id: string): string =>
+  circle(DOOR.x, DOOR.y, DOOR.r + DOOR.ring / 2, {
+    id,
+    fill: "none",
+    stroke: B.storm,
+    "stroke-width": DOOR.ring,
+  });
+/** The shut door of the cold stove. The open one covers all of it but the hinges. */
+function doorShut(): string {
+  const hinges = [-24, 24].flatMap((dy) => {
+    const y = DOOR.y + dy;
+    return ["M", DOOR.x - 58, y, "L", DOOR.x - 48, y];
+  });
+  const line = { fill: "none", "stroke-linecap": "round" };
+  const handle = D("M", DOOR.x + 8, DOOR.y, "L", DOOR.x + 38, DOOR.y);
+  return g({ id: "stove_door" }, [
+    path(D(...hinges), { ...line, stroke: B.storm, "stroke-width": 10 }),
+    doorDisc("stove_door_plate", B.shadowS),
+    doorRing("stove_door_ring"),
+    circle(DOOR.x, DOOR.y, 31, { fill: "none", stroke: B.deepS, "stroke-width": 5 }),
+    g({ id: "stove_door_handle" }, [
+      path(handle, { ...line, stroke: B.nightS, "stroke-width": 17 }),
+      path(handle, { ...line, stroke: B.mist, "stroke-width": 9 }),
+    ]),
+  ]);
+}
+/** The same door swung open to the left: its mouth, its ring, and its plate from the side. */
+const LEAF = { x: DOOR.x - 65, rx: 8.5, ry: DOOR.r + 5 } as const;
+const doorOpen = (band: string, inside: string): string[] => [
+  doorDisc("fire_" + band + "_opening", inside),
+  doorRing("fire_" + band + "_door_ring"),
+  ellipse(LEAF.x, DOOR.y, LEAF.rx, LEAF.ry, {
+    id: "fire_" + band + "_door_leaf",
+    fill: B.shadowS,
+    stroke: B.storm,
+    "stroke-width": 5,
+  }),
+];
+/** The outline of the open door, for its shade copy. */
+const doorOutline = (): string =>
+  D(
+    disc(DOOR.x, DOOR.y, DOOR.r + DOOR.ring),
+    ...["M", LEAF.x - LEAF.rx, DOOR.y, "A", LEAF.rx, LEAF.ry, 0, 0, 1, LEAF.x + LEAF.rx, DOOR.y],
+    ...["A", LEAF.rx, LEAF.ry, 0, 0, 1, LEAF.x - LEAF.rx, DOOR.y, "Z"],
+  );
+/** One lit state: behind the door, the open door with its shade, then the fire (not shaded). */
+const fireGroup = (band: string, behind: string[], inside: string, lit: string[]): string =>
+  g({ id: "detail_fire_" + band, display: "none" }, [
+    ...behind,
+    ...doorOpen(band, inside),
+    path(doorOutline(), { fill: "url(#ceiling_dark_fill)" }),
+    ...lit,
+  ]);
+/** A flame: the orange body with its darker edge, and its yellow heart. */
+const flame = (id: string, body: string, heart: string): string[] => [
+  path(body, { id, fill: F.fire, stroke: F.fireS, "stroke-width": 4, "stroke-linejoin": "round" }),
+  path(heart, { id: id + "_heart", fill: F.light }),
+];
+/** A log lying in the opening, with a pale sawn end. */
+const log = (x1: number, y1: number, x2: number, y2: number): string[] => [
+  ...[
+    [B.deadS, 15],
+    [B.wood, 9],
+  ].map(([stroke, w]) =>
+    path(D("M", x1, y1, "L", x2, y2), {
+      fill: "none",
+      stroke: stroke as string,
+      "stroke-width": w as number,
+      "stroke-linecap": "round",
+    }),
+  ),
+  circle(x2, y2, 3, { fill: B.ash }),
+];
+/** The painted glow, inside board x 546 to 714: it never lights a figure. */
+const glow = (id: string, x: number, y: number, r: number, power: number): string[] => [
+  defs([
+    radial(id + "_fill", x, y, r, [
+      [0, F.light, power],
+      [0.6, F.fire, power * 0.6],
+      [1, F.fire, 0],
+    ]),
+  ]),
+  circle(x, y, r, { id, fill: "url(#" + id + "_fill)" }),
+];
+/** A dull ember: a dark lump that still glows a little on top; r is half its width. */
+const ember = (x: number, y: number, r: number): string[] => [
+  path(
+    D(
+      ...["M", x - r, y + r * 0.7, "C", x - r * 1.05, y - r * 0.5, x - r * 0.3, y - r],
+      ...[x + r * 0.2, y - r * 0.9, "C", x + r * 1.1, y - r * 0.6, x + r, y + r * 0.3],
+      ...[x + r * 0.9, y + r * 0.7, "Z"],
+    ),
+    { fill: F.brickS, stroke: B.nightS, "stroke-width": 2, "stroke-linejoin": "round" },
+  ),
+  ellipse(x, y - r * 0.2, r * 0.6, r * 0.34, { fill: F.brick }),
+  ellipse(x + r * 0.1, y - r * 0.3, r * 0.2, r * 0.12, { fill: F.fire }),
+];
+/** One soft cloud of round puffs [x, y, r]: a common edge, the fill, and its lit upper left. */
+type Puff = [x: number, y: number, r: number];
+const cloud = (id: string, puffs: Puff[]): string => {
+  const whole = puffs.map((p) => disc(...p)).join(" ");
+  const lit = puffs
+    .filter(([, , r]) => r >= 16)
+    .map(([x, y, r]) => disc(x - r * 0.12, y - r * 0.14, r * 0.72));
+  return g({ id }, [
+    path(whole, { fill: B.mist, stroke: B.stormS, "stroke-width": 6 }),
+    path(whole, { fill: B.mist }),
+    path(lit.join(" "), { fill: B.fog }),
+  ]);
+};
+/**
+ * The lit stove, one hidden group per mg_fire band (#166, ADR 0006). The same open round door in
+ * all three; the fire tells them apart by its shape and size, never by colour or glow alone:
+ * - poor: three dull embers on a heap of ash, a cloud of smoke out of the door and soot round it.
+ * - fair: one small flame on a log, most of the opening stays dark.
+ * - good: flames fill the opening and lick out over its upper edge.
+ * Flame and embers stay in the fire box, board x 576 to 660, y 540 to 700, clear of every figure.
+ */
+function fireDetails(): string[] {
+  return [
+    fireGroup(
+      "poor",
+      [
+        path(
+          "M578 690 C562 692 550 682 554 670 C546 662 546 644 552 636 C545 626 546 606 554 600 " +
+            "C545 592 545 574 554 568 C546 558 550 542 562 542 C566 530 584 530 594 540 " +
+            "C598 530 616 526 626 536 " +
+            "C640 526 656 536 656 550 C672 550 682 566 676 580 C688 590 690 606 682 616 " +
+            "L680 660 C676 676 664 688 650 690 Z",
+          { id: "fire_poor_soot", fill: B.nightS, "fill-opacity": 0.9 },
+        ),
+      ],
+      B.nightS,
+      [
+        path(
+          "M582 612 C590 598 606 590 622 590 C640 590 654 600 662 612 C656 612 652 606 646 608 " +
+            "C640 610 640 600 632 602 C624 604 622 612 614 606 C606 602 602 612 594 608 " +
+            "C590 606 586 614 582 612 Z",
+          { id: "fire_poor_soot_door", fill: B.nightS, "fill-opacity": 0.5 },
+        ),
+        path(
+          "M590 677 C598 668 610 664 622 664 C636 664 646 669 654 677 C646 686 636 689 622 689 " +
+            "C608 689 598 686 590 677 Z",
+          { fill: B.storm, stroke: B.stormS, "stroke-width": 3 },
+        ),
+        g({ id: "fire_poor_embers" }, [
+          ...ember(606, 674, 10),
+          ...ember(625, 670, 12),
+          ...ember(643, 675, 9),
+        ]),
+        cloud("fire_poor_smoke", [
+          [626, 642, 4],
+          [623, 636, 6],
+          [619, 628, 8],
+          [614, 618, 10],
+          [609, 607, 13],
+          [604, 594, 15],
+          [599, 578, 18],
+          [606, 560, 18],
+          [586, 552, 16],
+          [598, 530, 22],
+          [578, 516, 22],
+          [606, 498, 24],
+          [580, 482, 26],
+          [606, 462, 23],
+          [584, 450, 20],
+        ]),
+      ],
+    ),
+    fireGroup("fair", [], B.nightS, [
+      ...glow("fire_fair_glow", 620, 648, 40, 0.4),
+      ...log(601, 677, 643, 677),
+      ...flame(
+        "fire_fair_flame",
+        "M606 673 C592 663 595 644 608 633 C619 623 621 616 612 607 C632 608 642 621 639 634 " +
+          "C650 645 648 665 634 673 Z",
+        "M612 671 C604 664 607 653 615 647 C622 642 624 637 621 632 C631 637 632 645 630 651 " +
+          "C637 657 636 666 629 671 Z",
+      ),
+    ]),
+    fireGroup("good", glow("fire_good_glow", 630, 630, 84, 0.7), F.brickS, [
+      ...flame(
+        "fire_good_flame",
+        "M602 678 C587 670 580 657 580 643 C580 632 586 624 591 616 C596 620 599 625 601 631 " +
+          "C600 606 616 584 606 545 C632 558 643 582 638 612 C645 612 648 610 649 607 " +
+          "C657 620 658 632 658 643 C658 658 652 671 642 678 Z",
+        "M609 676 C596 669 591 658 594 645 C599 649 603 655 605 661 C606 638 620 618 614 584 " +
+          "C630 600 636 620 632 640 C638 637 642 633 643 627 C649 638 650 652 646 663 " +
+          "C643 670 639 674 634 676 Z",
+      ),
+      ...log(601, 677, 643, 677),
+    ]),
+  ];
+}
+
 function cabin(): string {
   const r = rng(201);
   const motes: string[] = [];
@@ -4248,18 +4466,23 @@ function cabin(): string {
     "cabin: the old hunting lodge, inside: the cold stove corner, the woodshed door, a\n" +
       "frosted window and the faded map (the lodge with a small lark, the valley path and a big\n" +
       "house on a hill, as in wood_path and manor_gate). Bleak base (#65, ADR 0006; the #20\n" +
-      "layout and groups): grey weathered logs, a cold, shut stove with no flame, glow or\n" +
-      "smoke, an almost empty woodbox, frost on the window and under the door; the faded paint\n" +
-      "of the woodshed door is the one accent. The hole in the wall is drawn open as wall_hole\n" +
-      "in far (#81), in the free wall left of the stove pipe: dull grey daylight through a\n" +
-      "broken frame of log ends; no sky detail, frost, snow, light or glow. The patch minigame\n" +
-      "result is one of three hidden groups in details: detail_patch_poor, detail_patch_fair\n" +
-      "and detail_patch_good (display none here; #89 shows the one for mg_patch). Each ends\n" +
-      "with a shade copy filled with ceiling_dark_fill, so the patch is as dull as the wall.\n" +
+      "layout and groups): grey weathered logs, a cold stove with its round door shut (no\n" +
+      "flame, glow or smoke), an almost empty woodbox, frost on the window and under the door;\n" +
+      "the faded paint of the woodshed door is the one accent. The hole in the wall is drawn\n" +
+      "open as wall_hole in far (#81), in the free wall left of the stove pipe: dull grey\n" +
+      "daylight through a broken frame of log ends; no sky detail, frost, snow, light or glow.\n" +
+      "The patch minigame result is one of three hidden groups in details: detail_patch_poor,\n" +
+      "detail_patch_fair and detail_patch_good (display none here; #89 shows the one for\n" +
+      "mg_patch). Each ends with a shade copy filled with ceiling_dark_fill, so the patch is as\n" +
+      "dull as the wall. The fire minigame result is one of three more hidden groups there:\n" +
+      "detail_fire_poor, detail_fire_fair and detail_fire_good (#166 shows the one for\n" +
+      "mg_fire). Each draws the round door of stove_door again, open, the same size in the same\n" +
+      "place, with its fire: dull embers with smoke and soot, one small flame, or flames that\n" +
+      "fill the door.\n" +
       "Layers: sky is what shows through the frosted window (hour-neutral fog), ground holds\n" +
       "floor, far the wall and wall_hole, mid the hearth, stove, shelf, map, door and window,\n" +
       "near the woodbox and bench_chest; light holds the cold daylight and dust. Don't Give Up,\n" +
-      "issues #65 (redraw of the #20 style proof) and #81.\n" +
+      "issues #65 (redraw of the #20 style proof), #81 and #166.\n" +
       HOPE_NOTE +
       BOARD,
     [
@@ -4441,14 +4664,7 @@ function cabin(): string {
             { fill: B.deep, stroke: B.deepS, "stroke-width": 6, "stroke-linejoin": "round" },
           ),
           rect(574, 494, 112, 22, { fill: B.deep, stroke: B.deepS, "stroke-width": 6, rx: 6 }),
-          // the shut fire door: dark and cold
-          rect(602, 586, 56, 56, { fill: B.night, stroke: B.deepS, "stroke-width": 6, rx: 10 }),
-          path("M610 596 L650 596 M610 610 L650 610", {
-            fill: "none",
-            stroke: B.deep,
-            "stroke-width": 4,
-          }),
-          circle(648, 628, 5, { fill: B.storm }),
+          doorShut(),
           path("M680 540 C690 580 690 640 680 684 M638 202 L638 488", {
             fill: "none",
             stroke: B.storm,
@@ -4583,7 +4799,7 @@ function cabin(): string {
         rect(0, 0, 1600, 1200, { fill: "url(#side_dark_fill)" }),
         g({ id: "dust" }, motes),
       ]),
-      g({ id: "details" }, [...cabinDetails(), ...patchDetails()]),
+      g({ id: "details" }, [...cabinDetails(), ...patchDetails(), ...fireDetails()]),
     ],
   );
 }
