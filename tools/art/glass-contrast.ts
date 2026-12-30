@@ -12,9 +12,10 @@
 //   --windows a,b  only these windows: a diagnostic, not the gate (--write keeps the other rows
 //                  and counts them in head.kept)
 //   --shots <dir>  the AC 15 pictures (Patch night lines with and without him)
-//   --cabin a,b    drafts of cabin.svg (#166): each file takes the place of the cabin picture with its
-//                  poor, fair and good fire shown in turn, and only the see-through cabin menus are
-//                  measured, each prompt once per box; a diagnostic, refused with --write
+//   --cabin a,b    drafts of cabin.svg (#166): each file takes the place of the cabin picture,
+//                  first with the cold stove, then with its poor, fair and good fire, and only the
+//                  see-through cabin menus are measured, each prompt once per box; a diagnostic,
+//                  refused with --write
 //   --fault edge   removes the letter edge; the run must then exit with 1 (refused with --write)
 // The run prints whether it is the full gate or a diagnostic, with the commit.
 import { spawnSync } from "node:child_process";
@@ -633,7 +634,7 @@ function gateUrl(server: Awaited<ReturnType<typeof serve>>): string {
   return "http://127.0.0.1:" + address.port + "/tools/art/glass-page.html";
 }
 
-/** The see-through cabin menus over each draft of the cabin with each fire (#166 AC 13). */
+/** The see-through cabin menus over each draft, with the cold stove and each fire (#166 AC 13). */
 async function measureDrafts(
   drafts: readonly string[],
   windows: readonly string[],
@@ -648,9 +649,10 @@ async function measureDrafts(
   try {
     const url = gateUrl(server);
     for (const { file, svg } of pictures)
-      for (const fire of FIRES) {
-        writeFileSync(cabinAsset(dist), showGroups(svg, [fire]));
-        console.log("\n" + file + ", " + fire);
+      for (const fire of [undefined, ...FIRES]) {
+        const state = file + ", " + (fire ?? "cold stove");
+        writeFileSync(cabinAsset(dist), showGroups(svg, fire ? [fire] : []));
+        console.log("\n" + state);
         const got = await inPool(windows, async (name) => {
           // A new browser each time, so a changed file is never served from its cache.
           const s = await session(url, viewOf(name));
@@ -669,7 +671,7 @@ async function measureDrafts(
           ...got.flatMap((r) => r.misses),
           ...(boxesOnly ? [] : contrastReport(values)),
         ];
-        misses.push(...found.map((m) => file + ", " + fire + ": " + m));
+        misses.push(...found.map((m) => state + ": " + m));
       }
   } finally {
     server.close();
