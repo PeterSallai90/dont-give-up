@@ -43,7 +43,7 @@ describe("AC 1: sceneResults reads mg_patch and nothing else counts as a patch",
   const readVar =
     (value: unknown) =>
     (name: string): unknown =>
-      name === "mg_patch" ? value : "good";
+      name === "mg_patch" ? value : "";
 
   it.each(BANDS)("%s is the patch result", async (band) => {
     const { sceneResults } = await resultsModule();

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { extractHexes } from "../tools/art/lib";
 import { allowedHexes } from "../tools/art/palette";
 import fixture from "./fixtures/detail-ids.json";
+import { withoutFire } from "./helpers/fire";
 import { HOPE_PREFIX, hopeGroups, withoutHope } from "./helpers/hope-details";
 import { all, byId, idsOf, inner, parseSvg, type El } from "./helpers/svg-art";
 
@@ -163,7 +164,8 @@ const FORBIDDEN = new RegExp(
 
 describe("AC 5 and 8: nothing lit, open, living with eyes or person-like inside details", () => {
   it.each(FILES)("%s has no forbidden id inside details, at any depth", (file) => {
-    const inside = all(detailsOf(read(file)))
+    // #166: the lit stove. Only the three fire groups of the cabin are left out of this rule.
+    const inside = all(detailsOf(withoutFire(file, read(file))))
       .slice(1)
       .map(idOf)
       .filter(Boolean);

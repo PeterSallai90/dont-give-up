@@ -367,3 +367,156 @@ describe("AC 6 and 14: reload and New game", () => {
     expect(g.states.slice(from).filter((s) => resultsOf(s) !== undefined)).toEqual([]);
   });
 });
+
+// #166 AC 2 to 6: the fire result on the same way.
+
+/** Day 1: Stay, then the fire as the first pick. */
+const STAY_FIRE = ["stay", "fire"];
+const atFire = async (): Promise<Game> => {
+  const g = await newGame();
+  await g.play(STAY_FIRE);
+  expect(g.trigger()?.id).toBe("fire");
+  return g;
+};
+const fireOf = (x: unknown): Band | undefined => resultsOf(x)?.fire;
+const toChoice = async (g: Game): Promise<void> =>
+  g.play([], (s) => s.screen.kind === "choice" && !s.card);
+
+describe("#166 AC 2 and 3: the stove is cold until the band is accepted", () => {
+  it.each(BANDS)("%s: none before the accept, then from the first line on", async (band) => {
+    const g = await atFire();
+    expect(g.states.filter((s) => resultsOf(s) !== undefined)).toEqual([]);
+    const before = g.states.length;
+    await g.submit(band);
+    const after = g.states.slice(before).filter((s) => s.screen.kind !== "trigger");
+    expect(g.vm.state.screen.kind).toBe("line");
+    expect(g.vm.state.busy, "Continue is not blocked").toBe(false);
+    expect(after.map(resultsOf)).toEqual(after.map(() => ({ fire: band })));
+  });
+
+  it("the silent D26 fallback gives the small fire in the same way", async () => {
+    const g = await newGame(true);
+    await g.play(STAY_FIRE, (s) => fireOf(s) !== undefined);
+    expect(resultsOf(g.vm.state)).toEqual({ fire: "fair" });
+    expect(g.vm.state.screen.kind).toBe("line");
+    expect(g.vm.state.scene).toBe("cabin");
+    const first = g.states.findIndex((s) => fireOf(s) !== undefined);
+    expect(g.states[first]?.screen).toEqual(g.vm.state.screen);
+  });
+
+  it("Easy: see good, Retry, see poor, Continue gives the poor fire only", async () => {
+    const g = await atFire();
+    const ctx = g.trigger() as TriggerContext;
+    const module = stubModule();
+    let done: Promise<boolean> | undefined;
+    const session = createSession({
+      id: "fire",
+      input: stubInput("fire"),
+      registry: stubRegistry({ fire: module }),
+      modeSource: stubMode("easy"),
+      host: stubHost(),
+      complete: (band) => {
+        done = ctx.submit(band);
+      },
+    });
+    const round = async (n: number, band: Band): Promise<void> => {
+      module.rounds[n]?.ready();
+      module.rounds[n]?.resolve({ band });
+      await tick();
+      expect(session.shownBand).toBe(band);
+    };
+    await round(0, "good");
+    expect(session.act("retry")).toBe(true);
+    await tick();
+    await round(1, "poor");
+    expect(g.states.filter((s) => resultsOf(s) !== undefined)).toEqual([]);
+    expect(session.act("continue")).toBe(true);
+    expect(await done).toBe(true);
+    expect(resultsOf(g.vm.state)).toEqual({ fire: "poor" });
+  });
+});
+
+describe("#166 AC 4: hope and fire change in one step", () => {
+  it.each(["good", "poor"] as const)("%s: no state has one without the other", async (band) => {
+    // Stay: hope 1, the good patch gives 2 (low), the fire gives 3 (steady).
+    const g = await newGame();
+    await g.play(["stay", "patch"]);
+    expect(g.trigger()?.id).toBe("patch");
+    await g.submit("good");
+    await g.play(["fire"]);
+    expect(g.trigger()?.id).toBe("fire");
+    expect(g.vm.state.band).toBe("low");
+    const before = g.states.length;
+    await g.submit(band);
+    for (const s of g.states.slice(before))
+      expect([s.band, fireOf(s)]).toEqual(s.band === "low" ? ["low", undefined] : ["steady", band]);
+    expect(g.vm.state.band).toBe("steady");
+    expect(resultsOf(g.vm.state)).toEqual({ patch: "good", fire: band });
+  });
+});
+
+describe("#166 AC 5: the stove stays lit on every later cabin picture", () => {
+  it.each(["good", "poor"] as const)("%s: loft, forage, trunk walk and nights", async (band) => {
+    // Explore first: from there the walk reaches every lodge stop, the cart camp included.
+    const g = await newGame();
+    await g.play(["explore", "fire"]);
+    expect(g.trigger()?.id).toBe("fire");
+    await g.submit(band);
+    const from = g.states.length;
+    await g.play(["loft", "forage", "trunk_walk", "one_more_day", "rest_play"]);
+    const later = g.states.slice(from);
+    const scenes = new Set(later.map((s) => s.scene));
+    for (const scene of ["cabin", "cabin_loft", "wood_clearing", "cart_camp"])
+      expect(scenes, scene).toContain(scene);
+    expect(later.filter((s) => fireOf(s) !== band)).toEqual([]);
+  });
+});
+
+describe("#166 AC 6: reload and New game", () => {
+  it.each(BANDS)("%s: a reload at a later stop is lit from the first state", async (band) => {
+    const g = await atFire();
+    await g.submit(band);
+    await toChoice(g);
+    const back = await reload(g.storage);
+    const pictured = back.states.filter((s) => s.scene !== undefined);
+    expect(pictured.length).toBeGreaterThan(0);
+    expect(pictured.map(fireOf)).toEqual(pictured.map(() => band));
+  });
+
+  it("a reload during the lead-in or the round: the stove is cold", async () => {
+    const g = await atFire();
+    const back = await reload(g.storage);
+    expect(back.trigger()?.id).toBe("fire");
+    expect(back.states.filter((s) => resultsOf(s) !== undefined)).toEqual([]);
+    await back.submit("good");
+    expect(resultsOf(back.vm.state)).toEqual({ fire: "good" });
+  });
+
+  it.each(BANDS)(
+    "%s: a reload during the fire_band lines opens at the next choice, lit",
+    async (band) => {
+      const g = await atFire();
+      await g.submit(band);
+      expect(g.vm.state.screen.kind).toBe("line");
+      const back = await reload(g.storage);
+      expect(back.trigger(), "the round does not start again").toBeUndefined();
+      expect(back.states.filter((x) => x.screen.kind === "line" || x.card)).toEqual([]);
+      const pictured = back.states.filter((x) => x.scene !== undefined);
+      expect(pictured.length).toBeGreaterThan(0);
+      expect(pictured.map(fireOf), "never the cold stove").toEqual(pictured.map(() => band));
+    },
+  );
+
+  it("New game after a lit one: the stove is cold", async () => {
+    const g = await atFire();
+    await g.submit("good");
+    await toChoice(g);
+    expect(fireOf(g.vm.state)).toBe("good");
+    const save = await SaveFlow.newGame(deps(g.storage), "en", "easy");
+    const from = g.states.length;
+    g.vm.attach(save);
+    await tick();
+    expect(resultsOf(save)).toBeUndefined();
+    expect(g.states.slice(from).filter((s) => resultsOf(s) !== undefined)).toEqual([]);
+  });
+});

@@ -6,6 +6,7 @@ import { mod } from "./intro-api";
 
 export interface SceneResults {
   readonly patch?: Band;
+  readonly fire?: Band;
 }
 
 export const resultsModule = (): Promise<{

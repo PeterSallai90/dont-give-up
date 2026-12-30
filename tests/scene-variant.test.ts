@@ -138,7 +138,9 @@ describe("AC 28: the contract between the files and the code", () => {
   it.each(FILES)("%s: every child of details is a hidden steady, bright or patch group", (file) => {
     expect((byId(parseSvg(read(file)), "details") as El).attrs["display"]).toBeUndefined();
     for (const c of children(file).filter((e) => e.name !== "defs")) {
-      expect(idOf(c)).toMatch(/^detail_(steady|bright|patch)_[a-z0-9_]+$/u);
+      // #166: the three fire groups, in the cabin only.
+      const fire = file === "cabin" && /^detail_fire_(poor|fair|good)$/u.test(idOf(c));
+      if (!fire) expect(idOf(c)).toMatch(/^detail_(steady|bright|patch)_[a-z0-9_]+$/u);
       expect(c.attrs["display"], idOf(c)).toBe("none");
     }
   });

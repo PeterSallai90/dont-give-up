@@ -113,9 +113,11 @@
   },
   "src/assets/scenes/cabin.svg": {
     "hexes": [
+      "#15181F",
       "#1D222B",
       "#212730",
       "#2E3642",
+      "#303A49",
       "#3E3B38",
       "#435065",
       "#49515B",
@@ -147,6 +149,8 @@
       "#2E3642: not a family tone of the character table or its shade",
       "#7A8B9C: not a family tone of the character table or its shade",
       "#212730: not a family tone of the character table or its shade",
+      "#303A49: not a family tone of the character table or its shade",
+      "#15181F: not a family tone of the character table or its shade",
       "#49515B: not a family tone of the character table or its shade",
       "#435065: not a family tone of the character table or its shade",
       "#9A4B3C: not a family tone of the character table or its shade",

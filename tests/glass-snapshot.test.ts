@@ -268,3 +268,32 @@ describe("#150 AC 6: the committed numbers are one full run", () => {
     expect(low.filter((c) => GLASS_OVERRIDES[c.scene]?.[c.kind] !== "solid")).toEqual([]);
   });
 });
+
+// #166 AC 12: red until the full contrast run with --write (step 10 of the technical plan).
+describe("#166 AC 12: every see-through cabin menu is measured with every stove state", () => {
+  const FIRES = ["cold", "poor", "fair", "good"];
+
+  it("the head names the four stove states of the run", () => {
+    expect((snap.head as { fires?: string[] }).fires).toEqual(FIRES);
+  });
+
+  it("all seven ratios, three looks, three bands, cold, poor, fair and good", () => {
+    const key = (x: Row | Contrast, rest: unknown[]): string =>
+      [x.kind, x.window, x.lang, x.dog, ...rest].join(" ");
+    const have = new Set(
+      snap.contrast
+        .filter((c) => c.scene === "cabin")
+        .map((c) => key(c, [c.look, c.light, c.ratio, (c as { fire?: string }).fire])),
+    );
+    const menus = snap.rows.filter((r) => r.scene === "cabin" && r.kind === "menu" && r.bg === 50);
+    expect(menus.length).toBeGreaterThan(0);
+    const missing = menus.flatMap((r) =>
+      RATIOS.flatMap((ratio) =>
+        LOOKS.flatMap((look) =>
+          LIGHTS.flatMap((light) => FIRES.map((fire) => key(r, [look, light, ratio, fire]))),
+        ),
+      ).filter((k) => !have.has(k)),
+    );
+    expect([...new Set(missing)].slice(0, 8)).toEqual([]);
+  });
+});
