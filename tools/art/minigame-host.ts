@@ -241,7 +241,7 @@ async function checkSmall(browser: ArtBrowser, t: Trigger): Promise<void> {
   }
 }
 
-// ---- the real app: real reloads ------------------------------------------------------------------
+// ---- the real app: real reloads ----------------------------------------------------------------
 
 /** Page code: presses the next button of the game; says where the game is. */
 const PRESS = `(() => {
@@ -401,7 +401,8 @@ async function main(): Promise<void> {
     const h = Math.min(...mine.map((r) => r.host.h));
     console.log(
       `| ${name} | ${range(mine.map((r) => r.host.w))} x ${range(mine.map((r) => r.host.h))} | ` +
-        `${g.host.w} x ${g.host.h} | ${(w - g.host.w).toFixed(1)} / ${(h - g.host.h).toFixed(1)} | ` +
+        `${g.host.w} x ${g.host.h} | ` +
+        `${(w - g.host.w).toFixed(1)} / ${(h - g.host.h).toFixed(1)} | ` +
         `${range(mine.map((r) => r.box))} | ${range(mine.map((r) => r.rows))} |`,
     );
   }
