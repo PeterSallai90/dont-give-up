@@ -1,6 +1,6 @@
 # 0005 Minigame host, pause hook and the preview-only dev stub
 
-- Status: Accepted (pull request for #61)
+- Status: Accepted (pull request for #61); amended (pull request for #21)
 
 ## Context
 
@@ -44,6 +44,16 @@ rewrite of each module.
    `npm run build` and every later release build have it false, so the minifier drops the branch
    and no chunk of src/dev/ is emitted. A Vitest build-output test proves this for the release
    build.
+5. `params` carries what the round needs from the story. The glue fills it: `look` is the look of
+   the held cast. A module has no story runner and falls back to "worn". #165 adds `trunk` the same
+   way.
+6. `setPaused` gets one value, combined by the glue from the settings panel, the hidden page and
+   the lost window focus. After a pause the round goes on at the next press or after 5 s.
+7. Retry and Continue accept input from 0.8 s after the result and only from a press that began
+   after that.
+8. The dev stub stays and overrides every id, also one with a real module.
+9. The M1 rounds draw DOM image layers in the host, no canvas. A later module may still use one
+   canvas.
 
 ## Alternatives considered
 
@@ -70,4 +80,3 @@ rewrite of each module.
   inert table entries; only the stub code is compiled out.
 - #21: a module that renders with Pixi creates at most one extra WebGL context inside the host and
   destroys it when `signal` aborts; the 60 FPS budget on a mid-range phone counts both canvases.
-- The stub is removed or replaced when #21 lands; the flag can stay for later dev tools.

@@ -63,7 +63,7 @@ let clock = 0;
 
 const registry = createRegistry();
 let stub: MinigameModule | undefined;
-installDevBand("?devband=1", { setFallback: (m) => (stub = m) });
+installDevBand("?devband=1", { setOverride: (m) => (stub = m) });
 // The stub is ready at once; hold ready() back, so the waiting state can be measured.
 registry.setFallback({
   play(input, mode, ready, host) {

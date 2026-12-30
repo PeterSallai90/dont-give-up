@@ -527,6 +527,9 @@ const RECORD_FRAMES =
 /** The steps a walk goes on after the click of until, so the change has landed. */
 const AFTER_UNTIL = 4;
 
+/** The result buttons of a round are armed 0.8 s after the result (#21). */
+const RESULT_ARM_MS = 900;
+
 /** --patch-sets: the patch shows two taps after the pick, then a tutorial card may open. */
 const AFTER_PATCH = 5;
 
@@ -664,6 +667,7 @@ async function walk(
       else if (left !== undefined) left--;
       if (picked && o.motion && !o.patch) frames = await b.evaluate<number[]>(FRAMES(1500));
       await sleep(o.stepMs);
+      if (route.at(-1)?.startsWith(".dev-band")) await sleep(RESULT_ARM_MS);
       const heads = await b.evaluate<string[]>("window.__loads.map((l) => l.head)");
       for (const h of heads) seen.add(assetNameOf(h) ?? "?");
       const label = await b.evaluate<string>(

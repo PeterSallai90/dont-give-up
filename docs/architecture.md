@@ -54,11 +54,11 @@ A character shows one of three looks (gaunt, worn, mended). src/game/character-l
 function module with no pixi or inkjs: `LOOKS`, `LOOK_THRESHOLDS` (the single source: score up to 7
 is gaunt, 14 or more is mended, otherwise worn) and `characterLook(warmth, hope, trust)`. The score
 is warmth + hope + trust, each rounded and clamped to 0 to 10; an invalid value falls back to
-`LOOK_START`. At the start of a round the caller reads the three variables through the story
-runner and applies `lookGroupVisibility(ids, look)` to the loaded picture: it returns the
-`look_<look>_<part>` group ids to show and to hide (ids that are not look groups are in neither
-list). That includes `look_mended_smile`, which is shown in mended only. Nothing is stored; the look
-is derived again at every round start.
+`LOOK_START`. A minigame round does not read the variables: it shows the look of the held cast, as
+the figures of the scene do, which the glue passes in `params` (ADR 0005).
+`lookGroupVisibility(ids, look)` returns the `look_<look>_<part>` group ids to show and to hide (ids
+that are not look groups are in neither list). That includes `look_mended_smile`, which is shown in
+mended only.
 
 tools/look-reach.ts (`checkLookReach`, called from tools/story-check.ts) guards the reach: from the
 exhaustive playthrough's round starts it prints the score range and look per round and language,
@@ -66,8 +66,9 @@ requires round 1 to be worn on every path, and fails when gaunt or mended is unr
 Retune `LOOK_THRESHOLDS` when it fails. tools/art uses the game's `Look`, `LOOKS` and
 `lookGroupVisibility`.
 
-Deferred to #21: the GraphicsContext route does not honour `display="none"` on look groups, so the
-scene that draws the characters must hide groups itself using `lookGroupVisibility`.
+The GraphicsContext route does not honour `display="none"` on look groups, so whoever draws a
+character that way hides groups itself using `lookGroupVisibility`. The rounds draw images of the SVG
+text, with the hidden looks dropped.
 
 ## Minigame contract
 
@@ -78,7 +79,10 @@ continues the story. A minigame can always be finished; it never blocks progress
 A minigame module implements `play(input, mode, ready, host)` and resolves a `MinigameResult`
 (M1: the band). It calls `ready()` once when it can accept play. `host` is a DOM element the view
 created plus a signal that aborts when the session leaves the round; the module draws only inside
-the element. An optional `setPaused(paused)` receives the settings panel state (ADR 0005). A session
+the element. An optional `setPaused(paused)` pauses the round (ADR 0005): the glue combines the
+settings panel, the hidden page and the lost window focus (src/platform/visibility.ts) into that one
+value. `input.params.look` is the look of the held cast. Retry and Continue take input from 0.8 s
+after the result and only from a press that began after that (src/ui/result-gate.ts). A session
 (src/minigames/session.ts) runs the rounds: Normal offers continue, Easy offers retry and continue;
 there is no skip. The session reads the mode once, at the start of its first round, and keeps it for
 every retry and restart; a mode change applies from the next session (D21). A mode read that throws
@@ -90,6 +94,15 @@ was shown (D26), with no message. The session calls one completion sink; the gam
 to ink through the story runner. `abandon()` ends a session on New game or a resume without
 calling the sink. src/game/minigame-handoff.ts is the `onTrigger` handler: it runs the session,
 the host and the Retry and Continue buttons (#61).
+
+A module that is loaded only when its round starts is registered through `lazyModule`
+(src/minigames/lazy.ts). The dev picker of `?devband=1` overrides every id.
+
+Shared parts of a timed round (src/minigames/round/): `round-clock.ts` (fixed steps of 1/60 s, the
+start and the pause), `press-input.ts` (pointer, keys and clicks as one press at a time),
+`round-frame.ts` with `round.css` (text row, picture, action button, result), `layout.ts`,
+`layers.ts` (DOM image layers, no canvas) and `random.ts`. A round is a pure logic module (the fire:
+src/minigames/fire/) and a view on these parts.
 
 Host size (#121), what a module can rely on:
 

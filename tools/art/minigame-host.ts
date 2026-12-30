@@ -410,7 +410,8 @@ async function checkApp(browser: ArtBrowser, all: readonly Trigger[]): Promise<v
       resumed("result", await browser.evaluate<HostMeasure>(APP));
       resumed("reload at the result", await reload());
       await browser.evaluate("document.querySelectorAll('.dev-band button')[1].click()");
-      await pause(500);
+      // The result buttons are armed 0.8 s after the result (#21).
+      await pause(1000);
       await browser.evaluate(
         "[...document.querySelectorAll('.minigame-actions button')].at(-1).click()",
       );
