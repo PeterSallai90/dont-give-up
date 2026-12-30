@@ -5,13 +5,19 @@
 //   npx tsx tools/art/glass-contrast.ts
 //     check: measures every box again and compares it with tools/art/glass-snapshot.json, checks
 //     that data-glass on the real screen equals the rule (src/game/box-glass.ts), measures the
-//     letter contrast of every see-through screen (letter-contrast.ts), checks the 2 frames after
-//     a resize and that no patch detail group lies behind the box. Exit code 1 on a miss.
+//     letter contrast of every see-through screen (letter-contrast.ts), a cabin menu with the cold
+//     stove and each of the three fires (#166), checks the 2 frames after a resize, that no patch
+//     detail group lies behind a box, and that neither the stove nor a fire group lies behind the
+//     box of a story line. Exit code 1 on a miss.
 //   --write        writes the snapshot (boxes and the contrast numbers of this run)
 //   --boxes-only   no contrast (fast)
 //   --windows a,b  only these windows: a diagnostic, not the gate (--write keeps the other rows
 //                  and counts them in head.kept)
 //   --shots <dir>  the AC 15 pictures (Patch night lines with and without him)
+//   --cabin a,b    drafts of cabin.svg (#166): each file takes the place of the cabin picture,
+//                  first with the cold stove, then with its poor, fair and good fire, and only the
+//                  see-through cabin menus are measured, each prompt once per box; a diagnostic,
+//                  refused with --write
 //   --fault edge   removes the letter edge; the run must then exit with 1 (refused with --write)
 // The run prints whether it is the full gate or a diagnostic, with the commit.
 import { spawnSync } from "node:child_process";
@@ -23,16 +29,18 @@ import { fileURLToPath } from "node:url";
 import { build } from "vite";
 import { GLASS_OVERRIDES, wantsGlass } from "../../src/game/box-glass";
 import { HOPE_BANDS, type HopeBand } from "../../src/game/hope-band";
-import { isSideways } from "../../src/game/box-layout";
 import { isCastId, type CastId } from "../../src/game/cast-tag";
 import { faceCover } from "../../src/game/face-cover";
 import { figurePlan } from "../../src/game/figure-plan";
-import { coverFit } from "../../src/game/scene-fit";
 import { WALK_LANGS, type Lang } from "../../tests/helpers/story-walk";
 import { ArtBrowser } from "./browser";
+import { cabinAsset, FIRES, showGroups } from "./cabin-draft";
 import type { ButtonColours, GlassScreen, GlassShown } from "./glass-page";
 import {
+  cabinBoxes,
   compareRows,
+  detailsBehind,
+  FIRE_STATES,
   flagConflict,
   GATE_RATIOS,
   GATE_WINDOWS,
@@ -43,9 +51,11 @@ import {
   rowKey,
   runLabel,
   snapshotJson,
+  withOneReload,
   withoutDog,
   type Contrast,
   type Dog,
+  type FireState,
   type Kind,
   type Row,
   type Snapshot,
@@ -69,7 +79,6 @@ const LIGHTS = Object.keys(HOPE_BANDS) as HopeBand[];
 const LOOKS = ["gaunt", "worn", "mended"] as const;
 /** Windows measured at the same time, each in its own browser. */
 const PARALLEL = 3;
-const DETAILS = ["detail_patch_poor", "detail_patch_fair", "detail_patch_good"];
 
 const FILES: ReadonlySet<CastId> = new Set(
   readdirSync(ROOT + "src/assets/characters")
@@ -265,45 +274,6 @@ async function resizeCheck(s: Session, glassy: Item): Promise<string[]> {
   return misses;
 }
 
-/** The boxes of the patch detail groups of the cabin, in board px (none may be behind a box). */
-async function detailBoxes(
-  browser: ArtBrowser,
-): Promise<{ id: string; x: number; y: number; w: number; h: number }[]> {
-  const svg = readFileSync(ROOT + "src/assets/scenes/cabin.svg", "utf8").replace(
-    "<svg ",
-    '<svg width="1600" height="1200" ',
-  );
-  await browser.load("<!doctype html><body style=margin:0>" + svg + "</body>", 1600, 1200, 1);
-  return browser.evaluate(
-    "(" +
-      JSON.stringify(DETAILS) +
-      ").map((id) => { const g = document.getElementById(id);" +
-      " if (!g) throw new Error('no ' + id); g.removeAttribute('display');" +
-      " g.style.display = 'inline'; const r = g.getBoundingClientRect();" +
-      " return { id, x: r.x, y: r.y, w: r.width, h: r.height }; })",
-  );
-}
-
-function detailsBehind(
-  details: Awaited<ReturnType<typeof detailBoxes>>,
-  rows: readonly Row[],
-): string[] {
-  const out = new Set<string>();
-  for (const r of rows.filter((x) => x.scene === "cabin")) {
-    const view = viewOf(r.window);
-    if (!isSideways(view)) continue;
-    const f = coverFit(view.w, view.h);
-    const [x, y, w, h] = r.box;
-    for (const d of details) {
-      const dx = f.x + d.x * f.scale;
-      const dy = f.y + d.y * f.scale;
-      if (dx < x + w && dx + d.w * f.scale > x && dy < y + h && dy + d.h * f.scale > y)
-        out.add(d.id + " lies behind the box at " + r.window);
-    }
-  }
-  return [...out];
-}
-
 // ---- contrast ----
 
 const BOX = ".story-screen .story-screen__box.story-screen__box.story-screen__box";
@@ -336,11 +306,18 @@ async function measureLetters(
   light: HopeBand,
   fault: boolean,
   known: Mask | undefined,
+  fire: FireState | undefined,
 ): Promise<{ result: LetterResult; mask: Mask }> {
   const b = s.browser;
   await b.evaluate(call("probeStyle", ""));
   const shown = await b.evaluate<GlassShown>(
-    call("show", pageScreen(item.screen, item.cast), look, light),
+    call(
+      "show",
+      pageScreen(item.screen, item.cast),
+      look,
+      light,
+      ...(fire && fire !== "cold" ? [fire] : []),
+    ),
   );
   if (!shown.glass)
     throw new Error(
@@ -364,57 +341,85 @@ async function measureLetters(
 /** Floored to 4 places: 5.49996 must not turn into 5.5. */
 const down = (n: number): number => Math.floor(n * 1e4) / 1e4;
 
-/** The worst values of the see-through items of one window. */
-async function measureContrast(
-  s: Session,
-  got: WindowBoxes,
-  all: Item[],
-  fault: boolean,
-): Promise<Contrast[]> {
-  // The same text over the same picture is measured once.
+/**
+ * The see-through items of one window; the same text over the same picture is measured once. With
+ * `byBox` the same menu prompt in the same box counts once too, whatever its options are: the
+ * buttons are opaque.
+ */
+function glassItems(got: WindowBoxes, all: readonly Item[], byBox = false): Item[] {
   const todo = new Map<string, Item>();
   all.forEach((item, i) => {
-    if (!got.shown[i]?.glass) return;
+    const shown = got.shown[i];
+    if (!shown?.glass) return;
     const { scene, lang, text, options } = item.screen;
-    todo.set(JSON.stringify([scene, item.cast, lang, text, options ?? null, item.dog]), item);
+    const rest = byBox && options ? shown.box : (options ?? null);
+    todo.set(JSON.stringify([scene, item.cast, lang, text, rest, item.dog]), item);
   });
+  return [...todo.values()];
+}
+
+/** The stove states a screen is measured with: all four behind a cabin menu (#166). */
+const stovesOf = (item: Item): readonly (FireState | undefined)[] =>
+  item.screen.scene === "cabin" && item.screen.options ? FIRE_STATES : [undefined];
+
+/**
+ * The worst values of these see-through items of one window. `stoves` names the stove states of a
+ * screen; the drafts of --cabin change the file instead, so they have none.
+ */
+async function measureContrast(
+  s: Session,
+  window: string,
+  todo: readonly Item[],
+  fault: boolean,
+  stoves: typeof stovesOf = () => [undefined],
+): Promise<Contrast[]> {
   const worst = new Map<string, Contrast>();
   for (const ratio of GATE_RATIOS) {
-    if (todo.size === 0) break;
+    if (todo.length === 0) break;
     await s.open(ratio);
-    for (const item of todo.values()) {
+    for (const item of todo) {
       let mask: Mask | undefined;
-      for (const look of LOOKS)
-        for (const light of LIGHTS) {
-          const measured = await measureLetters(s, item, look, light, fault, mask);
-          mask = measured.mask;
-          const value = measured.result;
-          if (!passesGate(value.lowest)) {
-            // The line that fails, on the console only: the file holds no story text.
-            const at = [got.window, item.screen.lang, look, light, "ratio " + ratio].join(" ");
-            console.log("under the gate: " + at + " " + value.lowest.toFixed(4));
-            console.log("  " + item.cast + ": " + item.screen.text);
+      // The stove is the outer loop: another stove is another picture, another light is not.
+      for (const fire of stoves(item))
+        for (const look of LOOKS)
+          for (const light of LIGHTS) {
+            const measured = await withOneReload(
+              () => measureLetters(s, item, look, light, fault, mask, fire),
+              () => s.open(ratio),
+              console.log,
+            );
+            mask = measured.mask;
+            const value = measured.result;
+            const stove = fire ? { fire } : {};
+            if (!passesGate(value.lowest)) {
+              // The line that fails, on the console only: the file holds no story text.
+              const at = [window, item.screen.lang, look, light, fire, "ratio " + ratio]
+                .filter((v) => v !== undefined)
+                .join(" ");
+              console.log("under the gate: " + at + " " + value.lowest.toFixed(4));
+              console.log("  " + item.cast + ": " + item.screen.text);
+            }
+            const head = {
+              scene: item.screen.scene,
+              kind: kindOf(item.screen),
+              window,
+              lang: item.screen.lang as Lang,
+              dog: item.dog,
+              look,
+              light,
+              ...stove,
+              ratio,
+            };
+            const key = Object.values(head).join("|");
+            const old = worst.get(key);
+            worst.set(key, {
+              ...head,
+              lowest: Math.min(old?.lowest ?? Infinity, down(value.lowest)),
+              single: Math.min(old?.single ?? Infinity, down(value.single)),
+            });
           }
-          const head = {
-            scene: item.screen.scene,
-            kind: kindOf(item.screen),
-            window: got.window,
-            lang: item.screen.lang as Lang,
-            dog: item.dog,
-            look,
-            light,
-            ratio,
-          };
-          const key = Object.values(head).join("|");
-          const old = worst.get(key);
-          worst.set(key, {
-            ...head,
-            lowest: Math.min(old?.lowest ?? Infinity, down(value.lowest)),
-            single: Math.min(old?.single ?? Infinity, down(value.single)),
-          });
-        }
     }
-    console.log(got.window + " ratio " + ratio + ": " + todo.size + " screens measured");
+    console.log(window + " ratio " + ratio + ": " + todo.length + " screens measured");
   }
   return [...worst.values()];
 }
@@ -547,7 +552,7 @@ function report(
 /** The lowest rows, and every value under the gate. */
 function contrastReport(values: readonly Contrast[]): string[] {
   const line = (c: Contrast): string =>
-    [c.scene, c.kind, c.window, c.lang, "dog " + c.dog, c.look, c.light, "ratio " + c.ratio]
+    [c.scene, c.kind, c.window, c.lang, "dog " + c.dog, c.look, c.light, c.fire, "ratio " + c.ratio]
       .filter((v) => v !== undefined)
       .join(" ") +
     ": " +
@@ -612,24 +617,84 @@ async function inPool<T, R>(list: readonly T[], work: (item: T) => Promise<R>): 
   return out;
 }
 
+/** The address of the gate page on this server. */
+function gateUrl(server: Awaited<ReturnType<typeof serve>>): string {
+  const address = server.address();
+  if (!address || typeof address === "string") throw new Error("no server port");
+  return "http://127.0.0.1:" + address.port + "/tools/art/glass-page.html";
+}
+
+/** The see-through cabin menus over each draft, with the cold stove and each fire (#166 AC 13). */
+async function measureDrafts(
+  drafts: readonly string[],
+  windows: readonly string[],
+  boxesOnly: boolean,
+): Promise<string[]> {
+  const menus = walkScreens().screens.filter((s) => s.scene === "cabin" && s.options);
+  const all = items(menus);
+  const misses: string[] = [];
+  const pictures = drafts.map((file) => ({ file, svg: readFileSync(resolve(file), "utf8") }));
+  const dist = await buildPage();
+  const server = await serve(dist);
+  try {
+    const url = gateUrl(server);
+    for (const { file, svg } of pictures)
+      for (const fire of [undefined, ...FIRES]) {
+        const state = file + ", " + (fire ?? "cold stove");
+        writeFileSync(cabinAsset(dist), showGroups(svg, fire ? [fire] : []));
+        console.log("\n" + state);
+        const got = await inPool(windows, async (name) => {
+          // A new browser each time, so a changed file is never served from its cache.
+          const s = await session(url, viewOf(name));
+          try {
+            const boxes = await measureBoxes(s, name, all);
+            const todo = glassItems(boxes, all, true);
+            console.log(name + ": " + todo.length + " see-through menus");
+            const values = boxesOnly ? [] : await measureContrast(s, name, todo, false);
+            return { misses: boxes.misses, values };
+          } finally {
+            await s.browser.close();
+          }
+        });
+        const values = got.flatMap((r) => r.values);
+        const found = [
+          ...got.flatMap((r) => r.misses),
+          ...(boxesOnly ? [] : contrastReport(values)),
+        ];
+        misses.push(...found.map((m) => state + ": " + m));
+      }
+  } finally {
+    server.close();
+    rmSync(dist, { recursive: true, force: true });
+  }
+  return misses;
+}
+
 async function main(argv: readonly string[]): Promise<number> {
   const { opts } = parseCli(argv);
   const write = opts["write"] !== undefined;
   const boxesOnly = opts["boxes-only"] !== undefined;
   const fault = opts["fault"] === "edge";
   if (opts["fault"] !== undefined && !fault) throw new Error("no such fault: " + opts["fault"]);
-  const conflict = flagConflict({ write, fault });
+  const drafts = opts["cabin"]?.split(",");
+  const conflict = flagConflict({ write, fault, cabin: drafts !== undefined });
   if (conflict) throw new Error(conflict);
   const head = git("rev-parse", "--short", "HEAD");
   const dirty = git("status", "--porcelain") !== "";
   const label = runLabel({
     windows: opts["windows"]?.split(","),
-    boxesOnly,
+    boxesOnly: boxesOnly || drafts !== undefined,
     commit: head + (dirty ? " (with uncommitted changes)" : ""),
   });
   console.log(label);
   const windows = opts["windows"]?.split(",") ?? [...GATE_WINDOWS];
   for (const w of windows) if (!GATE_WINDOWS.includes(w)) throw new Error("unknown window " + w);
+  if (drafts) {
+    const found = await measureDrafts(drafts, windows, boxesOnly);
+    console.log("\n" + label);
+    console.log(found.length ? "\nMISSES:\n" + found.join("\n") : "\nno miss");
+    return found.length ? 1 : 0;
+  }
   const file = existsSync(SNAPSHOT)
     ? (JSON.parse(readFileSync(SNAPSHOT, "utf8")) as Snapshot)
     : undefined;
@@ -640,9 +705,7 @@ async function main(argv: readonly string[]): Promise<number> {
   const misses: string[] = [];
   const dist = await buildPage();
   const server = await serve(dist);
-  const address = server.address();
-  if (!address || typeof address === "string") throw new Error("no server port");
-  const url = "http://127.0.0.1:" + address.port + "/tools/art/glass-page.html";
+  const url = gateUrl(server);
   let browserName = "";
   let probe = 0;
   let boxes: WindowBoxes[];
@@ -654,7 +717,8 @@ async function main(argv: readonly string[]): Promise<number> {
         const got = await measureBoxes(s, name, all);
         probe = await s.browser.evaluate<number>(call("probe"));
         browserName = ((await s.browser.send("Browser.getVersion")) as { product: string }).product;
-        const values = boxesOnly ? [] : await measureContrast(s, got, all, fault);
+        const todo = glassItems(got, all, true);
+        const values = boxesOnly ? [] : await measureContrast(s, name, todo, fault, stovesOf);
         return { got, values };
       } finally {
         await s.browser.close();
@@ -675,7 +739,8 @@ async function main(argv: readonly string[]): Promise<number> {
       if (glassy) misses.push(...(await resizeCheck(s, glassy)));
       misses.push(...(await buttonCheck(s, all)));
       const rows = boxes.flatMap((b) => b.rows);
-      misses.push(...detailsBehind(await detailBoxes(s.browser), rows));
+      const cabin = readFileSync(ROOT + "src/assets/scenes/cabin.svg", "utf8");
+      misses.push(...detailsBehind(cabinBoxes(cabin), rows));
     } finally {
       await s.browser.close();
     }
@@ -696,7 +761,8 @@ async function main(argv: readonly string[]): Promise<number> {
     misses.push(...compareRows(rows, mine));
   }
 
-  if (!boxesOnly) misses.push(...notMeasured(rows, contrast, GATE_RATIOS, LOOKS, LIGHTS));
+  if (!boxesOnly)
+    misses.push(...notMeasured(rows, contrast, GATE_RATIOS, LOOKS, LIGHTS, FIRE_STATES));
 
   if (write) {
     const version = (JSON.parse(readFileSync(ROOT + "package.json", "utf8")) as { version: string })
@@ -717,6 +783,7 @@ async function main(argv: readonly string[]): Promise<number> {
         windows,
         ratios: boxesOnly ? [] : [...GATE_RATIOS],
         lights: boxesOnly ? [] : [...LIGHTS],
+        fires: boxesOnly ? [] : [...FIRE_STATES],
         kept: oldRows.length + oldContrast.length,
       },
       rows: inOrder([...oldRows, ...rows]),

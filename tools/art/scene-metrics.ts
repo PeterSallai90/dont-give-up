@@ -991,9 +991,18 @@ export function decodedPatches(svg: string): string[] | null {
     .map((t) => /id="detail_patch_([^"]*)"/.exec(t)?.[1] ?? "?");
 }
 
+/** The same for the fire groups of the lit stove (#166); the page gets it as text too. */
+export function decodedFires(svg: string): string[] | null {
+  const tags = svg.match(/<g\b[^>]*\bid="detail_fire_[^"]*"[^>]*>/g);
+  if (!tags) return null;
+  return tags
+    .filter((t) => !/\sdisplay="none"/.test(t))
+    .map((t) => /id="detail_fire_([^"]*)"/.exec(t)?.[1] ?? "?");
+}
+
 /**
- * One entry per load with patch groups, with the head of its picture: the parts of one load give
- * every patch one of them shows.
+ * One entry per load with patch or fire groups, with the head of its picture: the parts of one load
+ * give every group one of them shows.
  */
 export function patchesOf(
   loads: readonly (readonly [string, readonly string[] | null])[],

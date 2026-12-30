@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { blankComments, checkLooks, extractHexes } from "../tools/art/lib";
 import { CHARACTER_SET } from "../tools/art/palette";
+import { withoutFire } from "./helpers/fire";
 import { withoutHope } from "./helpers/hope-details";
 
 // #126: issue numbers in XML comments are not colours.
@@ -53,8 +54,9 @@ describe("existing art gives the results recorded before the fix (develop)", () 
   for (const [path, expected] of Object.entries(BASELINE)) {
     it(path, () => {
       // #75: the baseline is the picture outside the hope details; their colours are checked in
-      // tests/hope-details.test.ts.
-      const svg = withoutHope(readFileSync(path, "utf8"));
+      // tests/hope-details.test.ts. #166: the fire groups of the cabin likewise; their colours are
+      // held to the details scope in tests/scene-art.test.ts.
+      const svg = withoutFire(path, withoutHope(readFileSync(path, "utf8")));
       expect(extractHexes(svg)).toEqual(expected.hexes);
       expect(checkLooks(svg, CHARACTER_SET).problems).toEqual(expected.problems);
     });

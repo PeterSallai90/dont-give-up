@@ -2,18 +2,23 @@
   <!-- cabin: the old hunting lodge, inside: the cold stove corner, the woodshed door, a
        frosted window and the faded map (the lodge with a small lark, the valley path and a big
        house on a hill, as in wood_path and manor_gate). Bleak base (#65, ADR 0006; the #20
-       layout and groups): grey weathered logs, a cold, shut stove with no flame, glow or
-       smoke, an almost empty woodbox, frost on the window and under the door; the faded paint
-       of the woodshed door is the one accent. The hole in the wall is drawn open as wall_hole
-       in far (#81), in the free wall left of the stove pipe: dull grey daylight through a
-       broken frame of log ends; no sky detail, frost, snow, light or glow. The patch minigame
-       result is one of three hidden groups in details: detail_patch_poor, detail_patch_fair
-       and detail_patch_good (display none here; #89 shows the one for mg_patch). Each ends
-       with a shade copy filled with ceiling_dark_fill, so the patch is as dull as the wall.
+       layout and groups): grey weathered logs, a cold stove with its round door shut (no
+       flame, glow or smoke), an almost empty woodbox, frost on the window and under the door;
+       the faded paint of the woodshed door is the one accent. The hole in the wall is drawn
+       open as wall_hole in far (#81), in the free wall left of the stove pipe: dull grey
+       daylight through a broken frame of log ends; no sky detail, frost, snow, light or glow.
+       The patch minigame result is one of three hidden groups in details: detail_patch_poor,
+       detail_patch_fair and detail_patch_good (display none here; #89 shows the one for
+       mg_patch). Each ends with a shade copy filled with ceiling_dark_fill, so the patch is as
+       dull as the wall. The fire minigame result is one of three more hidden groups there:
+       detail_fire_poor, detail_fire_fair and detail_fire_good (#166 shows the one for
+       mg_fire). Each draws the round door of stove_door again, open, the same size in the same
+       place, with its fire: dull embers with smoke and soot, one small flame, or flames that
+       fill the door.
        Layers: sky is what shows through the frosted window (hour-neutral fog), ground holds
        floor, far the wall and wall_hole, mid the hearth, stove, shelf, map, door and window,
        near the woodbox and bench_chest; light holds the cold daylight and dust. Don't Give Up,
-       issues #65 (redraw of the #20 style proof) and #81.
+       issues #65 (redraw of the #20 style proof), #81 and #166.
        The hope details of #75 are hidden groups in details; #76 shows them (ADR 0006).
        Board 1600 x 1200, fit "cover"; focal content in the centred 540 x 720 core
        (x 530 to 1070, y 240 to 960). Characters stand with their feet at about y 800.
@@ -106,9 +111,16 @@
       <path d="M584 706 L578 726 M676 706 L682 726" fill="none" stroke="#212730" stroke-width="12" stroke-linecap="round"/>
       <path d="M590 512 C566 540 562 610 568 660 C572 690 584 708 600 712 L660 712 C676 708 688 690 692 660 C698 610 694 540 670 512 Z" fill="#2E3642" stroke="#212730" stroke-width="6" stroke-linejoin="round"/>
       <rect x="574" y="494" width="112" height="22" fill="#2E3642" stroke="#212730" stroke-width="6" rx="6"/>
-      <rect x="602" y="586" width="56" height="56" fill="#1D222B" stroke="#212730" stroke-width="6" rx="10"/>
-      <path d="M610 596 L650 596 M610 610 L650 610" fill="none" stroke="#2E3642" stroke-width="4"/>
-      <circle cx="648" cy="628" r="5" fill="#66717F"/>
+      <g id="stove_door">
+        <path d="M 564 620 L 574 620 M 564 668 L 574 668" fill="none" stroke-linecap="round" stroke="#66717F" stroke-width="10"/>
+        <circle cx="622" cy="644" r="50" id="stove_door_plate" fill="#303A49"/>
+        <circle cx="622" cy="644" r="50" id="stove_door_ring" fill="none" stroke="#66717F" stroke-width="8"/>
+        <circle cx="622" cy="644" r="31" fill="none" stroke="#212730" stroke-width="5"/>
+        <g id="stove_door_handle">
+          <path d="M 630 644 L 660 644" fill="none" stroke-linecap="round" stroke="#15181F" stroke-width="17"/>
+          <path d="M 630 644 L 660 644" fill="none" stroke-linecap="round" stroke="#8D99A7" stroke-width="9"/>
+        </g>
+      </g>
       <path d="M680 540 C690 580 690 640 680 684 M638 202 L638 488" fill="none" stroke="#66717F" stroke-width="4" stroke-linecap="round"/>
     </g>
     <g id="shelf">
@@ -243,6 +255,69 @@
       <path d="M434 283 L434 359 L422 357 L422 281 Z" fill="#3E3B38" stroke="#1D222B" stroke-width="2" stroke-linejoin="round"/>
       <path d="M606 283 L606 359 L594 357 L594 281 Z" fill="#3E3B38" stroke="#1D222B" stroke-width="2" stroke-linejoin="round"/>
       <path d="M426 286 L602 286 L602 354 L426 354 Z M429.9 343.7 L596 284.3 L598.1 296.3 L432 355.7 Z M424 281 L607 281 L605 293 L422 293 Z M424 347 L607 347 L605 359 L422 359 Z M434 283 L434 359 L422 357 L422 281 Z M606 283 L606 359 L594 357 L594 281 Z" fill="url(#ceiling_dark_fill)"/>
+    </g>
+    <g id="detail_fire_poor" display="none">
+      <path d="M578 690 C562 692 550 682 554 670 C546 662 546 644 552 636 C545 626 546 606 554 600 C545 592 545 574 554 568 C546 558 550 542 562 542 C566 530 584 530 594 540 C598 530 616 526 626 536 C640 526 656 536 656 550 C672 550 682 566 676 580 C688 590 690 606 682 616 L680 660 C676 676 664 688 650 690 Z" id="fire_poor_soot" fill="#15181F" fill-opacity="0.9"/>
+      <circle cx="622" cy="644" r="50" id="fire_poor_opening" fill="#15181F"/>
+      <circle cx="622" cy="644" r="50" id="fire_poor_door_ring" fill="none" stroke="#66717F" stroke-width="8"/>
+      <ellipse cx="557" cy="644" rx="8.5" ry="51" id="fire_poor_door_leaf" fill="#303A49" stroke="#66717F" stroke-width="5"/>
+      <path d="M 568 644 A 54 54 0 0 1 676 644 A 54 54 0 0 1 568 644 Z M 548.5 644 A 8.5 51 0 0 1 565.5 644 A 8.5 51 0 0 1 548.5 644 Z" fill="url(#ceiling_dark_fill)"/>
+      <path d="M582 612 C590 598 606 590 622 590 C640 590 654 600 662 612 C656 612 652 606 646 608 C640 610 640 600 632 602 C624 604 622 612 614 606 C606 602 602 612 594 608 C590 606 586 614 582 612 Z" id="fire_poor_soot_door" fill="#15181F" fill-opacity="0.5"/>
+      <path d="M590 677 C598 668 610 664 622 664 C636 664 646 669 654 677 C646 686 636 689 622 689 C608 689 598 686 590 677 Z" fill="#66717F" stroke="#49515B" stroke-width="3"/>
+      <g id="fire_poor_embers">
+        <path d="M 596 681 C 595.5 669 603 664 608 665 C 617 668 616 677 615 681 Z" fill="#9A1D1D" stroke="#15181F" stroke-width="2" stroke-linejoin="round"/>
+        <ellipse cx="606" cy="672" rx="6" ry="3.4" fill="#D62828"/>
+        <ellipse cx="607" cy="671" rx="2" ry="1.2" fill="#F77F00"/>
+        <path d="M 613 678.4 C 612.4 664 621.4 658 627.4 659.2 C 638.2 662.8 637 673.6 635.8 678.4 Z" fill="#9A1D1D" stroke="#15181F" stroke-width="2" stroke-linejoin="round"/>
+        <ellipse cx="625" cy="667.6" rx="7.2" ry="4.1" fill="#D62828"/>
+        <ellipse cx="626.2" cy="666.4" rx="2.4" ry="1.4" fill="#F77F00"/>
+        <path d="M 634 681.3 C 633.6 670.5 640.3 666 644.8 666.9 C 652.9 669.6 652 677.7 651.1 681.3 Z" fill="#9A1D1D" stroke="#15181F" stroke-width="2" stroke-linejoin="round"/>
+        <ellipse cx="643" cy="673.2" rx="5.4" ry="3.1" fill="#D62828"/>
+        <ellipse cx="643.9" cy="672.3" rx="1.8" ry="1.1" fill="#F77F00"/>
+      </g>
+      <g id="fire_poor_smoke">
+        <path d="M 622 642 A 4 4 0 0 1 630 642 A 4 4 0 0 1 622 642 Z M 617 636 A 6 6 0 0 1 629 636 A 6 6 0 0 1 617 636 Z M 611 628 A 8 8 0 0 1 627 628 A 8 8 0 0 1 611 628 Z M 604 618 A 10 10 0 0 1 624 618 A 10 10 0 0 1 604 618 Z M 596 607 A 13 13 0 0 1 622 607 A 13 13 0 0 1 596 607 Z M 589 594 A 15 15 0 0 1 619 594 A 15 15 0 0 1 589 594 Z M 581 578 A 18 18 0 0 1 617 578 A 18 18 0 0 1 581 578 Z M 588 560 A 18 18 0 0 1 624 560 A 18 18 0 0 1 588 560 Z M 570 552 A 16 16 0 0 1 602 552 A 16 16 0 0 1 570 552 Z M 576 530 A 22 22 0 0 1 620 530 A 22 22 0 0 1 576 530 Z M 556 516 A 22 22 0 0 1 600 516 A 22 22 0 0 1 556 516 Z M 582 498 A 24 24 0 0 1 630 498 A 24 24 0 0 1 582 498 Z M 554 482 A 26 26 0 0 1 606 482 A 26 26 0 0 1 554 482 Z M 583 462 A 23 23 0 0 1 629 462 A 23 23 0 0 1 583 462 Z M 564 450 A 20 20 0 0 1 604 450 A 20 20 0 0 1 564 450 Z" fill="#8D99A7" stroke="#49515B" stroke-width="6"/>
+        <path d="M 622 642 A 4 4 0 0 1 630 642 A 4 4 0 0 1 622 642 Z M 617 636 A 6 6 0 0 1 629 636 A 6 6 0 0 1 617 636 Z M 611 628 A 8 8 0 0 1 627 628 A 8 8 0 0 1 611 628 Z M 604 618 A 10 10 0 0 1 624 618 A 10 10 0 0 1 604 618 Z M 596 607 A 13 13 0 0 1 622 607 A 13 13 0 0 1 596 607 Z M 589 594 A 15 15 0 0 1 619 594 A 15 15 0 0 1 589 594 Z M 581 578 A 18 18 0 0 1 617 578 A 18 18 0 0 1 581 578 Z M 588 560 A 18 18 0 0 1 624 560 A 18 18 0 0 1 588 560 Z M 570 552 A 16 16 0 0 1 602 552 A 16 16 0 0 1 570 552 Z M 576 530 A 22 22 0 0 1 620 530 A 22 22 0 0 1 576 530 Z M 556 516 A 22 22 0 0 1 600 516 A 22 22 0 0 1 556 516 Z M 582 498 A 24 24 0 0 1 630 498 A 24 24 0 0 1 582 498 Z M 554 482 A 26 26 0 0 1 606 482 A 26 26 0 0 1 554 482 Z M 583 462 A 23 23 0 0 1 629 462 A 23 23 0 0 1 583 462 Z M 564 450 A 20 20 0 0 1 604 450 A 20 20 0 0 1 564 450 Z" fill="#8D99A7"/>
+        <path d="M 583.9 575.5 A 13 13 0 0 1 609.8 575.5 A 13 13 0 0 1 583.9 575.5 Z M 590.9 557.5 A 13 13 0 0 1 616.8 557.5 A 13 13 0 0 1 590.9 557.5 Z M 572.6 549.8 A 11.5 11.5 0 0 1 595.6 549.8 A 11.5 11.5 0 0 1 572.6 549.8 Z M 579.5 526.9 A 15.8 15.8 0 0 1 611.2 526.9 A 15.8 15.8 0 0 1 579.5 526.9 Z M 559.5 512.9 A 15.8 15.8 0 0 1 591.2 512.9 A 15.8 15.8 0 0 1 559.5 512.9 Z M 585.8 494.6 A 17.3 17.3 0 0 1 620.4 494.6 A 17.3 17.3 0 0 1 585.8 494.6 Z M 558.2 478.4 A 18.7 18.7 0 0 1 595.6 478.4 A 18.7 18.7 0 0 1 558.2 478.4 Z M 586.7 458.8 A 16.6 16.6 0 0 1 619.8 458.8 A 16.6 16.6 0 0 1 586.7 458.8 Z M 567.2 447.2 A 14.4 14.4 0 0 1 596 447.2 A 14.4 14.4 0 0 1 567.2 447.2 Z" fill="#B8C1CA"/>
+      </g>
+    </g>
+    <g id="detail_fire_fair" display="none">
+      <circle cx="622" cy="644" r="50" id="fire_fair_opening" fill="#15181F"/>
+      <circle cx="622" cy="644" r="50" id="fire_fair_door_ring" fill="none" stroke="#66717F" stroke-width="8"/>
+      <ellipse cx="557" cy="644" rx="8.5" ry="51" id="fire_fair_door_leaf" fill="#303A49" stroke="#66717F" stroke-width="5"/>
+      <path d="M 568 644 A 54 54 0 0 1 676 644 A 54 54 0 0 1 568 644 Z M 548.5 644 A 8.5 51 0 0 1 565.5 644 A 8.5 51 0 0 1 548.5 644 Z" fill="url(#ceiling_dark_fill)"/>
+      <defs>
+        <radialGradient id="fire_fair_glow_fill" cx="620" cy="648" r="40" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stop-color="#FFD166" stop-opacity="0.4"/>
+          <stop offset="0.6" stop-color="#F77F00" stop-opacity="0.2"/>
+          <stop offset="1" stop-color="#F77F00" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+      <circle cx="620" cy="648" r="40" id="fire_fair_glow" fill="url(#fire_fair_glow_fill)"/>
+      <path d="M 601 677 L 643 677" fill="none" stroke="#3E3B38" stroke-width="15" stroke-linecap="round"/>
+      <path d="M 601 677 L 643 677" fill="none" stroke="#8A857F" stroke-width="9" stroke-linecap="round"/>
+      <circle cx="643" cy="677" r="3" fill="#D6DBDF"/>
+      <path d="M606 673 C592 663 595 644 608 633 C619 623 621 616 612 607 C632 608 642 621 639 634 C650 645 648 665 634 673 Z" id="fire_fair_flame" fill="#F77F00" stroke="#B25B00" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M612 671 C604 664 607 653 615 647 C622 642 624 637 621 632 C631 637 632 645 630 651 C637 657 636 666 629 671 Z" id="fire_fair_flame_heart" fill="#FFD166"/>
+    </g>
+    <g id="detail_fire_good" display="none">
+      <defs>
+        <radialGradient id="fire_good_glow_fill" cx="630" cy="630" r="84" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stop-color="#FFD166" stop-opacity="0.7"/>
+          <stop offset="0.6" stop-color="#F77F00" stop-opacity="0.4"/>
+          <stop offset="1" stop-color="#F77F00" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+      <circle cx="630" cy="630" r="84" id="fire_good_glow" fill="url(#fire_good_glow_fill)"/>
+      <circle cx="622" cy="644" r="50" id="fire_good_opening" fill="#9A1D1D"/>
+      <circle cx="622" cy="644" r="50" id="fire_good_door_ring" fill="none" stroke="#66717F" stroke-width="8"/>
+      <ellipse cx="557" cy="644" rx="8.5" ry="51" id="fire_good_door_leaf" fill="#303A49" stroke="#66717F" stroke-width="5"/>
+      <path d="M 568 644 A 54 54 0 0 1 676 644 A 54 54 0 0 1 568 644 Z M 548.5 644 A 8.5 51 0 0 1 565.5 644 A 8.5 51 0 0 1 548.5 644 Z" fill="url(#ceiling_dark_fill)"/>
+      <path d="M602 678 C587 670 580 657 580 643 C580 632 586 624 591 616 C596 620 599 625 601 631 C600 606 616 584 606 545 C632 558 643 582 638 612 C645 612 648 610 649 607 C657 620 658 632 658 643 C658 658 652 671 642 678 Z" id="fire_good_flame" fill="#F77F00" stroke="#B25B00" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M609 676 C596 669 591 658 594 645 C599 649 603 655 605 661 C606 638 620 618 614 584 C630 600 636 620 632 640 C638 637 642 633 643 627 C649 638 650 652 646 663 C643 670 639 674 634 676 Z" id="fire_good_flame_heart" fill="#FFD166"/>
+      <path d="M 601 677 L 643 677" fill="none" stroke="#3E3B38" stroke-width="15" stroke-linecap="round"/>
+      <path d="M 601 677 L 643 677" fill="none" stroke="#8A857F" stroke-width="9" stroke-linecap="round"/>
+      <circle cx="643" cy="677" r="3" fill="#D6DBDF"/>
     </g>
   </g>
 </svg>

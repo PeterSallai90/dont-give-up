@@ -11,6 +11,11 @@
 // --only patches (#89, not part of a run without --only; default folder previews/89): the good,
 // fair and poor patch in columns, the bands in rows: patches-640x360, patches-360x640 and
 // patches-1280x720 at real size, patches-close-up cut to the patch.
+// --only stoves [--cabin <file>] (#166, default folder previews/166): the cold stove and the poor,
+// fair and good fire in columns, the bands in rows, with the family: stoves-640x360 and
+// stoves-360x640 at real size, stoves-close-up, stoves-night-640x360 and stoves-night-360x640 (the
+// huddle with sleeping Patch), and stoves-patches (the good fire beside each patch). --cabin takes
+// a draft of cabin.svg with the detail_fire_* groups instead of the picture of the game.
 // Manual tool, not part of npm run check; the output folder is git-ignored.
 import { mkdir, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
@@ -18,6 +23,7 @@ import { fileURLToPath } from "node:url";
 import { HOPE_BANDS, type HopeBand } from "../../src/game/hope-band";
 import { lightForm, worldLight, type LightForm } from "../../src/game/world-light";
 import type { ArtBrowser } from "./browser";
+import { FIRES } from "./cabin-draft";
 import type { GlassScreen } from "./game-picture";
 import { brightShare, darkShare, relativeLuminance } from "./lib";
 import {
@@ -146,7 +152,7 @@ async function sheets(stills: Stills, out: string, lang: "en" | "hu"): Promise<v
     for (const band of BANDS)
       walls.push({ ...(await cell(browser, "cabin", band, WIDE, "open hole")), cut: WALL });
     for (const id of PATCHES)
-      await stills.withPatch(id, async () => {
+      await stills.withDetails([id], async () => {
         // A new browser each time, so a changed file is never served from its cache.
         const fresh = await openBrowser();
         try {
@@ -195,7 +201,7 @@ async function patches(stills: Stills, out: string, lang: "en" | "hu"): Promise<
   const shots = new Map<string, Buffer>();
   const keyOf = (id: string, band: HopeBand, file: string): string => [id, band, file].join(" ");
   for (const id of order)
-    await stills.withPatch(id, async () => {
+    await stills.withDetails([id], async () => {
       // A new browser each time, so a changed file is never served from its cache.
       const fresh = await openBrowser();
       try {
@@ -222,6 +228,103 @@ async function patches(stills: Stills, out: string, lang: "en" | "hu"): Promise<
       );
       await grid(browser, join(out, file), ["Cabin patches"], cells, order.length, size, view);
     }
+  } finally {
+    await browser.close();
+  }
+}
+
+/** The stove alone, css px of the CLOSE still. */
+const STOVE_CUT = { x: 190, y: 106, w: 160, h: 130 };
+
+/** The longest night line of the huddle with sleeping Patch in the cabin. */
+function nightScreen(lang: "en" | "hu"): GlassScreen {
+  const cast = "family_huddle dog_sleep";
+  const lines = storyScreens().filter(
+    (s) => s.lang === lang && s.scene === "cabin" && !s.options && s.cast === cast,
+  );
+  const text = lines.reduce((a, s) => (s.text.length > a.length ? s.text : a), "");
+  if (text === "") throw new Error("no night line in the cabin");
+  return { lang, scene: "cabin", cast, text };
+}
+
+/** The cold stove and the three fires side by side, one row per band (#166 AC 10 and 13). */
+async function stoves(
+  stills: Stills,
+  out: string,
+  lang: "en" | "hu",
+  cabin: string | undefined,
+): Promise<void> {
+  const day = screenOf("cabin", lang, storyScreens());
+  const night = nightScreen(lang);
+  const [low, high] = [
+    { w: 640, h: 360 },
+    { w: 360, h: 640 },
+  ];
+  const sizes = [
+    { file: "stoves-640x360.png", screen: day, view: WIDE, size: low },
+    { file: "stoves-360x640.png", screen: day, view: TALL, size: high },
+    { file: "stoves-night-640x360.png", screen: night, view: WIDE, size: low },
+    { file: "stoves-night-360x640.png", screen: night, view: TALL, size: high },
+    {
+      file: "stoves-close-up.png",
+      screen: day,
+      view: CLOSE,
+      size: { w: 480, h: 390 },
+      cut: STOVE_CUT,
+    },
+  ];
+  /** The stills of one set of details, in the order of `sizes` and then of the bands. */
+  const shoot = async (ids: readonly string[], of: typeof sizes): Promise<Buffer[]> => {
+    const shots: Buffer[] = [];
+    await stills.withDetails(
+      ids,
+      async () => {
+        // A new browser each time, so a changed file is never served from its cache.
+        const fresh = await openBrowser();
+        try {
+          for (const { screen, view } of of)
+            for (const band of BANDS)
+              shots.push(await still(fresh, stills.url, view, showCall(screen, band)));
+        } finally {
+          await fresh.close();
+        }
+      },
+      cabin,
+    );
+    return shots;
+  };
+  const states = [undefined, ...FIRES];
+  const nameOf = (id?: string): string =>
+    id ? id.replace("detail_fire_", "").toUpperCase() + " fire" : "COLD stove";
+  const byState: Buffer[][] = [];
+  for (const id of states) byState.push(await shoot(id ? [id] : [], sizes));
+  const beside: Buffer[][] = [];
+  const good = "detail_fire_good";
+  for (const id of PATCHES) beside.push(await shoot([id, good], sizes.slice(0, 1)));
+
+  const browser = await openBrowser();
+  try {
+    for (const [i, { file, view, size, cut }] of sizes.entries()) {
+      const cells = BANDS.flatMap((band, row) =>
+        states.map((id, column): Cell => {
+          const png = byState[column]?.[i * BANDS.length + row] as Buffer;
+          const label = nameOf(id) + ", " + hopeOf(band);
+          return cut ? { label, png, cut } : { label, png };
+        }),
+      );
+      await grid(browser, join(out, file), ["Cabin stove"], cells, states.length, size, view);
+    }
+    const cells = BANDS.flatMap((band, row) =>
+      PATCHES.map((id, column): Cell => {
+        const patch = id.replace("detail_patch_", "") + " patch, ";
+        return {
+          label: "GOOD fire, " + patch + hopeOf(band),
+          png: beside[column]?.[row] as Buffer,
+        };
+      }),
+    );
+    const file = join(out, "stoves-patches.png");
+    await grid(browser, file, ["Cabin stove"], cells, PATCHES.length, low, WIDE);
   } finally {
     await browser.close();
   }
@@ -287,15 +390,18 @@ async function numbers(stills: Stills, out: string, lang: "en" | "hu"): Promise<
 async function main(argv: readonly string[]): Promise<number> {
   const { opts } = parseCli(argv);
   const only = opts["only"];
-  if (only !== undefined && !["sheets", "numbers", "patches"].includes(only))
+  if (only !== undefined && !["sheets", "numbers", "patches", "stoves"].includes(only))
     throw new Error("unknown part " + only);
-  const folder = only === "patches" ? "89" : "76/owner";
+  const cabin = opts["cabin"] === undefined ? undefined : resolve(opts["cabin"]);
+  if (cabin !== undefined && only !== "stoves") throw new Error("--cabin needs --only stoves");
+  const folder = only === "patches" ? "89" : only === "stoves" ? "166" : "76/owner";
   const out = resolve(opts["out"] ?? ROOT + ".claude/state/previews/" + folder);
   const lang = opts["lang"] === "en" ? "en" : "hu";
   await mkdir(out, { recursive: true });
   const stills = await openStills();
   try {
     if (only === "patches") await patches(stills, out, lang);
+    if (only === "stoves") await stoves(stills, out, lang, cabin);
     if (only === undefined || only === "sheets") await sheets(stills, out, lang);
     if (only === undefined || only === "numbers") await numbers(stills, out, lang);
   } finally {

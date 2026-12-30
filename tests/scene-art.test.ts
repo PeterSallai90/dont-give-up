@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { CONTRACTS, checkGroups, darkerShade, extractHexes, gzipBytes } from "../tools/art/lib";
 import * as paletteModule from "../tools/art/palette";
+import { FIRE_GROUPS, withoutFire } from "./helpers/fire";
 import { HOPE_PREFIX, withoutHope } from "./helpers/hope-details";
 import { all, byId, idsOf, inner, parseSvg, type El } from "./helpers/svg-art";
 
@@ -121,7 +122,11 @@ describe.each(SCENE_FILES)("AC 2, 12 to 16: scene layers of %s", (name) => {
     const g = d[0] as El;
     for (const a of ["display", "visibility", "opacity"]) expect(g.attrs[a], a).toBeUndefined();
     const ids = g.children.map((c) => c.attrs["id"] ?? "");
-    expect(ids.filter((id) => !/^detail_(steady|bright|patch)_/.test(id))).toEqual([]);
+    // #166: the fire family, in the cabin only and only with these three names.
+    const fires: readonly string[] = name === "cabin" ? FIRE_GROUPS : [];
+    const other = ids.filter((id) => !fires.includes(id));
+    expect(other.filter((id) => !/^detail_(steady|bright|patch)_/.test(id))).toEqual([]);
+    expect(ids.filter((id) => fires.includes(id)).sort()).toEqual([...fires].sort());
     const patch = ids.filter((id) => id.startsWith("detail_patch_"));
     expect(patch.length, "patch details in " + name).toBe(name === "cabin" ? 3 : 0);
   });
@@ -133,7 +138,9 @@ describe.each(SCENE_FILES)("AC 2, 12 to 16: scene layers of %s", (name) => {
   it("has the light layer and no lit window, flame, glow or lantern light anywhere", () => {
     const root = parseSvg(scene(name));
     expect(byId(root, "light")).toBeTruthy();
-    const bad = idsOf(root).filter((id) => /lit_window|flame|glow|lantern_light/.test(id));
+    // #166: a flame and its glow only inside the three fire groups of the cabin.
+    const rest = parseSvg(withoutFire(name, scene(name)));
+    const bad = idsOf(rest).filter((id) => /lit_window|flame|glow|lantern_light/.test(id));
     expect(bad).toEqual([]);
   });
   it("shows no character, eyes or face", () => {

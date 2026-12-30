@@ -11,6 +11,7 @@ import type { Look } from "../../src/game/character-look";
 import { FigureDisplay, type DrawnFigure } from "../../src/game/figure-display";
 import { figurePlan } from "../../src/game/figure-plan";
 import type { HopeBand } from "../../src/game/hope-band";
+import type { SceneResults } from "../../src/game/scene-results";
 import { createPixiView, type PixiView } from "../../src/game/pixi-view";
 import { SceneDisplay } from "../../src/game/scene-display";
 import type { StoryScreen } from "../../src/game/story-view";
@@ -131,13 +132,19 @@ const planKey = (list: readonly { file: string; look: string; place: object }[])
   list.map((s) => s.file + s.look + JSON.stringify(s.place)).join(";");
 
 /**
- * Puts the screen's picture, the light of the band and the figures on the canvas, and waits until
- * all of it is drawn. Open the page with reduced motion, so every change is a cut.
+ * Puts the screen's picture (with the minigame results, if any), the light of the band and the
+ * figures on the canvas, and waits until all of it is drawn. Open the page with reduced motion, so
+ * every change is a cut.
  */
-export async function showPicture(s: GlassScreen, look: Look, band: HopeBand): Promise<void> {
+export async function showPicture(
+  s: GlassScreen,
+  look: Look,
+  band: HopeBand,
+  results?: SceneResults,
+): Promise<void> {
   const p = await thePicture();
-  p.view.want(s.scene, s.lang, { cast: castOf(s), look }, band);
-  await p.display.want(s.scene, s.lang, { band });
+  p.view.want(s.scene, s.lang, { cast: castOf(s), look }, band, results);
+  await p.display.want(s.scene, s.lang, { band, results });
   // The default picture is nobody's own, so it never has figures.
   if (s.scene !== "default" && !(await p.display.showsOwn(s.scene, s.lang)))
     throw new Error("no picture for " + s.scene);

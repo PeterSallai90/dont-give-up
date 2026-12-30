@@ -40,8 +40,26 @@ export interface HopeSet {
    * show on the branch.
    */
   patch?: { patch: Band; band: "low" | "steady" | "bright" };
+  /** A set of --fire-sets (#166): the change that is measured. */
+  fire?: FireChange;
+  /** The start value of hope, when the walk needs its own (--fire-sets). */
+  hope?: number;
   /** The walk runs with ?devband=1 and presses this band in every round. */
   devBand?: Band;
+}
+
+type HopeBandName = "low" | "steady" | "bright";
+
+/**
+ * The last cabin load of the branch shows this patch and fire at band; before it the cabin was at
+ * from. frameMs is the longest frame the owner accepted for the change.
+ */
+export interface FireChange {
+  fire: Band;
+  patch?: Band;
+  from: HopeBandName;
+  band: HopeBandName;
+  frameMs: number;
 }
 
 /** Number and bytes of textures and buffers. */
@@ -65,7 +83,9 @@ export interface HopeRun {
   frames?: number[];
   /** --patch-sets: the patch groups each picture shows as decoded, in load order. */
   patches?: [string, string[]][];
-  /** --patch-sets: every frame of the walk as [time stamp, length] in page ms. */
+  /** --fire-sets: the fire groups each picture shows as decoded; [] without any (develop). */
+  fires?: [string, string[]][];
+  /** --patch-sets, --fire-sets: every frame of the walk as [time stamp, length] in page ms. */
   timedFrames?: [number, number][];
 }
 
@@ -223,16 +243,20 @@ export function judgeSet(set: HopeSet, runs: readonly HopeRun[]): Verdict {
         ")",
     );
   }
-  const wanted = set.bright
-    ? ["bright"]
-    : set.patch && set.patch.band === "low"
-      ? ["low"]
-      : ["low", "steady"];
+  const wanted = set.fire
+    ? [set.fire.from, set.fire.band]
+    : set.bright
+      ? ["bright"]
+      : set.patch && set.patch.band === "low"
+        ? ["low"]
+        : ["low", "steady"];
   for (const w of runs.filter((r) => r.build === "new")) {
     const at = set.name + ", walk " + w.run + ": ";
     for (const [name, band] of w.bands ?? [])
-      if (!wanted.includes(band)) out.invalid.push(at + name + " was decoded at " + band);
-    if (!set.bright && !set.patch && !w.bands?.some(([n, b]) => n === "cabin" && b === "steady"))
+      if (!wanted.includes(band) && (!set.fire || set.scenes.includes(name)))
+        out.invalid.push(at + name + " was decoded at " + band);
+    const real = !set.bright && !set.patch && !set.fire;
+    if (real && !w.bands?.some(([n, b]) => n === "cabin" && b === "steady"))
       out.invalid.push(at + "the cabin never went to steady");
     const missing = set.scenes.filter((s) => !w.seen.includes(s));
     if (missing.length) out.invalid.push(at + "not seen: " + missing.join(", "));
@@ -261,12 +285,14 @@ export function judgeSet(set: HopeSet, runs: readonly HopeRun[]): Verdict {
           before.length +
           " walks)"
         : " (develop has no such load)";
-      // #89 AC 8: no load task over 50 ms, whatever develop does.
-      const old = !set.patch && over >= OLD_MISS_WALKS && task <= longest + SAME_TASK_MS;
+      // #89 AC 8, #166 AC 11: no load task over 50 ms, whatever develop does.
+      const old =
+        !set.patch && !set.fire && over >= OLD_MISS_WALKS && task <= longest + SAME_TASK_MS;
       (old ? out.old : out.task).push(line + develop);
     }
   }
   if (set.patch) judgePatch(set, runs, out);
+  if (set.fire) judgeFire(set, set.fire, runs, out);
   return out;
 }
 
@@ -357,27 +383,135 @@ function judgePatch(set: HopeSet, runs: readonly HopeRun[], out: Verdict): void 
     }
     // Develop's numbers are for comparison only.
     if (w.build !== "new") continue;
-    if (got.toDrawn + got.frame > PATCH_FADE_MS)
-      out.task.push(
-        at +
-          "request to drawn " +
-          ms1(got.toDrawn) +
-          " ms plus longest frame " +
-          ms1(got.frame) +
-          " ms is over " +
-          PATCH_FADE_MS +
-          " ms",
-      );
-    if (got.frame > PATCH_FRAME_MS)
-      out.task.push(
-        at +
-          "longest frame " +
-          ms1(got.frame) +
-          " ms is over the " +
-          PATCH_FRAME_MS +
-          " ms the owner accepted: GOES TO THE OWNER",
-      );
+    out.task.push(...changeMisses(at, got, PATCH_FRAME_MS));
   }
+}
+
+/** The loads of the cabin in a walk. */
+const cabinLoads = (w: HopeRun): Load[] => loadsOf(w.samples).filter((l) => l.name === "cabin");
+
+/** One value per cabin load of a list the walk kept in load order. */
+const ofCabin = <T>(list: readonly [string, T][] | undefined): T[] =>
+  (list ?? []).filter(([name]) => name === "cabin").map(([, value]) => value);
+
+/**
+ * The measured change of a walk of a fire set, or why the walk is not the one that was planned. On
+ * the branch the last cabin load shows the set's patch and fire at its band; develop shows the same
+ * without the fire.
+ */
+export function fireLoad(set: FireChange, w: HopeRun): PatchLoad | string {
+  const loads = cabinLoads(w);
+  const [first] = loads;
+  if (!first) return "the cabin was not made";
+  const firstFrame = frameRound(w, first);
+  if (firstFrame < MIN_FIRST_FRAME_MS)
+    return (
+      "longest frame round the first cabin load is only " +
+      ms1(firstFrame) +
+      " ms: the recorder saw no pause"
+    );
+  const n = loads.length - 1;
+  const last = loads[n];
+  const before = loads[n - 1];
+  if (!last || !before) return "the cabin was not made a second time";
+  const patches = ofCabin(w.patches).map((p) => p.join());
+  const fires = ofCabin(w.fires).map((f) => f.join());
+  if (patches[0] || fires[0])
+    return "the first cabin load does not show the open hole and the cold stove";
+  const fire = w.build === "new" ? set.fire : "";
+  const patch = set.patch ?? "";
+  const bands = ofCabin(w.bands);
+  const got = [patches[n] ?? "", fires[n] ?? "", bands[n - 1], bands[n]];
+  const want = [patch, fire, set.from, set.band];
+  if (got.join() !== want.join())
+    return (
+      "the last cabin load is not the planned change: [patch, fire, band before, band] is [" +
+      got.join(", ") +
+      "], not [" +
+      want.join(", ") +
+      "]"
+    );
+  const asked = last.parts.flatMap((p) => p.request ?? []);
+  if (!asked.length || Math.min(...asked) < before.end)
+    return "no request seen for the last cabin load";
+  const frame = frameRound(w, last);
+  if (frame === 0) return "no frame recorded round the last cabin load";
+  return { firstFrame, toDrawn: requestToDrawn(last), frame };
+}
+
+/** A miss of the measured change: the time to the fade and the longest frame. */
+function changeMisses(at: string, got: PatchLoad, frameMs: number): string[] {
+  const out: string[] = [];
+  if (got.toDrawn + got.frame > PATCH_FADE_MS)
+    out.push(
+      at +
+        "request to drawn " +
+        ms1(got.toDrawn) +
+        " ms plus longest frame " +
+        ms1(got.frame) +
+        " ms is over " +
+        PATCH_FADE_MS +
+        " ms",
+    );
+  if (got.frame > frameMs)
+    out.push(
+      at +
+        "longest frame " +
+        ms1(got.frame) +
+        " ms is over the " +
+        frameMs +
+        " ms the owner accepted: GOES TO THE OWNER",
+    );
+  return out;
+}
+
+/** Develop's walks of a set whose band changes make the cabin again, to compare with. */
+const fireComparable = (set: FireChange, w: HopeRun): boolean =>
+  w.build === "new" || set.from !== set.band;
+
+/** Adds the fire checks of the walks to the verdict of a set. */
+function judgeFire(set: HopeSet, fire: FireChange, runs: readonly HopeRun[], out: Verdict): void {
+  if (!runs.some((r) => r.build === "new")) out.invalid.push(set.name + ": no walk of the branch");
+  for (const w of runs.filter((r) => fireComparable(fire, r))) {
+    const at = set.name + ", " + (w.build === "new" ? "" : "develop ") + "walk " + w.run + ": ";
+    const got = fireLoad(fire, w);
+    if (typeof got === "string") out.invalid.push(at + got);
+    // Develop's numbers are for comparison only.
+    else if (w.build === "new") out.task.push(...changeMisses(at, got, fire.frameMs));
+  }
+}
+
+/**
+ * The numbers of a fire set: every walk, and the first cabin load of both builds on its own line
+ * (develop has the old cold stove there; no frame limit).
+ */
+function fireTable(set: FireChange, runs: readonly HopeRun[]): string {
+  const rows = [
+    "\n| build | walk | first cabin load: longest frame (ms) | change: request to drawn (ms) " +
+      "| change: longest frame (ms) |",
+    "| --- | --- | --- | --- | --- |",
+  ];
+  const firstFrame = (w: HopeRun): number => {
+    const [first] = cabinLoads(w);
+    return first ? frameRound(w, first) : 0;
+  };
+  for (const w of [...runs].sort((x, y) => x.build.localeCompare(y.build))) {
+    const got = fireComparable(set, w) ? fireLoad(set, w) : "no change at the fire";
+    const cells = typeof got === "string" ? [got, "-"] : [ms1(got.toDrawn), ms1(got.frame)];
+    rows.push(`| ${w.build} | ${w.run} | ${ms1(firstFrame(w))} | ${cells.join(" | ")} |`);
+  }
+  const of = (build: string): string =>
+    runs
+      .filter((r) => r.build === build)
+      .map((w) => ms1(firstFrame(w)))
+      .join(", ");
+  rows.push(
+    "\nfirst cabin load, longest frame per walk (ms, no limit): develop " +
+      of("base") +
+      "; branch " +
+      of("new"),
+  );
+  return rows.join("\n");
 }
 
 /** The numbers of the cabin, every walk of both builds: they go into the pull request. */
@@ -493,6 +627,7 @@ export function hopeReport(set: HopeSet, runs: readonly HopeRun[]): string {
     ...taskTables(set, runs),
     ...gpuTables(runs),
     ...(set.patch ? [patchTable(set, runs)] : []),
+    ...(set.fire ? [fireTable(set.fire, runs)] : []),
   ];
   if (set.motion)
     for (const build of BUILDS) {
@@ -511,7 +646,7 @@ export type SetResult<R extends HopeRun = HopeRun> = { set: string; runs: R[] };
 /**
  * Runs the sets in order and judges each. walkSet pushes every finished walk into runs, so a set
  * that breaks half way keeps them, and the next set still runs. save gets all sets after each one.
- * Only a decode plus drawImage miss of the first set stops the run; a patch set never does.
+ * Only a decode plus drawImage miss of the first set stops the run; a patch or fire set never does.
  */
 export async function runHopeSets<R extends HopeRun>(
   sets: readonly HopeSet[],
@@ -535,7 +670,7 @@ export async function runHopeSets<R extends HopeRun>(
     if (broke !== undefined) v.invalid.unshift(broke);
     if (runs.length) log(hopeReport(set, runs));
     for (const k of Object.keys(all) as (keyof Verdict)[]) all[k].push(...v[k]);
-    if (i === 0 && v.load.length && !set.patch) {
+    if (i === 0 && v.load.length && !set.patch && !set.fire) {
       log("\n" + set.name + " misses the load limit: the other sets are not run");
       break;
     }
