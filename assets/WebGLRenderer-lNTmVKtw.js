@@ -1,0 +1,1 @@
+export{WebGLRenderer}from"./lib-BD2PVKCg.js";
