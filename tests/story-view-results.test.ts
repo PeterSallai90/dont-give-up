@@ -286,12 +286,14 @@ describe("AC 4: hope and patch change in one step", () => {
     expect(g.vm.state.band).toBe("low");
     const before = g.states.length;
     await g.submit(band);
-    for (const s of g.states.slice(before))
+    for (const s of g.states.slice(before)) {
       expect([s.band, resultsOf(s)?.patch]).toEqual(
         s.band === "low" ? ["low", undefined] : ["steady", band],
       );
+      expect(fireOf(s)).toBe("good");
+    }
     expect(g.vm.state.band).toBe("steady");
-    expect(resultsOf(g.vm.state)).toEqual({ patch: band });
+    expect(resultsOf(g.vm.state)).toEqual({ patch: band, fire: "good" });
   });
 });
 

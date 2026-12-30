@@ -1,5 +1,5 @@
-// The three fire groups of the cabin (#166). The old art rules open for exactly these groups, in the
-// cabin only: everything else, the base stove group included, stays under them.
+// The three fire groups of the cabin (#166). The old art rules open for exactly these groups,
+// in the cabin only: everything else, the base stove group included, stays under them.
 import { byId, parseSvg, type El } from "./svg-art";
 
 export const FIRE_GROUPS = ["detail_fire_poor", "detail_fire_fair", "detail_fire_good"] as const;

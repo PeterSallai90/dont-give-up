@@ -148,9 +148,8 @@ describe("AC 8: a patch keeps the picture memory within the limits", () => {
     });
     d.keepPrevious(true);
     const alive = () => Object.keys(cache).sort();
-    const want = async (id: string, patch?: Band, fire?: Band) => {
-      const results = { ...(patch ? { patch } : {}), ...(fire ? { fire } : {}) };
-      void d.want(id, "en", { band: "low", ...(patch || fire ? { results } : {}) } as any);
+    const want = async (id: string, patch?: Band) => {
+      void d.want(id, "en", { band: "low", ...(patch ? { results: { patch } } : {}) } as any);
       await settle();
     };
     const rest = async () => {

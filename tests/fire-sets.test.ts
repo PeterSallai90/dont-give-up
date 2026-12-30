@@ -42,7 +42,7 @@ const setAt = async (n: 1 | 2 | 3 | 4): Promise<FireSet> => {
 };
 
 describe("AC 11: the four fire sets", () => {
-  it("are the fire alone at low and at bright, then low to steady and steady to bright", async () => {
+  it("are the fire alone at low and bright, then low to steady and steady to bright", async () => {
     const all = await sets();
     expect(all.map((s) => s.name.split(" ")[0])).toEqual(["1", "2", "3", "4"]);
     expect(all.map((s) => [s.fire.from, s.fire.band, s.fire.frameMs])).toEqual([
