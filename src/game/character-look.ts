@@ -1,6 +1,7 @@
 // The character look (#74): which of the three looks (gaunt, worn, mended) a character shows.
-// Pure logic: data in, data out. The caller (the round start, #21) reads warmth, hope and trust
-// through the story runner and applies lookGroupVisibility to the loaded picture. Nothing is stored.
+// Pure logic: data in, data out. A caller passes warmth, hope and trust in and shows the look it
+// gets back. A minigame round (#21) reads no story variable: the glue passes it the held cast look
+// in params.look. Nothing is stored.
 
 export const LOOKS = Object.freeze(["gaunt", "worn", "mended"] as const);
 export type Look = (typeof LOOKS)[number];
