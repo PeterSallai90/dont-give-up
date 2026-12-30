@@ -69,10 +69,11 @@ colour.
 
 - The accent `rust` is the only warm colour in a base: at most one small anchor per place (the
   faded paint of the lodge door, the rose hips), never a light. It never sits in a lantern, a
-  house, a stove or a hearth, so it cannot read as a lit window or a fire.
+  house, a stove or a hearth, so it cannot read as a lit window or a fire. A painted fire is allowed
+  only in the hidden fire groups of the cabin (Lit stove below), never in a base.
 - Detail subset (`DETAIL_WARM`): warm light, fire, brick, friendly green and cold blue of the
-  palette below, with their shades, are allowed only inside `details` (the swappable detail
-  groups of #75), so a base stays bleak.
+  palette below, with their shades, are allowed only inside `details` (the swappable hope details
+  of #75 and the fire of #166), so a base stays bleak.
 - Core readability (#65 AC 7, `tools/art/preview.ts --readout`): in the centred 540 x 720 core at
   least 15 percent of the pixels lie above WCAG relative luminance 0.35 (fog, snow, the light
   stripe), so a bleak base never turns into a flat dark blob. The owner approved the 15 percent
@@ -119,6 +120,32 @@ and steady inside (D69), and inside bright on 2026-12-23
 - Tools: `light-preview.ts` (every place, size and patch) and `light-owner.ts` (the owner's compact
   sheets, and per place and band the core above luminance 0.35, the dark share and the mean
   luminance, for the record without a pass line). Run both after a change of a value.
+
+## Lit stove (#166)
+
+The cabin stove shows the result of the fire minigame (D72, D79). ADR 0006 point 8 holds the ids,
+the paint order and the colours; the numbers come from `DOOR` in tools/art/places.ts.
+
+- One round door in all four states: middle at board x 622, y 644, opening radius 46, storm grey
+  ring 8 wide, hinges on the left. It is shut when cold and swung open to the left when lit. A
+  change of the door is a change of `DOOR`, so the four can never differ.
+- The states differ by shape and size, never by colour, glow or smoke alone (D77). In every fire the
+  ring still reads as a round door:
+
+| State | Group               | Fire                                                            |
+| ----- | ------------------- | --------------------------------------------------------------- |
+| cold  | none (`stove_door`) | none, the shut plate with its handle                            |
+| poor  | `detail_fire_poor`  | three dull embers on ash, a cloud of smoke, soot round the door |
+| fair  | `detail_fire_fair`  | one small flame on a log, most of the opening stays dark        |
+| good  | `detail_fire_good`  | flames that fill the opening and lick out over its upper edge   |
+
+- Flame and embers, strokes included, stay in the fire box, board x 576 to 660, y 540 to 700, clear
+  of every figure. A whole fire group stays in x 546 to 714, y 420 to 735, and the stove ends at
+  y 735 or higher up, so nothing of it lies behind the box of a story line.
+- The glow is painted in the group and stays round the stove. It lights no face and no figure, and
+  code adds no light for it. The fire is not shaded; the open door is (shade copy, as the patches).
+- Tools: `light-owner.ts --only stoves` (the four states at the three bands, day and night, and the
+  good fire beside each patch).
 
 ## Palette (characters and details)
 
@@ -277,7 +304,8 @@ src/ui/theme.css; tests/ui-theme.test.ts checks the rules below on the token val
   error, not a skip. Any change of the pixels behind the box re-runs it before
   merge: the world lights and detail groups (#76), the hope details (#75), a new pose, scene, style
   or story text. The patch picture (#89) lies above every box, so `--boxes-only` is enough while it
-  reports no patch group behind the box.
+  reports no patch group behind the box. The stove (#166) lies behind the menus, so a change of
+  `stove` or of a fire group needs the full run.
 - Stacked fallback: a window under 640 px wide (a phone such as 568 x 320, and 200 % zoom or text
   size, which turns 640 x 360 into 320 x 180) keeps today's stacked box. Where the layout is
   side by side and one label needs more than 2 lines in its cell, the whole menu stacks; this is
