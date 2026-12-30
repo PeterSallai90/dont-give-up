@@ -91,6 +91,26 @@ to ink through the story runner. `abandon()` ends a session on New game or a res
 calling the sink. src/game/minigame-handoff.ts is the `onTrigger` handler: it runs the session,
 the host and the Retry and Continue buttons (#61).
 
+Host size (#121), what a module can rely on:
+
+- At the windows of `HOST_GUARANTEE` (src/minigames/host-size.ts; default text size, no safe-area
+  inset) the host is at least that big, and on no window is it lower than `HOST_FLOOR` (130 px).
+  Other windows, insets or larger text can give less than the table, so a round reads the real
+  size and never hard-codes a window.
+- The size does not change between playing, result, Try again and Continue: the result row is
+  outside the host and already set aside.
+- The host is hidden until `ready()`, so its size is valid only after `ready()` has returned.
+  Follow later changes with a `ResizeObserver` on `host.element`; a resize never restarts a round.
+- The content never sizes the host. `host.element` is `position: relative`, so a canvas can be
+  `position: absolute; inset: 0`. Content higher than the host runs over the result row; fitting
+  is the module's job.
+- At the floor the stage may scroll, so a module sets `touch-action: none` on its play area only.
+- The sizes hold for a trigger line of 1 row on sideways phones and 2 rows at 360 px; one more row
+  takes 22 to 24 px from the host.
+- The sizes were measured with the Windows system font; a phone font can wrap the trigger line
+  differently. Measured by the tester: at 568 x 320 with 20 px root text or simulated notch insets
+  the host is at its 130 px floor and the stage scrolls 6 to 7 px.
+
 ## UI layer
 
 Menus and dialogs (start screen, settings, confirmations) are DOM elements in `#ui-root` over the

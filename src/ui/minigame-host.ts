@@ -44,6 +44,15 @@ export function mountMinigameHost(
   let seq = -1;
   let shown: readonly SessionAction[] = [];
   let buttons: HTMLButtonElement[] = [];
+  let marked = false;
+
+  /** ui.css lays the round out on the stage only while the host shows (#121). */
+  function markRound(on: boolean): void {
+    if (on === marked) return;
+    marked = on;
+    if (on) slot.setAttribute("data-round", "");
+    else slot.removeAttribute("data-round");
+  }
 
   function update(state: HandoffState, storyBusy: boolean): void {
     const active = document.activeElement;
@@ -54,6 +63,7 @@ export function mountMinigameHost(
       host.replaceChildren();
     }
     host.hidden = !state.hostVisible;
+    markRound(state.hostVisible);
 
     if (shown.join() !== state.actions.join()) {
       shown = state.actions;
@@ -86,7 +96,8 @@ export function mountMinigameHost(
     }
 
     // A module may remove the button the player used: focus then fell to BODY before this update
-    // (so "mine" is false). When a band shows and nobody holds focus, the host group takes it (#68).
+    // (so "mine" is false). When a band shows and nobody holds focus, the host group takes it
+    // (#68).
     const none = active === null || active === document.body;
     if (!mine && none && state.phase === "result" && state.hostVisible) {
       host.focus({ preventScroll: true });
@@ -112,6 +123,7 @@ export function mountMinigameHost(
     element: host,
     update,
     destroy: () => {
+      markRound(false);
       host.remove();
       actions.remove();
     },
