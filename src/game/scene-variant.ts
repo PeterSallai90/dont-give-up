@@ -1,8 +1,8 @@
 // The picture of a hope band (#76 AC 22) and of the minigame results (#89, #166), made from the
-// file text: the hidden groups detail_steady_* (steady and bright), detail_bright_* (bright) and the
-// one detail_patch_<band> and detail_fire_<band> of the results lose their display="none". Nothing
-// else changes; the low band without a result is the file as authored. The visible hope groups come
-// from the id prefix, so there is no id table. Pure text work: no Pixi, no DOM.
+// file text: the hidden groups detail_steady_* (steady and bright), detail_bright_* (bright) and
+// the one detail_patch_<band> and detail_fire_<band> of the results lose their display="none".
+// Nothing else changes; the low band without a result is the file as authored. The visible hope
+// groups come from the id prefix, so there is no id table. Pure text work: no Pixi, no DOM.
 
 import type { Band } from "../story/bands";
 import type { HopeBand } from "./hope-band";
