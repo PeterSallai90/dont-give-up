@@ -1,14 +1,21 @@
 // Generator for the close view of the fire minigame (#21): the open stove of the cabin seen close,
 // the wood in three catch states, three flames, the two marks, draught, smoke, breath signs, the
 // three end pictures and the soot for Mira's face. Run from the repository root:
-//   npx tsx tools/art/fire-stove.ts <out.svg>
+//   npx tsx tools/art/fire-stove.ts            writes src/assets/minigames/fire_stove.svg
+//   npx tsx tools/art/fire-stove.ts <out.svg>  writes another file
 // Every group is a direct child of the root with its own data-box and its own defs, so the game can
 // cut it out as one picture. Mira is not drawn here: she is src/assets/characters/mira.svg.
-// Colours: the bleak set; warm colours only in the fire groups. Board 1200 x 800, anchored at its
-// bottom right corner; the wall goes on to both sides and up for wide and tall pictures.
+// Colours: the bleak set; warm colours only in the fire groups. Board 1200 x 800; the round puts the
+// middle of the safe box in the middle of the picture and the foot of the board at its foot
+// (placeBoard in src/minigames/round/layout.ts). The numbers it shares with the game are in
+// src/minigames/fire/art-values.ts.
+// The picture shows either just the width of the safe box and more above it (tall), or just its
+// height and more on both sides (wide). So the room is three pictures: `stove` goes up, `wall_left`
+// and `wall_right` go sideways and are only as high as the safe box.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { FIRE_BOARD, FIRE_SAFE } from "../../src/minigames/fire/art-values";
 import { darkerShade, PALETTE } from "./lib";
 import { BLEAK_SET } from "./palette";
 
@@ -52,23 +59,8 @@ export interface Box {
   w: number;
   h: number;
 }
-/** The numbers the game needs; step 4 of #21 copies the approved ones to the round. */
-export const FIRE_ART = {
-  board: { w: 1200, h: 800 },
-  /** Fully visible at every size; the picture is anchored at its bottom right corner. */
-  safe: { x: 490, y: 400, w: 710, h: 400 },
-  /** The opening of the door and its ring. */
-  door: { x: 770, y: 612, r: 160, ring: 22 },
-  /** Board y of the tip of the flame at strength 0 and 100; a mark sits at the same y. */
-  flameY: { at0: 722, at100: 422 },
-  /** The strength each flame is drawn at; the foot of all three is at flameY.at0. */
-  drawnAt: { flame_low: 24, flame_right: 57, flame_high: 86 },
-  /** mira.svg: board = (x - 800) * scale + x, (y - 443) * scale + y. */
-  mira: { x: 1092, y: 590, scale: 1.5 },
-} as const;
-const { door: DOOR } = FIRE_ART;
-export const flameY = (strength: number): number =>
-  FIRE_ART.flameY.at0 - ((FIRE_ART.flameY.at0 - FIRE_ART.flameY.at100) * strength) / 100;
+/** The opening of the door and its ring. */
+const DOOR = { x: 770, y: 612, r: 160, ring: 22 } as const;
 
 type Attrs = Record<string, string | number>;
 const num = (v: number): string => String(Math.round(v * 10) / 10);
@@ -123,12 +115,41 @@ const closer = (d: string): string =>
   d.replace(/(-?[\d.]+)[ ,]+(-?[\d.]+)/gu, (_, x: string, y: string) =>
     [cx(Number(x)), cy(Number(y))].map(num).join(" "),
   );
-const WALL: Box = { x: -1100, y: -420, w: 3400, h: 1220 };
+
+/** What a piece of the room hangs over its neighbour and over the edge of the safe box. */
+const LAP = 10;
+/** The width of plain wall at each side of the safe box: enough for a picture 9.7 times as wide as high. */
+const SIDE = 1590;
+const LOW = { y: FIRE_SAFE.y - LAP, h: FIRE_SAFE.h + 2 * LAP };
+const RIGHT = FIRE_SAFE.x + FIRE_SAFE.w;
+const STOVE: Box = {
+  x: FIRE_SAFE.x - LAP,
+  y: -420,
+  w: FIRE_SAFE.w + 2 * LAP,
+  h: 420 + FIRE_BOARD.h + LAP,
+};
+const WALL_LEFT: Box = { x: FIRE_SAFE.x - SIDE, w: SIDE + LAP, ...LOW };
+const WALL_RIGHT: Box = { x: RIGHT - LAP, w: SIDE + LAP, ...LOW };
+
+/** The planks of the lodge wall inside one piece; the lines run on from piece to piece. */
+function planks(b: Box): string[] {
+  const x2 = b.x + b.w;
+  const lines: string[] = [];
+  for (let y = -340, i = 0; y < 800; y += 152, i++) {
+    if (y > b.y - 5) lines.push(`M${b.x - 10} ${y} L${x2 + 10} ${y}`);
+    const knot = -900 + ((i * 710) % 2900);
+    if (y + 70 > b.y - 5 && knot < x2 + 5 && knot + 190 > b.x - 5) {
+      lines.push(`M${knot} ${y + 70} L${knot + 190} ${y + 70}`);
+    }
+  }
+  return [rect(b.x, b.y, b.w, b.h, { fill: B.dead }), path(lines.join(" "), stroke(B.deadS, 9))];
+}
 
 /** The door the draught comes from, right of Mira; only wide pictures show it. */
-function lodgeDoor(): string[] {
-  const planks = [1514, 1642, 1770].map((x) => `M${x} -420 L${x} 800`).join(" ");
-  return [
+function wallRight(): string {
+  const boards = [1514, 1642, 1770].map((x) => `M${x} -420 L${x} 800`).join(" ");
+  return group("wall_right", WALL_RIGHT, [
+    ...planks(WALL_RIGHT),
     rect(1330, -500, 620, 1400, solid(B.deadS, B.night, 10)),
     rect(1384, -480, 512, 1360, solid(B.woodS, B.deadS, 10)),
     path(
@@ -136,42 +157,40 @@ function lodgeDoor(): string[] {
         "C1650 452 1660 520 1600 530 C1540 540 1550 620 1490 640 C1450 650 1440 690 1384 690 Z",
       solid(B.rust, B.rustS, 8),
     ),
-    path(planks, stroke(B.deadS, 9)),
+    path(boards, stroke(B.deadS, 9)),
     path("M1400 612 L1880 612", stroke(B.deep, 46)),
+  ]);
+}
+
+/** The woodbox with its log ends, left of the stove. */
+function wallLeft(): string {
+  const logEnd = (x: number, y: number): string[] => [
+    circle(x, y, 62, solid(B.fog, B.woodS, 14)),
+    circle(x, y, 28, stroke(B.woodS, 9)),
   ];
+  return group("wall_left", WALL_LEFT, [
+    ...planks(WALL_LEFT),
+    rect(-540, -420, 170, 1220, solid(B.deadS, B.night, 9)),
+    ...logEnd(108, 520),
+    ...logEnd(256, 530),
+    rect(-44, 566, 488, 260, { ...solid(B.dead, B.nightS, 10), rx: 20 }),
+    path("M-16 652 L416 652 M-16 760 L416 760", stroke(B.deadS, 9)),
+  ]);
 }
 
 function stove(): string {
-  const right = WALL.x + WALL.w;
-  const beams: string[] = [];
-  for (let y = -340, i = 0; y < 800; y += 152, i++) {
-    beams.push(`M${WALL.x} ${y} L${right} ${y}`);
-    const knot = -900 + ((i * 710) % 2900);
-    beams.push(`M${knot} ${y + 70} L${knot + 190} ${y + 70}`);
-  }
   const brick: string[] = [];
   for (let row = 0, y = -270; y < 800; y += 104, row++) {
     brick.push(`M506 ${y} L1090 ${y}`);
     for (let x = 506 + (row % 2 ? 73 : 146); x < 1090; x += 146) brick.push(`M${x} ${y} l0 104`);
   }
-  const logEnd = (x: number, y: number): string[] => [
-    circle(x, y, 62, solid(B.fog, B.woodS, 14)),
-    circle(x, y, 28, stroke(B.woodS, 9)),
-  ];
   const hinge = [-84, 84].map((dy) => `M${DOOR.x - 236} ${DOOR.y + dy} l60 0`).join(" ");
   const leafX = cx(622 - 65);
-  return group("stove", WALL, [
-    rect(WALL.x, WALL.y, WALL.w, WALL.h, { fill: B.dead }),
-    path(beams.join(" "), stroke(B.deadS, 9)),
-    rect(-540, WALL.y, 170, WALL.h, solid(B.deadS, B.night, 9)),
-    ...lodgeDoor(),
+  return group("stove", STOVE, [
+    ...planks(STOVE),
     rect(506, -270, 584, 1100, solid(B.storm, B.stormS, 10)),
     path(brick.join(" "), stroke(B.stormS, 8)),
-    ...logEnd(108, 520),
-    ...logEnd(256, 530),
-    rect(-44, 566, 488, 260, { ...solid(B.dead, B.nightS, 10), rx: 20 }),
-    path("M-16 652 L416 652 M-16 760 L416 760", stroke(B.deadS, 9)),
-    rect(742, WALL.y, 105, 600, solid(B.deep, B.nightS, 10)),
+    rect(742, -420, 105, 600, solid(B.deep, B.nightS, 10)),
     path(
       closer(
         "M590 512 C566 540 562 610 568 660 C572 690 584 708 600 712 L660 712 " +
@@ -244,7 +263,7 @@ const wood = (): string[] => [
   ]),
 ];
 
-// ---- flames: three shapes, each with its tip at the strength of drawnAt
+// ---- flames: three shapes, each with its tip at the strength of FIRE_FLAME_DRAWN_AT
 const flameShape = (body: string, heart: string): string[] => [
   path(body, solid(F.fire, F.fireS, 9)),
   path(heart, { fill: F.light }),
@@ -258,7 +277,7 @@ const flames = (): string[] => [
         "C820 696 834 708 824 722 Z",
     ),
   ]),
-  group("flame_right", { x: 600, y: 500, w: 340, h: 250 }, [
+  group("flame_right", { x: 600, y: 500, w: 340, h: 310 }, [
     ...glow("flame_right_glow", 770, 660, 150, 0.45),
     ...flameShape(
       "M704 722 C668 702 664 662 690 628 C694 646 702 654 714 658 C704 616 756 598 756 551 " +
@@ -267,7 +286,7 @@ const flames = (): string[] => [
         "C796 630 800 656 792 682 C802 680 808 674 812 666 C826 688 824 708 810 722 Z",
     ),
   ]),
-  group("flame_high", { x: 540, y: 400, w: 440, h: 340 }, [
+  group("flame_high", { x: 540, y: 400, w: 440, h: 400 }, [
     ...glow("flame_high_glow", 770, 600, 200, 0.6),
     ...flameShape(
       "M700 722 C640 706 618 656 634 606 C602 602 590 568 604 528 C618 560 646 568 668 588 " +
@@ -420,7 +439,7 @@ function finals(): string[] {
     return disc(DOOR.x + Math.cos(a) * reach, DOOR.y + Math.sin(a) * reach, r);
   });
   return [
-    group("final_poor", { x: 180, y: 240, w: 820, h: 560 }, [
+    group("final_poor", { x: 160, y: 240, w: 860, h: 560 }, [
       circle(DOOR.x, DOOR.y, DOOR.r + DOOR.ring / 2, solid(B.nightS, B.storm, DOOR.ring)),
       path(soot.join(" "), { fill: B.nightS, "fill-opacity": "0.82" }),
       path(
@@ -449,7 +468,7 @@ function finals(): string[] {
         [470, 340, 56],
       ]),
     ]),
-    group("final_fair", { x: 610, y: 560, w: 320, h: 200 }, [
+    group("final_fair", { x: 610, y: 535, w: 320, h: 225 }, [
       ...glow("final_fair_glow", 770, 660, 96, 0.4),
       ...log(),
       ...flameShape(
@@ -459,7 +478,7 @@ function finals(): string[] {
           "C812 668 810 690 794 700 Z",
       ),
     ]),
-    group("final_good", { x: 500, y: 330, w: 540, h: 470 }, [
+    group("final_good", { x: 500, y: 315, w: 540, h: 495 }, [
       ...glow("final_good_glow", 770, 580, 262, 0.8),
       circle(DOOR.x, DOOR.y, DOOR.r + DOOR.ring / 2, solid(F.brickS, B.storm, DOOR.ring)),
       ...flameShape(
@@ -521,8 +540,21 @@ export function fireStove(): string {
   return (
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800">\n' +
     "  <!-- fire_stove: the close view of the fire minigame. Don't Give Up, issue #21. Made\n" +
-    "       in-house by the AI team with tools/art/fire-stove.ts: edit there and run again. -->\n" +
-    [stove(), ...flames(), ...wood(), ...finals(), ...marks(), ...smoke(), ...signs(), sootFace()]
+    "       in-house by the AI team with tools/art/fire-stove.ts: edit there and run again.\n" +
+    "       The groups are in the order they are painted; Mira stands between final_good and\n" +
+    "       soot_face, which is drawn in the coordinates of mira.svg. -->\n" +
+    [
+      wallLeft(),
+      wallRight(),
+      stove(),
+      ...flames(),
+      ...wood(),
+      ...marks(),
+      ...smoke(),
+      ...finals(),
+      sootFace(),
+      ...signs(),
+    ]
       .join("\n")
       .replace(/^/gmu, "  ") +
     "\n</svg>\n"
@@ -530,8 +562,7 @@ export function fireStove(): string {
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const out = process.argv[2];
-  if (!out) throw new Error("usage: npx tsx tools/art/fire-stove.ts <out.svg>");
+  const out = process.argv[2] ?? "src/assets/minigames/fire_stove.svg";
   mkdirSync(dirname(out), { recursive: true });
   writeFileSync(out, fireStove());
   console.log(out);
