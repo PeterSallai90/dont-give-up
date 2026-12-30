@@ -107,6 +107,9 @@ Host size (#121), what a module can rely on:
 - At the floor the stage may scroll, so a module sets `touch-action: none` on its play area only.
 - The sizes hold for a trigger line of 1 row on sideways phones and 2 rows at 360 px; one more row
   takes 22 to 24 px from the host.
+- The sizes were measured with the Windows system font; a phone font can wrap the trigger line
+  differently. Measured by the tester: at 568 x 320 with 20 px root text or simulated notch insets
+  the host is at its 130 px floor and the stage scrolls 6 to 7 px.
 
 ## UI layer
 

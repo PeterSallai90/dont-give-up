@@ -1,9 +1,12 @@
 // The minigame host on the real story screen (#121 AC 1 to 6 and 8), in our own headless Edge, EN
 // and HU, at the seven windows of HOST_GUARANTEE, with every trigger step of the story walk: the
 // round waiting, playing, at the result and after Try again (Easy) or at the result (Normal), a
-// resumed step, a resize and back during a round, and the small windows of AC 6. Then the real app
-// on a Vite dev server: real reloads before, during and after a round. Manual tool, not part of
-// npm run check; #21 and #165 run it again. Exit code 1 on a miss.
+// resumed step, a resize and back while playing, at the result and in a resumed round, and the
+// small windows of AC 6, scrolled with real wheel input. Then the real app on a Vite dev server:
+// real reloads before, during and after a round. Not checked here: the see-through box of AC 3. No
+// trigger step of the story has a face behind its box; tests/story-screen-glass.test.ts covers that
+// a trigger keeps the glass of its line. Manual tool, not part of npm run check; #21 and #165 run
+// it again. Exit code 1 on a miss.
 //   npx tsx tools/art/minigame-host.ts [--no-app]
 import { fileURLToPath } from "node:url";
 import { build, createServer } from "vite";
@@ -12,7 +15,7 @@ import type { GameMode } from "../../src/minigames/types";
 import type { StoryStep } from "../../src/story/runner";
 import { walkStory, WALK_LANGS, type Lang } from "../../tests/helpers/story-walk";
 import { ArtBrowser } from "./browser";
-import type { HostMeasure, Rect } from "./minigame-host-page";
+import type { HostMeasure, Reach, Rect } from "./minigame-host-page";
 import { BOX_CSS, BOX_ROOT, scriptTag } from "./story-box";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
@@ -95,6 +98,8 @@ const inside = (a: Rect, b: Rect): boolean =>
   a.x + a.w <= b.x + b.w + 0.5 &&
   a.y + a.h <= b.y + b.h + 0.5;
 
+const pause = (ms: number): Promise<void> => new Promise((done) => setTimeout(done, ms));
+
 /** AC 1, 2: no scrollbar, no overlap, the host and the result row wholly visible and big enough. */
 function checkRound(where: string, v: View, m: HostMeasure): void {
   const need = HOST_GUARANTEE.find((g) => g.window.w === v.w && g.window.h === v.h)?.host;
@@ -118,7 +123,7 @@ function checkRound(where: string, v: View, m: HostMeasure): void {
   if (m.actions && m.minButton < 44 - 0.01) fail(where, "result button " + m.minButton + " px");
 }
 
-/** AC 3: the box of the trigger screen does not move, resize or change its glass. */
+/** AC 3: the box of the trigger screen does not move or resize. */
 function checkBox(where: string, from: HostMeasure, m: HostMeasure): void {
   const a = from.box;
   const b = m.box;
@@ -130,7 +135,6 @@ function checkBox(where: string, from: HostMeasure, m: HostMeasure): void {
     Math.abs(a.h - b.h),
   );
   if (d > 1) fail(where, "the box changed by " + d.toFixed(1) + " px");
-  if (from.glass !== m.glass) fail(where, "the glass state changed");
 }
 
 const same = (a: Rect | null, b: Rect | null): boolean => JSON.stringify(a) === JSON.stringify(b);
@@ -203,23 +207,84 @@ async function playRound(
     fail(at, "the line after the round does not show");
 }
 
-/** AC 5: a resize and back during a round; the module stays, no new round starts. */
+/**
+ * AC 5: a resize and back while playing, at the result and in a resumed round. The box is the one
+ * of the trigger screen of the new window, the module stays and no new round starts.
+ */
 async function checkResize(browser: ArtBrowser, t: Trigger): Promise<void> {
   const from = { w: 640, h: 360 };
   const to = { w: 360, h: 640 };
-  await resize(browser, from);
-  await call(browser, "start", t.lang, "easy", t.step);
-  await call(browser, "ready");
-  const first = await call<HostMeasure>(browser, "measure");
+  const trigger = new Map<View, HostMeasure>();
   for (const v of [to, from]) {
     await resize(browser, v);
-    const m = await call<HostMeasure>(browser, "measure");
-    const at = `resize to ${v.w}x${v.h} ${t.lang} ${t.id}`;
-    checkRound(at, v, m);
-    const r = await call<{ rounds: number; same: boolean }>(browser, "round");
-    if (r.rounds !== 1 || !r.same) fail(at, "the round was restarted");
-    if (v === from && !same(first.host, m.host)) fail(at, "the host did not come back");
+    await call(browser, "start", t.lang, "easy", t.step);
+    trigger.set(v, await call<HostMeasure>(browser, "measure"));
   }
+  for (const resumed of [false, true]) {
+    await resize(browser, from);
+    await call(browser, resumed ? "resume" : "start", t.lang, "easy", t.step);
+    await call(browser, "ready");
+    for (const phase of ["playing", "result"]) {
+      const first = await call<HostMeasure>(browser, "measure");
+      for (const v of [to, from]) {
+        await resize(browser, v);
+        const m = await call<HostMeasure>(browser, "measure");
+        const at = `resize to ${v.w}x${v.h} ${phase} ${t.lang} ${t.id}${resumed ? " resumed" : ""}`;
+        checkRound(at, v, m);
+        if (m.phase !== phase) fail(at, "the round is in phase " + m.phase);
+        if (!resumed) checkBox(at, trigger.get(v) as HostMeasure, m);
+        else if (!m.blank) fail(at, "the empty box came back");
+        const r = await call<{ rounds: number; same: boolean }>(browser, "round");
+        if (r.rounds !== 1 || !r.same) fail(at, "the round was restarted");
+        if (v === from && !same(first.host, m.host)) fail(at, "the host did not come back");
+      }
+      await call(browser, "finish");
+    }
+  }
+}
+
+/** Turns the wheel and waits until the scroll position of the stage is still. */
+async function wheel(browser: ArtBrowser, i: number, r: Reach, deltaY: number): Promise<Reach> {
+  await browser.send("Input.dispatchMouseEvent", {
+    type: "mouseWheel",
+    x: r.x,
+    y: r.y,
+    deltaX: 0,
+    deltaY,
+  });
+  let last = r.top;
+  for (let n = 0; n < 40; n++) {
+    await pause(50);
+    const now = await call<Reach>(browser, "reach", i);
+    if (n > 1 && now.top === last) return now;
+    last = now.top;
+  }
+  return call<Reach>(browser, "reach", i);
+}
+
+/**
+ * AC 6: the buttons of the round that the player cannot bring into view with the wheel, and the
+ * end of the stage when it cannot be reached.
+ */
+async function unreachable(browser: ArtBrowser): Promise<string[]> {
+  const out: string[] = [];
+  for (let i = 0; ; i++) {
+    let r = await call<Reach | null>(browser, "reach", i);
+    if (!r) break;
+    for (let n = 0; n < 40 && !r.seen; n++) {
+      const before: number = r.top;
+      r = await wheel(browser, i, r, r.dir * 20);
+      if (r.top === before) break;
+    }
+    if (!r.seen) out.push(r.label);
+  }
+  let end = await call<Reach | null>(browser, "reach", 0);
+  if (end) {
+    end = await wheel(browser, 0, end, 2000);
+    if (end.top < end.max - 1) out.push(`the last ${end.max - end.top} px of the stage`);
+  }
+  await call(browser, "rewind");
+  return out;
 }
 
 /** AC 6: below the floor everything can be scrolled to. */
@@ -233,8 +298,8 @@ async function checkSmall(browser: ArtBrowser, t: Trigger): Promise<void> {
       for (const phase of ["playing", "result"]) {
         const m = await call<HostMeasure>(browser, "measure");
         if (!m.host || m.host.h < HOST_FLOOR - 0.01) fail(at, "host under the floor " + phase);
-        const cut = await call<string[]>(browser, "unreachable");
-        if (cut.length) fail(at + " " + phase, "cut off: " + cut.join(", "));
+        const cut = await unreachable(browser);
+        if (cut.length) fail(at + " " + phase, "cannot be scrolled to: " + cut.join(", "));
         await call(browser, "finish");
       }
     }
@@ -273,7 +338,6 @@ const APP = `(() => {
     host: rect(host), actions, stage: rect(stage), gear: rect(q(".settings-button")),
     box: box && !box.hasAttribute("data-blank") ? rect(box) : null,
     blank: box?.hasAttribute("data-blank") ?? false,
-    glass: box?.hasAttribute("data-glass") ?? false,
     line: line && !line.hidden ? line.textContent : "",
     rows: 0,
     scrolls: [
@@ -291,8 +355,6 @@ const APP = `(() => {
     ),
   };
 })()`;
-
-const pause = (ms: number): Promise<void> => new Promise((done) => setTimeout(done, ms));
 
 /** Presses on until the check holds; fails after 200 presses. */
 async function playUntil(

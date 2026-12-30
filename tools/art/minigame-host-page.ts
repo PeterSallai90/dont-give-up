@@ -12,6 +12,21 @@ import { el } from "../../src/ui/dom";
 import { mountMinigameHost, type MinigameHostView } from "../../src/ui/minigame-host";
 import { mountStoryScreen } from "../../src/ui/story-screen";
 
+/** A button of the round and the stage around it, for real wheel input (AC 6). */
+export interface Reach {
+  label: string;
+  /** Wholly inside the stage and hit by a pointer. */
+  seen: boolean;
+  /** Where the wheel turns: a point of the stage. */
+  x: number;
+  y: number;
+  /** 1: the button is further down, -1: further up. */
+  dir: 1 | -1;
+  /** The scroll position of the stage and the last one it has. */
+  top: number;
+  max: number;
+}
+
 /** A rectangle in css px. */
 export interface Rect {
   x: number;
@@ -28,7 +43,6 @@ export interface HostMeasure {
   gear: Rect;
   stage: Rect;
   blank: boolean;
-  glass: boolean;
   line: string;
   /** Text rows of the line on show. */
   rows: number;
@@ -138,7 +152,6 @@ function measure(): HostMeasure {
     gear: rect(q(".settings-button")) as Rect,
     stage: rect(stage) as Rect,
     blank,
-    glass: box.hasAttribute("data-glass"),
     line: line.hidden ? "" : line.textContent,
     rows: line.hidden ? 0 : new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size,
     scrolls: [
@@ -196,22 +209,41 @@ const hostPage = {
   round(): { rounds: number; same: boolean } {
     return { rounds, same: q(".minigame-host").firstElementChild === moduleElement };
   },
-  /** Scrolls every control of the round into view; returns those that stay cut off (AC 6). */
-  async unreachable(): Promise<string[]> {
+  /**
+   * The i-th button shown in the stage and where to turn the wheel to reach it; null past the
+   * last one. Nothing is scrolled by script here: scripts also scroll an overflow: hidden stage.
+   */
+  async reach(i: number): Promise<Reach | null> {
     await settle();
     const stage = q(".story-screen__stage");
-    const out: string[] = [];
-    for (const b of stage.querySelectorAll<HTMLElement>("button")) {
-      if (b.getClientRects().length === 0) continue;
-      b.scrollIntoView({ block: "nearest" });
-      const r = b.getBoundingClientRect();
-      const s = stage.getBoundingClientRect();
-      const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
-      const seen = r.top >= s.top - 0.5 && r.bottom <= s.bottom + 0.5 && b.contains(hit);
-      if (!seen) out.push(b.textContent);
+    const b = [...stage.querySelectorAll<HTMLElement>("button")].filter(
+      (e) => e.getClientRects().length > 0,
+    )[i];
+    if (!b) return null;
+    const r = b.getBoundingClientRect();
+    const s = stage.getBoundingClientRect();
+    const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+    const x = s.x + s.width / 2;
+    // The stage itself takes no pointer: the wheel turns over a part of it.
+    let y = Math.max(s.top, 0) + 1;
+    while (y < Math.min(s.bottom, innerHeight) - 1) {
+      if (stage.contains(document.elementFromPoint(x, y))) break;
+      y += 2;
     }
-    stage.scrollTop = 0;
-    return out;
+    return {
+      label: b.textContent,
+      seen: r.top >= s.top - 0.5 && r.bottom <= s.bottom + 0.5 && b.contains(hit),
+      x,
+      y,
+      dir: r.bottom > s.bottom + 0.5 ? 1 : -1,
+      top: stage.scrollTop,
+      max: stage.scrollHeight - stage.clientHeight,
+    };
+  },
+  /** Back to the top of the stage, for the next phase. */
+  async rewind(): Promise<void> {
+    q(".story-screen__stage").scrollTop = 0;
+    await settle();
   },
 };
 

@@ -121,8 +121,9 @@ canvas {
   padding-block: 8px;
 }
 
+/* Offset 0: the dark ring shows as 1 px outside the blue, within the same 4 px. */
 #ui-root .minigame-actions__button:focus-visible {
-  outline-offset: 1px;
+  outline-offset: 0;
   box-shadow: 0 0 0 4px var(--ui-focus-edge);
 }
 
