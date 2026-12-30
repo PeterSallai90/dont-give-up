@@ -377,6 +377,7 @@ describe("AC 8a: the trigger seam", () => {
       id: "fire",
       step: trigger([]),
       resumed: false,
+      look: "worn",
       signal: new AbortController().signal,
       accept: (b) => accepted.push(b),
     });

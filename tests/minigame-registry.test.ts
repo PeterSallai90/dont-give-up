@@ -20,6 +20,15 @@ describe("#61: the minigame registry", () => {
     expect(r.get("anything")).toBe(fb);
     expect(r.get("fire")).toBe(fb);
   });
+  it("#21 AC 13: an override answers for every id, before the real modules", () => {
+    const r = createRegistry();
+    const over = stubModule();
+    r.register("fire", stubModule());
+    r.setFallback(stubModule());
+    r.setOverride(over);
+    expect(r.get("fire")).toBe(over);
+    expect(r.get("patch")).toBe(over);
+  });
   it("a registered module wins over the fallback", () => {
     const r = createRegistry();
     const m = stubModule();
