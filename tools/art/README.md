@@ -360,9 +360,10 @@ Notes
   playing, result, Try again, a resumed step; then a resize and back while playing, at the result
   and in a resumed round, and 320 x 180 and 640 x 280, where everything must be reachable with the
   wheel. It does not check the see-through box: no trigger step of the story has a face behind its
-  box, and tests/story-screen-glass.test.ts covers that a trigger keeps the glass of its line. Last, the real app on a Vite dev
-  server (port 5199 or the next free one) with real reloads; `--no-app` leaves that out. Run it
-  again when the host, the story box, a trigger line or a minigame module changes.
+  box, and tests/story-screen-glass.test.ts covers that a trigger keeps the glass of its line. Last,
+  the real app on a Vite dev server (port 5199 or the next free one) with real reloads; `--no-app`
+  leaves that out. Run it again when the host, the story box, a trigger line or a minigame module
+  changes.
 
 - Pure logic (shade, ratio, difference, group check, look rules, applyLook, pixelDifference) is in
   lib.ts and tested in tests/art-tools.test.ts and tests/art-looks-tools.test.ts. The pure parts of
