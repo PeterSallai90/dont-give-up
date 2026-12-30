@@ -121,6 +121,21 @@ describe("#21 AC 4: the buttons arm 0.8 s after the result", () => {
     up(target);
     expect(gate.accepts()).toBe(true);
   });
+  // macOS sends no keyup for Enter while Cmd is held.
+  it.each([
+    ["Meta", "metaKey"],
+    ["Control", "ctrlKey"],
+    ["Alt", "altKey"],
+  ])("Enter with %s held and no keyup does not keep the buttons disarmed", (mod, flag) => {
+    const { gate, target } = make();
+    target.fire("keydown", { key: mod, [flag]: true, repeat: false });
+    target.fire("keydown", { key: "Enter", code: "Enter", [flag]: true, repeat: false });
+    target.fire("keyup", { key: mod, [flag]: false });
+    gate.show();
+    wait(800);
+    expect(gate.armed).toBe(true);
+    expect(gate.accepts()).toBe(true);
+  });
   it("reset disarms, and the next show arms again after 0.8 s", () => {
     const { gate } = make();
     gate.show();

@@ -81,6 +81,17 @@ describe("#21 AC 8: pointer", () => {
     keyDown(host, " ");
     expect(count("press")).toBe(1);
   });
+  it.each(["picture", "button"])(
+    "a press on the %s counts while another finger rests outside the play area (not primary)",
+    (where) => {
+      const on = where === "picture" ? picture : button;
+      const second = { isPrimary: false, pointerId: 2 };
+      down(on, second);
+      time = 1600;
+      on.fire("pointerup", { ...pointer, ...second });
+      expect(log).toEqual(["press@1000", "release@1600"]);
+    },
+  );
   it("a long press opens no context menu", () => {
     expect(picture.fire("contextmenu").defaultPrevented).toBe(true);
     expect(button.fire("contextmenu").defaultPrevented).toBe(true);
@@ -161,6 +172,34 @@ describe("#21 AC 3 and 6: cancel and abort", () => {
     time += 1000;
     down(picture);
     expect(count("press")).toBe(2);
+  });
+  /** A press on the button that a pause cancels; what comes after it is well past 350 ms. */
+  const cancelledPress = (): void => {
+    down(button);
+    time += 100;
+    input.cancel();
+    time += 1000;
+  };
+  it("the click of the late release of a cancelled press is no new press", () => {
+    cancelledPress();
+    up(button);
+    button.fire("click", { detail: 1 });
+    expect(log).toEqual(["press@1000"]);
+  });
+  it("after that, a click with no press counts again", () => {
+    cancelledPress();
+    up(button);
+    button.fire("click", { detail: 1 });
+    time += 1000;
+    button.fire("click", { detail: 0 });
+    expect(log).toEqual(["press@1000", "press@3100", "release@3100"]);
+  });
+  it("a pointercancel ends the cancelled press: a later click with no press counts", () => {
+    cancelledPress();
+    up(button, "pointercancel");
+    time += 1000;
+    button.fire("click", { detail: 0 });
+    expect(log).toEqual(["press@1000", "press@3100", "release@3100"]);
   });
   it("after abort nothing is heard and no listener is left", () => {
     ctl.abort();

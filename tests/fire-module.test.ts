@@ -378,6 +378,26 @@ describe("#21 AC 3: a pause", () => {
     r.frames(20);
     expect(r.pressed()).toBe("true");
   });
+  it("the late release of the dropped press chooses no way: the round stays waiting", async () => {
+    const r = await rig();
+    await r.play();
+    r.down();
+    r.frames(10);
+    r.module.setPaused?.(true);
+    r.frames(60);
+    r.module.setPaused?.(false);
+    r.up();
+    r.button().fire("click", { detail: 1 });
+    r.frames(60);
+    expect(r.pressed()).toBe("false");
+    // No way was chosen: the next press, a long one, is still a hold.
+    r.down();
+    r.frames(60);
+    expect(r.pressed()).toBe("true");
+    r.up();
+    r.frames(2);
+    expect(r.pressed()).toBe("false");
+  });
   it("leaves no breath wait", async () => {
     const r = await rig();
     await r.play();

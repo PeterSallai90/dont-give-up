@@ -105,7 +105,7 @@ describe("#21 AC 24: the first press chooses the way, boundary at 0.5 s", () => 
     expect(all(run(b, 100), false)).toBe(true);
     expect(b.way).toBe("hold");
   });
-  it("a first press that a pause releases before 0.5 s chooses nothing; the next one chooses", () => {
+  it("a first press that a pause releases under 0.5 s chooses nothing; the next does", () => {
     const b = createBlow();
     b.press();
     run(b, 29);
@@ -296,7 +296,7 @@ describe("#21 AC 3 and 27: a pause", () => {
   });
 });
 
-describe("#21 AC 26: without a press within 1.2 s after two short ones, holding is unchanged", () => {
+describe("#21 AC 26: no press within 1.2 s after two short ones: holding is unchanged", () => {
   /**
    * Long presses with lifts of 0.1 to 0.4 s, and now and then one short press with 1.2 s or more of
    * rest before the next but one.
