@@ -75,8 +75,8 @@ export class SceneDisplay<T> {
    * Resolves when this want is shown, failed or replaced; never rejects. A want for the picture
    * already wanted keeps its load and takes the newer options, if it has any.
    *
-   * A band change (#76 AC 30) or a result change (#89 AC 8, #166 AC 11) first lets go of the previous picture,
-   * whatever its file, and the next return to it makes it again.
+   * A band change (#76 AC 30) or a result change (#89 AC 8, #166 AC 11) first lets go of the
+   * previous picture, whatever its file, and the next return to it makes it again.
    */
   want(id: string | undefined, lang: Language, opts?: WantOptions): Promise<void> {
     const list = sceneCandidates(id, lang, this.deps.files);

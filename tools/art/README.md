@@ -192,7 +192,7 @@ Notes
     load task over 50 ms (also if develop has it), more texture bytes than develop, request to
     drawn plus longest frame over 500 ms, or a frame over the 171 ms the owner accepted (D76; it
     goes to the owner). The JSON goes to .claude/state/patch-sets.json. About 15 minutes on a
-    quiet PC; the owner is told first.
+    quiet PC; the owner is told first. Set 3 is out of date since #166 (issue #173).
 - Geometry helpers in lib.ts (#66, pure, no canvas): `parseTransform`, `flattenPath`, `groupBox`
   (all transforms from the root, plus half the stroke width), `overlapShare`, `strokeCoverage` (the
   share of a box's grid cells on a group's drawn strokes), `drawnOverlapShare` (the share of one

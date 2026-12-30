@@ -1335,9 +1335,9 @@ async function brightServer(dist: string, hope = FORCED_HOPE): Promise<Server> {
 type MeasuredRun = HopeRun & { load: number } & Walk;
 
 /**
- * --hope-sets, --patch-sets and --fire-sets: develop and the branch are built once, then the sets run in one
- * session, both builds in turn. --hope-sets stops after set 1 when cart_camp misses. Exit code 1
- * on a miss.
+ * --hope-sets, --patch-sets and --fire-sets: develop and the branch are built once, then the sets
+ * run in one session, both builds in turn. --hope-sets stops after set 1 when cart_camp misses.
+ * Exit code 1 on a miss.
  */
 async function measureSets(
   opts: Record<string, string>,

@@ -143,7 +143,7 @@ export async function showPicture(
   results?: SceneResults,
 ): Promise<void> {
   const p = await thePicture();
-  p.view.want(s.scene, s.lang, { cast: castOf(s), look }, band);
+  p.view.want(s.scene, s.lang, { cast: castOf(s), look }, band, results);
   await p.display.want(s.scene, s.lang, { band, results });
   // The default picture is nobody's own, so it never has figures.
   if (s.scene !== "default" && !(await p.display.showsOwn(s.scene, s.lang)))

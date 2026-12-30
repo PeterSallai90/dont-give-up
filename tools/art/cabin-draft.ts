@@ -1,6 +1,6 @@
 // A draft of the cabin picture in the tools (#166): the stills (light-preview.ts, light-owner.ts)
-// and the contrast tool (glass-contrast.ts) show hidden detail groups, or a whole draft file, in the
-// cabin of their own temporary build. The files of the game are never written.
+// and the contrast tool (glass-contrast.ts) show hidden detail groups, or a whole draft file, in
+// the cabin of their own temporary build. The files of the game are never written.
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
 

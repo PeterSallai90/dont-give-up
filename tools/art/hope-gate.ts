@@ -496,7 +496,7 @@ function fireTable(set: FireChange, runs: readonly HopeRun[]): string {
     return first ? frameRound(w, first) : 0;
   };
   for (const w of [...runs].sort((x, y) => x.build.localeCompare(y.build))) {
-    const got = fireComparable(set, w) ? fireLoad(set, w) : "no second cabin load";
+    const got = fireComparable(set, w) ? fireLoad(set, w) : "no change at the fire";
     const cells = typeof got === "string" ? [got, "-"] : [ms1(got.toDrawn), ms1(got.frame)];
     rows.push(`| ${w.build} | ${w.run} | ${ms1(firstFrame(w))} | ${cells.join(" | ")} |`);
   }

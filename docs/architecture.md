@@ -189,8 +189,8 @@ result changed.
 - Details: `sceneVariant` (scene-variant.ts) shows the hidden groups of the band in the file text;
   `HOPE_DETAIL_FILES` names the pictures that have them, `RESULT_DETAIL_FILES` those that show a
   minigame result. A variant is cached as `url#steady`, `url#bright` or `url#<band>` followed by
-  `+patch_<result>`, `+fire_<result>` or both; it loads through `svgParts` (which cuts the fragment off before the fetch) and has
-  the pixel size of the first load of its file.
+  `+patch_<result>`, `+fire_<result>` or both; it loads through `svgParts` (which cuts the fragment off
+  before the fetch) and has the pixel size of the first load of its file.
 - Memory: a band or result change first releases the previous picture, so there are at most 2 scene
   textures at rest and during a fade, and 3 while a picture is being made.
 - Tools: tools/art/game-picture.ts wires the same render code for light-preview.ts and the
