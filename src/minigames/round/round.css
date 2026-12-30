@@ -1,0 +1,64 @@
+/* The layout of a round in the host (#21); the numbers are those of layout.ts. */
+.round {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    "text"
+    "picture"
+    "button";
+  gap: 4px;
+  padding: 4px;
+}
+
+.round[data-side="beside"] {
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) 112px;
+  grid-template-areas:
+    "text text"
+    "picture button";
+}
+
+/* The hint and the result share one cell, so nothing moves at the result. */
+.round__text {
+  grid-area: text;
+  display: grid;
+  font-size: 1rem;
+  line-height: 1.375;
+  text-align: center;
+}
+
+.round__text > p {
+  grid-area: 1 / 1;
+  margin: 0;
+}
+
+.round__picture {
+  grid-area: picture;
+  position: relative;
+  overflow: hidden;
+}
+
+.round__button {
+  grid-area: button;
+  min-width: 44px;
+  min-height: 44px;
+}
+
+/* Gone for the player, but it keeps its place. */
+.round__button[hidden] {
+  display: block;
+  visibility: hidden;
+}
+
+/* The play area: a long press selects, scrolls and opens nothing. */
+.round__picture,
+.round__button {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
