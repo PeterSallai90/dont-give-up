@@ -70,10 +70,12 @@ colour.
 - The accent `rust` is the only warm colour in a base: at most one small anchor per place (the
   faded paint of the lodge door, the rose hips), never a light. It never sits in a lantern, a
   house, a stove or a hearth, so it cannot read as a lit window or a fire. A painted fire is allowed
-  only in the hidden fire groups of the cabin (Lit stove below), never in a base.
+  only in the hidden fire groups of the cabin (Lit stove below) and in the fire groups of a minigame
+  close view (Minigame close views below), never in a base.
 - Detail subset (`DETAIL_WARM`): warm light, fire, brick, friendly green and cold blue of the
   palette below, with their shades, are allowed only inside `details` (the swappable hope details
-  of #75 and the fire of #166), so a base stays bleak.
+  of #75 and the fire of #166) and in the fire groups of a minigame close view, so a base stays
+  bleak.
 - Core readability (#65 AC 7, `tools/art/preview.ts --readout`): in the centred 540 x 720 core at
   least 15 percent of the pixels lie above WCAG relative luminance 0.35 (fog, snow, the light
   stripe), so a bleak base never turns into a flat dark blob. The owner approved the 15 percent
@@ -146,6 +148,41 @@ the paint order and the colours; the numbers come from `DOOR` in tools/art/place
   code adds no light for it. The fire is not shaded; the open door is (shade copy, as the patches).
 - Tools: `light-owner.ts --only stoves` (the four states at the three bands, day and night, and the
   good fire beside each patch).
+
+## Minigame close views (#21)
+
+A minigame shows its object close, in one drawing under src/assets/minigames/. The first is
+`fire_stove.svg`: the stove of #166 with its round door open. The owner approved it (D81). It is
+made by tools/art/fire-stove.ts; the numbers it shares with the game are in
+src/minigames/fire/art-values.ts.
+
+- **One group, one picture.** Every group is a direct child of the root with its own
+  `data-box="x y w h"` and its own defs. The game cuts it out, so everything painted, a glow too,
+  lies inside the box or beyond the foot of the board. The groups stand in the order they are
+  painted.
+- **Safe box.** Board 1200 x 800. The game keeps the safe box (x 490 to 1200, y 400 to 800) in the
+  picture at every size, in the middle from side to side: the opening, the marks, the flame, the
+  signs and Mira's whole face lie in it. A picture shows more above it or more beside it, never
+  both. So `stove` goes up, and `wall_left` and `wall_right` go sideways and are no higher than
+  the safe box; neighbours overlap by 20 units, so no seam shows.
+- **Colours.** The bleak set. The detail subset is allowed only in the fire groups: `flame_low`,
+  `flame_right`, `flame_high`, `wood_fair`, `wood_good`, `final_poor`, `final_fair` and
+  `final_good`. No world light, no time of day, and the fire lights no face.
+- **States differ by shape** (D77), so they read in grey and at half size:
+
+| What          | Groups                                   | How they differ                                                                                               |
+| ------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| flame         | `flame_low`, `flame_right`, `flame_high` | a flat crown, one pointed flame, a wide flare with loose sparks; the tip is the strength                      |
+| wood          | `wood_dry`, `wood_fair`, `wood_good`     | pale rings; one log with a glowing star and a tongue of fire; all three                                       |
+| marks         | `mark_low`, `mark_high`                  | round knobs; points that look down                                                                            |
+| signs         | `draught`, `breath_blow`, `breath_catch` | long lines with a curl and flakes; round puffs from her mouth to the fire; two big drops at her head          |
+| end           | `final_poor`, `final_fair`, `final_good` | embers, a cloud of smoke and soot; one small flame on a log; flames that fill the door and lick over its edge |
+| too much fire | `smoke_1`, `smoke_2`, `smoke_3`          | separate fat puffs that grow to the left                                                                      |
+
+- **Mira** is mira.svg, unchanged, in the look of the story, cut only by the foot of the board. The
+  soot (`soot_face`) is drawn in her coordinates: three smudges of different size, eyes and mouth
+  free, and a little smoke from her hair.
+- Budget: 15 KB gzip for the drawing; under 50 ms per picture at 4x CPU throttle (D36).
 
 ## Palette (characters and details)
 
