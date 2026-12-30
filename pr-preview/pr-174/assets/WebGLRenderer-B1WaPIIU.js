@@ -1,0 +1,1 @@
+export{WebGLRenderer}from"./lib-C_J3tGKM.js";
