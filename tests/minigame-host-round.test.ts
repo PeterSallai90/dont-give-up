@@ -6,7 +6,7 @@ import { flush, step, trigger, viewRig } from "./helpers/story-view-rig";
 
 // #121 AC 1, 3: mountMinigameHost marks the stage (its slot) with data-round exactly while the
 // host is visible; ui.css lays the round out only there. API:
-//   slot.toggleAttribute("data-round", state.hostVisible) in update; removed in destroy.
+//   data-round is on the slot exactly while the host is visible, and destroy removes it.
 
 class FakeEl {
   className = "";
