@@ -38,6 +38,7 @@ import {
   countsTable,
   bandsOf,
   decodedBand,
+  decodedFires,
   decodedPatches,
   forceHope,
   optionLabel,
@@ -96,6 +97,9 @@ const USAGE = [
   "npx tsx tools/art/scene-measure.ts --file <svg,...> [--look gaunt,worn,mended] [--scale 0.95]",
   "  [--runs 5] [--throttle 4] [--view 360x640@2] [--max-load 15] [--warm] [--json <file>]",
   "npx tsx tools/art/scene-measure.ts --hope-sets [--runs 5] [--throttle 4] [--view 360x640@2]",
+  "  [--base <ref>] [--new worktree|<ref>] [--base-dist <dir>] [--new-dist <dir>] [--json <file>]",
+  "npx tsx tools/art/scene-measure.ts --fire-sets [--only-set 1|2|3|4] [--runs 5] [--throttle 4]",
+  "  [--view 360x640@2]",
   "  [--base <ref>] [--new worktree|<ref>] [--base-dist <dir>] [--new-dist <dir>] [--json <file>]",
   "npx tsx tools/art/scene-measure.ts --patch-sets [--only-set 1|2|3] [--runs 5] [--throttle 4]",
   "  [--view 360x640@2]",
@@ -306,12 +310,19 @@ const stepScript = (
   pick: "first" | "last",
   choose: readonly string[],
   bandAt: number,
+  ordered: boolean,
 ): string =>
   PAGE_SHIM +
   "var pickOption = " +
   pickOption.toString() +
   "; (" +
-  ((introSel: string, pick: "first" | "last", choose: readonly string[], bandAt: number) => {
+  ((
+    introSel: string,
+    pick: "first" | "last",
+    choose: readonly string[],
+    bandAt: number,
+    ordered: boolean,
+  ) => {
     const vis = (b: HTMLButtonElement): boolean =>
       !b.disabled && b.offsetParent !== null && !b.closest("[hidden]");
     const order = [
@@ -330,7 +341,11 @@ const stepScript = (
       let at = 0;
       if (sel === ".minigame-actions__button") at = bs.length - 1;
       if (sel === ".dev-band .ui-button") at = bandAt;
-      if (sel === ".story-choice") at = pickOption(labels, pick, choose);
+      if (sel === ".story-choice") {
+        // --fire-sets: the first of choose that the menu offers, whatever its place there.
+        const next = choose.find((text) => labels.some((label) => label.includes(text)));
+        at = pickOption(labels, pick, ordered ? (next === undefined ? [] : [next]) : choose);
+      }
       const b = bs[at];
       if (b) {
         const txt = (b.textContent ?? "").trim().slice(0, 40);
@@ -348,6 +363,8 @@ const stepScript = (
   JSON.stringify(choose) +
   ", " +
   String(bandAt) +
+  ", " +
+  String(ordered) +
   ")";
 
 const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
@@ -379,7 +396,9 @@ type Walk = {
   frames?: number[];
   /** --patch-sets: the patch groups of each picture as decoded, in load order. */
   patches?: [string, string[]][];
-  /** --patch-sets: every frame of the walk as [time stamp, length]. */
+  /** --fire-sets: the fire groups of each picture as decoded, in load order. */
+  fires?: [string, string[]][];
+  /** --patch-sets, --fire-sets: every frame of the walk as [time stamp, length]. */
   timedFrames?: [number, number][];
 };
 
@@ -403,8 +422,10 @@ type WalkOptions = {
   record?: boolean;
   /** Ends the walk some steps after the story option with this label was picked. */
   until?: string;
-  /** --patch-sets: record the decoded patch groups and every time-stamped frame. */
+  /** --patch-sets, --fire-sets: record the decoded result groups and every time-stamped frame. */
   patch?: boolean;
+  /** --fire-sets: take the options in the order of choose, not in the order of the menu. */
+  ordered?: boolean;
   /** --patch-sets: the band to press in the picker of ?devband=1. */
   devBand?: Band;
 };
@@ -623,6 +644,7 @@ async function walk(
       o.pick,
       o.choose,
       o.devBand === undefined ? 0 : BANDS.indexOf(o.devBand),
+      o.ordered === true,
     );
     // From before the first cabin load: its pause shows that the recorder sees one.
     if (o.patch) await b.evaluate(RECORD_FRAMES);
@@ -686,6 +708,15 @@ async function walk(
                       "var patches = " +
                       decodedPatches.toString() +
                       "; window.__sources.map(([head, src]) => [head, patches(" +
+                      "decodeURIComponent(src.slice(src.indexOf(',') + 1)))])",
+                  ),
+                ).map(([head, shown]): [string, string[]] => [assetNameOf(head) ?? "?", shown]),
+                fires: patchesOf(
+                  await b.evaluate<[string, string[] | null][]>(
+                    PAGE_SHIM +
+                      "var fires = " +
+                      decodedFires.toString() +
+                      "; window.__sources.map(([head, src]) => [head, fires(" +
                       "decodeURIComponent(src.slice(src.indexOf(',') + 1)))])",
                   ),
                 ).map(([head, shown]): [string, string[]] => [assetNameOf(head) ?? "?", shown]),
@@ -1255,33 +1286,56 @@ export const PATCH_SETS: readonly HopeSet[] = [
   },
 ];
 
+/**
+ * The sets of #166 (technical plan, section 4, and amendment 1): the fire alone at low (1) and at
+ * bright (2), and the two steps with a change of hope band, low to steady (3) and steady to bright
+ * (4). "poor" in the picker: it draws more shapes than "good" and gives the same hope.
+ */
+export const FIRE_SETS: readonly HopeSet[] = (
+  [
+    ["1 cabin fire at low", "low", "low", 171],
+    ["2 cabin fire at bright", "bright", "bright", 171],
+    ["3 cabin fire, low to steady", "low", "steady", 210],
+    ["4 cabin fire, steady to bright", "steady", "bright", 210],
+  ] as const
+).map(([name, from, band, frameMs], i): HopeSet => ({
+  name,
+  lang: "hu",
+  scenes: ["cabin"],
+  choose: i === 0 ? ["stay", "fire"] : ["stay", "patch", "fire"],
+  until: "fire",
+  motion: true,
+  bright: name.startsWith("2"),
+  ...(i === 3 ? { hope: 5 } : {}),
+  ...(i === 0 ? {} : { devBand: "poor" as const }),
+  fire: { ...(i === 0 ? { fire: "fair" } : { fire: "poor", patch: "poor" }), from, band, frameMs },
+}));
+
 /** The start value of a forced walk: by the end of any path it is still in the bright band. */
 const FORCED_HOPE = 10;
 
 /**
- * A server of a dist dir whose story starts at FORCED_HOPE. Every script that declares hope must
- * do so exactly once, and there must be one story per language.
+ * A server of a dist dir whose story starts at this hope. Every script that declares hope must do
+ * so exactly once, and there must be one story per language.
  */
-async function brightServer(dist: string): Promise<Server> {
+async function brightServer(dist: string, hope = FORCED_HOPE): Promise<Server> {
   let stories = 0;
   for (const f of await readdir(join(dist, "assets"))) {
     if (!f.endsWith(".js")) continue;
-    const { count } = forceHope(await readFile(join(dist, "assets", f), "utf8"), FORCED_HOPE);
+    const { count } = forceHope(await readFile(join(dist, "assets", f), "utf8"), hope);
     if (count > 1) throw new Error("hope is declared " + count + " times in " + f);
     stories += count;
   }
   if (stories !== 2) throw new Error("expected one start value of hope per language: " + stories);
   return serve(dist, [], (file, data) =>
-    file.endsWith(".js")
-      ? Buffer.from(forceHope(data.toString("utf8"), FORCED_HOPE).text, "utf8")
-      : data,
+    file.endsWith(".js") ? Buffer.from(forceHope(data.toString("utf8"), hope).text, "utf8") : data,
   );
 }
 
 type MeasuredRun = HopeRun & { load: number } & Walk;
 
 /**
- * --hope-sets and --patch-sets: develop and the branch are built once, then the sets run in one
+ * --hope-sets, --patch-sets and --fire-sets: develop and the branch are built once, then the sets run in one
  * session, both builds in turn. --hope-sets stops after set 1 when cart_camp misses. Exit code 1
  * on a miss.
  */
@@ -1305,18 +1359,24 @@ async function measureSets(
     writeFile(json, JSON.stringify({ meta, results }, null, 2));
   let verdict: Verdict;
   try {
-    const bright = new Map<string, string>();
-    for (const [build, dist] of b.dists) {
-      const s = await brightServer(dist);
-      servers.push(s);
-      bright.set(build, "http://127.0.0.1:" + (s.address() as { port: number }).port + "/");
-    }
+    const startOf = (set: HopeSet): number | undefined =>
+      set.hope ?? (set.bright ? FORCED_HOPE : undefined);
+    const forced = new Map<string, string>();
+    for (const [build, dist] of b.dists)
+      for (const hope of new Set(sets.map(startOf))) {
+        if (hope === undefined) continue;
+        const s = await brightServer(dist, hope);
+        servers.push(s);
+        const port = (s.address() as { port: number }).port;
+        forced.set(build + " " + hope, "http://127.0.0.1:" + port + "/");
+      }
     const walkSet = async (set: HopeSet, got: MeasuredRun[]): Promise<void> => {
       const ink = await readFile(join(ROOT, "story", set.lang, "main.ink"), "utf8");
       const alts = await sceneAlts(set.lang);
       for (let r = 0; r < runs; r++) {
         for (const build of r % 2 ? ["new", "base"] : ["base", "new"]) {
-          const served = set.bright ? bright.get(build) : b.urls.get(build);
+          const hope = startOf(set);
+          const served = hope === undefined ? b.urls.get(build) : forced.get(build + " " + hope);
           const origin = new URL("/", served ?? "").href;
           const load = await cpuLoad();
           if (load > maxLoad) console.warn("walk " + r + " " + build + ": CPU load " + load + " %");
@@ -1333,7 +1393,8 @@ async function measureSets(
             alts,
             motion: set.motion,
             record: true,
-            ...(set.patch ? { patch: true } : {}),
+            ...(set.patch || set.fire ? { patch: true } : {}),
+            ...(set.fire ? { ordered: true } : {}),
             ...(set.devBand ? { devBand: set.devBand } : {}),
             ...(set.until === undefined ? {} : { until: optionLabel(ink, set.until) }),
           });
@@ -1358,6 +1419,14 @@ async function main(argv: readonly string[]): Promise<number> {
     return 0;
   }
   if (opts["hope-sets"] !== undefined) return measureSets(opts, HOPE_SETS, "hope-sets.json");
+  if (opts["fire-sets"] !== undefined) {
+    // Sets 2 to 4 need the dev picker, so both builds have it (given dists must have it too).
+    process.env["DGU_DEV_STUB"] = "1";
+    const only = opts["only-set"];
+    const sets = FIRE_SETS.filter((s) => only === undefined || s.name.startsWith(only + " "));
+    if (!sets.length) throw new Error("--only-set takes 1, 2, 3 or 4");
+    return measureSets(opts, sets, "fire-sets.json");
+  }
   if (opts["patch-sets"] !== undefined) {
     // Set 3 needs the dev picker, so both builds have it (given dists must have it too).
     process.env["DGU_DEV_STUB"] = "1";
