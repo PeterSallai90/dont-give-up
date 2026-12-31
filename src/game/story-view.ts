@@ -17,6 +17,8 @@ export type StoryFlow = Pick<SaveFlow, "next" | "choose" | "accept" | "scene"> &
   readonly band?: string | undefined;
   /** The minigame results of the story now (#89); a flow without it shows none. */
   readonly results?: SceneResults | undefined;
+  /** Is the trunk home now (#165); a flow without it gives none. */
+  readonly trunk?: boolean | undefined;
 };
 
 export type StoryScreen =
@@ -47,6 +49,8 @@ export interface StoryViewState {
 export interface TriggerContext {
   /** The look of the held cast, as the figures show it (#21). */
   readonly look: Look;
+  /** The story's `trunk` when the trigger runs (#165); undefined when it cannot be read. */
+  readonly trunk?: boolean | undefined;
   readonly id: string;
   readonly step: StoryStep;
   /** True when the step came from a reload (onGameReady), not from play. */
@@ -400,6 +404,7 @@ export class StoryViewModel {
       step,
       resumed,
       look: this.carry.look,
+      trunk: flow.trunk,
       signal,
       accept: (band) => {
         if (accepted || ep !== this.epoch) return;

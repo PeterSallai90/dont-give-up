@@ -1,53 +1,35 @@
-// A real minigame round in the built game, in our own headless Edge (#21 AC 9 and 12; #165 runs it
-// again). Three parts, chosen with flags (without one: layout and play):
+// A real minigame round in the built game, in our own headless Edge (#21 AC 9 and 12; #165 AC 1,
+// 13, 14 and 18). Three parts, chosen with flags (without one: layout and play):
 //   --layout  the seven windows of HOST_GUARANTEE, EN and HU, the how-to-play text on its own rows
 //             and forced onto two: nothing covered or cut except Mira, picture heights, 44 px
 //             targets, no scrolling, waiting and at the result
-//   --play    one round to each of poor, fair and good with mouse input, with screenshots
+//   --play    one round to each of poor, fair and good with mouse input, with screenshots; the
+//             patch round for both materials, frozen by a lost window focus for the pictures of
+//             each state
 //   --frames  frame and load times at 360 x 640, ratio 2 (needs a quiet PC), canvases and
 //             leftovers: --rounds 9 --starts 20 --throttle 4
-// Also: --id fire (the only id so far), --dist <dir> (else the working tree is built),
-// --shots <dir>.
+// Also: --id fire (default) or patch, --material tarp or sack (patch only; without it play takes
+// both, frames the tarp; layout always shows the tarp in EN and the sack in HU), --dist <dir> (else
+// the working tree is built), --shots <dir>.
 // Manual tool, not part of npm run check. Exit code 1 on a miss.
-//   npx tsx tools/art/round-check.ts --id fire
+//   npx tsx tools/art/round-check.ts --id patch
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { FIRE_FACE, FIRE_FLAME_DRAWN_AT, FIRE_SAFE } from "../../src/minigames/fire/art-values";
 import { FIRE_VALUES } from "../../src/minigames/fire/values";
 import { HOST_GUARANTEE } from "../../src/minigames/host-size";
+import { PATCH_FACE, PATCH_SAFE } from "../../src/minigames/patch/art-values";
+import type { Material } from "../../src/minigames/patch/values";
 import { ArtBrowser } from "./browser";
 import { buildOf, serve } from "./scene-measure";
 import { numberOpt, optionLabel, parseCli } from "./scene-metrics";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
-/** The groups of the fire picture in the order of the DOM (src/minigames/fire/art.ts). */
-const LAYERS = [
-  "wall_left",
-  "wall_right",
-  "stove",
-  "flame_low",
-  "flame_right",
-  "flame_high",
-  "wood_dry",
-  "wood_fair",
-  "wood_good",
-  "mark_low",
-  "mark_high",
-  "smoke_1",
-  "smoke_2",
-  "smoke_3",
-  "final_poor",
-  "final_fair",
-  "final_good",
-  "mira",
-  "soot_face",
-  "draught",
-  "breath_blow",
-  "breath_catch",
-];
 /** The data-box of the stove group (tools/art/fire-stove.ts). */
 const STOVE_BOX = { x: 480, y: -420, w: 730 };
+/** The data-box of the patch round's wall group (tools/art/patch-wall.ts). */
+const WALL_BOX = { x: 102, y: -420, w: 996 };
 /** As in src/minigames/fire/view.ts: a flame is laid out this much larger than drawn. */
 const LARGEST = { flame_low: 2, flame_right: 1.4, flame_high: 1.2 } as const;
 
@@ -68,7 +50,11 @@ interface Seen {
   font: number;
   picture: Rect;
   button: Rect | null;
-  stove: Rect;
+  /** The layer by which the board is located on screen. */
+  ref: Rect;
+  mira: Rect;
+  spots: Rect | null;
+  progress: string;
   result: string;
   faceCovered: boolean;
   scrolls: boolean;
@@ -91,7 +77,38 @@ new PerformanceObserver((l) => {
 }).observe({ type: "longtask", buffered: true });
 `;
 
-const SEEN = `(() => {
+/** What one round brings: its walk, what must stay in view and the layer that locates the board. */
+interface RoundSpec {
+  readonly id: "fire" | "patch";
+  readonly safe: Rect;
+  readonly face: Rect;
+  readonly ref: {
+    readonly layer: string;
+    readonly x: number;
+    readonly y: number;
+    readonly w: number;
+  };
+  readonly shots: string;
+}
+const SPECS: Readonly<Record<RoundSpec["id"], RoundSpec>> = {
+  fire: {
+    id: "fire",
+    safe: FIRE_SAFE,
+    face: FIRE_FACE,
+    ref: { layer: "stove", ...STOVE_BOX },
+    shots: ".claude/state/previews/21",
+  },
+  patch: {
+    id: "patch",
+    safe: PATCH_SAFE,
+    face: PATCH_FACE,
+    ref: { layer: "wall", ...WALL_BOX },
+    shots: ".claude/state/previews/165/round",
+  },
+};
+let spec: RoundSpec = SPECS.fire;
+
+const seenCode = (ref: string): string => `(() => {
   const q = (s) => document.querySelector(s);
   const rect = (e) => {
     const r = e.getBoundingClientRect();
@@ -100,11 +117,12 @@ const SEEN = `(() => {
   const round = q(".round");
   if (!round) return null;
   const picture = q(".round__picture");
-  const imgs = [...picture.querySelectorAll("img")];
-  const ids = ${JSON.stringify(LAYERS)};
-  const shown = ids.filter((id, i) => imgs[i] && imgs[i].style.visibility !== "hidden");
+  const layer = (id) => picture.querySelector('img[data-layer="' + id + '"]');
+  const shown = [...picture.querySelectorAll("img[data-layer]")]
+    .filter((img) => img.style.visibility !== "hidden")
+    .map((img) => img.getAttribute("data-layer"));
   const flame = shown.find((id) => id.startsWith("flame_"));
-  const transform = flame ? imgs[ids.indexOf(flame)].style.transform : "";
+  const transform = flame ? layer(flame).style.transform : "";
   const scaleY = flame ? Number(/scale\\([^,]+, ([^)]+)\\)/.exec(transform)[1]) : 0;
   const hint = q(".round__hint");
   const result = q(".round__result");
@@ -121,7 +139,10 @@ const SEEN = `(() => {
     font: parseFloat(getComputedStyle(words).fontSize),
     picture: rect(picture),
     button: button.hidden ? null : rect(button),
-    stove: rect(imgs[ids.indexOf("stove")]),
+    ref: rect(layer("${ref}")),
+    mira: rect(layer("mira")),
+    spots: shown.includes("spots") ? rect(layer("spots")) : null,
+    progress: q(".round__progress")?.textContent ?? "",
     result: result.textContent,
     faceCovered: false,
     scrolls: root.scrollHeight > innerHeight + 1 || root.scrollWidth > innerWidth + 1 ||
@@ -133,7 +154,7 @@ const SEEN = `(() => {
 })()`;
 
 async function seen(b: ArtBrowser): Promise<Seen> {
-  const s = await b.evaluate<Seen | null>(SEEN);
+  const s = await b.evaluate<Seen | null>(seenCode(spec.ref.layer));
   if (!s) throw new Error("no round on screen");
   return s;
 }
@@ -168,10 +189,20 @@ interface Saves {
   round: string;
 }
 
-/** Plays the story of a new game to the fire round: Stay, then the fire. */
-async function walk(b: ArtBrowser, url: string, lang: string, mode: number): Promise<Saves> {
+/**
+ * Plays the story of a new game to the round: Stay (the tarp) or Explore (the sack), then the slot
+ * of the round.
+ */
+async function walk(
+  b: ArtBrowser,
+  url: string,
+  lang: string,
+  mode: number,
+  material: Material = "tarp",
+): Promise<Saves> {
   const ink = await readFile(join(ROOT, "story", lang, "main.ink"), "utf8");
-  const choose = [optionLabel(ink, "stay"), optionLabel(ink, "fire")];
+  const camp = material === "tarp" ? "stay" : "explore";
+  const choose = [optionLabel(ink, camp), optionLabel(ink, spec.id)];
   await b.navigate(url);
   await b.evaluate("localStorage.clear()");
   await b.navigate(url);
@@ -204,7 +235,7 @@ async function walk(b: ArtBrowser, url: string, lang: string, mode: number): Pro
     if (save !== null) before = save;
     await sleep(700);
   }
-  throw new Error("the walk did not reach the fire round");
+  throw new Error("the walk did not reach the " + spec.id + " round");
 }
 
 /** Puts a saved game back and loads it. */
@@ -231,12 +262,12 @@ const inside = (a: Rect, b: Rect): boolean =>
 const overlap = (a: Rect, b: Rect): boolean =>
   a.x < b.x + b.w - 1 && b.x < a.x + a.w - 1 && a.y < b.y + b.h - 1 && b.y < a.y + a.h - 1;
 
-/** A box of the board in css px, from where the stove picture stands. */
+/** A box of the board in css px, from where the reference layer stands. */
 function onScreen(s: Seen, box: Rect): Rect {
-  const k = s.stove.w / STOVE_BOX.w;
+  const k = s.ref.w / spec.ref.w;
   return {
-    x: s.stove.x + (box.x - STOVE_BOX.x) * k,
-    y: s.stove.y + (box.y - STOVE_BOX.y) * k,
+    x: s.ref.x + (box.x - spec.ref.x) * k,
+    y: s.ref.y + (box.y - spec.ref.y) * k,
     w: box.w * k,
     h: box.h * k,
   };
@@ -260,10 +291,14 @@ async function judge(b: ArtBrowser, s: Seen, v: View, at: string): Promise<void>
     fail(at, "the button is not beside the picture");
   const least = v.w === 640 && v.h === 360 ? 110 : v.w === 568 ? 70 : 0;
   if (s.picture.h < least) fail(at, "picture " + s.picture.h + " px high, under " + least);
-  const safe = onScreen(s, FIRE_SAFE);
+  const safe = onScreen(s, spec.safe);
   if (!inside(safe, s.picture)) fail(at, "the close view is cut " + JSON.stringify(safe));
-  const face = onScreen(s, FIRE_FACE);
+  const face = onScreen(s, spec.face);
   if (!inside(face, s.picture)) fail(at, "Mira's face is cut");
+  if (spec.id === "patch") {
+    if (s.spots && overlap(s.mira, s.spots)) fail(at, "Mira covers a nail spot");
+    if (!/ \d \/ 6$/u.test(s.progress)) fail(at, "the progress reads " + s.progress);
+  }
   const covered = await b.evaluate<boolean>(
     `[[0.1, 0.1], [0.9, 0.1], [0.5, 0.5], [0.1, 0.9], [0.9, 0.9]].some(([x, y]) => {
       const e = document.elementFromPoint(${safe.x} + x * ${safe.w}, ${safe.y} + y * ${safe.h});
@@ -282,7 +317,14 @@ async function layout(b: ArtBrowser, origin: string, shots: string): Promise<voi
       // "story": walked into, so the line of the story is in its box and the host is at its lowest;
       // "resumed": a reload during the round, with a blank box. EN is Easy, HU Normal, so both sets
       // of marks are seen.
-      const saves = await walk(b, url, lang, lang === "en" ? 0 : 1);
+      // The patch round: EN with the tarp, HU with the sack.
+      const saves = await walk(
+        b,
+        url,
+        lang,
+        lang === "en" ? 0 : 1,
+        lang === "en" ? "tarp" : "sack",
+      );
       for (const how of ["story", "resumed"] as const) {
         if (how === "resumed") await restore(b, url, saves.round);
         await until(b, ROUND, how);
@@ -394,6 +436,142 @@ async function playRound(
   return (await seen(b)).result;
 }
 
+/** Waits in the page, frame by frame, until the expression holds, so a moment is not missed. */
+async function when(b: ArtBrowser, expression: string, what: string): Promise<void> {
+  const seenIt = await b.evaluate<boolean>(`new Promise((done) => {
+    const end = performance.now() + 30000;
+    const look = () => {
+      if (${expression}) return done(true);
+      if (performance.now() > end) return done(false);
+      requestAnimationFrame(look);
+    };
+    look();
+  })`);
+  if (!seenIt) throw new Error("timed out: " + what);
+}
+
+const visible = (id: string): string =>
+  `document.querySelector('img[data-layer="${id}"]').style.visibility !== "hidden"`;
+const hidden = (id: string): string => `!(${visible(id)})`;
+
+/**
+ * A picture of a round that stands still: the window loses the focus, which pauses it. A paused
+ * round goes on with a press that strikes nothing, so `goOn` presses.
+ */
+async function frozen(
+  b: ArtBrowser,
+  shots: string,
+  name: string,
+  goOn: () => Promise<void>,
+  expression = "true",
+): Promise<void> {
+  // Lost in the same frame in which the expression holds.
+  await when(b, `(${expression}) && (window.dispatchEvent(new Event("blur")), true)`, name);
+  await sleep(150);
+  await shot(b, shots, name);
+  await b.evaluate(`window.dispatchEvent(new Event("focus"))`);
+  await goOn();
+}
+
+/**
+ * One patch round with real mouse input on the button: the first `clean` nails while the material
+ * lies flat, the rest while it billows.
+ */
+async function playPatch(
+  b: ArtBrowser,
+  clean: number,
+  material: Material,
+  shots: string,
+  tag: string,
+): Promise<string> {
+  const button = (await seen(b)).button as Rect;
+  const x = button.x + button.w / 2;
+  const y = button.y + button.h / 2;
+  const tap = async (): Promise<void> => {
+    await mouse(b, "mousePressed", x, y);
+    await mouse(b, "mouseReleased", x, y);
+  };
+  const billow = `${visible(material + "_billow")} && ${visible("mark_lit")}`;
+  const still = (name: string, expression?: string): Promise<void> =>
+    frozen(b, shots, `${tag}-${name}`, tap, expression);
+  // The press that goes on from here is the starting one, which strikes nothing.
+  await still("waiting");
+  await still("half", visible(material + "_half"));
+  await still("billow", billow);
+  await still("flat", visible("mark_flat"));
+  for (let nail = 0; nail < 6; nail++) {
+    const kind = nail < clean ? "clean" : "bent";
+    // The last strike is over and the next spot is lit.
+    const ready = `${hidden("hammer_down")} && `;
+    await when(b, ready + (kind === "clean" ? visible("mark_flat") : billow), `nail ${nail}`);
+    await tap();
+    await when(b, visible("hammer_down"), `strike ${nail}`);
+    if (!(await b.evaluate<boolean>(visible("struck_" + kind)))) {
+      fail(tag, `nail ${nail} is not ${kind}`);
+    }
+    if (nail === 1 || nail === 4) {
+      // Six frames on, the hit sign has its size.
+      await b.evaluate(`new Promise((done) => {
+        let n = 6;
+        const next = () => (n-- ? requestAnimationFrame(next) : done(true));
+        next();
+      })`);
+      await still(`strike-${kind}-${nail}`);
+    }
+    if (nail === 3) {
+      await when(b, hidden("hammer_down"), "the strike is over");
+      await still("nails");
+    }
+  }
+  await until(b, `document.querySelector(".round__result").textContent !== ""`, "the result");
+  await sleep(1200);
+  await shot(b, shots, `${tag}-result`);
+  return (await seen(b)).result;
+}
+
+async function playPatchAll(
+  b: ArtBrowser,
+  origin: string,
+  shots: string,
+  materials: readonly Material[],
+): Promise<void> {
+  const en = JSON.parse(await readFile(join(ROOT, "src/i18n/en.json"), "utf8")) as Record<
+    string,
+    string
+  >;
+  const url = origin + "?lang=en";
+  for (const v of [
+    { w: 640, h: 360 },
+    { w: 360, h: 640 },
+  ]) {
+    await resize(b, v);
+    for (const material of materials) {
+      // Walked into, then Try again for the next band (Easy).
+      await walk(b, url, "en", 0, material);
+      for (const [band, clean] of [
+        ["poor", 2],
+        ["fair", 4],
+        ["good", 6],
+      ] as const) {
+        if (band !== "poor") {
+          await b.evaluate(`document.querySelector(".minigame-actions button").click()`);
+        }
+        await until(
+          b,
+          `${ROUND} && !document.querySelector(".round__button").hidden`,
+          "round " + band,
+        );
+        await sleep(300);
+        const tag = `play-${v.w}x${v.h}-${material}-${band}`;
+        const got = await playPatch(b, clean, material, shots, tag);
+        console.log(`play ${v.w}x${v.h} ${material} ${band}: "${got}"`);
+        if (got !== en["minigame.patch.result." + band]) fail(tag, "got " + got);
+        await judge(b, await seen(b), v, tag + " result");
+      }
+    }
+  }
+}
+
 async function play(b: ArtBrowser, origin: string, shots: string): Promise<void> {
   const en = JSON.parse(await readFile(join(ROOT, "src/i18n/en.json"), "utf8")) as Record<
     string,
@@ -431,12 +609,12 @@ const percentile = (sorted: readonly number[], p: number): number =>
 async function frames(
   b: ArtBrowser,
   origin: string,
-  o: { rounds: number; starts: number; throttle: number },
+  o: { rounds: number; starts: number; throttle: number; material: Material },
 ): Promise<void> {
   const url = origin + "?lang=hu";
   const v = { w: 360, h: 640 };
   await resize(b, v);
-  const saves = await walk(b, url, "hu", 0);
+  const saves = await walk(b, url, "hu", 0, o.material);
   await b.send("Emulation.setCPUThrottlingRate", { rate: o.throttle });
   const canvases = (): Promise<number> =>
     b.evaluate<number>(`document.querySelectorAll("canvas").length`);
@@ -502,8 +680,14 @@ async function frames(
 
 async function main(argv: readonly string[]): Promise<number> {
   const { opts } = parseCli(argv);
-  if ((opts["id"] ?? "fire") !== "fire") throw new Error("only --id fire so far");
-  const shots = resolve(opts["shots"] ?? join(ROOT, ".claude/state/previews/21"));
+  const id = opts["id"] ?? "fire";
+  if (id !== "fire" && id !== "patch") throw new Error("--id is fire or patch");
+  spec = SPECS[id];
+  const material = opts["material"];
+  if (material !== undefined && material !== "tarp" && material !== "sack") {
+    throw new Error("--material is tarp or sack");
+  }
+  const shots = resolve(opts["shots"] ?? join(ROOT, spec.shots));
   await mkdir(shots, { recursive: true });
   const some = ["layout", "play", "frames"].some((part) => opts[part] !== undefined);
   const wants = (part: string): boolean => (some ? opts[part] !== undefined : part !== "frames");
@@ -514,12 +698,16 @@ async function main(argv: readonly string[]): Promise<number> {
   try {
     await browser.addScriptOnNewDocument(HOOK);
     if (wants("layout")) await layout(browser, origin, shots);
-    if (wants("play")) await play(browser, origin, shots);
+    if (wants("play")) {
+      if (id === "fire") await play(browser, origin, shots);
+      else await playPatchAll(browser, origin, shots, material ? [material] : ["tarp", "sack"]);
+    }
     if (wants("frames")) {
       await frames(browser, origin, {
         rounds: numberOpt(opts["rounds"], 9, "rounds"),
         starts: numberOpt(opts["starts"], 20, "starts"),
         throttle: numberOpt(opts["throttle"], 4, "throttle"),
+        material: material ?? "tarp",
       });
     }
   } finally {

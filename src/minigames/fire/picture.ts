@@ -1,22 +1,11 @@
 // What the fire round shows when (#21 AC 10, 21, 22, 25, 26). Pure: no DOM, no Pixi, no timer.
 import type { Band } from "../../story/bands";
+import type { LayerState } from "../round/board-view";
 import { FIRE_FLAME_DRAWN_AT, FIRE_FLAME_Y } from "./art-values";
 import type { FireRound } from "./round";
 import { FIRE_VALUES } from "./values";
 
-/**
- * One group of the drawing (or Mira). x and y are offsets in board units from where it is drawn;
- * scaleX and scaleY are about its own anchor, for a flame its foot.
- */
-export interface LayerState {
-  readonly id: string;
-  readonly x: number;
-  readonly y: number;
-  readonly scaleX: number;
-  readonly scaleY: number;
-  readonly opacity: number;
-  readonly visible: boolean;
-}
+export type { LayerState };
 
 type FlameId = keyof typeof FIRE_FLAME_DRAWN_AT;
 

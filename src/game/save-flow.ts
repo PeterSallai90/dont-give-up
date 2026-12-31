@@ -106,6 +106,19 @@ export class SaveFlow {
     return sceneResults((name) => this.runner.getVariable(name));
   }
 
+  /**
+   * Is the trunk home (#165): read from the ink state, never saved. undefined when the story
+   * cannot say; the round then takes its default.
+   */
+  get trunk(): boolean | undefined {
+    try {
+      const value = this.runner.getVariable("trunk");
+      return typeof value === "boolean" ? value : undefined;
+    } catch {
+      return undefined;
+    }
+  }
+
   /** The cast held at the stop the game is at (#108); a loaded game's view starts from it. */
   get held(): HeldCast {
     return this.heldCast;
