@@ -194,9 +194,9 @@ owner approved it as drawn in round 1 of the stills, with Mira left of the patch
 made by tools/art/patch-wall.ts; the numbers it shares with the game are in
 src/minigames/patch/art-values.ts.
 
-- **Safe box** x 112 to 1088, y 400 to 800: the hole, the material in every state, the six spots, the
-  hammer and Mira's whole face lie in it. `wall_left` and `wall_right` go on sideways, `wall` and
-  `wall_top` upwards. The empty wall above the patch on an upright phone is approved.
+- **Safe box** x 112 to 1088, y 400 to 800: the hole, the material in every state, the six spots,
+  the hammer and Mira's whole face lie in it. `wall_left` and `wall_right` go on sideways, `wall`
+  and `wall_top` upwards. The empty wall above the patch on an upright phone is approved.
 - **Colours.** The bleak set only, no detail subset and no fresh green. The rust end of the hammer
   handle is the one accent.
 - **States differ by shape** (D77):
@@ -211,17 +211,17 @@ src/minigames/patch/art-values.ts.
 | end          | `tarp_final_` and `sack_final_` with `good`, `fair`, `poor` | the cabin patch of #89 (D77), 3.5 times as large: a straight frame with one diagonal brace; a belly under four crooked boards; torn cloth on two boards, a daylight gap and one drip |
 
 - **Drawn once, used at every spot.** The nails, marks, hits and the hammer (`hammer_up`,
-  `hammer_down`) are drawn round the point 0 0 and moved to a spot of `PATCH_SPOTS`. The spots lie on
-  the part of the cloth that stays at the wall in every state. The hammer comes from the middle of
-  the patch, so it is mirrored for the last three spots.
-- **Paint order** is the order of the groups in the file. Only the nail that is just struck is painted
-  over the hammer. Mira (mira.svg, unchanged) stands before everything and covers no material and no
-  spot.
+  `hammer_down`) are drawn round the point 0 0 and moved to a spot of `PATCH_SPOTS`. The spots lie
+  on the part of the cloth that stays at the wall in every state. The hammer comes from the middle
+  of the patch, so it is mirrored for the last three spots.
+- **Paint order** is the order of the groups in the file. Only the nail that is just struck is
+  painted over the hammer. Mira (mira.svg, unchanged) stands before everything and covers
+  no material and no spot.
 - **`gust`** (wind lines and flakes, painted behind the cloth) belongs to the billow only. It is a
   group of its own so that reduced motion can leave it out: the shape of the cloth and the marks say
   everything without it.
-- **`strips`**, the upper ends of the board strips at the lower edge, shows during the round, not in the
-  end pictures, where the boards are nailed up.
+- **`strips`**, the upper ends of the board strips at the lower edge, shows during the round, not in
+  the end pictures, where the boards are nailed up.
 
 ## Palette (characters and details)
 
