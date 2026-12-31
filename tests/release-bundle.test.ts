@@ -144,6 +144,37 @@ describe("#61 AC 12: the release bundle has no dev stub", () => {
       "a chunk with the fire module",
     ).toBe(true);
   });
+  it("#165 AC 1: the patch drawing is its own asset file and is not inlined into the js", () => {
+    const assets = walk(out).map((f) => f.replace(/\\/gu, "/"));
+    expect(assets.some((f) => /\/patch_wall-[^/]+\.svg$/u.test(f))).toBe(true);
+    const svg = readFileSync(join(root, "src/assets/minigames/patch_wall.svg"), "utf8");
+    const mid = svg.slice(Math.floor(svg.length / 2), Math.floor(svg.length / 2) + 80);
+    for (const f of assets.filter((x) => x.endsWith(".js")))
+      expect(readFileSync(f, "utf8"), f).not.toContain(mid);
+  });
+  it("#165 AC 1: the patch round is its own chunk, not part of the first download", () => {
+    const sourcesOf = (js: string): string[] =>
+      !existsSync(js + ".map")
+        ? []
+        : (JSON.parse(readFileSync(js + ".map", "utf8")) as { sources: string[] }).sources.map(
+            (s) => s.replace(/\\/gu, "/"),
+          );
+    const html = readFileSync(join(out, "index.html"), "utf8");
+    const first = [...html.matchAll(/(?:src|href)="\.?\/?([^"]+\.js)"/gu)].map((m) =>
+      join(out, m[1] as string),
+    );
+    expect(first.length).toBeGreaterThan(0);
+    for (const f of first)
+      expect(
+        sourcesOf(f).filter((s) => s.includes("src/minigames/patch/")),
+        f,
+      ).toEqual([]);
+    const chunks = walk(out).filter((f) => f.endsWith(".js"));
+    expect(
+      chunks.some((f) => sourcesOf(f).some((s) => s.endsWith("src/minigames/patch/index.ts"))),
+      "a chunk with the patch module",
+    ).toBe(true);
+  });
   it("no js or html file contains the devband parameter or the stub marker", () => {
     const files = walk(out).filter((f) => /\.(js|html)$/u.test(f));
     expect(files.length).toBeGreaterThan(0);
