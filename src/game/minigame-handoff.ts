@@ -85,7 +85,11 @@ export class MinigameHandoff {
     if (ctx.signal.aborted) return;
     this.session = createSession({
       id: ctx.id,
-      input: { id: ctx.id, params: { look: ctx.look } },
+      // Built once per session, so Try again gets the same.
+      input: {
+        id: ctx.id,
+        params: { look: ctx.look, ...(ctx.trunk !== undefined ? { trunk: ctx.trunk } : {}) },
+      },
       registry: this.deps.registry,
       modeSource: this.deps.modeSource,
       host: this.deps.host(),

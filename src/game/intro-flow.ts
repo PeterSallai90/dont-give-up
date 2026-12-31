@@ -58,6 +58,9 @@ export function introFlow(
     get results() {
       return flow.results;
     },
+    get trunk() {
+      return flow.trunk;
+    },
     choose: (index) => flow.choose(index),
     accept: (band) => flow.accept(band),
     async next() {
