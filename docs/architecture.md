@@ -81,7 +81,9 @@ A minigame module implements `play(input, mode, ready, host)` and resolves a `Mi
 created plus a signal that aborts when the session leaves the round; the module draws only inside
 the element. An optional `setPaused(paused)` pauses the round (ADR 0005): the glue combines the
 settings panel, the hidden page and the lost window focus (src/platform/visibility.ts) into that one
-value. `input.params.look` is the look of the held cast. Retry and Continue take input from 0.8 s
+value. `input.params.look` is the look of the held cast. `input.params.trunk` is the story's
+`trunk` at the trigger, left out when it cannot be read; every round gets it, and only the patch
+round reads it. Retry and Continue take input from 0.8 s
 after the result and only from a press that began after that (src/ui/result-gate.ts). A session
 (src/minigames/session.ts) runs the rounds: Normal offers continue, Easy offers retry and continue;
 there is no skip. The session reads the mode once, at the start of its first round, and keeps it for
@@ -101,14 +103,21 @@ A module that is loaded only when its round starts is registered through `lazyMo
 Shared parts of a timed round (src/minigames/round/): `round-clock.ts` (fixed steps of 1/60 s, the
 start and the pause), `press-input.ts` (pointer, keys and clicks as one press at a time),
 `round-frame.ts` with `round.css` (text row, picture, action button, result), `layout.ts`,
-`layers.ts` (DOM image layers, no canvas) and `random.ts`. A round is a pure logic module and a view
+`layers.ts` (cuts a drawing into layers), `board-view.ts` (places the DOM image layers, no canvas, and
+changes only their transform, opacity and visibility; each image carries `data-layer`),
+`round-module.ts` (the body of a module: load, mount, `ready()`, frame loop, pause, abort, result)
+and `random.ts`. A round is a pure logic module, a view and a description for `createRoundModule`
 on these parts.
+
+The patch round (src/minigames/patch/): `values.ts` (the numbers, and `materialOf`: the sack only
+when `trunk` is false) and `round.ts` (the rules). Its picture, art and module follow with the
+approved stills (#165); until then no module is registered for `patch`.
 
 The fire round (src/minigames/fire/, its own chunk, registered in main.ts): `values.ts`, `blow.ts`,
 `flame.ts` and `round.ts` are the rules; `picture.ts` says which group shows when and where, pure and
 tested in Node; `art.ts` cuts the groups of src/assets/minigames/fire_stove.svg and Mira in her look
-and decodes them when a round starts; `view.ts` places one image per group and then changes only its
-transform, opacity and visibility; `index.ts` joins them on a frame clock. `art-values.ts` holds the
+and decodes them when a round starts; `view.ts` says where each group stands on the board;
+`index.ts` describes the round for `round-module.ts`. `art-values.ts` holds the
 numbers shared with the drawing. tools/art/round-check.ts checks the real round in headless Edge.
 
 Host size (#121), what a module can rely on:

@@ -1,6 +1,6 @@
 # 0005 Minigame host, pause hook and the preview-only dev stub
 
-- Status: Accepted (pull request for #61); amended (pull request for #21)
+- Status: Accepted (pull request for #61); amended (pull requests for #21 and #165)
 
 ## Context
 
@@ -45,8 +45,8 @@ rewrite of each module.
    and no chunk of src/dev/ is emitted. A Vitest build-output test proves this for the release
    build.
 5. `params` carries what the round needs from the story. The glue fills it: `look` is the look of
-   the held cast. A module has no story runner and falls back to "worn". #165 adds `trunk` the same
-   way.
+   the held cast. A module has no story runner and falls back to "worn". `trunk` (#165) is passed
+   the same way, and left out when it cannot be read.
 6. `setPaused` gets one value, combined by the glue from the settings panel, the hidden page and
    the lost window focus. After a pause the round goes on at the next press or after 5 s.
 7. Retry and Continue accept input from 0.8 s after the result and only from a press that began
