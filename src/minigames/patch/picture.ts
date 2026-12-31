@@ -8,7 +8,7 @@ import { PATCH_VALUES, type Material } from "./values";
 
 export type { LayerState };
 
-/** The half-lifted shape at the start and the end of the billow, in ticks: the fall is seen coming. */
+/** The half-lifted shape at each end of the billow, in ticks: the fall is seen coming. */
 const HALF_TICKS = 12;
 /** How long the hammer and the hit sign of a strike stay, in ticks (0.3 s). */
 const STRIKE_TICKS = 18;

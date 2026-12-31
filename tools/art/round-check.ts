@@ -3,8 +3,9 @@
 //   --layout  the seven windows of HOST_GUARANTEE, EN and HU, the how-to-play text on its own rows
 //             and forced onto two: nothing covered or cut except Mira, picture heights, 44 px
 //             targets, no scrolling, waiting and at the result
-//   --play    one round to each of poor, fair and good with mouse input, with screenshots; the patch
-//             round for both materials, frozen by a lost window focus for the pictures of each state
+//   --play    one round to each of poor, fair and good with mouse input, with screenshots; the
+//             patch round for both materials, frozen by a lost window focus for the pictures of
+//             each state
 //   --frames  frame and load times at 360 x 640, ratio 2 (needs a quiet PC), canvases and
 //             leftovers: --rounds 9 --starts 20 --throttle 4
 // Also: --id fire (default) or patch, --material tarp or sack (patch only; without it play takes

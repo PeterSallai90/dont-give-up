@@ -1,13 +1,13 @@
 // The minigame host on the real story screen (#121 AC 1 to 6 and 8), in our own headless Edge, EN
 // and HU, at the seven windows of HOST_GUARANTEE, with every trigger step of the story walk: every
 // line before the trigger screen shown whole with no scrollbar (#165 AC 19, with a table of the
-// patch lines), the round waiting, playing, at the result and after Try again (Easy) or at the result (Normal), a
-// resumed step, a resize and back while playing, at the result and in a resumed round, and the
-// small windows of AC 6, scrolled with real wheel input. Then the real app on a Vite dev server:
-// real reloads before, during and after a round. Not checked here: the see-through box of AC 3. No
-// trigger step of the story has a face behind its box; tests/story-screen-glass.test.ts covers that
-// a trigger keeps the glass of its line. Manual tool, not part of npm run check; #21 and #165 run
-// it again. Exit code 1 on a miss.
+// patch lines), the round waiting, playing, at the result and after Try again (Easy) or at the
+// result (Normal), a resumed step, a resize and back while playing, at the result and in a resumed
+// round, and the small windows of AC 6, scrolled with real wheel input. Then the real app on a Vite
+// dev server: real reloads before, during and after a round. Not checked here: the see-through box
+// of AC 3. No trigger step of the story has a face behind its box; tests/story-screen-glass.test.ts
+// covers that a trigger keeps the glass of its line. Manual tool, not part of npm run check; #21
+// and #165 run it again. Exit code 1 on a miss.
 //   npx tsx tools/art/minigame-host.ts [--no-app]
 import { fileURLToPath } from "node:url";
 import { build, createServer } from "vite";

@@ -103,15 +103,19 @@ A module that is loaded only when its round starts is registered through `lazyMo
 Shared parts of a timed round (src/minigames/round/): `round-clock.ts` (fixed steps of 1/60 s, the
 start and the pause), `press-input.ts` (pointer, keys and clicks as one press at a time),
 `round-frame.ts` with `round.css` (text row, picture, action button, result), `layout.ts`,
-`layers.ts` (cuts a drawing into layers), `board-view.ts` (places the DOM image layers, no canvas, and
-changes only their transform, opacity and visibility; each image carries `data-layer`),
+`layers.ts` (cuts a drawing into layers), `board-view.ts` (places the DOM image layers, no canvas,
+and changes only their transform, opacity and visibility; each image carries `data-layer`),
 `round-module.ts` (the body of a module: load, mount, `ready()`, frame loop, pause, abort, result)
 and `random.ts`. A round is a pure logic module, a view and a description for `createRoundModule`
 on these parts.
 
-The patch round (src/minigames/patch/): `values.ts` (the numbers, and `materialOf`: the sack only
-when `trunk` is false) and `round.ts` (the rules). Its picture, art and module follow with the
-approved stills (#165); until then no module is registered for `patch`.
+The patch round (src/minigames/patch/, its own chunk, registered in main.ts): `values.ts` (the
+numbers, and `materialOf`: the sack only when `trunk` is false) and `round.ts` are the rules;
+`picture.ts` says which group shows when and where, pure and tested in Node; `art.ts` cuts the
+groups of src/assets/minigames/patch_wall.svg and Mira in her look and decodes them when a round
+starts; `view.ts` says where each group stands on the board and adds Mira to every picture;
+`index.ts` describes the round for `round-module.ts`. `art-values.ts` holds the numbers shared
+with the drawing. `round-check.ts --id patch` (tools/art/) checks the real round.
 
 The fire round (src/minigames/fire/, its own chunk, registered in main.ts): `values.ts`, `blow.ts`,
 `flame.ts` and `round.ts` are the rules; `picture.ts` says which group shows when and where, pure and

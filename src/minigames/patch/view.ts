@@ -1,5 +1,5 @@
-// The patch round on the board (#165): where Mira stands and where a group drawn round 0 0 turns and
-// grows. The painting is round/board-view.ts.
+// The patch round on the board (#165): where Mira stands and where a group drawn round 0 0 turns
+// and grows. The painting is round/board-view.ts.
 import {
   createBoardView,
   type ArtLayer,

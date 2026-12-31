@@ -1,5 +1,5 @@
-// The patch round (#165): what it gives the shared round body (round/round-module.ts). The rules are
-// round.ts, what shows when is in picture.ts.
+// The patch round (#165): what it gives the shared round body (round/round-module.ts). The rules
+// are round.ts, what shows when is in picture.ts.
 import type { Look } from "../../game/character-look";
 import type { FrameClock } from "../../game/intro-session";
 import { t } from "../../i18n";
