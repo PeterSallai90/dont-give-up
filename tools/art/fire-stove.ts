@@ -5,9 +5,9 @@
 //   npx tsx tools/art/fire-stove.ts <out.svg>  writes another file
 // Every group is a direct child of the root with its own data-box and its own defs, so the game can
 // cut it out as one picture. Mira is not drawn here: she is src/assets/characters/mira.svg.
-// Colours: the bleak set; warm colours only in the fire groups. Board 1200 x 800; the round puts the
-// middle of the safe box in the middle of the picture and the foot of the board at its foot
-// (placeBoard in src/minigames/round/layout.ts). The numbers it shares with the game are in
+// Colours: the bleak set; warm colours only in the fire groups. Board 1200 x 800; the round
+// puts the middle of the safe box in the middle of the picture and the foot of the board at its
+// foot (placeBoard in src/minigames/round/layout.ts). The numbers it shares with the game are in
 // src/minigames/fire/art-values.ts.
 // The picture shows either just the width of the safe box and more above it (tall), or just its
 // height and more on both sides (wide). So the room is three pictures: `stove` goes up, `wall_left`
@@ -118,7 +118,8 @@ const closer = (d: string): string =>
 
 /** What a piece of the room hangs over its neighbour and over the edge of the safe box. */
 const LAP = 10;
-/** The width of plain wall at each side of the safe box: enough for a picture 9.7 times as wide as high. */
+/** The width of plain wall at each side of the safe box: enough for a picture 9.7 times as wide
+ * as high. */
 const SIDE = 1590;
 const LOW = { y: FIRE_SAFE.y - LAP, h: FIRE_SAFE.h + 2 * LAP };
 const RIGHT = FIRE_SAFE.x + FIRE_SAFE.w;

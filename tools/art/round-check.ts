@@ -6,7 +6,8 @@
 //   --play    one round to each of poor, fair and good with mouse input, with screenshots
 //   --frames  frame and load times at 360 x 640, ratio 2 (needs a quiet PC), canvases and
 //             leftovers: --rounds 9 --starts 20 --throttle 4
-// Also: --id fire (the only id so far), --dist <dir> (else the working tree is built), --shots <dir>.
+// Also: --id fire (the only id so far), --dist <dir> (else the working tree is built),
+// --shots <dir>.
 // Manual tool, not part of npm run check. Exit code 1 on a miss.
 //   npx tsx tools/art/round-check.ts --id fire
 import { mkdir, readFile, writeFile } from "node:fs/promises";
@@ -92,7 +93,10 @@ new PerformanceObserver((l) => {
 
 const SEEN = `(() => {
   const q = (s) => document.querySelector(s);
-  const rect = (e) => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; };
+  const rect = (e) => {
+    const r = e.getBoundingClientRect();
+    return { x: r.x, y: r.y, w: r.width, h: r.height };
+  };
   const round = q(".round");
   if (!round) return null;
   const picture = q(".round__picture");
@@ -100,7 +104,8 @@ const SEEN = `(() => {
   const ids = ${JSON.stringify(LAYERS)};
   const shown = ids.filter((id, i) => imgs[i] && imgs[i].style.visibility !== "hidden");
   const flame = shown.find((id) => id.startsWith("flame_"));
-  const scaleY = flame ? Number(/scale\\([^,]+, ([^)]+)\\)/.exec(imgs[ids.indexOf(flame)].style.transform)[1]) : 0;
+  const transform = flame ? imgs[ids.indexOf(flame)].style.transform : "";
+  const scaleY = flame ? Number(/scale\\([^,]+, ([^)]+)\\)/.exec(transform)[1]) : 0;
   const hint = q(".round__hint");
   const result = q(".round__result");
   const words = result.textContent ? result : hint;
@@ -110,7 +115,9 @@ const SEEN = `(() => {
   return {
     host: rect(q(".minigame-host")),
     text: rect(q(".round__text")),
-    rows: Math.round(words.getBoundingClientRect().height / parseFloat(getComputedStyle(words).lineHeight)),
+    rows: Math.round(
+      words.getBoundingClientRect().height / parseFloat(getComputedStyle(words).lineHeight),
+    ),
     font: parseFloat(getComputedStyle(words).fontSize),
     picture: rect(picture),
     button: button.hidden ? null : rect(button),
@@ -139,7 +146,8 @@ async function until(b: ArtBrowser, expression: string, what: string, ms = 60000
   }
 }
 
-const ROUND = `document.querySelector(".round__layer") !== null && document.querySelector(".round").getBoundingClientRect().height > 0`;
+const ROUND = `document.querySelector(".round__layer") !== null &&
+  document.querySelector(".round").getBoundingClientRect().height > 0`;
 
 async function resize(b: ArtBrowser, v: View): Promise<void> {
   await b.send("Emulation.setDeviceMetricsOverride", {
@@ -178,7 +186,8 @@ async function walk(b: ArtBrowser, url: string, lang: string, mode: number): Pro
       let at = 0;
       if (sel === ".mode-card") at = ${mode};
       if (sel === ".story-choice") {
-        const wanted = bs.findIndex((x) => ${JSON.stringify(choose)}.some((c) => x.textContent.includes(c)));
+        const choose = ${JSON.stringify(choose)};
+        const wanted = bs.findIndex((x) => choose.some((c) => x.textContent.includes(c)));
         at = Math.max(0, wanted);
       }
       bs[at].click();
@@ -201,7 +210,8 @@ async function walk(b: ArtBrowser, url: string, lang: string, mode: number): Pro
 /** Puts a saved game back and loads it. */
 async function restore(b: ArtBrowser, url: string, save: string): Promise<void> {
   await b.evaluate(
-    `localStorage.clear(); for (const [k, v] of Object.entries(${save})) localStorage.setItem(k, v);`,
+    `localStorage.clear();
+     for (const [k, v] of Object.entries(${save})) localStorage.setItem(k, v);`,
   );
   await b.navigate(url);
 }
@@ -285,7 +295,8 @@ async function layout(b: ArtBrowser, origin: string, shots: string): Promise<voi
           await judge(b, s, v, at);
           if (two && s.rows !== 2) fail(at, "the text is on " + s.rows + " rows, not 2");
           console.log(
-            `${at}: host ${s.host.w} x ${s.host.h}, picture ${s.picture.w} x ${Math.round(s.picture.h)}, rows ${s.rows}`,
+            `${at}: host ${s.host.w} x ${s.host.h}, ` +
+              `picture ${s.picture.w} x ${Math.round(s.picture.h)}, rows ${s.rows}`,
           );
           await shot(b, shots, `layout-${tag}`);
         }
@@ -438,7 +449,11 @@ async function frames(
     await sleep(3000);
     const before = await canvases();
     const from = await b.evaluate<number>(
-      `(() => { const t = performance.now(); document.querySelector(".story-screen__continue").click(); return t; })()`,
+      `(() => {
+        const t = performance.now();
+        document.querySelector(".story-screen__continue").click();
+        return t;
+      })()`,
     );
     await until(b, ROUND, "the round");
     await sleep(500);
@@ -476,7 +491,8 @@ async function frames(
   const p95 = percentile(all, 0.95);
   const task = Math.max(0, ...tasks);
   console.log(
-    `frames: ${all.length}, median ${median.toFixed(1)} ms, 95 percent ${p95.toFixed(1)} ms; longest load task ${task} ms`,
+    `frames: ${all.length}, median ${median.toFixed(1)} ms, 95 percent ${p95.toFixed(1)} ms; ` +
+      `longest load task ${task} ms`,
   );
   // Frame times are whole screen refreshes give or take; 0.05 ms of slack.
   if (median > 16.85) fail("frames", "median over 16.8 ms");

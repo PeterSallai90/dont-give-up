@@ -1267,8 +1267,9 @@ export const HOPE_SETS: readonly HopeSet[] = [
 
 /**
  * The sets of #89. Sets 1 and 2 (technical plan, section 4): Stay, then Patch with the fair patch
- * (pressed in the picker, #21), at low and at bright. Set 3 is the worst moment of AC 8: Stay, the fire, then the patch,
- * both "good" in the dev picker, so the patch and the step from low to steady land together.
+ * (pressed in the picker, #21), at low and at bright. Set 3 is the worst moment of AC 8: Stay,
+ * the fire, then the patch, both "good" in the dev picker, so the patch and the step from low to
+ * steady land together.
  */
 export const PATCH_SETS: readonly HopeSet[] = [
   ...[false, true].map((bright): HopeSet => ({

@@ -26,8 +26,9 @@ export function pictureSize(host: Size, textRows: number): { w: number; h: numbe
 }
 
 /**
- * The board in the picture: as large as the safe box allows, the safe box in the middle from side to
- * side, and the foot of the board at the foot of the picture where that keeps the safe box inside.
+ * The board in the picture: as large as the safe box allows, the safe box in the middle from
+ * side to side, and the foot of the board at the foot of the picture where that keeps the safe box
+ * inside.
  * The drawing goes on beyond the board where the picture is wider or higher than it.
  */
 export function placeBoard(
