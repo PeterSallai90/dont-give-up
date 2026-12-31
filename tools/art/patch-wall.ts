@@ -2,16 +2,17 @@
 // the cart tarp and the old sack over its mat of boughs and moss (flat, half lifted, full billow),
 // the wind, the six nail spots with their marks, the nails, the hammer, the hit signs, the ends of
 // the board strips and the three end pictures of both materials. Run from the repository root:
-//   npx tsx tools/art/patch-wall.ts <out.svg>
-// Draft for the owner's stills (#165 AC 18): nothing is written into src/ before the owner approved.
+//   npx tsx tools/art/patch-wall.ts            writes src/assets/minigames/patch_wall.svg
+//   npx tsx tools/art/patch-wall.ts <out.svg>  writes another file
 // Every group is a direct child of the root with its own data-box and its own defs, so the game can
 // cut it out as one picture (docs/art-style.md, Minigame close views). Mira is not drawn here: she
-// is src/assets/characters/mira.svg, placed by PATCH_LAYOUTS. Colours: the bleak set only.
+// is src/assets/characters/mira.svg, placed by PATCH_MIRA. Colours: the bleak set only.
 // The end pictures are the cabin patch of #89, version C (patchDetails in tools/art/places.ts): the
-// same outlines and boards, PATCH_SCALE times as large, with the surface of the material on top.
+// same outlines and boards, SCALE times as large, with the surface of the material on top.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { PATCH_SAFE, PATCH_SPOTS } from "../../src/minigames/patch/art-values";
 import { darkerShade } from "./lib";
 import { BLEAK_SET } from "./palette";
 
@@ -48,44 +49,36 @@ export interface Box {
   w: number;
   h: number;
 }
-export type Side = "left" | "right";
-export type Material = "tarp" | "sack";
-export type Band = "good" | "fair" | "poor";
+type Material = "tarp" | "sack";
+type Cloth = "flat" | "half" | "billow";
+type Band = "good" | "fair" | "poor";
 
-export const PATCH_BOARD = { w: 1200, h: 800 } as const;
-/** How much larger than in the cabin; the hole there is HOLE of tools/art/places.ts. */
-export const PATCH_SCALE = 3.5;
-const HOLE_Y = 475;
-/**
- * The two layouts of the stills: which side Mira stands on. hole: the left edge of the hole; mira:
- * board = her units x scale + x (and + y); safe: fully visible at every size.
- */
-export const PATCH_LAYOUTS = {
-  left: {
-    hole: 420,
-    mira: { scale: 1.24, x: 202 - 800 * 1.24, y: 425 - 338 * 1.24 },
-    safe: { x: 112, y: 400, w: 976, h: 400 },
+/** The hole of the cabin (HOLE of tools/art/places.ts), this much larger, with its corner here. */
+const SCALE = 3.5;
+const X = (x: number): number => 420 + x * SCALE;
+const Y = (y: number): number => 475 + y * SCALE;
+
+/** What each picture of the material covers, all of it inside PATCH_SAFE. */
+const CLOTH_BOX: Record<Material, Record<Cloth | Band, Box>> = {
+  tarp: {
+    flat: { x: 361, y: 433, w: 692, h: 283 },
+    half: { x: 345, y: 433, w: 724, h: 254 },
+    billow: { x: 327, y: 433, w: 760, h: 206 },
+    good: { x: 371, y: 423, w: 661, h: 286 },
+    fair: { x: 381, y: 418, w: 635, h: 341 },
+    poor: { x: 373, y: 419, w: 495, h: 376 },
   },
-  right: {
-    hole: 204,
-    mira: { scale: 1.24, x: 1010 - 800 * 1.24, y: 425 - 338 * 1.24 },
-    safe: { x: 112, y: 400, w: 986, h: 400 },
+  sack: {
+    flat: { x: 322, y: 412, w: 766, h: 337 },
+    half: { x: 345, y: 433, w: 724, h: 291 },
+    billow: { x: 327, y: 433, w: 760, h: 261 },
+    good: { x: 323, y: 423, w: 761, h: 332 },
+    fair: { x: 334, y: 418, w: 729, h: 341 },
+    poor: { x: 333, y: 419, w: 535, h: 376 },
   },
-} as const;
-/** The nail spots from left to right, measured from the hole in units of the cabin. They sit along
- * the edge that stays at the wall in every state; the wind lifts only the lower part. */
-const SPOTS: readonly [number, number][] = [
-  [4, 28],
-  [23, 2],
-  [62, 2],
-  [102, 2],
-  [141, 2],
-  [160, 28],
-];
-export const spotAt = (side: Side, i: number): { x: number; y: number } => {
-  const [x, y] = SPOTS[i] as [number, number];
-  return { x: PATCH_LAYOUTS[side].hole + x * PATCH_SCALE, y: HOLE_Y + y * PATCH_SCALE };
 };
+/** A box round 0 0 that reaches r to every side. */
+const round = (r: number): Box => ({ x: -r, y: -r, w: 2 * r, h: 2 * r });
 
 type Attrs = Record<string, string | number>;
 const num = (v: number): string => String(Math.round(v * 10) / 10);
@@ -118,10 +111,8 @@ const stroke = (colour: string, width: number): Attrs => ({
 });
 type Point = readonly [number, number];
 
-export function patchWall(side: Side = "left"): string {
-  const { hole: holeX, safe } = PATCH_LAYOUTS[side];
-  const X = (x: number): number => holeX + x * PATCH_SCALE;
-  const Y = (y: number): number => HOLE_Y + y * PATCH_SCALE;
+export function patchWall(): string {
+  const safe = PATCH_SAFE;
   /** Path data (absolute M, L, C and Z only) of the cabin patch, moved to the close view. */
   const close = (d: string): string => {
     let i = 0;
@@ -136,13 +127,14 @@ export function patchWall(side: Side = "left"): string {
   const WALL: Box = { x: safe.x - LAP, y: -420, w: safe.w + 2 * LAP, h: 1230 };
   const LEFT: Box = { x: safe.x - SIDE, w: SIDE + LAP, ...low };
   const RIGHT: Box = { x: right - LAP, w: SIDE + LAP, ...low };
+  const TOP_WALL: Box = { x: WALL.x, y: -1010, w: WALL.w, h: 610 };
   const logs = (b: Box): string[] => {
     const seams: string[] = [];
     const grain: string[] = [];
-    for (let y = -346, i = 0; y < 810; y += 154, i++) {
+    for (let y = -1116, i = -5; y < b.y + b.h; y += 154, i++) {
       if (y > b.y - 5)
         seams.push("M" + num(b.x - 10) + " " + y + " L" + num(b.x + b.w + 10) + " " + y);
-      const from = -1500 + ((i * 710) % 900);
+      const from = -1500 + (((i + 90) * 710) % 900);
       for (let x = from; x < b.x + b.w; x += 940) {
         if (y + 76 < b.y || x + 180 < b.x) continue;
         grain.push("M" + num(x) + " " + (y + 76) + " L" + num(x + 180) + " " + (y + 76));
@@ -213,12 +205,13 @@ export function patchWall(side: Side = "left"): string {
       web(safe.x - 176, 404, 1, 0.5),
     ]),
     group("wall_right", RIGHT, [...logs(RIGHT), ...post(right + 190, RIGHT)]),
+    // only tall pictures show these: more logs, the beam under them and a cobweb in its corner
+    group("wall_top", TOP_WALL, logs(TOP_WALL)),
     group("wall", WALL, [
       ...logs(WALL),
-      // only tall pictures show this: the beam over the wall and a cobweb in its corner
-      rect({ x: WALL.x - 20, y: -440, w: WALL.w + 40, h: 460 }, solid(B.dead, B.deadS, 10)),
+      rect({ x: WALL.x - 20, y: -250, w: WALL.w + 40, h: 270 }, solid(B.dead, B.deadS, 10)),
       path("M" + num(WALL.x) + " -30 L" + num(right + 20) + " -30", stroke(B.deadS, 7)),
-      web(side === "left" ? right - 6 : safe.x + 6, 48, side === "left" ? -1 : 1),
+      web(right - 6, 48, -1),
       path(HOLE_FRAME, solid(B.dead, B.deadS, 10)),
       '<defs><linearGradient id="patch_day" x1="0" y1="0" x2="0" y2="1">' +
         tag("stop", { offset: "0", "stop-color": B.fog }) +
@@ -267,7 +260,7 @@ export function patchWall(side: Side = "left"): string {
     ];
     return group(
       "strips",
-      { x: X(-6), y: 718, w: 170 * PATCH_SCALE, h: 92 },
+      { x: 440, y: 722, w: 527, h: 88 },
       ends.flatMap(([x, y, lean, w]) => {
         const c = X(x);
         const h = w / 2;
@@ -444,8 +437,7 @@ export function patchWall(side: Side = "left"): string {
     "M188 43 C 166 50 150 34 122 27 C 100 22 68 22 46 27 C 16 34 -2 50 -24 43 C -6 40 8 12 42 10 " +
     "C 66 6 104 6 126 10 C 160 14 170 40 188 43 Z";
 
-  const cloth = (m: Material, state: "flat" | "half" | "billow"): string => {
-    const box: Box = { x: X(-46), y: Y(-24), w: 258 * PATCH_SCALE, h: 112 * PATCH_SCALE };
+  const cloth = (m: Material, state: Cloth): string => {
     const kids: string[] = [];
     if (state === "flat") {
       if (m === "sack")
@@ -540,7 +532,7 @@ export function patchWall(side: Side = "left"): string {
           ]),
         );
     }
-    return group(m + "_" + state, box, kids);
+    return group(m + "_" + state, CLOTH_BOX[m][state], kids);
   };
 
   // ---- the wind that rushes in under the lifted cloth
@@ -575,7 +567,7 @@ export function patchWall(side: Side = "left"): string {
       flake(26, 80, 12),
       flake(140, 82, 13),
     ].join(" ");
-    return group("gust", { x: X(-30), y: Y(28), w: 224 * PATCH_SCALE, h: 62 * PATCH_SCALE }, [
+    return group("gust", { x: 400, y: 589, w: 614, h: 193 }, [
       path(lines, stroke(B.night, 20)),
       path(flakes, stroke(B.night, 13)),
       path(lines, stroke(B.frost, 10)),
@@ -583,23 +575,20 @@ export function patchWall(side: Side = "left"): string {
     ]);
   };
 
-  // ---- spots, marks, nails, hammer and hit signs; all but the spots are drawn round 0 0
-  const small: Box = { x: -120, y: -120, w: 240, h: 240 };
+  // ---- spots, nails, marks, hit signs and hammer; all but the spots are drawn round 0 0
   const signs = (): string[] => {
-    const cross = SPOTS.map(([x, y]) => {
-      const [cx, cy] = [X(x), Y(y)];
-      return (
+    const cross = PATCH_SPOTS.map(
+      ({ x, y }) =>
         "M" +
-        num(cx - 11) +
+        num(x - 11) +
         " " +
-        num(cy - 11) +
+        num(y - 11) +
         " l22 22 M" +
-        num(cx + 11) +
+        num(x + 11) +
         " " +
-        num(cy - 11) +
-        " l-22 22"
-      );
-    }).join(" ");
+        num(y - 11) +
+        " l-22 22",
+    ).join(" ");
     const corner = [
       [-1, -1],
       [1, -1],
@@ -645,30 +634,16 @@ export function patchWall(side: Side = "left"): string {
     const shaft = "M0 6 L-2 -18 C -2 -34 8 -38 22 -34 L34 -30";
     const cap = "M43 -46 L34 -12";
     return [
-      group("spots", { x: X(-12), y: Y(-10), w: 188 * PATCH_SCALE, h: 48 * PATCH_SCALE }, [
+      group("spots", { x: 412, y: 460, w: 590, h: 135 }, [
         path(cross, stroke(B.night, 17)),
         path(cross, stroke(B.frost, 8)),
       ]),
-      group("mark_lit", small, [
-        path(corner, stroke(B.night, 23)),
-        path(corner, stroke(B.frost, 12)),
-      ]),
-      group("mark_flat", small, [
-        circle(0, 0, 46, stroke(B.night, 27)),
-        circle(0, 0, 46, stroke(B.frost, 15)),
-        circle(0, 0, 20, solid(B.frost, B.night, 8)),
-      ]),
-      group("hit_clean", small, [path(rays, stroke(B.night, 24)), path(rays, stroke(B.frost, 13))]),
-      group("hit_bent", small, [
-        path("M" + burst.join(" L") + " Z", solid(B.night, B.night, 24)),
-        path("M" + burst.join(" L") + " Z", solid(B.deep, B.frost, 9)),
-      ]),
-      group("nail_clean", small, [
+      group("nail_clean", round(32), [
         circle(0, 0, 24, solid(B.ash, B.night, 9)),
         path("M-9 -7 C -6 -11 0 -13 6 -11", stroke(B.frost, 6)),
         path("M-8 9 C -2 13 6 12 11 5", stroke(B.fogS, 5)),
       ]),
-      group("nail_bent", small, [
+      group("nail_bent", round(64), [
         circle(0, 0, 27, { fill: B.fogS }),
         circle(0, 4, 17, { fill: B.night }),
         path(shaft, stroke(B.night, 27)),
@@ -676,12 +651,29 @@ export function patchWall(side: Side = "left"): string {
         path(shaft, stroke(B.ash, 11)),
         path(cap, stroke(B.ash, 14)),
       ]),
+      group("mark_lit", round(62), [
+        path(corner, stroke(B.night, 23)),
+        path(corner, stroke(B.frost, 12)),
+      ]),
+      group("mark_flat", round(62), [
+        circle(0, 0, 46, stroke(B.night, 27)),
+        circle(0, 0, 46, stroke(B.frost, 15)),
+        circle(0, 0, 20, solid(B.frost, B.night, 8)),
+      ]),
+      group("hit_clean", round(92), [
+        path(rays, stroke(B.night, 24)),
+        path(rays, stroke(B.frost, 13)),
+      ]),
+      group("hit_bent", round(92), [
+        path("M" + burst.join(" L") + " Z", solid(B.night, B.night, 24)),
+        path("M" + burst.join(" L") + " Z", solid(B.deep, B.frost, 9)),
+      ]),
     ];
   };
   /** The hammer comes from the middle of the patch: drawn from the right, mirrored for the last
    * three spots. Its left face lies on the nail when it is down. */
   const hammer = (id: string, dx: number, dy: number, deg: number): string =>
-    group(id, { x: -60, y: -140, w: 300, h: 330 }, [
+    group(id, { x: -4, y: -40, w: 188, h: 210 }, [
       g(
         {
           transform:
@@ -703,10 +695,9 @@ export function patchWall(side: Side = "left"): string {
 
   // ---- the end pictures: version C of #89
   const finals = (m: Material): string[] => {
-    const FINAL: Box = { x: X(-40), y: 400, w: 246 * PATCH_SCALE, h: 400 };
     const only = (kids: string[]): string[] => (m === "sack" ? kids : []);
     return [
-      group(m + "_final_good", FINAL, [
+      group(m + "_final_good", CLOTH_BOX[m].good, [
         ...only(
           boughs([
             [-6, -2, 195, 17],
@@ -740,7 +731,7 @@ export function patchWall(side: Side = "left"): string {
         head(-6, 59),
         head(166, 59),
       ]),
-      group(m + "_final_fair", FINAL, [
+      group(m + "_final_fair", CLOTH_BOX[m].fair, [
         ...only(
           boughs([
             [28, 54, 130, 18],
@@ -778,7 +769,7 @@ export function patchWall(side: Side = "left"): string {
         head(101, -3),
         head(137, 1),
       ]),
-      group(m + "_final_poor", FINAL, [
+      group(m + "_final_poor", CLOTH_BOX[m].poor, [
         ...only(
           boughs([
             [104, 6, 62, 19],
@@ -823,7 +814,8 @@ export function patchWall(side: Side = "left"): string {
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800">\n' +
     "  <!-- patch_wall: the close view of the patch minigame. Don't Give Up, issue 165. Made\n" +
     "       in-house by the AI team with tools/art/patch-wall.ts: edit there and run again.\n" +
-    "       The groups are in the order they are painted. -->\n" +
+    "       The groups are in the order they are painted; a nail that is just struck is painted\n" +
+    "       over the hammer, and Mira stands before everything. -->\n" +
     [
       ...wall(),
       strips(),
@@ -841,8 +833,7 @@ export function patchWall(side: Side = "left"): string {
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const out = process.argv[2];
-  if (!out) throw new Error("usage: npx tsx tools/art/patch-wall.ts <out.svg>");
+  const out = process.argv[2] ?? "src/assets/minigames/patch_wall.svg";
   mkdirSync(dirname(out), { recursive: true });
   writeFileSync(out, patchWall());
   console.log(out);
