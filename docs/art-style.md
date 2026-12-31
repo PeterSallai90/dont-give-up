@@ -149,12 +149,14 @@ the paint order and the colours; the numbers come from `DOOR` in tools/art/place
 - Tools: `light-owner.ts --only stoves` (the four states at the three bands, day and night, and the
   good fire beside each patch).
 
-## Minigame close views (#21)
+## Minigame close views (#21, #165)
 
 A minigame shows its object close, in one drawing under src/assets/minigames/. The first is
 `fire_stove.svg`: the stove of #166 with its round door open. The owner approved it (D81). It is
 made by tools/art/fire-stove.ts; the numbers it shares with the game are in
-src/minigames/fire/art-values.ts.
+src/minigames/fire/art-values.ts. The second is `patch_wall.svg` (Patch round below). The rules
+for groups, the safe box, shape and budget hold for both; the numbers and tables here are those of
+the fire round.
 
 - **One group, one picture.** Every group is a direct child of the root with its own
   `data-box="x y w h"` and its own defs. The game cuts it out, so everything painted, a glow too,
@@ -183,6 +185,43 @@ src/minigames/fire/art-values.ts.
   soot (`soot_face`) is drawn in her coordinates: three smudges of different size, eyes and mouth
   free, and a little smoke from her hair.
 - Budget: 15 KB gzip for the drawing; under 50 ms per picture at 4x CPU throttle (D36).
+
+### Patch round (#165)
+
+`patch_wall.svg` is the hole in the cabin wall seen close, with the material Mira nails over it. The
+owner approved it as drawn in round 1 of the stills, with Mira left of the patch, on 2026-12-31
+([comment](https://github.com/PeterSallai90/dont-give-up/issues/165#issuecomment-8253013433)). It is
+made by tools/art/patch-wall.ts; the numbers it shares with the game are in
+src/minigames/patch/art-values.ts.
+
+- **Safe box** x 112 to 1088, y 400 to 800: the hole, the material in every state, the six spots, the
+  hammer and Mira's whole face lie in it. `wall_left` and `wall_right` go on sideways, `wall` and
+  `wall_top` upwards. The empty wall above the patch on an upright phone is approved.
+- **Colours.** The bleak set only, no detail subset and no fresh green. The rust end of the hammer
+  handle is the one accent.
+- **States differ by shape** (D77):
+
+| What         | Groups                                                      | How they differ                                                                                                                                                                      |
+| ------------ | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| material     | `tarp_` and `sack_` with `flat`, `half`, `billow`           | a flat sheet that covers the hole; the lower edge lifted, a slit of daylight; a full sail with a dark underside, the hole wide open                                                  |
+| tarp or sack | `tarp_*`, `sack_*`                                          | the same blue-grey cloth; the sack has a stitched seam, and dark needles, dull twigs and pale moss stick out at its edges; no print, no letters                                      |
+| marks        | `spots`, `mark_lit`, `mark_flat`                            | six chalk crosses; four corners round the next one; a closed ring with a dot while the material lies flat                                                                            |
+| nails        | `nail_clean`, `nail_bent`                                   | a round head; a hook that sticks out                                                                                                                                                 |
+| hits         | `hit_clean`, `hit_bent`                                     | eight short rays; a jagged star                                                                                                                                                      |
+| end          | `tarp_final_` and `sack_final_` with `good`, `fair`, `poor` | the cabin patch of #89 (D77), 3.5 times as large: a straight frame with one diagonal brace; a belly under four crooked boards; torn cloth on two boards, a daylight gap and one drip |
+
+- **Drawn once, used at every spot.** The nails, marks, hits and the hammer (`hammer_up`,
+  `hammer_down`) are drawn round the point 0 0 and moved to a spot of `PATCH_SPOTS`. The spots lie on
+  the part of the cloth that stays at the wall in every state. The hammer comes from the middle of
+  the patch, so it is mirrored for the last three spots.
+- **Paint order** is the order of the groups in the file. Only the nail that is just struck is painted
+  over the hammer. Mira (mira.svg, unchanged) stands before everything and covers no material and no
+  spot.
+- **`gust`** (wind lines and flakes, painted behind the cloth) belongs to the billow only. It is a
+  group of its own so that reduced motion can leave it out: the shape of the cloth and the marks say
+  everything without it.
+- **`strips`**, the upper ends of the board strips at the lower edge, shows during the round, not in the
+  end pictures, where the boards are nailed up.
 
 ## Palette (characters and details)
 
