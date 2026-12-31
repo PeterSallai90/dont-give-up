@@ -3,6 +3,7 @@
 import stoveUrl from "../../assets/minigames/fire_stove.svg?url&no-inline";
 import type { Look } from "../../game/character-look";
 import { FIGURE_URLS } from "../../render/figure-files";
+import type { ArtLayer } from "../round/board-view";
 import { figureLayer, loadLayer, svgLayer, type Box } from "../round/layers";
 import { FIRE_MIRA } from "./art-values";
 
@@ -32,12 +33,7 @@ const ORDER = [
   "breath_catch",
 ] as const;
 
-export interface ArtLayer {
-  readonly id: string;
-  /** Board units; for "mira" and "soot_face" the units of her own drawing. */
-  readonly box: Box;
-  readonly img: HTMLImageElement;
-}
+export type { ArtLayer };
 
 export function fireLayers(
   stove: string,
