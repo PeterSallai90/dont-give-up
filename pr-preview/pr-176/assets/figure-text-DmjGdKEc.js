@@ -1,0 +1,2 @@
+function e(e,t,n){let r=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${`${t.x} ${t.y} ${t.w} ${t.h}`}" width="${n.w}" height="${n.h}">`;return e.replace(/<svg\b[^>]*>/u,()=>r)}export{e as t};
+//# sourceMappingURL=figure-text-DmjGdKEc.js.map
