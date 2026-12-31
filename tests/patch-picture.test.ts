@@ -24,9 +24,10 @@ function visible(states: readonly LayerState[], material: Material): Shown {
   return new Map(states.filter((s) => s.visible && s.opacity > 0).map((s) => [s.id, s]));
 }
 
-async function show(round: PatchRound, motion = true): Promise<Shown> {
-  const { patchPicture } = await pictureApi();
-  return visible(patchPicture(round, motion), round.material);
+const api = await pictureApi();
+
+function show(round: PatchRound, motion = true): Shown {
+  return visible(api.patchPicture(round, motion), round.material);
 }
 
 const cloths = (s: Shown, m: Material): string[] =>
@@ -53,9 +54,9 @@ function strike(round: PatchRound, clean: boolean): number {
 }
 
 describe("#165 AC 3 and 7: before the start", () => {
-  it.each(CASES)("%s %s: flat material, six marked spots, none lit", async (mode, material) => {
+  it.each(CASES)("%s %s: flat material, six marked spots, none lit", (mode, material) => {
     for (const motion of [true, false]) {
-      const s = await show(createPatchRound(mode, material), motion);
+      const s = show(createPatchRound(mode, material), motion);
       expect([...s.keys()].sort()).toEqual(
         [...WALL_IDS, "strips", material + "_flat", "spots"].sort(),
       );
@@ -66,13 +67,13 @@ describe("#165 AC 3 and 7: before the start", () => {
 describe("#165 AC 7: the material billows and falls flat in a steady cycle", () => {
   it.each(CASES)(
     "%s %s: half, billow, half, then flat exactly in the flat window",
-    async (mode, material) => {
+    (mode, material) => {
       const v = values(mode, material);
       const round = createPatchRound(mode, material);
       const seen: string[] = [];
       for (let tick = 1; tick < v.cycleTicks; tick++) {
         round.step();
-        const s = await show(round);
+        const s = show(round);
         const shapes = cloths(s, material);
         expect(shapes, "one shape at phase " + tick).toHaveLength(1);
         expect(shapes[0] === "flat", "phase " + tick).toBe(round.flat);
@@ -89,30 +90,27 @@ describe("#165 AC 7: the material billows and falls flat in a steady cycle", () 
       expect(last - first + 1).toBeGreaterThan(Math.max(first, seen.length - 1 - last));
     },
   );
-  it.each(CASES)(
-    "%s %s: the wind shows with the billow, never when flat",
-    async (mode, material) => {
-      const v = values(mode, material);
-      const round = createPatchRound(mode, material);
-      for (let tick = 1; tick < v.cycleTicks * 2; tick++) {
-        round.step();
-        const s = await show(round);
-        if (s.has(material + "_billow")) expect(s.has("gust"), "tick " + tick).toBe(true);
-        if (round.flat) expect(s.has("gust"), "tick " + tick).toBe(false);
-      }
-    },
-  );
+  it.each(CASES)("%s %s: the wind shows with the billow, never when flat", (mode, material) => {
+    const v = values(mode, material);
+    const round = createPatchRound(mode, material);
+    for (let tick = 1; tick < v.cycleTicks * 2; tick++) {
+      round.step();
+      const s = show(round);
+      if (s.has(material + "_billow")) expect(s.has("gust"), "tick " + tick).toBe(true);
+      if (round.flat) expect(s.has("gust"), "tick " + tick).toBe(false);
+    }
+  });
 });
 
 describe("#165 AC 11: the lit spot is marked by shape and flat closes the mark", () => {
-  it.each(CASES)("%s %s: all six spots", async (mode, material) => {
+  it.each(CASES)("%s %s: all six spots", (mode, material) => {
     const v = values(mode, material);
     const round = createPatchRound(mode, material);
     for (const i of NAIL_SPOTS) {
       stepToPhase(round, 20);
       expect(round.lit).toBe(i);
       for (const motion of [true, false]) {
-        const s = await show(round, motion);
+        const s = show(round, motion);
         at(s, "mark_lit", i);
         expect(s.has("mark_flat")).toBe(false);
         expect(s.has("spots")).toBe(true);
@@ -120,7 +118,7 @@ describe("#165 AC 11: the lit spot is marked by shape and flat closes the mark",
       }
       stepToPhase(round, flatFrom(v));
       for (const motion of [true, false]) {
-        const s = await show(round, motion);
+        const s = show(round, motion);
         at(s, "mark_flat", i);
         expect(s.has("mark_lit")).toBe(false);
       }
@@ -130,18 +128,18 @@ describe("#165 AC 11: the lit spot is marked by shape and flat closes the mark",
 });
 
 describe("#165 AC 14: the hammer is its own piece and strikes the lit spot", () => {
-  it.each(CASES)("%s %s: raised at the lit spot, mirrored from spot 3", async (mode, material) => {
+  it.each(CASES)("%s %s: raised at the lit spot, mirrored from spot 3", (mode, material) => {
     const round = createPatchRound(mode, material);
     for (const i of NAIL_SPOTS) {
       stepToPhase(round, 1);
-      const s = await show(round, false);
+      const s = show(round, false);
       at(s, "hammer_up", i);
       expect(s.get("hammer_up")?.scaleX, "spot " + i).toBe(mirrored(i));
       expect(s.has("hammer_down")).toBe(false);
       round.press();
     }
   });
-  it.each([true, false])("strike, clean %s: hammer down, its sign and the nail", async (clean) => {
+  it.each([true, false])("strike, clean %s: hammer down, its sign and the nail", (clean) => {
     const kind = clean ? "clean" : "bent";
     const other = clean ? "bent" : "clean";
     for (const [mode, material] of CASES) {
@@ -149,7 +147,7 @@ describe("#165 AC 14: the hammer is its own piece and strikes the lit spot", () 
       for (const i of NAIL_SPOTS) {
         expect(strike(round, clean)).toBe(i);
         for (let ago = 0; ago <= 6; ago++) {
-          const s = await show(round, false);
+          const s = show(round, false);
           at(s, "hammer_down", i);
           expect(s.get("hammer_down")?.scaleX).toBe(mirrored(i));
           at(s, "hit_" + kind, i);
@@ -168,19 +166,19 @@ describe("#165 AC 14: the hammer is its own piece and strikes the lit spot", () 
       }
     }
   });
-  it.each(CASES)("%s %s: the signs go, the nail stays", async (mode, material) => {
+  it.each(CASES)("%s %s: the signs go, the nail stays", (mode, material) => {
     const round = createPatchRound(mode, material);
     strike(round, false);
     for (let i = 0; i < 60; i++) round.step();
     expect(round.lit).toBeUndefined();
-    const s = await show(round, false);
+    const s = show(round, false);
     at(s, "nail_bent_0", 0);
     for (const id of ["hammer_down", "hit_bent", "struck_bent"]) expect(s.has(id), id).toBe(false);
   });
 });
 
 describe("#165: every settled nail stays at its spot, straight or bent", () => {
-  it.each(CASES)("%s %s: struck and timed-out nails", async (mode: GameMode, material) => {
+  it.each(CASES)("%s %s: struck and timed-out nails", (mode: GameMode, material) => {
     const v = values(mode, material);
     const round = createPatchRound(mode, material);
     strike(round, true);
@@ -188,13 +186,13 @@ describe("#165: every settled nail stays at its spot, straight or bent", () => {
     // The third nail is left alone until it counts as bent.
     for (let i = 0; i < v.cycleTicks * 8 && round.nails.length < 3; i++) round.step();
     expect(round.nails).toEqual(["clean", "bent", "bent"]);
-    const timedOut = await show(round, false);
+    const timedOut = show(round, false);
     at(timedOut, "nail_bent_2", 2);
     expect(timedOut.has("hit_bent")).toBe(false);
     expect(timedOut.has("hammer_down")).toBe(false);
     strike(round, true);
     for (let i = 0; i < 16; i++) round.step();
-    const s = await show(round, false);
+    const s = show(round, false);
     at(s, "nail_clean_0", 0);
     at(s, "nail_bent_1", 1);
     at(s, "nail_bent_2", 2);
@@ -207,7 +205,7 @@ describe("#165: every settled nail stays at its spot, straight or bent", () => {
 });
 
 describe("#165 AC 11: reduced motion keeps the shapes and drops shake, squash and snow", () => {
-  it.each(CASES)("%s %s: a whole round", async (mode, material) => {
+  it.each(CASES)("%s %s: a whole round", (mode, material) => {
     const round = createPatchRound(mode, material);
     round.step();
     for (let tick = 0; !round.done && tick < 5000; tick++, round.step()) {
@@ -216,8 +214,8 @@ describe("#165 AC 11: reduced motion keeps the shapes and drops shake, squash an
         round.phase === (round.lit % 2 ? 3 : values(mode, material).cycleTicks - 5)
       )
         round.press();
-      const still = await show(round, false);
-      const moving = await show(round, true);
+      const still = show(round, false);
+      const moving = show(round, true);
       expect(still.has("gust")).toBe(false);
       expect([...still.keys()].sort()).toEqual(
         [...moving.keys()].filter((id) => id !== "gust").sort(),
@@ -239,9 +237,8 @@ describe("#165 AC 11: reduced motion keeps the shapes and drops shake, squash an
 describe("#165 AC 13: the final picture of the band and material", () => {
   it.each(
     MATERIALS.flatMap((m) => (["good", "fair", "poor"] as const).map((b) => [m, b] as const)),
-  )("%s %s: the end picture, the wall and Mira only", async (material, band) => {
-    const { finalPicture } = await pictureApi();
-    const s = visible(finalPicture(band, material), material);
+  )("%s %s: the end picture, the wall and Mira only", (material, band) => {
+    const s = visible(api.finalPicture(band, material), material);
     expect([...s.keys()].sort()).toEqual([...WALL_IDS, material + "_final_" + band, "mira"].sort());
     for (const layer of s.values())
       expect([layer.x, layer.y, layer.scaleX, layer.scaleY, layer.opacity]).toEqual([
