@@ -5,6 +5,9 @@ import type { TriggerContext, TriggerHandler } from "./story-view";
 
 export type HandoffPhase = "idle" | "waiting" | "playing" | "result" | "held";
 
+/** What can pause a round: the settings panel, a hidden page, a window without the focus. */
+export type PauseSource = "panel" | "hidden" | "blur";
+
 export interface HandoffState {
   /** waiting: round started, host hidden; playing: ready; result: band and buttons; held: accept failed. */
   readonly phase: HandoffPhase;
@@ -50,6 +53,7 @@ export class MinigameHandoff {
   private session: MinigameSession | undefined;
   private ctx: TriggerContext | undefined;
   private band: Band | undefined;
+  private readonly pausedBy = new Set<PauseSource>();
 
   constructor(private readonly deps: HandoffDeps) {}
 
@@ -81,7 +85,7 @@ export class MinigameHandoff {
     if (ctx.signal.aborted) return;
     this.session = createSession({
       id: ctx.id,
-      input: { id: ctx.id, params: {} },
+      input: { id: ctx.id, params: { look: ctx.look } },
       registry: this.deps.registry,
       modeSource: this.deps.modeSource,
       host: this.deps.host(),
@@ -92,7 +96,7 @@ export class MinigameHandoff {
         if (tk === this.token) this.fromSession(session);
       },
     });
-    if (this.s.paused) this.session.setPaused(true);
+    if (this.pausedBy.size > 0) this.session.setPaused(true);
   };
 
   get state(): HandoffState {
@@ -108,9 +112,19 @@ export class MinigameHandoff {
     }
   }
 
+  /** The settings panel. */
   setPaused(paused: boolean): void {
-    this.session?.setPaused(paused);
-    this.set({ paused });
+    this.setPauseSource("panel", paused);
+  }
+
+  /** The round is paused while any source is on; state.paused is the panel alone. */
+  setPauseSource(source: PauseSource, on: boolean): void {
+    const was = this.pausedBy.size > 0;
+    if (on) this.pausedBy.add(source);
+    else this.pausedBy.delete(source);
+    const is = this.pausedBy.size > 0;
+    if (is !== was) this.session?.setPaused(is);
+    if (source === "panel") this.set({ paused: on });
   }
 
   private drop(): void {

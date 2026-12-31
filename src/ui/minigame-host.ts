@@ -2,6 +2,7 @@ import type { HandoffState, MinigameHandoff } from "../game/minigame-handoff";
 import type { SessionAction } from "../minigames/session";
 import { t } from "../i18n";
 import { el } from "./dom";
+import type { ResultGate } from "./result-gate";
 
 export interface MinigameHostView {
   readonly element: HTMLElement;
@@ -22,6 +23,7 @@ export function mountMinigameHost(
   slot: HTMLElement,
   handoff: Pick<MinigameHandoff, "act">,
   focus: MinigameHostFocus,
+  gate?: ResultGate,
 ): MinigameHostView {
   const host = el("div", "minigame-host");
   host.setAttribute("role", "group");
@@ -45,6 +47,12 @@ export function mountMinigameHost(
   let shown: readonly SessionAction[] = [];
   let buttons: HTMLButtonElement[] = [];
   let marked = false;
+  let resultShown = false;
+  let last: { state: HandoffState; storyBusy: boolean } | undefined;
+  gate?.reset();
+  const unwatch = gate?.onChange(() => {
+    if (last) update(last.state, last.storyBusy);
+  });
 
   /** ui.css lays the round out on the stage only while the host shows (#121). */
   function markRound(on: boolean): void {
@@ -54,7 +62,20 @@ export function mountMinigameHost(
     else slot.removeAttribute("data-round");
   }
 
+  /** The gate counts from the result on; "held" after a failed save stays as it is. */
+  function followGate(phase: HandoffState["phase"]): void {
+    if (phase === "result" && !resultShown) {
+      resultShown = true;
+      gate?.show();
+    } else if (phase !== "result" && phase !== "held") {
+      resultShown = false;
+      gate?.reset();
+    }
+  }
+
   function update(state: HandoffState, storyBusy: boolean): void {
+    last = { state, storyBusy };
+    followGate(state.phase);
     const active = document.activeElement;
     const mine = active !== null && (host.contains(active) || actions.contains(active));
 
@@ -75,7 +96,10 @@ export function mountMinigameHost(
           action === "retry" ? t("minigame.retry") : t("story.continue"),
         );
         b.type = "button";
-        b.addEventListener("click", () => handoff.act(action));
+        b.addEventListener("click", () => {
+          if (gate && last?.state.phase === "result" && !gate.accepts()) return;
+          handoff.act(action);
+        });
         actions.append(b);
         return b;
       });
@@ -83,7 +107,8 @@ export function mountMinigameHost(
     actions.hidden = buttons.length === 0;
 
     // Disabled flags first, then focus moves.
-    const off = state.busy || storyBusy || state.paused;
+    const early = gate !== undefined && state.phase === "result" && !gate.armed;
+    const off = state.busy || storyBusy || state.paused || early;
     for (const b of buttons) b.disabled = off;
 
     if (state.seq !== seq) {
@@ -123,6 +148,8 @@ export function mountMinigameHost(
     element: host,
     update,
     destroy: () => {
+      unwatch?.();
+      gate?.reset();
       markRound(false);
       host.remove();
       actions.remove();

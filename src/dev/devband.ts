@@ -36,8 +36,8 @@ const stub: MinigameModule = {
 /** With "?devband=1" every minigame id gets the picker; otherwise nothing is registered. */
 export function installDevBand(
   search: string,
-  registry: Pick<MutableMinigameRegistry, "setFallback">,
+  registry: Pick<MutableMinigameRegistry, "setOverride">,
 ): void {
   if (new URLSearchParams(search).get("devband") !== "1") return;
-  registry.setFallback(stub);
+  registry.setOverride(stub);
 }

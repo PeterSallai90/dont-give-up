@@ -35,7 +35,7 @@ export interface MinigameSession {
   act(action: SessionAction): boolean;
   /** Ends the session without calling complete or onChange; safe in any state. */
   abandon(): void;
-  /** true while the settings panel is open; forwarded to the module's setPaused. */
+  /** true while something pauses the round; forwarded to the module's setPaused. */
   setPaused(paused: boolean): void;
 }
 

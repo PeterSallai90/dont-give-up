@@ -426,7 +426,7 @@ type WalkOptions = {
   patch?: boolean;
   /** --fire-sets: take the options in the order of choose, not in the order of the menu. */
   ordered?: boolean;
-  /** --patch-sets: the band to press in the picker of ?devband=1. */
+  /** The band to press in the picker of ?devband=1; without one "fair". */
   devBand?: Band;
 };
 
@@ -527,10 +527,13 @@ const RECORD_FRAMES =
 /** The steps a walk goes on after the click of until, so the change has landed. */
 const AFTER_UNTIL = 4;
 
-/** --patch-sets: the patch shows two taps after the pick, then a tutorial card may open. */
-const AFTER_PATCH = 5;
+/** The result buttons of a round are armed 0.8 s after the result (#21). */
+const RESULT_ARM_MS = 900;
 
-/** With the picker: its click and Continue come on top, and one step while the round opens. */
+/**
+ * --patch-sets: the patch shows two taps after the pick, then a tutorial card may open; the click
+ * of the picker, Continue and one step while the round opens come on top.
+ */
 const AFTER_PATCH_PICKER = 8;
 
 /** Scene id by its picture label (scene.<id>.alt); a later sentence about the cast may follow. */
@@ -643,7 +646,8 @@ async function walk(
         : ".intro-controls__skip",
       o.pick,
       o.choose,
-      o.devBand === undefined ? 0 : BANDS.indexOf(o.devBand),
+      // Every round goes through the picker (#21); without a band of its own a walk presses "fair".
+      BANDS.indexOf(o.devBand ?? "fair"),
       o.ordered === true,
     );
     // From before the first cabin load: its pause shows that the recorder sees one.
@@ -660,10 +664,11 @@ async function walk(
         o.until !== undefined &&
         left === undefined &&
         route.at(-1)?.includes(o.until.slice(0, 30)) === true;
-      if (picked) left = !o.patch ? AFTER_UNTIL : o.devBand ? AFTER_PATCH_PICKER : AFTER_PATCH;
+      if (picked) left = o.patch ? AFTER_PATCH_PICKER : AFTER_UNTIL;
       else if (left !== undefined) left--;
       if (picked && o.motion && !o.patch) frames = await b.evaluate<number[]>(FRAMES(1500));
       await sleep(o.stepMs);
+      if (route.at(-1)?.startsWith(".dev-band")) await sleep(RESULT_ARM_MS);
       const heads = await b.evaluate<string[]>("window.__loads.map((l) => l.head)");
       for (const h of heads) seen.add(assetNameOf(h) ?? "?");
       const label = await b.evaluate<string>(
@@ -1007,7 +1012,10 @@ async function startBuilds(
       const s = await serve(bd.dist, fail);
       servers.push(s);
       const port = (s.address() as { port: number }).port;
-      urls.set(bd.label, "http://127.0.0.1:" + port + "/?lang=" + encodeURIComponent(lang));
+      urls.set(
+        bd.label,
+        "http://127.0.0.1:" + port + "/?devband=1&lang=" + encodeURIComponent(lang),
+      );
     }
   } catch (e) {
     await close();
@@ -1258,9 +1266,10 @@ export const HOPE_SETS: readonly HopeSet[] = [
 ];
 
 /**
- * The sets of #89. Sets 1 and 2 (technical plan, section 4): Stay, then Patch with the silent fair
- * patch, at low and at bright. Set 3 is the worst moment of AC 8: Stay, the fire, then the patch,
- * both "good" in the dev picker, so the patch and the step from low to steady land together.
+ * The sets of #89. Sets 1 and 2 (technical plan, section 4): Stay, then Patch with the fair patch
+ * (pressed in the picker, #21), at low and at bright. Set 3 is the worst moment of AC 8: Stay,
+ * the fire, then the patch, both "good" in the dev picker, so the patch and the step from low to
+ * steady land together.
  */
 export const PATCH_SETS: readonly HopeSet[] = [
   ...[false, true].map((bright): HopeSet => ({
@@ -1307,7 +1316,7 @@ export const FIRE_SETS: readonly HopeSet[] = (
   motion: true,
   bright: name.startsWith("2"),
   ...(i === 3 ? { hope: 5 } : {}),
-  ...(i === 0 ? {} : { devBand: "poor" as const }),
+  devBand: i === 0 ? "fair" : "poor",
   fire: { ...(i === 0 ? { fire: "fair" } : { fire: "poor", patch: "poor" }), from, band, frameMs },
 }));
 
@@ -1381,7 +1390,7 @@ async function measureSets(
           const load = await cpuLoad();
           if (load > maxLoad) console.warn("walk " + r + " " + build + ": CPU load " + load + " %");
           console.log("set " + set.name + ", walk " + r + ", " + build);
-          const query = "?lang=" + set.lang + (set.devBand ? "&devband=1" : "");
+          const query = "?lang=" + set.lang + "&devband=1";
           const w = await walk(origin + query, build, r, view, {
             throttle,
             scenes: set.scenes,
@@ -1418,18 +1427,17 @@ async function main(argv: readonly string[]): Promise<number> {
     console.log(USAGE);
     return 0;
   }
+  // A walk plays the minigame rounds through the dev picker, never a real one (#21), so every build
+  // has it (given dists must have it too).
+  process.env["DGU_DEV_STUB"] = "1";
   if (opts["hope-sets"] !== undefined) return measureSets(opts, HOPE_SETS, "hope-sets.json");
   if (opts["fire-sets"] !== undefined) {
-    // Sets 2 to 4 need the dev picker, so both builds have it (given dists must have it too).
-    process.env["DGU_DEV_STUB"] = "1";
     const only = opts["only-set"];
     const sets = FIRE_SETS.filter((s) => only === undefined || s.name.startsWith(only + " "));
     if (!sets.length) throw new Error("--only-set takes 1, 2, 3 or 4");
     return measureSets(opts, sets, "fire-sets.json");
   }
   if (opts["patch-sets"] !== undefined) {
-    // Set 3 needs the dev picker, so both builds have it (given dists must have it too).
-    process.env["DGU_DEV_STUB"] = "1";
     const only = opts["only-set"];
     const sets = PATCH_SETS.filter((s) => only === undefined || s.name.startsWith(only + " "));
     if (!sets.length) throw new Error("--only-set takes 1, 2 or 3");
@@ -1470,7 +1478,10 @@ async function main(argv: readonly string[]): Promise<number> {
       const s = await serve(bd.dist, fail);
       servers.push(s);
       const port = (s.address() as { port: number }).port;
-      urls.set(bd.label, "http://127.0.0.1:" + port + "/?lang=" + encodeURIComponent(lang));
+      urls.set(
+        bd.label,
+        "http://127.0.0.1:" + port + "/?devband=1&lang=" + encodeURIComponent(lang),
+      );
     }
     for (let r = 0; r < runs; r++) {
       const order = r % 2 ? [...builds].reverse() : builds;

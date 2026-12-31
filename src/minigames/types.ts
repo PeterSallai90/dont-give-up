@@ -30,7 +30,7 @@ export interface MinigameModule {
     ready: () => void,
     host: MinigameHost,
   ): Promise<MinigameResult>;
-  /** Optional. true while the settings panel is open. */
+  /** Optional. true while the settings panel, a hidden page or a lost focus pauses the round. */
   setPaused?(paused: boolean): void;
 }
 

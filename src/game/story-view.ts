@@ -2,6 +2,7 @@ import type { Band } from "../story/bands";
 import type { StringKey } from "../i18n";
 import type { StoryStep } from "../story/runner";
 import type { SaveFlow } from "./save-flow";
+import type { Look } from "./character-look";
 import { heldForLines, NO_CAST, shownCast, type HeldCast, type ShownCast } from "./cast-look";
 import { HOPE_BANDS, type HopeBand } from "./hope-band";
 import type { SceneResults } from "./scene-results";
@@ -44,6 +45,8 @@ export interface StoryViewState {
 }
 
 export interface TriggerContext {
+  /** The look of the held cast, as the figures show it (#21). */
+  readonly look: Look;
   readonly id: string;
   readonly step: StoryStep;
   /** True when the step came from a reload (onGameReady), not from play. */
@@ -396,6 +399,7 @@ export class StoryViewModel {
       id,
       step,
       resumed,
+      look: this.carry.look,
       signal,
       accept: (band) => {
         if (accepted || ep !== this.epoch) return;

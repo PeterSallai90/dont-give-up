@@ -2,6 +2,7 @@ import "./ui/theme.css";
 import "./ui/ui.css";
 import { GameShell } from "./game/boot";
 import { MinigameHandoff } from "./game/minigame-handoff";
+import { lazyModule } from "./minigames/lazy";
 import { createRegistry } from "./minigames/registry";
 import { mountMinigameHost, type MinigameHostView } from "./ui/minigame-host";
 import { SettingsMenu } from "./game/settings-menu";
@@ -25,8 +26,9 @@ import { PreferenceStore } from "./game/preferences";
 import { createLocalStorage } from "./platform/local-storage";
 import { prefsKey } from "./platform/prefs-key";
 import { saveKey } from "./platform/save-key";
-import { onHidden } from "./platform/visibility";
+import { onHidden, watchAway } from "./platform/visibility";
 import { createFrameClock } from "./ui/frame-clock";
+import { createResultGate } from "./ui/result-gate";
 import { mountStoryScreen } from "./ui/story-screen";
 import { mountSettings } from "./ui/settings-panel";
 import { mountStartScreen } from "./ui/start-screen";
@@ -136,9 +138,13 @@ let opening: OpeningStill<Texture> | undefined;
 let storyScreen: ReturnType<typeof mountStoryScreen> | undefined;
 let hostView: MinigameHostView | undefined;
 
-// No minigame module is registered in M1: a trigger plays on with a silent "fair" (D26) unless the
-// dev stub (preview builds only) is installed.
+// A round is its own chunk, loaded when it starts (#21). An id without a module ("patch" until
+// #165) plays on with a silent "fair" (D26) unless the dev stub (preview builds only) is installed.
 const registry = createRegistry();
+registry.register(
+  "fire",
+  lazyModule(() => import("./minigames/fire").then((m) => m.fireModule)),
+);
 const dev: Promise<void> = __DEV_STUB__
   ? import("./dev").then((m) => m.installDevTools(location.search, registry))
   : Promise.resolve();
@@ -154,6 +160,21 @@ const handoff = new MinigameHandoff({
     hostView?.update(state, storyView.state.busy);
     updateCover();
   },
+});
+
+// Retry and Continue take input a moment after the result (#21).
+const resultGate = createResultGate({
+  now: () => performance.now(),
+  later: (fn, ms) => {
+    const id = setTimeout(fn, ms);
+    return () => clearTimeout(id);
+  },
+  target: window,
+});
+// A hidden page and a window without the focus pause a round, like the settings panel (#21).
+watchAway({
+  onHidden: (on) => handoff.setPauseSource("hidden", on),
+  onBlur: (on) => handoff.setPauseSource("blur", on),
 });
 
 /** Whether a round covers the figures now (#107 AC 7); only a change goes to the figure layer. */
@@ -286,10 +307,15 @@ const shell: GameShell = new GameShell({
     opening = still;
     // A fresh game starts with the intro, which loads its own backdrop; the story wants after it.
     if (step === undefined) void loadPixi().then((p) => p.reset(false));
-    hostView = mountMinigameHost(storyScreen.stage, handoff, {
-      focusGear: () => settings.focusGear(),
-      focusStory: () => storyScreen?.focusBox(),
-    });
+    hostView = mountMinigameHost(
+      storyScreen.stage,
+      handoff,
+      {
+        focusGear: () => settings.focusGear(),
+        focusStory: () => storyScreen?.focusBox(),
+      },
+      resultGate,
+    );
     // A saved cast shows at once, with no fade (#108); a new game and P0-1 have none.
     if (flow.held.cast.length > 0) void loadPixi().then((p) => p.restored());
     storyView.attach(
