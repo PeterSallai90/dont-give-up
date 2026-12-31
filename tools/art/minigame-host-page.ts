@@ -46,6 +46,8 @@ export interface HostMeasure {
   line: string;
   /** Text rows of the line on show. */
   rows: number;
+  /** Every row of the line on show is inside the box and the window. */
+  whole: boolean;
   /** Parts that scroll: stage, box, host, page. */
   scrolls: string[];
   /** The smallest height and width of a button shown in the result row. */
@@ -144,6 +146,15 @@ function measure(): HostMeasure {
   const buttons = [...rootEl.querySelectorAll<HTMLElement>(".minigame-actions__button")]
     .map(rect)
     .filter((r) => r !== null);
+  const rowRects = line.hidden ? [] : [...range.getClientRects()];
+  const frame = box.getBoundingClientRect();
+  const whole = rowRects.every(
+    (r) =>
+      r.left >= Math.max(frame.left, 0) - 0.5 &&
+      r.right <= Math.min(frame.right, innerWidth) + 0.5 &&
+      r.top >= Math.max(frame.top, 0) - 0.5 &&
+      r.bottom <= Math.min(frame.bottom, innerHeight) + 0.5,
+  );
   return {
     phase: handoff?.state.phase ?? "",
     host: rect(host),
@@ -153,7 +164,8 @@ function measure(): HostMeasure {
     stage: rect(stage) as Rect,
     blank,
     line: line.hidden ? "" : line.textContent,
-    rows: line.hidden ? 0 : new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size,
+    rows: new Set(rowRects.map((r) => Math.round(r.top))).size,
+    whole,
     scrolls: [
       ...(over(stage) ? ["stage"] : []),
       ...(!blank && over(box) ? ["box"] : []),
@@ -177,6 +189,20 @@ const hostPage = {
       vm.continue();
       await settle();
     }
+  },
+  /** Plays the step as `start` does and measures every line before the trigger screen. */
+  async leadIn(lang: Language, mode: GameMode, step: StoryStep): Promise<HostMeasure[]> {
+    mount(lang, mode);
+    vm?.attach(fakeFlow(step));
+    await settle();
+    const lines: HostMeasure[] = [];
+    for (let i = 0; i < step.lines.length && vm?.state.screen.kind === "line"; i++) {
+      lines.push(measure());
+      clock += 1000;
+      vm.continue();
+      await settle();
+    }
+    return lines;
   },
   /** A reload at this trigger step: the resumed round, waiting. */
   async resume(lang: Language, mode: GameMode, step: StoryStep): Promise<void> {

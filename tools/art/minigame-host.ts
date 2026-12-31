@@ -1,6 +1,7 @@
 // The minigame host on the real story screen (#121 AC 1 to 6 and 8), in our own headless Edge, EN
-// and HU, at the seven windows of HOST_GUARANTEE, with every trigger step of the story walk: the
-// round waiting, playing, at the result and after Try again (Easy) or at the result (Normal), a
+// and HU, at the seven windows of HOST_GUARANTEE, with every trigger step of the story walk: every
+// line before the trigger screen shown whole with no scrollbar (#165 AC 19, with a table of the
+// patch lines), the round waiting, playing, at the result and after Try again (Easy) or at the result (Normal), a
 // resumed step, a resize and back while playing, at the result and in a resumed round, and the
 // small windows of AC 6, scrolled with real wheel input. Then the real app on a Vite dev server:
 // real reloads before, during and after a round. Not checked here: the see-through box of AC 3. No
@@ -146,6 +147,64 @@ interface Row {
   host: Rect;
   box: number;
   rows: number;
+}
+
+interface LineRow {
+  window: string;
+  lang: Lang;
+  line: string;
+  rows: number;
+  box: Rect | null;
+  triggerBox: Rect | null;
+  result: string;
+}
+
+/** #165 AC 19: every line before the trigger screen is whole and nothing scrolls. */
+async function checkLines(
+  browser: ArtBrowser,
+  v: View,
+  t: Trigger,
+  lineRows: LineRow[],
+): Promise<void> {
+  const lines = await call<HostMeasure[]>(browser, "leadIn", t.lang, "easy", t.step);
+  const trigger = await call<HostMeasure>(browser, "measure");
+  // Each line, the last one too, first shows with Continue; the trigger screen follows.
+  if (lines.length !== t.step.lines.length)
+    fail(`${v.w}x${v.h} ${t.lang} ${t.id}`, `${lines.length} lines before the trigger screen`);
+  lines.forEach((m, i) => {
+    const text = t.step.lines[i]?.text ?? "";
+    const where = `${v.w}x${v.h} ${t.lang} ${t.id} line "${text.trim()}"`;
+    const wrong = [
+      ...(m.line !== text ? ["not the text of the step"] : []),
+      ...(!m.whole ? ["cut"] : []),
+      ...(m.scrolls.length ? ["scrolls: " + m.scrolls.join(", ")] : []),
+    ];
+    for (const what of wrong) fail(where, what);
+    if (t.id !== "patch") return;
+    lineRows.push({
+      window: `${v.w}x${v.h}`,
+      lang: t.lang,
+      line: text.trim(),
+      rows: m.rows,
+      box: m.box,
+      triggerBox: trigger.box,
+      result: wrong.length ? wrong.join("; ") : "whole",
+    });
+  });
+}
+
+function printLines(lineRows: readonly LineRow[]): void {
+  const size = (r: Rect | null): string => (r ? `${r.w.toFixed(1)} x ${r.h.toFixed(1)}` : "none");
+  console.log("| Window | Lang | Patch line (characters) | Rows | Box | Trigger box | Result |");
+  console.log("| --- | --- | --- | --- | --- | --- | --- |");
+  const seen = new Set<string>();
+  for (const r of lineRows) {
+    const row =
+      `| ${r.window} | ${r.lang} | ${r.line.slice(0, 24)}... (${r.line.length}) | ${r.rows} | ` +
+      `${size(r.box)} | ${size(r.triggerBox)} | ${r.result} |`;
+    if (!seen.has(row)) console.log(row);
+    seen.add(row);
+  }
 }
 
 /** One round at one window: waiting, playing, result and, on Easy, Try again. */
@@ -432,14 +491,17 @@ async function main(): Promise<void> {
   const page = "<!doctype html><meta charset=utf-8><style>" + BOX_CSS + "</style>" + BOX_ROOT;
   const html = page + scriptTag(await pageScript());
   const rows: Row[] = [];
+  const lineRows: LineRow[] = [];
   const browser = await ArtBrowser.launch();
   try {
     for (const g of HOST_GUARANTEE) {
       const v = g.window;
       await browser.load(html, v.w, v.h, v.w < 1000 ? 2 : 1);
-      for (const t of all)
+      for (const t of all) {
+        await checkLines(browser, v, t, lineRows);
         for (const mode of ["easy", "normal"] as const)
           for (const resumed of [false, true]) await playRound(browser, v, t, mode, resumed, rows);
+      }
     }
     for (const t of all) {
       await checkResize(browser, t);
@@ -450,6 +512,7 @@ async function main(): Promise<void> {
     await browser.close();
   }
 
+  printLines(lineRows);
   console.log("| Window | Host measured (min) | Needs | Spare w / h | Box | Trigger line rows |");
   console.log("| --- | --- | --- | --- | --- | --- |");
   for (const g of HOST_GUARANTEE) {
