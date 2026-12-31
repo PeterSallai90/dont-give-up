@@ -840,8 +840,9 @@ knows the result too.
   as Lili): the woodshed store.
 - The round (#21) is a close view of the open stove with Mira beside it. The player keeps the flame
   between two marks, and the wood catches in two steps; draughts from the door push the flame down
-  and are shown before they hit. Only the lodge start is built: the round gets the look of Mira and
-  no other input. The numbers are in the issue and in src/minigames/fire/values.ts.
+  and are shown before they hit. Only the lodge start is built: the round uses the look of Mira
+  and no other input. It also receives `trunk`, as every round does, and ignores it. The numbers are
+  in the issue and in src/minigames/fire/values.ts.
 - Two ways to blow (owner decision of 2026-12-23), with no setting and no second button. The length
   of the first press chooses the way for the whole round, and a retry chooses again: held, Mira
   blows while the press is down and rests when it is released; short, one press starts and the next
