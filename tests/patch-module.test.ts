@@ -410,6 +410,36 @@ describe("#165 AC 14: where the pictures land on the board", () => {
   });
 });
 
+describe("#165 AC 14: Mira stands in every picture of the round", () => {
+  it.each([
+    ["the tarp", true],
+    ["the sack", false],
+  ] as const)("%s: before the start, in play and in the end picture", async (_name, trunk) => {
+    const r = await rig({ reduced: false });
+    await r.play("easy", { trunk });
+    const visible = (when: string): void => {
+      expect(r.shown(), when).toContain("mira");
+      lands(r, "mira", miraBox);
+    };
+    visible("before the start");
+    r.start();
+    visible("at the start");
+    for (let i = 0; i < 300; i++) {
+      r.go(1);
+      visible("tick " + i);
+    }
+    r.strike(true);
+    visible("at a clean strike");
+    r.strike(false);
+    visible("at a bent strike");
+    for (let i = 0; i < 2000 && !r.mirror().done; i++) r.go(1);
+    r.go(2);
+    await flush();
+    expect(r.outcome().result).toBeDefined();
+    visible("in the end picture");
+  });
+});
+
 describe("#165 AC 12: the progress reads Nails n / 6, straight or bent", () => {
   const label = (n: number): string => t("minigame.patch.progress" as never) + " " + n + " / 6";
   it("counts clean, bent and timed-out nails and stays at the result", async () => {
