@@ -903,10 +903,10 @@ knows the result too.
   her head at about the height of the hole. The lower edge cuts her off at about the hips, so her
   feet and the chest are not seen. The hammer is its own piece.
 - The sack (owner decision of 2026-12-23): one large old sack, slit open, faded to the blue-grey of
-  the tarp, with no print or letters. It lies over the mat from the start of the round, and the nails
-  go through both. A seam and a few dark needles, twigs and wisps of pale moss at its edges tell it
-  from the tarp; no fresh green. So the patch is cloth on both paths, and one cabin picture fits
-  both. No line after the round names the material.
+  the tarp, with no print or letters. It lies over the mat from the start of the round, and the
+  nails go through both. A seam and a few dark needles, twigs and wisps of pale moss at its edges
+  tell it from the tarp; no fresh green. So the patch is cloth on both paths, and one cabin picture
+  fits both. No line after the round names the material.
 - The dark board strips are broken pieces of the old wall boards. They stand on the bench chest and
   lean against the wall from the start of the round, on both paths; only their upper ends are in
   view. In the end picture Mira has nailed them up. No line names them.
@@ -916,8 +916,8 @@ knows the result too.
 - The round shows no stove, no warm light and no time of day, because the patch can come before or
   after the fire, at midday, at dusk or in the morning. Outside is plain grey daylight.
 - Result texts and end pictures of the round, the same three builds as the cabin patch:
-  - good: "The wind finds no way in." / „A szél nem talál rajta rést.” A neat frame with one straight
-    diagonal brace.
+  - good: "The wind finds no way in." / „A szél nem talál rajta rést.” A neat frame with one
+    straight diagonal brace.
   - fair: "The patch is up, with a little belly." / „Fent van a folt, csak egy kicsit pocakos.” Four
     crooked boards of different lengths over a belly; the hole is covered, no gap, no drip.
   - poor: "The patch hangs on in its own way." / „A folt a maga módján tartja magát.” Torn, folded
@@ -1587,9 +1587,9 @@ All answers recorded verbatim on issue #11; rows D19 to D25 in docs/decisions.md
   character look: a round shows the held cast look. Changed here: Characters, Which variable drives
   which visual, Reachability (the numbers for rounds are scores at the round start, not the look on
   show) and Minigame hooks. No story text, variable or tag changed.
-- 2026-12-31, #165: the lead-in lines of the patch. Both now name a hammer and nails, and without the
-  trunk Mira nails an old sack over a mat of pine boughs and moss (owner decision and approved words,
-  2026-12-23, EN and HU), so the patch is cloth on both paths. Changed here: the `cabin` place row,
-  the `trunk` row, Phase 0 section 3 (the patch row), Minigame hooks, Patch (the round, who is in it,
-  the sack, the board strips, one hammer per playthrough, the result texts) and the `slot.patch`
-  row. No choice, variable or tag changed.
+- 2026-12-31, #165: the lead-in lines of the patch. Both now name a hammer and nails, and without
+  the trunk Mira nails an old sack over a mat of pine boughs and moss (owner decision and approved
+  words, 2026-12-23, EN and HU), so the patch is cloth on both paths. Changed here: the `cabin`
+  place row, the `trunk` row, Phase 0 section 3 (the patch row), Minigame hooks, Patch (the round,
+  who is in it, the sack, the board strips, one hammer per playthrough, the result texts) and the
+  `slot.patch` row. No choice, variable or tag changed.
