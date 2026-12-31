@@ -68,11 +68,17 @@ describe("#165 AC 3: the round starts by the first press or after 5 s, with the 
     expect(clock.phase).toBe("waiting");
     expect(round.tick).toBe(0);
     expect(round.nails).toEqual([]);
-    clock.advance(during(AUTO_START_MS, 60));
-    expect(clock.phase).toBe("running");
-    expect(round.tick).toBe(60);
-    expect(round.lit).toBe(0);
-    expect(round.flat).toBe(false);
+    // The first cycle begins with the billow: from its first tick to the last one before flat.
+    const lastBillow = flatFrom(values(mode, material)) - 1;
+    for (const tick of [1, lastBillow]) {
+      clock.advance(during(AUTO_START_MS, tick));
+      expect(clock.phase).toBe("running");
+      expect(round.tick).toBe(tick);
+      expect(round.phase).toBe(tick);
+      expect(round.lit).toBe(0);
+      expect(round.flat, "tick " + tick).toBe(false);
+      expect(round.nails).toEqual([]);
+    }
   });
   it.each(CASES)("%s %s: a round knows its mode and material", (mode, material) => {
     const round = createPatchRound(mode, material);
