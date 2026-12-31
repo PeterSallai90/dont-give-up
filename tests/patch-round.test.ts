@@ -125,7 +125,7 @@ describe("#165 AC 4: a press while flat is clean, while billowing bent", () => {
   });
 });
 
-describe("#165 AC 5: the next spot lights when the cycle ends; presses in between are ignored", () => {
+describe("#165 AC 5: the next spot lights when the cycle ends; presses between are ignored", () => {
   it.each(CASES)("%s %s", (mode, material) => {
     const v = values(mode, material);
     const round = createPatchRound(mode, material);
@@ -174,7 +174,7 @@ describe("#165 AC 5: the next spot lights when the cycle ends; presses in betwee
   });
 });
 
-describe("#165 AC 6: with no input each nail is bent after 4 flat windows and the result is poor", () => {
+describe("#165 AC 6: no input: each nail bent after 4 flat windows, the result is poor", () => {
   it.each(CASES)("%s %s", (mode, material) => {
     const v = values(mode, material);
     const one = 4 * v.cycleTicks;

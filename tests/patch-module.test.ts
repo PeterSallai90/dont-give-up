@@ -394,7 +394,7 @@ describe("#165 AC 14: where the pictures land on the board", () => {
       lands(r, "struck_clean", onSpot("struck_clean", i));
     }
   });
-  it("each nail that stays is at its own spot, and Mira is where the drawing was approved", async () => {
+  it("each nail that stays is at its own spot, Mira where the drawing was approved", async () => {
     const r = await rig();
     await r.play();
     r.start();
@@ -506,7 +506,7 @@ describe("#165 AC 1 (#21 AC 2 and 4): the round ends by itself", () => {
 describe("#165 AC 10: a pause", () => {
   const picture = (r: Rig): string =>
     JSON.stringify(r.elements().map((x) => [x.dataset["layer"], x.style, x.textContent]));
-  it("stands still, goes on from the same point, and the ending press strikes nothing", async () => {
+  it("stands still, goes on from the same point; the ending press strikes nothing", async () => {
     const r = await rig();
     await r.play();
     r.start();

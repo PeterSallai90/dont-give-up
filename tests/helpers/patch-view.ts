@@ -1,5 +1,5 @@
-// The parts of the patch round that are built after the approval of the art (#165 part B), loaded at
-// run time, so the type check does not depend on them.
+// The parts of the patch round that are built after the approval of the art (#165 part B), loaded
+// at run time, so the type check does not depend on them.
 import { readFileSync } from "node:fs";
 import type { Look } from "../../src/game/character-look";
 import type { PatchRound } from "../../src/minigames/patch/round";
@@ -74,9 +74,9 @@ export const WALL_IDS = ["wall_left", "wall_right", "wall_top", "wall"];
 export const NAIL_SPOTS = [0, 1, 2, 3, 4, 5];
 
 /**
- * The layers of the view of one material, in paint order. Each nail that stays has its own layer per
- * spot (nail_clean_0 to nail_bent_5); struck_clean and struck_bent are the nail just struck, painted
- * over the hammer. Both use the drawing of nail_clean and nail_bent.
+ * The layers of the view of one material, in paint order. Each nail that stays has its own layer
+ * per spot (nail_clean_0 to nail_bent_5); struck_clean and struck_bent are the nail just struck,
+ * painted over the hammer. Both use the drawing of nail_clean and nail_bent.
  */
 export function paintOrder(material: Material): string[] {
   return [

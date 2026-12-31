@@ -1,6 +1,6 @@
-// #165 AC 1 (the drawing as a file), 13 and 14: patch_wall.svg, its shared numbers, and the layers of
-// the view. Contract (src/minigames/patch/art.ts): patchLayers(wall, mira, look, material) gives
-// { id, text, box } in paint order (helpers/patch-view.ts).
+// #165 AC 1 (the drawing as a file), 13 and 14: patch_wall.svg, its shared numbers, and the layers
+// of the view. Contract (src/minigames/patch/art.ts): patchLayers(wall, mira, look, material)
+// gives { id, text, box } in paint order (helpers/patch-view.ts).
 import { describe, expect, it } from "vitest";
 import { LOOKS } from "../src/game/character-look";
 import {
@@ -31,7 +31,7 @@ import { byId, idsOf, type El } from "./helpers/svg-art";
 const BANDS = ["good", "fair", "poor"] as const;
 const CLOTH = ["flat", "half", "billow", "final_good", "final_fair", "final_poor"];
 
-/** Every group of the drawing, in paint order: no child, ladder, roof, chest or stove among them. */
+/** All groups of the drawing, in paint order: no child, ladder, roof, chest or stove among them. */
 const GROUPS = [
   "wall_left",
   "wall_right",
