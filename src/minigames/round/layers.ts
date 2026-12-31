@@ -61,7 +61,11 @@ export function loadLayer(
     return img;
   };
   const result = queue.then(load);
-  queue = result.catch(() => undefined);
+  // The queue keeps the order only, never the picture.
+  queue = result.then(
+    () => undefined,
+    () => undefined,
+  );
   return result;
 }
 

@@ -66,7 +66,9 @@ export function createResultGate({ now, later, target }: ResultGateDeps): Result
   listen("pointercancel", (e) => end(pointer(e)));
   listen("keydown", (e) => {
     const id = key(e);
-    if (id && !(e as KeyboardEvent).repeat) begin(id);
+    const k = e as KeyboardEvent;
+    // macOS sends no keyup for Enter while Cmd is held: a key pressed with a modifier never counts.
+    if (id && !k.repeat && !k.metaKey && !k.ctrlKey && !k.altKey) begin(id);
   });
   listen("keyup", (e) => {
     const id = key(e);

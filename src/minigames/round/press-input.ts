@@ -19,6 +19,8 @@ type Held = { pointer: number } | { key: string };
 
 export function attachPressInput(o: PressInputOptions): { cancel(): void } {
   let held: Held | undefined;
+  /** Pointers whose press was cancelled and that are still down. */
+  const dropped = new Set<number>();
   let endedAt = -Infinity;
   const offs: (() => void)[] = [];
 
@@ -44,7 +46,8 @@ export function attachPressInput(o: PressInputOptions): { cancel(): void } {
   for (const el of o.area) {
     on(el, "pointerdown", (event) => {
       const e = event as PointerEvent;
-      if (e.button !== 0 || !e.isPrimary) return;
+      // Not only the primary pointer: another finger may rest outside the play area.
+      if (e.button !== 0) return;
       // No selection, no drag, and the focus stays on the round area.
       e.preventDefault();
       if (held) return;
@@ -56,9 +59,11 @@ export function attachPressInput(o: PressInputOptions): { cancel(): void } {
       press({ pointer: e.pointerId });
     });
     const up = (event: Event): void => {
-      if (held && "pointer" in held && held.pointer === (event as PointerEvent).pointerId) {
-        release();
-      }
+      const id = (event as PointerEvent).pointerId;
+      if (held && "pointer" in held && held.pointer === id) release();
+      // The late release of a cancelled press: the click that follows it belongs to that press.
+      else if (event.type === "pointerup" && dropped.delete(id)) endedAt = o.now();
+      else if (event.type === "pointercancel") dropped.delete(id);
     };
     for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) on(el, type, up);
     on(el, "contextmenu", (e) => e.preventDefault());
@@ -93,6 +98,8 @@ export function attachPressInput(o: PressInputOptions): { cancel(): void } {
 
   function cancel(): void {
     if (!held) return;
+    // A cancelled key needs nothing: its keydown and keyup are kept from making a click.
+    if ("pointer" in held) dropped.add(held.pointer);
     held = undefined;
     endedAt = o.now();
   }
