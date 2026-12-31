@@ -145,9 +145,9 @@ The wood in the woodbox is dry. # minigame: fire
 
 = patch
 { trunk:
-    Mira takes the cart tarp and a hammer from the trunk.
+    Mira takes the cart tarp, a hammer and nails from the trunk.
 - else:
-    Mira gathers pine boughs and moss by the door.
+    Mira ties pine boughs and moss into a mat. In the bench chest she finds a hammer, nails and an old sack to nail over it.
 }
 She pulls the bench chest under the hole and climbs up. # minigame: patch
 -> patch_band

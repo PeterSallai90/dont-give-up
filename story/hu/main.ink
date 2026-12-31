@@ -148,9 +148,9 @@ A fásládában száraz a fa. # minigame: fire
 
 = patch
 { trunk:
-    Mira előveszi az utazóládából a szekérponyvát és egy kalapácsot.
+    Mira előveszi az utazóládából a szekérponyvát, egy kalapácsot és néhány szöget.
 - else:
-    Mira fenyőágat és mohát gyűjt az ajtó előtt.
+    Mira fenyőágakat köt össze, és mohával tömi ki. A padládában talál egy kalapácsot, szögeket és egy régi zsákot, amit rászögezhet.
 }
 A padládát a lyuk alá húzza, és felmászik rá. # minigame: patch
 -> patch_band
